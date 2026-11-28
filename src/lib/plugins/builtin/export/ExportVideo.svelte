@@ -100,7 +100,7 @@
     }
   });
   const credits = $derived(
-    mapCredits(studio.basemap, studio.terrain, thermalOverlayPrefs.showHotspots || thermalOverlayPrefs.showSkyways)
+    mapCredits(studio.basemap, studio.terrain, thermalOverlayPrefs.showThermals || thermalOverlayPrefs.showSkyways)
   );
   const otherValue = $derived.by(() => {
     const t = plan.timing;

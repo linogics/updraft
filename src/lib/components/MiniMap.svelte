@@ -294,9 +294,9 @@
   });
 
   $effect(() => {
-    const { showHotspots: hotspots, showSkyways: skyways, opacity } = thermalOverlayPrefs;
+    const draw = thermalOverlayPrefs.draw;
     if (!ready || !map) return;
-    syncThermals(map, { hotspots, skyways, opacity }, 'tracks-casing');
+    syncThermals(map, draw, 'tracks-casing');
   });
 
   $effect(() => {

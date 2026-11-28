@@ -3,12 +3,9 @@ import type * as maplibregl from 'maplibre-gl';
 import { FILL as AIRSPACE_FILL } from '#lib/airspace/layers';
 
 import type { ThermalOverlayDraw } from './prefs';
-import { THERMAL_ATTRIBUTION, THERMAL_MAX_ZOOM, THERMAL_TILES } from './tiles';
+import { THERMAL_ATTRIBUTION, THERMAL_MAX_ZOOM, thermalTileUrl } from './tiles';
 
-const LAYERS = [
-  { id: 'thermal-hotspots', url: THERMAL_TILES.hotspots, on: (p: ThermalOverlayDraw) => p.hotspots },
-  { id: 'thermal-skyways', url: THERMAL_TILES.skyways, on: (p: ThermalOverlayDraw) => p.skyways }
-] as const;
+const LAYERS = ['thermals', 'skyways'] as const;
 
 /**
  * Adds, updates or removes the thermal raster layers to match the prefs. Safe to call on every change.
@@ -17,11 +14,20 @@ const LAYERS = [
 export function syncThermals(map: maplibregl.Map, p: ThermalOverlayDraw, before: string) {
   // Airspaces may already be drawn, so insert under them to keep the order whatever the toggle order.
   const under = map.getLayer(AIRSPACE_FILL) ? AIRSPACE_FILL : before;
-  for (const { id, url, on } of LAYERS) {
-    if (!on(p)) {
+  for (const kind of LAYERS) {
+    const id = `kk7-${kind}`;
+    if (!p[kind]) {
       if (map.getLayer(id)) map.removeLayer(id);
       if (map.getSource(id)) map.removeSource(id);
       continue;
+    }
+
+    const url = thermalTileUrl(kind, p.month, p.time);
+    const source = map.getSource<maplibregl.RasterTileSource>(id);
+    if (source && source.tiles?.[0] !== url) {
+      // Season or time changed, so the tile URL changes. Re-add the layer with the new source.
+      map.removeLayer(id);
+      map.removeSource(id);
     }
 
     if (!map.getSource(id)) {
@@ -37,6 +43,6 @@ export function syncThermals(map: maplibregl.Map, p: ThermalOverlayDraw, before:
       map.addLayer({ id, type: 'raster', source: id }, under);
     }
 
-    map.setPaintProperty(id, 'raster-opacity', p.opacity);
+    map.setPaintProperty(id, 'raster-opacity', kind === 'thermals' ? p.thermalsOpacity : p.skywaysOpacity);
   }
 }

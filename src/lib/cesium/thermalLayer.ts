@@ -1,41 +1,42 @@
 import * as Cesium from 'cesium';
 
 import type { ThermalOverlayDraw } from '#lib/thermals/prefs';
-import { THERMAL_ATTRIBUTION, THERMAL_MAX_ZOOM, THERMAL_TILES } from '#lib/thermals/tiles';
+import { THERMAL_ATTRIBUTION, THERMAL_MAX_ZOOM, thermalTileUrl } from '#lib/thermals/tiles';
 
 /**
- * Hotspot and skyway tiles draped on the globe as translucent imagery. Added above the basemap
+ * Thermal and skyway tiles draped on the globe as translucent imagery. Added above the basemap
  * imagery, so setBasemap (which replaces index 0) leaves them alone. Tracks and airspaces are
  * primitives and draw above them.
  */
 export class ThermalLayer {
-  private layers = new Map<string, Cesium.ImageryLayer>();
+  private layers = new Map<string, { layer: Cesium.ImageryLayer; url: string }>();
 
   constructor(private viewer: Cesium.Viewer) {}
 
   set(p: ThermalOverlayDraw) {
-    for (const [kind, on] of [
-      ['hotspots', p.hotspots],
-      ['skyways', p.skyways]
-    ] as const) {
-      let layer = this.layers.get(kind);
-      if (!on) {
-        if (layer) this.remove(kind, layer);
-        continue;
+    for (const kind of ['thermals', 'skyways'] as const) {
+      let entry = this.layers.get(kind);
+      const url = thermalTileUrl(kind, p.month, p.time);
+      // Season or time changed, so drop the layer and add it again with the new URL.
+      if (entry && (!p[kind] || entry.url !== url)) {
+        this.remove(kind, entry.layer);
+        entry = undefined;
       }
 
-      if (!layer) {
+      if (!p[kind]) continue;
+
+      if (!entry) {
         // Cesium's TMS placeholder is {reverseY}.
         const provider = new Cesium.UrlTemplateImageryProvider({
-          url: THERMAL_TILES[kind].replace('{y}', '{reverseY}'),
+          url: url.replace('{y}', '{reverseY}'),
           maximumLevel: THERMAL_MAX_ZOOM,
           credit: new Cesium.Credit(THERMAL_ATTRIBUTION)
         });
-        layer = this.viewer.imageryLayers.addImageryProvider(provider);
-        this.layers.set(kind, layer);
+        entry = { layer: this.viewer.imageryLayers.addImageryProvider(provider), url };
+        this.layers.set(kind, entry);
       }
 
-      layer.alpha = p.opacity;
+      entry.layer.alpha = kind === 'thermals' ? p.thermalsOpacity : p.skywaysOpacity;
     }
 
     this.viewer.scene.requestRender();
@@ -47,6 +48,6 @@ export class ThermalLayer {
   }
 
   destroy() {
-    for (const [kind, layer] of [...this.layers]) this.remove(kind, layer);
+    for (const [kind, { layer }] of [...this.layers]) this.remove(kind, layer);
   }
 }

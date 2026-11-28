@@ -1,4 +1,4 @@
-import { parseThermalOverlayPrefs, type ThermalOverlayPrefsValue } from './prefs';
+import { parseThermalOverlayPrefs, type ThermalOverlayDraw, type ThermalOverlayPrefsValue } from './prefs';
 
 const KEY = 'thermalOverlayPrefs';
 
@@ -13,18 +13,33 @@ function load(): ThermalOverlayPrefsValue {
 
 const initial = typeof localStorage === 'undefined' ? parseThermalOverlayPrefs(null) : load();
 
-/** Thermal hotspot and skyway overlay prefs, kept in this browser (not in the shareable URL). */
+/** Thermal and skyway overlay prefs, kept in this browser (not in the shareable URL). */
 class ThermalOverlayPrefs {
   enabled = $state(initial.enabled);
-  hotspots = $state(initial.hotspots);
+  thermals = $state(initial.thermals);
   skyways = $state(initial.skyways);
-  opacity = $state(initial.opacity);
+  thermalsOpacity = $state(initial.thermalsOpacity);
+  skywaysOpacity = $state(initial.skywaysOpacity);
+  month = $state(initial.month);
+  time = $state(initial.time);
 
-  get showHotspots() {
-    return this.enabled && this.hotspots;
+  get showThermals() {
+    return this.enabled && this.thermals;
   }
   get showSkyways() {
     return this.enabled && this.skyways;
+  }
+
+  /** What the map layers draw. */
+  get draw(): ThermalOverlayDraw {
+    return {
+      thermals: this.showThermals,
+      skyways: this.showSkyways,
+      thermalsOpacity: this.thermalsOpacity,
+      skywaysOpacity: this.skywaysOpacity,
+      month: this.month,
+      time: this.time
+    };
   }
 
   set(patch: Partial<ThermalOverlayPrefsValue>) {
@@ -34,9 +49,12 @@ class ThermalOverlayPrefs {
         KEY,
         JSON.stringify({
           enabled: this.enabled,
-          hotspots: this.hotspots,
+          thermals: this.thermals,
           skyways: this.skyways,
-          opacity: this.opacity
+          thermalsOpacity: this.thermalsOpacity,
+          skywaysOpacity: this.skywaysOpacity,
+          month: this.month,
+          time: this.time
         })
       );
     } catch {

@@ -6,30 +6,48 @@ describe('parseThermalOverlayPrefs', () => {
   it('defaults when nothing is stored', () => {
     expect(parseThermalOverlayPrefs(null)).toEqual({
       enabled: true,
-      hotspots: false,
+      thermals: false,
       skyways: false,
-      opacity: 0.6
+      thermalsOpacity: 0.6,
+      skywaysOpacity: 0.6,
+      month: 'all',
+      time: 'all'
     });
   });
 
   it('keeps valid fields and clamps opacity', () => {
-    expect(parseThermalOverlayPrefs({ enabled: false, hotspots: true, skyways: true, opacity: 5 })).toEqual({
+    expect(
+      parseThermalOverlayPrefs({
+        enabled: false,
+        thermals: true,
+        skyways: true,
+        thermalsOpacity: 5,
+        skywaysOpacity: 0,
+        month: 'jul',
+        time: '07'
+      })
+    ).toEqual({
       enabled: false,
-      hotspots: true,
+      thermals: true,
       skyways: true,
-      opacity: 1
-    });
-    expect(parseThermalOverlayPrefs({ hotspots: true, opacity: 0 })).toEqual({
-      enabled: true,
-      hotspots: true,
-      skyways: false,
-      opacity: 0.1
+      thermalsOpacity: 1,
+      skywaysOpacity: 0.1,
+      month: 'jul',
+      time: '07'
     });
   });
 
   it('falls back for garbage', () => {
-    expect(parseThermalOverlayPrefs({ enabled: 'no', hotspots: 'yes', skyways: 1, opacity: NaN })).toEqual(
-      parseThermalOverlayPrefs(null)
-    );
+    expect(
+      parseThermalOverlayPrefs({
+        enabled: 'no',
+        thermals: 'yes',
+        skyways: 1,
+        thermalsOpacity: NaN,
+        skywaysOpacity: 'x',
+        month: 'may',
+        time: 7
+      })
+    ).toEqual(parseThermalOverlayPrefs(null));
   });
 });
