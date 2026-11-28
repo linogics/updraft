@@ -1,6 +1,7 @@
 import type { CameraTracks } from '../domain/cameraPath';
 import { distance } from '../domain/geo';
 import type { Flight } from '../domain/model';
+import type { SavedPlan } from '../plan/saved';
 import type { FlightSummary, ManualEntry, MetaPatch } from '../plugins/api';
 
 export type { FlightSummary, ManualEntry, MetaPatch };
@@ -12,6 +13,8 @@ export interface Backup {
   flights: Flight[];
   manual: FlightSummary[];
   cameraPaths: { key: string; tracks: CameraTracks }[];
+  /** Missing in backups from before saved plans. */
+  routes?: SavedPlan[];
   prefs: Record<string, unknown>;
   ionToken?: string;
   openaipKey?: string;

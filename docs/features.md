@@ -80,7 +80,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Total distance and distance per leg, XC score per league, and a duration estimate from a speed in km/h.
 - The URL holds the route and the speed. "Copy link" shares the URL.
 - The Export panel downloads the route as an XCTrack task (`.xctsk`, 400 m cylinders) or as a GPX route for other instruments.
-- The Saved plans panel keeps routes in this browser for now. A plan stores the route, speed, league, glide inputs, reach start point, a name, a note and a planned date. Save, save as new, open and delete are available. The URL holds `plan=<id>` while a plan is open. The planner warns before you leave with unsaved changes.
+- The Saved plans panel keeps routes in this browser. They sync to your server when you sign in. Backups include them. A plan stores the route, speed, league, glide inputs, reach start point, a name, a note and a planned date. Save, save as new, open and delete are available. The URL holds `plan=<id>` while a plan is open. The planner warns before you leave with unsaved changes.
 - Thermal overlay and airspaces on the planner map.
 - The sidebar holds panels in one column below the route controls: Saved plans, Thermal overlay, XC score, Airspace and Legs (only while the route has legs).
   - Drag a panel by its grip, fold it, or use the actions menu (Move up, Move down, Reset layout).

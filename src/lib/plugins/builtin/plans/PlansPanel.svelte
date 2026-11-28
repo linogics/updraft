@@ -7,6 +7,7 @@
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import type { PlanState } from '#lib/state/plan.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
+  import { syncClient } from '#lib/sync/client.svelte';
   import { formatDate } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
 
@@ -24,7 +25,11 @@
     }
   }
 
-  onMount(() => void savedPlans.load());
+  onMount(() => {
+    void savedPlans.load();
+    // A pull from the server can add, change or remove plans.
+    return syncClient.onApplied(() => void savedPlans.load());
+  });
 </script>
 
 <div class="plans">

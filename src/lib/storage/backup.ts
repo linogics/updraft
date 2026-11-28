@@ -1,3 +1,4 @@
+import { parseSavedPlan } from '../plan/saved';
 import { read, SYNC_PREF_KEYS, write } from '../sync/prefs';
 import { flightRepository } from './index';
 import type { Backup } from './repository';
@@ -48,6 +49,10 @@ export async function restoreBackup(raw: unknown, mode: 'merge' | 'replace') {
 
   for (const c of raw.cameraPaths) {
     if (!isCameraPath(c)) throw new Error(m.backup_bad_camera());
+  }
+
+  if (raw.routes !== undefined && (!Array.isArray(raw.routes) || raw.routes.some((p) => !parseSavedPlan(p)))) {
+    throw new Error(m.backup_bad_route());
   }
 
   const backup = raw as unknown as Backup;

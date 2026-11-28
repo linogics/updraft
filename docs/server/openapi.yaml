@@ -5,7 +5,7 @@ info:
   description: |
     The HTTP interface between the Updraft app and a server. Any server that implements it works as a backend.
 
-    The server stores three collections for each account: `flights`, `camera-paths` and `prefs`. Every item has an
+    The server stores four collections for each account: `flights`, `camera-paths`, `prefs` and `routes`. Every item has an
     opaque `version`. The version changes on every write. Writes are conditional (`If-Match`, `If-None-Match`).
     Two devices can therefore never overwrite each other silently. The server never merges. On a conflict, the server
     answers 412 with the current item. The client then merges the two items field by field with the `times` map.
@@ -38,7 +38,7 @@ tags:
   - name: Auth
     description: Sign in with a password or through an OAuth popup, and create an account.
   - name: Items
-    description: The three collections of an account, with a catch-up feed and conditional writes.
+    description: The four collections of an account, with a catch-up feed and conditional writes.
   - name: Tracks
     description: Track files of a flight. Each file is written once.
   - name: Clubs
@@ -636,7 +636,7 @@ components:
       required: true
       description: One of the collections the server stores per account.
       schema:
-        enum: [flights, camera-paths, prefs]
+        enum: [flights, camera-paths, prefs, routes]
     Id:
       name: id
       in: path

@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Flight } from '../domain/model';
+import type { SavedPlan } from '../plan/saved';
 import type { Item } from '../sync/v2/http';
 import { flightData, IndexedDbFlightRepository } from './indexeddb';
 
@@ -26,6 +27,20 @@ const remote = async (id: string, version: string, times = 1, extra: Record<stri
   const data = { ...(await repo.readData('flights', id)), ...extra };
   return { id, version, deleted: false, data, times: Object.fromEntries(Object.keys(data).map((k) => [k, times])) };
 };
+
+const plan = (id = 'p1', name = 'Alps'): SavedPlan => ({
+  id,
+  name,
+  points: [{ lat: 47, lon: 11 }],
+  speed: 30,
+  league: 'dhv',
+  glide: { altitude: 2000, ld: 9, airspeed: 38, windSpeed: 0, windFrom: 0, margin: 100 },
+  start: null,
+  note: '',
+  date: '',
+  createdAt: 1,
+  updatedAt: 1
+});
 
 afterEach(() => vi.useRealTimers());
 
@@ -167,6 +182,34 @@ describe('applyRemote', () => {
     );
     expect(await repo.applyRemote('camera-paths', { id: 'x', version: '1', deleted: false, data: {} })).toBe('invalid');
     expect(await repo.list()).toEqual([]);
+  });
+
+  it('marks saved plans dirty and without the id in the data', async () => {
+    const repo = repoOf();
+    await repo.savePlan(plan());
+
+    expect(await repo.getMeta('routes', 'p1')).toMatchObject({ dirty: true, deleted: false });
+    const data = await repo.readData('routes', 'p1');
+    expect(data).toMatchObject({ name: 'Alps' });
+    expect(data).not.toHaveProperty('id');
+
+    await repo.deletePlan('p1');
+    expect(await repo.getMeta('routes', 'p1')).toBeUndefined();
+  });
+
+  it('applies, rejects and deletes remote routes', async () => {
+    const repo = repoOf();
+    const { id: _id, ...data } = plan();
+    const item: Item = { id: 'p1', version: '1', deleted: false, data, times: { name: 1 } };
+
+    expect(await repo.applyRemote('routes', item)).toBe('applied');
+    expect((await repo.getPlan('p1'))?.name).toBe('Alps');
+    expect(await repo.applyRemote('routes', { id: 'p2', version: '1', deleted: false, data: { name: 'x' } })).toBe(
+      'invalid'
+    );
+
+    expect(await repo.applyRemote('routes', { id: 'p1', version: '2', deleted: true })).toBe('applied');
+    expect(await repo.getPlan('p1')).toBeUndefined();
   });
 
   it('applies camera paths', async () => {

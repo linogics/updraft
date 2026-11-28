@@ -29,6 +29,12 @@ describe('restoreBackup validation', () => {
     await expect(restoreBackup({ ...ok, cameraPaths: [{ tracks: {} }] }, 'merge')).rejects.toThrow('camera keys');
   });
 
+  it('rejects broken saved plans and accepts old backups without them', async () => {
+    await expect(restoreBackup({ ...ok, routes: [{ id: 'p' }] }, 'merge')).rejects.toThrow('saved plans');
+    await expect(restoreBackup({ ...ok, routes: 5 }, 'merge')).rejects.toThrow('saved plans');
+    await expect(restoreBackup({ ...ok, routes: [] }, 'merge')).resolves.toBeDefined();
+  });
+
   it('accepts an empty backup without localStorage', async () => {
     expect(await restoreBackup(ok, 'merge')).toEqual({ flights: 0, manual: 0, cameraPaths: 0 });
   });

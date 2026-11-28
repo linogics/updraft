@@ -1,6 +1,6 @@
 # Self-hosting
 
-updraft is local-first. Your flights stay in your browser. Sync is optional. When you turn it on, the app copies your flights, manual entries, camera paths and some settings to a server that you run yourself.
+updraft is local-first. Your flights stay in your browser. Sync is optional. When you turn it on, the app copies your flights, manual entries, camera paths, saved plans and some settings to a server that you run yourself.
 
 The app speaks the [server spec v2](server/README.md). The folder `server/` in this repository is a reference kit for this spec. It runs on [PocketBase](https://pocketbase.io), one small binary with SQLite inside. To write a server in another language, read the [server guide](server/README.md).
 
@@ -38,7 +38,7 @@ The app asks the server what it can do. Then the user signs in and the app gets 
 
 1. The app calls `GET /`. The server answers with its capabilities: sign in methods, clubs and limits.
 2. The user signs in with a password or with OAuth. The server answers with a session token.
-3. For `flights`, `camera-paths` and `prefs`, the app calls `GET /{collection}?since=cursor`. It repeats the call while the answer says `more`.
+3. For `flights`, `camera-paths`, `prefs` and `routes`, the app calls `GET /{collection}?since=cursor`. It repeats the call while the answer says `more`.
 4. The app sends `PUT /{collection}/{id}` with `If-None-Match: *` to create an item, or with `If-Match` to change it.
 5. If the server answers 412, the app merges the current item with its own item. For each field, the newer `times` entry wins. Then the app sends the `PUT` again.
 6. For a flight with a track, the app sends `PUT /flights/{id}/track` and `PUT /flights/{id}/track.json`.
@@ -52,7 +52,7 @@ The full description is in the [server guide](server/README.md#a-sync-session).
 
 The table shows which data goes to your server and which data stays on the device.
 
-![Data on the device and on the server. Flights, camera paths and some settings sync. API keys sync on opt-in. Shared flights go to a club feed. All other data stays on the device.](diagrams/local-vs-server.svg)
+![Data on the device and on the server. Flights, camera paths, saved plans and some settings sync. API keys sync on opt-in. Shared flights go to a club feed. All other data stays on the device.](diagrams/local-vs-server.svg)
 
 <details>
 <summary>Text version</summary>
@@ -62,6 +62,7 @@ The table shows which data goes to your server and which data stays on the devic
 | Flight metadata, including manual entries, club list and club summary                         | IndexedDB `summaries`               | Yes                                                        |
 | Track as original file and as parsed fixes (`track.json`)                                     | IndexedDB `originals` and `tracks`  | Yes                                                        |
 | Camera paths                                                                                  | IndexedDB `cameraPaths`             | Yes                                                        |
+| Saved plans of the planner                                                                    | IndexedDB `routes`                  | Yes                                                        |
 | Settings `units`, `thermalPrefs`, `airspacePrefs`, `thermalOverlayPrefs`, `xcLeague`, `xcEnabled`, `altRef` | localStorage                        | Yes                                                        |
 | `cesiumIonToken` and `openaipKey`                                                             | localStorage                        | Only when the user turns on **Sync API keys**. Plain text. |
 | Summary and track of a flight that the pilot shares with a club                               | IndexedDB                           | Only on request. Club members can read it, not change it.  |

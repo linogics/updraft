@@ -16,6 +16,7 @@
   "backup_bad_camera": "Das Backup enthält fehlerhafte Kamera-Keys.",
   "backup_bad_flight": "Das Backup enthält einen Flug ohne ID oder Track.",
   "backup_bad_manual": "Das Backup enthält einen fehlerhaften manuellen Eintrag.",
+  "backup_bad_route": "Das Backup enthält fehlerhafte gespeicherte Pläne.",
   "backup_confirm_replace": "Alle Flüge, Kamera-Keys und Einstellungen in diesem Browser ersetzen?",
   "backup_export": "Backup exportieren",
   "backup_exported": "{count} Flüge exportiert.",
