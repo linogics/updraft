@@ -1,7 +1,7 @@
 # updraft/flights@1
 
-Service `updraft/flights@1`. The logbook stored in this browser, provided by the app on every page.
-Listings carry no track points, read them with `track`.
+Service `updraft/flights@1`. The logbook that this browser stores. The app provides it on every page.
+Listings carry no track points. Read them with `track`.
 
 ## Events
 
@@ -9,7 +9,7 @@ Subscribe with `on(event: FlightsEvent, fn: () => void): () => void`.
 
 | Event | When it fires |
 | --- | --- |
-| `changed` | The logbook changed: a flight or manual entry was saved, edited, deleted, imported or restored, or a sync pulled changes. Also fires for other local writes that sync, such as camera paths. |
+| `changed` | The logbook changed. A flight or manual entry was saved, edited, deleted, imported or restored, or a sync pulled changes. It also fires for other local writes that sync, such as camera paths. |
 
 ## Members
 
@@ -19,7 +19,7 @@ Methods marked `write` change state, the others only read.
 | --- | --- | --- |
 | `list(): Promise<readonly FlightSummary[]>` | read | All entries, manual ones included, newest first. |
 | `get(id: string): Promise<FlightSummary \| null>` | read | One entry by id, or null when there is none. |
-| `track(id: string): Promise<readonly Fix[] \| null>` | read | The track points of a flight, sorted by time. Downloaded from the sync server when this device has none yet. Null for a manual entry, an unknown id, or when the download fails. |
+| `track(id: string): Promise<readonly Fix[] \| null>` | read | The track points of a flight, sorted by time. The app downloads them from the sync server when this device has none yet. The result is null for a manual entry, for an unknown id, or when the download fails. |
 | `save(flight: Flight): Promise<string>` | write | Stores a flight, or replaces the one with the same id. Resolves to the flight id. Rejects when the flight has no fixes. |
 | `saveManual(entry: ManualEntry): Promise<string>` | write | Stores a manual entry, or replaces the one with the same `id`. Resolves to the entry id. |
 | `updateMeta(id: string, patch: MetaPatch): Promise<void>` | write | Changes the pilot, glider, site or notes of an entry. An unknown id does nothing. |
@@ -72,8 +72,8 @@ A logbook entry without its track, for listings.
 | `notes?` | `string` | Free text notes. |
 | `maxAlt?` | `number` | Highest fix altitude in metres. |
 | `trackKm?` | `number` | Track length in km. |
-| `hasTrack` | `boolean` | False for an entry logged by hand. A flight from another device has it true before its track is downloaded. |
-| `manual?` | `true` | Logged by hand, no track stored. Same as `hasTrack` being false. |
+| `hasTrack` | `boolean` | False for an entry that the user logged by hand. A flight from another device has `hasTrack` true before the app downloads its track. |
+| `manual?` | `true` | Logged by hand, with no stored track. It is the same as `hasTrack` false. |
 | `clubs?` | `string[]` | Ids of the clubs of the sync server this entry is shared with. |
 
 ### ManualEntry
@@ -82,7 +82,7 @@ A flight logged by hand, without a track.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id?` | `string` | An existing id replaces that entry, leave it out for a new one. |
+| `id?` | `string` | An existing id replaces that entry. Omit it for a new entry. |
 | `date` | `string` | Flight date, ISO 8601 (YYYY-MM-DD). |
 | `pilot` | `string` | Pilot name. |
 | `glider` | `string \| null` | Glider, if known. |

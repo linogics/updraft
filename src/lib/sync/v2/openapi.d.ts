@@ -13,8 +13,8 @@ export interface paths {
         };
         /**
          * Capabilities
-         * @description Tells the client what this server supports. The client calls it first and only uses what the server announces.
-         *     A server needs at least one way to sign in, `auth.password` or an entry in `auth.oauth`.
+         * @description Tells the client what the server supports. The client calls it first. It uses only what the server announces.
+         *     A server must offer at least one way to sign in: `auth.password` or an entry in `auth.oauth`.
          */
         get: operations["getCapabilities"];
         put?: never;
@@ -36,9 +36,9 @@ export interface paths {
         put?: never;
         /**
          * Sign in with a password
-         * @description Only available when `auth.password` is true. Servers must rate limit this route.
-         *     `identity` is the email of the account. Answer an unknown email exactly like a wrong password, so nobody can
-         *     learn which emails exist.
+         * @description Available only when `auth.password` is true. Servers must rate limit this route.
+         *     `identity` is the email of the account. Answer an unknown email in the same way as a wrong password. Then
+         *     nobody can learn which emails exist.
          */
         post: operations["signInWithPassword"];
         delete?: never;
@@ -58,8 +58,8 @@ export interface paths {
         put?: never;
         /**
          * Create an account
-         * @description Only available when `auth.signup` is true, otherwise the server answers 403. Servers must rate limit this route.
-         *     The password needs at least 8 characters.
+         * @description Available only when `auth.signup` is true. Otherwise the server answers 403. Servers must rate limit this route.
+         *     The password must have at least 8 characters.
          */
         post: operations["signUp"];
         delete?: never;
@@ -77,19 +77,20 @@ export interface paths {
         };
         /**
          * Start an OAuth sign in
-         * @description Only for providers listed in `auth.oauth`. The app opens this URL in a popup. Servers must rate limit this route.
+         * @description Available only for providers listed in `auth.oauth`. The app opens this URL in a popup. Servers must rate limit
+         *     this route.
          *
-         *     1. The server checks `origin` against its allow list of exact app origins and `app_state` against
-         *        `^[A-Za-z0-9_-]{22,128}$`. It answers 400 for either and 404 for an unknown provider.
+         *     1. The server checks `origin` against its allow list of exact app origins. It checks `app_state` against
+         *        `^[A-Za-z0-9_-]{22,128}$`. It answers 400 when either check fails. It answers 404 for an unknown provider.
          *     2. The server makes its own random `state` and a PKCE verifier. It saves `state`, the verifier, `origin`,
-         *        `app_state` and the provider in a cookie. The cookie has path `/api/updraft/v2/auth`, `HttpOnly`,
-         *        `SameSite=Lax`, `Secure` on https and a lifetime of 10 minutes. `Lax` is needed so the cookie comes back
-         *        on the provider's redirect.
+         *        `app_state` and the provider in a cookie. The cookie has path `/api/updraft/v2/auth`, `HttpOnly` and
+         *        `SameSite=Lax`. It has `Secure` on https. Its lifetime is 10 minutes. `Lax` is needed so that the cookie
+         *        comes back on the provider's redirect.
          *     3. The server redirects (302) to the provider with `state` and a PKCE challenge (method `S256`).
          *
-         *     The redirect URL registered at the provider is `<public url>/api/updraft/v2/auth/callback`. The public url is
-         *     configured on the server and never read from the request, so a forged `Host` header cannot steer the redirect.
-         *     The provider then returns to `GET /auth/callback`.
+         *     The redirect URL registered at the provider is `<public url>/api/updraft/v2/auth/callback`. The server
+         *     configuration sets the public url. The server never reads it from the request. A forged `Host` header
+         *     therefore cannot steer the redirect. The provider then returns to `GET /auth/callback`.
          */
         get: operations["oauthRedirect"];
         put?: never;
@@ -109,30 +110,32 @@ export interface paths {
         };
         /**
          * Finish an OAuth sign in
-         * @description Where the provider redirects the popup to. Not called by the app directly. Servers must rate limit this route.
+         * @description The provider redirects the popup to this route. The app does not call it directly. Servers must rate limit this
+         *     route.
          *
-         *     1. The server reads the cookie and deletes it, then compares `state`. When the cookie is missing, expired or
-         *        does not match, there is no trusted origin. Answer 400 with a plain page and do not redirect.
-         *     2. The server exchanges `code` for a token with the PKCE verifier and fetches the provider account.
-         *     3. The server matches a server account, first by an earlier link of that provider account, then by the same
-         *        email, which it then links. When nothing matches it creates an account only if `auth.signup` is true.
+         *     1. The server reads the cookie and deletes it. Then it compares `state`. When the cookie is missing, expired or
+         *        does not match, there is no trusted origin. Answer 400 with a plain page. Do not redirect.
+         *     2. The server exchanges `code` for a token with the PKCE verifier. It fetches the provider account.
+         *     3. The server looks for a server account. First it looks for an earlier link of that provider account. Then it
+         *        looks for the same email, and links the account when it finds one. When nothing matches, the server creates
+         *        an account only if `auth.signup` is true.
          *        Otherwise the sign in fails with the message `No account matches your <provider label> email. Ask the server admin to create one with that email.`
          *     4. The server redirects (302) to `<origin>/oauth-callback.html#<result>` with `Referrer-Policy: no-referrer`
-         *        and `Cache-Control: no-store`. `origin` is the allowed app origin saved in the cookie, never anything from
-         *        the query. `<result>` is `encodeURIComponent(JSON.stringify(message))`. It is in the fragment so no server,
-         *        proxy or log sees the token.
+         *        and `Cache-Control: no-store`. `origin` is the allowed app origin that the cookie saved. It is never
+         *        anything from the query. `<result>` is `encodeURIComponent(JSON.stringify(message))`. It is in the fragment,
+         *        so no server, proxy or log sees the token.
          *
          *     `message` is one of:
          *
-         *     - `{ "type": "updraft-auth", "state": "...", "token": "...", "user": { "id": "...", "name": "..." } }`, the same session as a password sign in.
-         *     - `{ "type": "updraft-auth", "state": "...", "error": "..." }`, with a message that is safe to show.
+         *     - `{ "type": "updraft-auth", "state": "...", "token": "...", "user": { "id": "...", "name": "..." } }`. This is the same session as a password sign in.
+         *     - `{ "type": "updraft-auth", "state": "...", "error": "..." }`. The message is safe to show.
          *
          *     `state` is the `app_state` of the start request. The app accepts a message only if `type` is `updraft-auth` and
          *     `state` equals its own `app_state`.
          *
-         *     The page `/oauth-callback.html` ships with the app. It reads the fragment, removes it from the address bar,
-         *     posts the message on a `BroadcastChannel` named `updraft-auth` and closes the popup. It does not use
-         *     `window.opener`, because providers send `Cross-Origin-Opener-Policy` headers that cut it.
+         *     The page `/oauth-callback.html` ships with the app. It reads the fragment and removes it from the address bar.
+         *     It posts the message on a `BroadcastChannel` named `updraft-auth` and closes the popup. It does not use
+         *     `window.opener`, because providers send `Cross-Origin-Opener-Policy` headers that block it.
          */
         get: operations["oauthCallback"];
         put?: never;
@@ -152,18 +155,18 @@ export interface paths {
         };
         /**
          * Catch up on a collection
-         * @description Returns the items of the signed in account that changed after `since`, in a stable server order, deleted
-         *     items as tombstones. Items carry `data` and `times` but never track bytes. The cursor is an opaque string.
-         *     The client stores it and sends it back as `since`. Keep calling with the returned `cursor` while `more` is
-         *     true. Without `since` the feed starts at the beginning.
+         * @description Returns the items of the signed in account that changed after `since`. The items are in a stable server order.
+         *     Deleted items are tombstones. Items carry `data` and `times` but never track bytes. The cursor is an opaque
+         *     string. The client stores it and sends it back as `since`. Keep calling with the returned `cursor` while `more`
+         *     is true. Without `since`, the feed starts at the beginning.
          *
-         *     An empty page returns the sent cursor, or `null` when none was sent. `more` is true when the page is full.
-         *     `limit` is 1 to `limits.maxPage` and defaults to `limits.maxPage`.
+         *     An empty page returns the sent cursor, or `null` when the client sent none. `more` is true when the page is
+         *     full. `limit` is 1 to `limits.maxPage`. It defaults to `limits.maxPage`.
          *
-         *     A malformed cursor, a cursor the server does not know and a bad `limit` all answer 400. After a 400 on a stored
-         *     cursor the client starts again from the beginning, so a server may change its cursor format or lose its
-         *     history. Use cursors, never offsets. A cursor stays correct while items are written, and a server can answer
-         *     it with an index seek.
+         *     A malformed cursor, an unknown cursor and a bad `limit` all answer 400. After a 400 on a stored cursor, the
+         *     client starts again from the beginning. A server can therefore change its cursor format or lose its history.
+         *     Use cursors, never offsets. A cursor stays correct while items are written. A server can answer it with an
+         *     index seek.
          */
         get: operations["listChanges"];
         put?: never;
@@ -188,31 +191,31 @@ export interface paths {
         };
         /**
          * Fetch one item
-         * @description The `ETag` header is the item version in double quotes. It answers 404 only when the item never existed.
-         *     A deleted item answers 200 with the tombstone, which has no `data` and no `times`.
+         * @description The `ETag` header is the item version in double quotes. The server answers 404 only when the item never
+         *     existed. A deleted item answers 200 with the tombstone. The tombstone has no `data` and no `times`.
          */
         get: operations["getItem"];
         /**
          * Create or update an item
-         * @description Create needs `If-None-Match: *`. It fails with 412 when the item exists, also as a tombstone. Update needs
-         *     `If-Match` with the current version. It fails with 412 when the version is not the current one. A request with
-         *     neither header answers 428. An `If-Match` on an item that never existed answers 404. The 412 body is the
-         *     current item, so the client does not need another request. Writing a tombstone with `If-Match` on the
-         *     tombstone version revives the item.
+         * @description To create an item, send `If-None-Match: *`. The request fails with 412 when the item exists, also as a
+         *     tombstone. To update an item, send `If-Match` with the current version. The request fails with 412 when the
+         *     version is not the current one. A request with neither header answers 428. An `If-Match` on an item that never
+         *     existed answers 404. The 412 body is the current item, so the client does not need another request. A write
+         *     with `If-Match` set to the tombstone version revives the item.
          *
          *     The server stores `data` and `times` as is. It reads only the known fields of `flights`, see `FlightData`.
-         *     Manual logbook flights live in `flights` too.
+         *     Manual logbook flights are in `flights` too.
          *
-         *     `secret` is for `prefs`. The client sets it on `cesiumIonToken` and `openaipKey`, and only after the pilot
-         *     opted in to syncing them. A server must keep such items out of its logs and never expose them in another
-         *     route, for example a club feed or an admin export.
+         *     `secret` is for `prefs`. The client sets it on `cesiumIonToken` and `openaipKey`. It does this only after the
+         *     pilot opted in to syncing them. A server must keep such items out of its logs. A server must never expose
+         *     them in another route, for example a club feed or an admin export.
          */
         put: operations["putItem"];
         post?: never;
         /**
          * Delete an item
-         * @description Needs `If-Match` with the current version. The server keeps a tombstone that shows in the feed, so other
-         *     devices learn about the delete. The tombstone has a new version, no `data` and no `times`. Deleting a flight
+         * @description Send `If-Match` with the current version. The server keeps a tombstone that shows in the feed. Other devices
+         *     then learn about the delete. The tombstone has a new version, no `data` and no `times`. A delete of a flight
          *     also deletes its tracks.
          */
         delete: operations["deleteItem"];
@@ -233,15 +236,15 @@ export interface paths {
         };
         /**
          * Fetch the original track file
-         * @description Answers the bytes with the `Content-Type` they were stored with. A deleted flight has no tracks.
+         * @description Returns the stored bytes with the `Content-Type` they were stored with. A deleted flight has no tracks.
          */
         get: operations["getTrack"];
         /**
          * Upload the original track file
-         * @description The raw bytes of the file the pilot imported (IGC, GPX, FIT, KML and more), with any `Content-Type`.
-         *     The server stores and serves it back with that type, and never parses it. A track is written once and is
-         *     immutable. A second upload answers 412 and a missing `If-None-Match: *` answers 428. The flight item must
-         *     exist and not be deleted, otherwise 404. A body over `limits.maxTrackBytes` answers 413.
+         * @description The raw bytes of the file that the pilot imported (IGC, GPX, FIT, KML and more), with any `Content-Type`.
+         *     The server stores the file and serves it back with that type. It never parses the file. A track is written once
+         *     and is immutable. A second upload answers 412. A missing `If-None-Match: *` answers 428. The flight item must
+         *     exist and must not be deleted. Otherwise the answer is 404. A body over `limits.maxTrackBytes` answers 413.
          */
         put: operations["putTrack"];
         post?: never;
@@ -265,10 +268,10 @@ export interface paths {
         get: operations["getTrackJson"];
         /**
          * Upload the parsed track
-         * @description The fixes the app parsed from the original file. It saves other devices the work of parsing. The server
-         *     stores it as is and never looks inside. A parsed track is written once and is immutable. A second upload
-         *     answers 412 and a missing `If-None-Match: *` answers 428. The flight item must exist and not be deleted,
-         *     otherwise 404. A body over `limits.maxTrackBytes` answers 413.
+         * @description The fixes that the app parsed from the original file. They save other devices the work of parsing. The server
+         *     stores them as is and never looks inside. A parsed track is written once and is immutable. A second upload
+         *     answers 412. A missing `If-None-Match: *` answers 428. The flight item must exist and must not be deleted.
+         *     Otherwise the answer is 404. A body over `limits.maxTrackBytes` answers 413.
          */
         put: operations["putTrackJson"];
         post?: never;
@@ -287,8 +290,8 @@ export interface paths {
         };
         /**
          * List my clubs
-         * @description Only available when `clubs` is true, otherwise the server answers 403 or 404. Creating clubs and managing
-         *     members is the server's business, the app only reads.
+         * @description Available only when `clubs` is true. Otherwise the server answers 403 or 404. Creating clubs and managing
+         *     members is the business of the server. The app only reads.
          */
         get: operations["listClubs"];
         put?: never;
@@ -310,10 +313,10 @@ export interface paths {
          * Catch up on the flights of a club
          * @description The flights shared with the club, with the same cursor rules as the collection feed. A flight is shared with a
          *     club when its `data.clubs` lists the club id. The server keeps the club id and the `data.club` summary next to
-         *     the flight, so a club feed never has to load the heavy `data`. An unshare, a delete and a member who left show
-         *     as `deleted: true`, so the client can drop them. The pilot must be a member, otherwise the answer is 404, the
-         *     same 404 as for an unknown club, an unknown, unshared or deleted flight. All cases must look the same, so
-         *     nobody learns what exists.
+         *     the flight. A club feed therefore never has to load the heavy `data`. An unshare, a delete and a member who
+         *     left show as `deleted: true`. The client can then drop them. The pilot must be a member. Otherwise the answer
+         *     is 404. This 404 is the same as for an unknown club and for an unknown, unshared or deleted flight. All cases
+         *     must look the same, so nobody learns what exists.
          */
         get: operations["listClubFlights"];
         put?: never;
@@ -398,7 +401,7 @@ export interface components {
             password: string;
         };
         /**
-         * @description The answer of a sign in. The token lifetime is the server's choice and there is no refresh.
+         * @description The answer of a sign in. The server chooses the token lifetime. There is no refresh.
          * @example {
          *       "token": "eyJhbGciOi...",
          *       "user": {
@@ -408,7 +411,7 @@ export interface components {
          *     }
          */
         Session: {
-            /** @description Opaque. Sent as `Authorization Bearer` on every other route. */
+            /** @description Opaque. The client sends it as `Authorization Bearer` on every other route. */
             token: string;
             user: {
                 id: string;
@@ -417,7 +420,7 @@ export interface components {
             };
         };
         /**
-         * @description The body of every error answer. Extra fields are ignored and the app shows `message` as is.
+         * @description The body of every error answer. The client ignores extra fields. The app shows `message` as is.
          * @example {
          *       "message": "The version does not match."
          *     }
@@ -458,9 +461,9 @@ export interface components {
             auth: {
                 /** @description The client shows the email and password form. */
                 password: boolean;
-                /** @description The client shows Create account next to the form. It also allows OAuth to create accounts. */
+                /** @description The client shows Create account next to the form. It also lets OAuth create accounts. */
                 signup: boolean;
-                /** @description Providers for the popup sign in, one sign in button per entry. An empty array when the server offers none. */
+                /** @description Providers for the popup sign in. The client shows one sign in button for each entry. The array is empty when the server offers none. */
                 oauth: {
                     /** @description Pass it as `{provider}` to `GET /auth/redirect/{provider}`. */
                     id: string;
@@ -468,14 +471,14 @@ export interface components {
                     label: string;
                 }[];
             };
-            /** @description True when the club routes work. Without it the app has no club. */
+            /** @description True when the club routes work. Without it, the app has no clubs. */
             clubs: boolean;
             limits: {
-                /** @description Largest feed page. The client asks for at most this many. */
+                /** @description Largest size of a feed page. The client asks for at most this many items. */
                 maxPage: number;
-                /** @description Largest body of an item write. */
+                /** @description Largest size of the body of an item write. */
                 maxItemBytes: number;
-                /** @description Largest body of a track upload. Bigger bodies answer 413. */
+                /** @description Largest size of the body of a track upload. A bigger body answers 413. */
                 maxTrackBytes: number;
             };
         };
@@ -498,18 +501,18 @@ export interface components {
         Item: {
             /** @description Chosen by the client. 1 to 200 characters. For `prefs` it is the pref key. */
             id: string;
-            /** @description Opaque. Changes on every write, also on a delete. It is the value of the `ETag` header without quotes. */
+            /** @description Opaque. It changes on every write, also on a delete. It is the value of the `ETag` header without quotes. */
             version: string;
             /** @description True for a tombstone. A tombstone has no `data` and no `times`. */
             deleted: boolean;
-            /** @description The record, opaque to the server, store it as is. Absent on a tombstone. */
+            /** @description The record. It is opaque to the server, so store it as is. A tombstone has no `data`. */
             data?: Record<string, never>;
             times?: components["schemas"]["Times"];
             /** @description Only on `prefs`. True when the value is a secret, such as an API key. */
             secret?: boolean;
         };
         /**
-         * @description Maps a top level field of `data` to the client clock in milliseconds when it last changed. Absent on a tombstone.
+         * @description Maps each top level field of `data` to the client clock time, in milliseconds, of its last change. A tombstone has no `times`.
          * @example {
          *       "name": 1784023331000
          *     }
@@ -567,13 +570,13 @@ export interface components {
         ItemPage: {
             /** @description The changed and the deleted items of the signed in account, in a stable server order. */
             items: components["schemas"]["Item"][];
-            /** @description Opaque. Send it back as `since`. On an empty page it is the cursor that was sent, or null when none was. */
+            /** @description Opaque. Send it back as `since`. On an empty page, it is the cursor that the client sent, or null when the client sent none. */
             cursor: string | null;
             /** @description True when the page was full, so there may be more items. */
             more: boolean;
         };
         /**
-         * @description The fields of a `flights` item that the server reads. Every other field is opaque. Not enforced on write.
+         * @description The fields of a `flights` item that the server reads. Every other field is opaque. The server does not enforce these fields on write.
          * @example {
          *       "clubs": [
          *         "c8h2d1"
@@ -587,7 +590,7 @@ export interface components {
         FlightData: {
             /** @description Ids of the clubs the flight is shared with. */
             clubs?: string[];
-            /** @description Opaque summary shown in club feeds, for example `{ "km": 42.1 }`. */
+            /** @description Opaque summary that club feeds show, for example `{ "km": 42.1 }`. */
             club?: Record<string, never>;
             /** @description False for a manual logbook flight without a track. */
             hasTrack?: boolean;
@@ -612,7 +615,7 @@ export interface components {
          *     }
          */
         TrackJson: {
-            /** @description At least one fix. A client rejects the whole track when one fix is missing a field. */
+            /** @description At least one fix. A client rejects the whole track when one fix lacks a field. */
             fixes: {
                 /** @description Unix time in milliseconds, UTC. */
                 t: number;
@@ -620,7 +623,7 @@ export interface components {
                 lat: number;
                 /** @description Longitude in decimal degrees. */
                 lon: number;
-                /** @description Altitude in metres as recorded. GPS altitude when the file has it, otherwise pressure altitude. */
+                /** @description Altitude in metres, as recorded. It is the GPS altitude when the file has one. Otherwise it is the pressure altitude. */
                 alt: number;
             }[];
         };
@@ -666,15 +669,15 @@ export interface components {
         ClubFlight: {
             /** @description Opaque id for the track routes. It is not the id of the owner's item. */
             key: string;
-            /** @description Opaque account id. The app groups the flights of one pilot by it. */
+            /** @description Opaque account id. The app uses it to group the flights of one pilot. */
             owner: string;
             /** @description True when the signed in account owns the flight. */
             mine: boolean;
-            /** @description Opaque. Changes whenever the entry changes. */
+            /** @description Opaque. It changes whenever the entry changes. */
             version: string;
-            /** @description True after an unshare, a delete or when the owner left the club. */
+            /** @description True after an unshare, after a delete, or when the owner left the club. */
             deleted: boolean;
-            /** @description The `club` field of the flight data, or null. Absent when deleted. */
+            /** @description The `club` field of the flight data, or null. The field is absent when `deleted` is true. */
             summary?: Record<string, never> | null;
             /** @description False for a manual flight without a track. */
             hasTrack: boolean;
@@ -701,14 +704,14 @@ export interface components {
          */
         ClubFlightPage: {
             items: components["schemas"]["ClubFlight"][];
-            /** @description Opaque. Send it back as `since`. On an empty page it is the cursor that was sent, or null when none was. */
+            /** @description Opaque. Send it back as `since`. On an empty page, it is the cursor that the client sent, or null when the client sent none. */
             cursor: string | null;
             /** @description True when the page was full, so there may be more items. */
             more: boolean;
         };
     };
     responses: {
-        /** @description An error. The body has at least `message`. */
+        /** @description An error. The body has at least the field `message`. */
         Error: {
             headers: {
                 [name: string]: unknown;
@@ -726,7 +729,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The version does not match, or the item exists on create. The body is the current item. */
+        /** @description The version does not match, or the item exists when the client creates it. The body is the current item. */
         Conflict: {
             headers: {
                 ETag: components["headers"]["ETag"];
@@ -736,7 +739,7 @@ export interface components {
                 "application/json": components["schemas"]["Item"];
             };
         };
-        /** @description Too many requests. Servers may also send `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. */
+        /** @description Too many requests. A server may also send `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. */
         RateLimited: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];
@@ -775,13 +778,13 @@ export interface components {
         ClubId: string;
         /** @description The opaque `key` of a club flight, not the id of the owner's item. */
         Key: string;
-        /** @description The `cursor` of the previous page. Absent starts from the beginning. */
+        /** @description The `cursor` of the previous page. Without it, the feed starts at the beginning. */
         Since: string;
-        /** @description Page size, 1 to `limits.maxPage`. Defaults to `limits.maxPage`. */
+        /** @description Page size, 1 to `limits.maxPage`. The default is `limits.maxPage`. */
         Limit: number;
         /** @description The current item version in double quotes, as the `ETag` header shows it. */
         IfMatch: string;
-        /** @description The value `*` creates the item and fails when it exists. */
+        /** @description The value `*` creates the item. The request fails when the item exists. */
         IfNoneMatch: string;
         /** @description Must be `*`. */
         IfNoneMatchRequired: "*";
@@ -864,7 +867,7 @@ export interface operations {
             query: {
                 /** @description The origin of the app, for example `https://updraft.example.org`. Must match an allowed origin exactly. */
                 origin: string;
-                /** @description A random value the app made for this sign in, 22 to 128 base64url characters. The server echoes it as `state` in the result, so the app can ignore any result that is not its own. */
+                /** @description A random value that the app made for this sign in. It has 22 to 128 base64url characters. The server echoes it as `state` in the result. The app can then ignore any result that is not its own. */
                 app_state: string;
             };
             header?: never;
@@ -930,9 +933,9 @@ export interface operations {
     listChanges: {
         parameters: {
             query?: {
-                /** @description The `cursor` of the previous page. Absent starts from the beginning. */
+                /** @description The `cursor` of the previous page. Without it, the feed starts at the beginning. */
                 since?: components["parameters"]["Since"];
-                /** @description Page size, 1 to `limits.maxPage`. Defaults to `limits.maxPage`. */
+                /** @description Page size, 1 to `limits.maxPage`. The default is `limits.maxPage`. */
                 limit?: components["parameters"]["Limit"];
             };
             header?: never;
@@ -953,7 +956,7 @@ export interface operations {
                     "application/json": components["schemas"]["ItemPage"];
                 };
             };
-            /** @description Bad cursor or limit. */
+            /** @description The cursor or the limit is not valid. */
             400: components["responses"]["Error"];
             401: components["responses"]["Unauthorized"];
             429: components["responses"]["RateLimited"];
@@ -997,7 +1000,7 @@ export interface operations {
             header?: {
                 /** @description The current item version in double quotes, as the `ETag` header shows it. */
                 "If-Match"?: components["parameters"]["IfMatch"];
-                /** @description The value `*` creates the item and fails when it exists. */
+                /** @description The value `*` creates the item. The request fails when the item exists. */
                 "If-None-Match"?: components["parameters"]["IfNoneMatch"];
             };
             path: {
@@ -1236,9 +1239,9 @@ export interface operations {
     listClubFlights: {
         parameters: {
             query?: {
-                /** @description The `cursor` of the previous page. Absent starts from the beginning. */
+                /** @description The `cursor` of the previous page. Without it, the feed starts at the beginning. */
                 since?: components["parameters"]["Since"];
-                /** @description Page size, 1 to `limits.maxPage`. Defaults to `limits.maxPage`. */
+                /** @description Page size, 1 to `limits.maxPage`. The default is `limits.maxPage`. */
                 limit?: components["parameters"]["Limit"];
             };
             header?: never;
@@ -1259,12 +1262,12 @@ export interface operations {
                     "application/json": components["schemas"]["ClubFlightPage"];
                 };
             };
-            /** @description Bad cursor or limit. */
+            /** @description The cursor or the limit is not valid. */
             400: components["responses"]["Error"];
             401: components["responses"]["Unauthorized"];
             /** @description Clubs are off. */
             403: components["responses"]["Error"];
-            /** @description Unknown club, or the pilot is not a member. */
+            /** @description The club is unknown, or the pilot is not a member. */
             404: components["responses"]["Error"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["Unavailable"];
@@ -1294,7 +1297,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description Unknown, unshared or deleted flight, or the pilot is not a member. All look the same. */
+            /** @description The flight is unknown, unshared or deleted, or the pilot is not a member. All cases look the same. */
             404: components["responses"]["Error"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["Unavailable"];
@@ -1324,7 +1327,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description Unknown, unshared or deleted flight, or the pilot is not a member. All look the same. */
+            /** @description The flight is unknown, unshared or deleted, or the pilot is not a member. All cases look the same. */
             404: components["responses"]["Error"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["Unavailable"];

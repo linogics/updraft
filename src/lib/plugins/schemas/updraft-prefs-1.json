@@ -1,6 +1,6 @@
 {
   "name": "updraft/prefs@1",
-  "description": "The personal preferences of the user, kept in this browser, provided by the app on every page. The ion token and API keys are not part of it.",
+  "description": "The personal preferences of the user. This browser keeps them. The app provides them on every page. The ion token and API keys are not part of it.",
   "methods": {
     "units": {
       "description": "The display units. The same frozen object until they change.",
@@ -34,7 +34,7 @@
       }
     },
     "setAltRef": {
-      "description": "Sets the altitude reference. Throws `Invalid altitude reference.` for any other value than `msl` or `agl`.",
+      "description": "Sets the altitude reference. Throws `Invalid altitude reference.` for any value other than `msl` or `agl`.",
       "access": "write",
       "params": [
         {
@@ -49,7 +49,7 @@
       }
     },
     "league": {
-      "description": "Id of the active XC scoring league. `XContest` when the chosen one was removed.",
+      "description": "Id of the active XC scoring league. The id is `XContest` when the chosen league was removed.",
       "access": "read",
       "params": [],
       "returns": {
@@ -122,12 +122,12 @@
       "description": "The scoring league changed."
     },
     "thermals": {
-      "description": "The thermal columns or labels switched on or off."
+      "description": "The thermal columns or labels were switched on or off."
     }
   },
   "$defs": {
     "Units": {
-      "description": "The four display units. Values from the studio are always SI, convert them for display.",
+      "description": "The four display units. Values from the studio are always SI. Convert them for display.",
       "type": "object",
       "properties": {
         "distance": {

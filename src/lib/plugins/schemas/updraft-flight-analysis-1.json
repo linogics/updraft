@@ -1,6 +1,6 @@
 {
   "name": "updraft/flight-analysis@1",
-  "description": "Provided by the studio while it is open, not by the planner. Lookups are by flight id and return null for an unknown id. Results are the studio's own objects, read only.",
+  "description": "The studio provides it while it is open. The planner does not. Lookups use the flight id. An unknown id returns null. The results are objects of the studio. They are read only.",
   "methods": {
     "stats": {
       "description": "Duration, distances, altitudes, max climb and sink, glide ratio and phase shares of the flight.",
@@ -25,7 +25,7 @@
       }
     },
     "transitions": {
-      "description": "Summary of the glides between climbs, with altitudes in `'msl'` or `'agl'`. AGL values are null until ground heights have loaded, so hold `ctx.need('ground')` while asking for them.",
+      "description": "Summary of the glides between climbs, with altitudes in `'msl'` or `'agl'`. AGL values are null until the ground heights load. Hold `ctx.need('ground')` while you ask for them.",
       "access": "read",
       "params": [
         {
@@ -55,7 +55,7 @@
   },
   "events": {
     "changed": {
-      "description": "Flights changed or ground heights arrived, so stats and transitions may differ."
+      "description": "Flights changed or ground heights arrived. Stats and transitions may therefore differ."
     }
   },
   "$defs": {
@@ -73,11 +73,11 @@
         },
         "straightDistance": {
           "type": "number",
-          "description": "Metres, straight line takeoff to landing."
+          "description": "Metres, in a straight line from takeoff to landing."
         },
         "maxDistanceFromTakeoff": {
           "type": "number",
-          "description": "Metres, furthest point from takeoff."
+          "description": "Metres, the furthest point from takeoff."
         },
         "maxAlt": {
           "type": "number",
@@ -159,7 +159,7 @@
       ]
     },
     "TransitionSummary": {
-      "description": "Transition altitudes: where climbs were left and the next one found. Glides only.",
+      "description": "Transition altitudes: where the pilot left a climb and where the pilot found the next one. Glides only.",
       "type": "object",
       "properties": {
         "count": {

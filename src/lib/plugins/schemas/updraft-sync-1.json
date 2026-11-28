@@ -1,6 +1,6 @@
 {
   "name": "updraft/sync@1",
-  "description": "The sync of the logbook with a server, provided by the app on every page. Signing in and out stays with the user.",
+  "description": "The sync of the logbook with a server. The app provides it on every page. Only the user signs in or out.",
   "methods": {
     "status": {
       "description": "The current sync state. A new object on every call.",
@@ -11,7 +11,7 @@
       }
     },
     "syncNow": {
-      "description": "Runs a sync now. Resolves when it ended, also when nothing ran because the user is not signed in or a sync just ran. Failures show in the sync panel of the app and never reject.",
+      "description": "Runs a sync now. It resolves when the sync ends. It also resolves when nothing ran, because the user is not signed in or a sync just ran. Failures show in the sync panel of the app. They never reject.",
       "access": "write",
       "params": [],
       "returns": {
@@ -24,7 +24,7 @@
   },
   "events": {
     "status": {
-      "description": "The status changed: signed in or out, a server was chosen or forgotten, a sync started or ended."
+      "description": "The status changed. The user signed in or out, a server was chosen or forgotten, or a sync started or ended."
     }
   },
   "$defs": {
