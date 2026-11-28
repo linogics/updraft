@@ -13,7 +13,7 @@ src/lib/
   cesium/     3D viewer, terrain providers, flight layer, camera modes
   map/        shared tile sources (base maps, terrain)
   airspace/   openAIP tiles and styling
-  thermals/   kk7 hotspot and skyway overlay
+  thermals/   kk7 thermal and skyway overlay
   xc/         XC scoring in a Web Worker
   demo/       demo flights
   export/     PNG and MP4 rendering

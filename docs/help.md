@@ -88,7 +88,7 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 ### Track and view
 
 - **Track** panel: colour by vario, phase, climb / transition or pilot. Also style (solid, outline, dashed, curtain, glow), width and smoothing.
-- **Scene** panel: the base map and terrain, pilot names, height exaggeration, sun lighting, thermal columns and labels, thermal overlay (hotspots, skyways, opacity) and airspaces.
+- **Scene** panel: the base map and terrain, pilot names, height exaggeration, sun lighting, thermal columns and labels, thermal overlay (thermals, skyways, season, time of day, opacity) and airspaces.
 - The full screen button at the right end of the toolbar hides the browser UI.
 
 The studio URL holds the flights and most view settings. Bookmark it to come back to the same view in this browser.
@@ -293,7 +293,7 @@ The map needs tiles from public servers. These servers see your IP address and t
 - Street map: OpenStreetMap
 - Terrain heights: AWS open data (Terrarium tiles)
 - Airspaces: OpenAIP
-- Thermal hotspots: thermal.kk7.ch
+- Thermals and skyways: thermal.kk7.ch
 - 3D terrain and imagery: Cesium ion, only if you add an ion token
 
 ## Troubleshooting

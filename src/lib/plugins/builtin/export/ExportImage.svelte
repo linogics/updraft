@@ -33,7 +33,7 @@
   const w = $derived(clamp(width));
   const h = $derived(clamp(height));
   const credits = $derived(
-    mapCredits(studio.basemap, studio.terrain, thermalOverlayPrefs.showHotspots || thermalOverlayPrefs.showSkyways)
+    mapCredits(studio.basemap, studio.terrain, thermalOverlayPrefs.showThermals || thermalOverlayPrefs.showSkyways)
   );
   const plugins = $derived(exportPlugins());
   const canExport = $derived(!!studio.capture && !!studio.selected && !busy);

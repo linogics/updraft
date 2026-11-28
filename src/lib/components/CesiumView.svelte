@@ -184,8 +184,7 @@
 
   $effect(() => {
     if (!ready || !thermalLayer) return;
-    const { showHotspots: hotspots, showSkyways: skyways, opacity } = thermalOverlayPrefs;
-    thermalLayer.set({ hotspots, skyways, opacity });
+    thermalLayer.set(thermalOverlayPrefs.draw);
   });
 
   // Terrain dropdown: switch source after the initial load.

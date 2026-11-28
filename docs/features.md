@@ -45,7 +45,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Scene panel with the view toggles: pilot names, height exaggeration 1× to 3×, sun lighting at the recorded time, thermal columns and labels. A full screen button is in the toolbar.
 - Terrain: free AWS Terrain Tiles, Cesium World Terrain with your own ion token, or flat. The app shifts each track so that takeoff is on the ground (at most ±150 m).
 - Base maps in 3D and 2D: satellite (Esri), topo (OpenTopoMap) or OSM with hillshade.
-- Thermal hotspots and skyways from thermal.kk7.ch, in 2D, 3D and the planner.
+- Thermals and skyways from thermal.kk7.ch, in 2D, 3D and the planner. Filter by season and time of day. Set the opacity of each layer.
 - Airspaces from openAIP with your own free key, filtered by class and floor. Click for details in 2D. 3D shows translucent volumes.
 - The URL holds the studio view (flights, layout, track style, filters, alignment). A link restores the view in the same browser.
 - A staged load screen shows while the studio opens.
@@ -144,7 +144,6 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 - Load tracks by URL and import XCTrack tasks (`.xctsk`).
 - More task and waypoint export: a QR code for `.xctsk`, SeeYou `.cup`, XCSoar `.tsk`, KML, FormatGEO.
-- Type, month and time-of-day filters for the thermal hotspots.
 - Exact airspace limits. Today the app treats flight levels and AGL ceilings as MSL. GND floors start at 0 m. The app skips FIR and UIR.
 - Airspaces in the altitude chart.
 - National topo maps such as IGN France (incl. the OACI chart) and IGN Spain.
