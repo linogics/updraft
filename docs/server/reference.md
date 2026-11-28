@@ -4,35 +4,35 @@
 
 Generated from [openapi.yaml](openapi.yaml). The [guide](README.md) explains the reasons.
 
-The HTTP interface between the Updraft app and a sync server. Any server that implements it can be used as a backend.
+The HTTP interface between the Updraft app and a sync server. Any server that implements it works as a backend.
 
-The server stores three collections per account: `flights`, `camera-paths` and `prefs`. Every item has an opaque
-`version` that changes on every write. Writes are conditional (`If-Match`, `If-None-Match`), so two devices can
-never overwrite each other silently. The server never merges. On a conflict it answers 412 with the current item
-and the client merges field by field with the `times` map.
+The server stores three collections for each account: `flights`, `camera-paths` and `prefs`. Every item has an
+opaque `version`. The version changes on every write. Writes are conditional (`If-Match`, `If-None-Match`).
+Two devices can therefore never overwrite each other silently. The server never merges. On a conflict, the server
+answers 412 with the current item. The client then merges the two items field by field with the `times` map.
 
-Club creation, membership, roles and account self service are server business and are not part of this spec.
+Club creation, membership, roles and account self service are server business. They are not part of this spec.
 
 ## Global rules
 
-- **Base path.** All routes live under `/api/updraft/v2`. The client takes the server address a user enters, for
-  example `https://sync.example.com`, and adds the base path. The spec version is `2`.
-- **Auth.** Every route needs the header `Authorization: Bearer <token>`, except the routes that say "No token
-  needed". The token is opaque. It comes from a sign in answer, see `Session`.
-- **Bodies.** Everything is JSON, except track files.
-- **Errors.** An error is a status code and a JSON body `{ "message": "..." }`. Extra fields are ignored. The app
-  shows `message` as is, so keep it short and safe to show.
-- **Capabilities.** The client calls `GET /` first and only uses what the server announces. A route whose
+- **Base path.** All routes are under `/api/updraft/v2`. The client takes the server address that a user enters,
+  for example `https://sync.example.com`, and adds the base path. The spec version is `2`.
+- **Auth.** Every route needs the header `Authorization: Bearer <token>`. The routes that say "No token needed"
+  are the exception. The token is opaque. A sign in answer gives the token, see `Session`.
+- **Bodies.** All bodies are JSON, except track files.
+- **Errors.** An error is a status code and a JSON body `{ "message": "..." }`. The client ignores extra fields.
+  The app shows `message` as is. Keep it short and safe to show.
+- **Capabilities.** The client calls `GET /` first. It uses only what the server announces. A route whose
   capability is off answers 403 or 404.
 - **Size limits.** Answer 413 for a body over `limits.maxItemBytes` or `limits.maxTrackBytes`. Check the size
   before you read the whole body.
-- **Rate limits.** Rate limit the auth routes, they are open to the internet. Answer 429 or 503 with a
-  `Retry-After` header in seconds, the client waits and tries again. A server may also send `RateLimit-Limit`,
+- **Rate limits.** Rate limit the auth routes, because they are open to the internet. Answer 429 or 503 with a
+  `Retry-After` header in seconds. The client waits and tries again. A server may also send `RateLimit-Limit`,
   `RateLimit-Remaining` and `RateLimit-Reset`.
 - **CORS.** The client is a web page on another origin. CORS must allow the app origin and the request headers
-  `Authorization`, `If-Match`, `If-None-Match` and `Content-Type`, and expose the response headers `ETag` and
-  `Retry-After`.
-- **Sign in.** A useful server offers at least one way to sign in: password or an OAuth provider.
+  `Authorization`, `If-Match`, `If-None-Match` and `Content-Type`. CORS must also expose the response headers
+  `ETag` and `Retry-After`.
+- **Sign in.** A server must offer at least one way to sign in: password or an OAuth provider.
 
 Paths below are relative to the base path `/api/updraft/v2`.
 
@@ -77,7 +77,7 @@ These answers can come from the operations below. Each operation lists the ones 
 | Status | Description | Headers | Body |
 | --- | --- | --- | --- |
 | 401 | The token is missing, wrong or expired. The client forgets the token and asks the pilot to sign in again. | none | `application/json`: [Error](#schema-error) |
-| 429 | Too many requests. Servers may also send `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. | `Retry-After`: Seconds to wait before the next try. | `application/json`: [Error](#schema-error) |
+| 429 | Too many requests. A server may also send `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. | `Retry-After`: Seconds to wait before the next try. | `application/json`: [Error](#schema-error) |
 | 503 | The server is busy. Try again later. | `Retry-After`: Seconds to wait before the next try. | `application/json`: [Error](#schema-error) |
 
 ## Meta
@@ -90,8 +90,8 @@ What the server supports. The client reads it first.
 
 <summary><img src="https://img.shields.io/badge/GET-blue?style=flat-square" alt="GET" align="middle" /> <code>/</code> Capabilities</summary>
 
-Tells the client what this server supports. The client calls it first and only uses what the server announces.
-A server needs at least one way to sign in, `auth.password` or an entry in `auth.oauth`.
+Tells the client what the server supports. The client calls it first. It uses only what the server announces.
+A server must offer at least one way to sign in: `auth.password` or an entry in `auth.oauth`.
 
 No token needed.
 
@@ -135,9 +135,9 @@ Sign in with a password or through an OAuth popup, and create an account.
 
 <summary><img src="https://img.shields.io/badge/POST-green?style=flat-square" alt="POST" align="middle" /> <code>/auth/password</code> Sign in with a password</summary>
 
-Only available when `auth.password` is true. Servers must rate limit this route.
-`identity` is the email of the account. Answer an unknown email exactly like a wrong password, so nobody can
-learn which emails exist.
+Available only when `auth.password` is true. Servers must rate limit this route.
+`identity` is the email of the account. Answer an unknown email in the same way as a wrong password. Then
+nobody can learn which emails exist.
 
 No token needed.
 
@@ -178,8 +178,8 @@ Example `200` body:
 
 <summary><img src="https://img.shields.io/badge/POST-green?style=flat-square" alt="POST" align="middle" /> <code>/auth/signup</code> Create an account</summary>
 
-Only available when `auth.signup` is true, otherwise the server answers 403. Servers must rate limit this route.
-The password needs at least 8 characters.
+Available only when `auth.signup` is true. Otherwise the server answers 403. Servers must rate limit this route.
+The password must have at least 8 characters.
 
 No token needed.
 
@@ -220,19 +220,20 @@ Example `200` body:
 
 <summary><img src="https://img.shields.io/badge/GET-blue?style=flat-square" alt="GET" align="middle" /> <code>/auth/redirect/{provider}</code> Start an OAuth sign in</summary>
 
-Only for providers listed in `auth.oauth`. The app opens this URL in a popup. Servers must rate limit this route.
+Available only for providers listed in `auth.oauth`. The app opens this URL in a popup. Servers must rate limit
+this route.
 
-1. The server checks `origin` against its allow list of exact app origins and `app_state` against
-   `^[A-Za-z0-9_-]{22,128}$`. It answers 400 for either and 404 for an unknown provider.
+1. The server checks `origin` against its allow list of exact app origins. It checks `app_state` against
+   `^[A-Za-z0-9_-]{22,128}$`. It answers 400 when either check fails. It answers 404 for an unknown provider.
 2. The server makes its own random `state` and a PKCE verifier. It saves `state`, the verifier, `origin`,
-   `app_state` and the provider in a cookie. The cookie has path `/api/updraft/v2/auth`, `HttpOnly`,
-   `SameSite=Lax`, `Secure` on https and a lifetime of 10 minutes. `Lax` is needed so the cookie comes back
-   on the provider's redirect.
+   `app_state` and the provider in a cookie. The cookie has path `/api/updraft/v2/auth`, `HttpOnly` and
+   `SameSite=Lax`. It has `Secure` on https. Its lifetime is 10 minutes. `Lax` is needed so that the cookie
+   comes back on the provider's redirect.
 3. The server redirects (302) to the provider with `state` and a PKCE challenge (method `S256`).
 
-The redirect URL registered at the provider is `<public url>/api/updraft/v2/auth/callback`. The public url is
-configured on the server and never read from the request, so a forged `Host` header cannot steer the redirect.
-The provider then returns to `GET /auth/callback`.
+The redirect URL registered at the provider is `<public url>/api/updraft/v2/auth/callback`. The server
+configuration sets the public url. The server never reads it from the request. A forged `Host` header
+therefore cannot steer the redirect. The provider then returns to `GET /auth/callback`.
 
 No token needed.
 
@@ -240,7 +241,7 @@ No token needed.
 | --- | --- | --- | --- | --- |
 | `provider` | path | yes | `string` | An `id` from `auth.oauth`. |
 | `origin` | query | yes | `string` | The origin of the app, for example `https://updraft.example.org`. Must match an allowed origin exactly. |
-| `app_state` | query | yes | `string` (pattern `^[A-Za-z0-9_-]{22,128}$`) | A random value the app made for this sign in, 22 to 128 base64url characters. The server echoes it as `state` in the result, so the app can ignore any result that is not its own. |
+| `app_state` | query | yes | `string` (pattern `^[A-Za-z0-9_-]{22,128}$`) | A random value that the app made for this sign in. It has 22 to 128 base64url characters. The server echoes it as `state` in the result. The app can then ignore any result that is not its own. |
 
 | Status | Description | Body |
 | --- | --- | --- |
@@ -258,30 +259,32 @@ Also: 429 (see [Common responses](#common-responses)).
 
 <summary><img src="https://img.shields.io/badge/GET-blue?style=flat-square" alt="GET" align="middle" /> <code>/auth/callback</code> Finish an OAuth sign in</summary>
 
-Where the provider redirects the popup to. Not called by the app directly. Servers must rate limit this route.
+The provider redirects the popup to this route. The app does not call it directly. Servers must rate limit this
+route.
 
-1. The server reads the cookie and deletes it, then compares `state`. When the cookie is missing, expired or
-   does not match, there is no trusted origin. Answer 400 with a plain page and do not redirect.
-2. The server exchanges `code` for a token with the PKCE verifier and fetches the provider account.
-3. The server matches a server account, first by an earlier link of that provider account, then by the same
-   email, which it then links. When nothing matches it creates an account only if `auth.signup` is true.
+1. The server reads the cookie and deletes it. Then it compares `state`. When the cookie is missing, expired or
+   does not match, there is no trusted origin. Answer 400 with a plain page. Do not redirect.
+2. The server exchanges `code` for a token with the PKCE verifier. It fetches the provider account.
+3. The server looks for a server account. First it looks for an earlier link of that provider account. Then it
+   looks for the same email, and links the account when it finds one. When nothing matches, the server creates
+   an account only if `auth.signup` is true.
    Otherwise the sign in fails with the message `No account matches your <provider label> email. Ask the server admin to create one with that email.`
 4. The server redirects (302) to `<origin>/oauth-callback.html#<result>` with `Referrer-Policy: no-referrer`
-   and `Cache-Control: no-store`. `origin` is the allowed app origin saved in the cookie, never anything from
-   the query. `<result>` is `encodeURIComponent(JSON.stringify(message))`. It is in the fragment so no server,
-   proxy or log sees the token.
+   and `Cache-Control: no-store`. `origin` is the allowed app origin that the cookie saved. It is never
+   anything from the query. `<result>` is `encodeURIComponent(JSON.stringify(message))`. It is in the fragment,
+   so no server, proxy or log sees the token.
 
 `message` is one of:
 
-- `{ "type": "updraft-auth", "state": "...", "token": "...", "user": { "id": "...", "name": "..." } }`, the same session as a password sign in.
-- `{ "type": "updraft-auth", "state": "...", "error": "..." }`, with a message that is safe to show.
+- `{ "type": "updraft-auth", "state": "...", "token": "...", "user": { "id": "...", "name": "..." } }`. This is the same session as a password sign in.
+- `{ "type": "updraft-auth", "state": "...", "error": "..." }`. The message is safe to show.
 
 `state` is the `app_state` of the start request. The app accepts a message only if `type` is `updraft-auth` and
 `state` equals its own `app_state`.
 
-The page `/oauth-callback.html` ships with the app. It reads the fragment, removes it from the address bar,
-posts the message on a `BroadcastChannel` named `updraft-auth` and closes the popup. It does not use
-`window.opener`, because providers send `Cross-Origin-Opener-Policy` headers that cut it.
+The page `/oauth-callback.html` ships with the app. It reads the fragment and removes it from the address bar.
+It posts the message on a `BroadcastChannel` named `updraft-auth` and closes the popup. It does not use
+`window.opener`, because providers send `Cross-Origin-Opener-Policy` headers that block it.
 
 No token needed.
 
@@ -309,29 +312,29 @@ The three collections of an account, with a catch-up feed and conditional writes
 
 <summary><img src="https://img.shields.io/badge/GET-blue?style=flat-square" alt="GET" align="middle" /> <code>/{collection}</code> Catch up on a collection</summary>
 
-Returns the items of the signed in account that changed after `since`, in a stable server order, deleted
-items as tombstones. Items carry `data` and `times` but never track bytes. The cursor is an opaque string.
-The client stores it and sends it back as `since`. Keep calling with the returned `cursor` while `more` is
-true. Without `since` the feed starts at the beginning.
+Returns the items of the signed in account that changed after `since`. The items are in a stable server order.
+Deleted items are tombstones. Items carry `data` and `times` but never track bytes. The cursor is an opaque
+string. The client stores it and sends it back as `since`. Keep calling with the returned `cursor` while `more`
+is true. Without `since`, the feed starts at the beginning.
 
-An empty page returns the sent cursor, or `null` when none was sent. `more` is true when the page is full.
-`limit` is 1 to `limits.maxPage` and defaults to `limits.maxPage`.
+An empty page returns the sent cursor, or `null` when the client sent none. `more` is true when the page is
+full. `limit` is 1 to `limits.maxPage`. It defaults to `limits.maxPage`.
 
-A malformed cursor, a cursor the server does not know and a bad `limit` all answer 400. After a 400 on a stored
-cursor the client starts again from the beginning, so a server may change its cursor format or lose its
-history. Use cursors, never offsets. A cursor stays correct while items are written, and a server can answer
-it with an index seek.
+A malformed cursor, an unknown cursor and a bad `limit` all answer 400. After a 400 on a stored cursor, the
+client starts again from the beginning. A server can therefore change its cursor format or lose its history.
+Use cursors, never offsets. A cursor stays correct while items are written. A server can answer it with an
+index seek.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
 | `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` | One of the collections the server stores per account. |
-| `since` | query | no | `string` | The `cursor` of the previous page. Absent starts from the beginning. |
-| `limit` | query | no | `integer` (min 1) | Page size, 1 to `limits.maxPage`. Defaults to `limits.maxPage`. |
+| `since` | query | no | `string` | The `cursor` of the previous page. Without it, the feed starts at the beginning. |
+| `limit` | query | no | `integer` (min 1) | Page size, 1 to `limits.maxPage`. The default is `limits.maxPage`. |
 
 | Status | Description | Body |
 | --- | --- | --- |
 | 200 | One page. | `application/json`: [ItemPage](#schema-itempage) |
-| 400 | Bad cursor or limit. | `application/json`: [Error](#schema-error) |
+| 400 | The cursor or the limit is not valid. | `application/json`: [Error](#schema-error) |
 
 Also: 401, 429, 503 (see [Common responses](#common-responses)).
 
@@ -372,8 +375,8 @@ Example `200` body:
 
 <summary><img src="https://img.shields.io/badge/GET-blue?style=flat-square" alt="GET" align="middle" /> <code>/{collection}/{id}</code> Fetch one item</summary>
 
-The `ETag` header is the item version in double quotes. It answers 404 only when the item never existed.
-A deleted item answers 200 with the tombstone, which has no `data` and no `times`.
+The `ETag` header is the item version in double quotes. The server answers 404 only when the item never
+existed. A deleted item answers 200 with the tombstone. The tombstone has no `data` and no `times`.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
@@ -413,25 +416,25 @@ Example `200` body:
 
 <summary><img src="https://img.shields.io/badge/PUT-orange?style=flat-square" alt="PUT" align="middle" /> <code>/{collection}/{id}</code> Create or update an item</summary>
 
-Create needs `If-None-Match: *`. It fails with 412 when the item exists, also as a tombstone. Update needs
-`If-Match` with the current version. It fails with 412 when the version is not the current one. A request with
-neither header answers 428. An `If-Match` on an item that never existed answers 404. The 412 body is the
-current item, so the client does not need another request. Writing a tombstone with `If-Match` on the
-tombstone version revives the item.
+To create an item, send `If-None-Match: *`. The request fails with 412 when the item exists, also as a
+tombstone. To update an item, send `If-Match` with the current version. The request fails with 412 when the
+version is not the current one. A request with neither header answers 428. An `If-Match` on an item that never
+existed answers 404. The 412 body is the current item, so the client does not need another request. A write
+with `If-Match` set to the tombstone version revives the item.
 
 The server stores `data` and `times` as is. It reads only the known fields of `flights`, see `FlightData`.
-Manual logbook flights live in `flights` too.
+Manual logbook flights are in `flights` too.
 
-`secret` is for `prefs`. The client sets it on `cesiumIonToken` and `openaipKey`, and only after the pilot
-opted in to syncing them. A server must keep such items out of its logs and never expose them in another
-route, for example a club feed or an admin export.
+`secret` is for `prefs`. The client sets it on `cesiumIonToken` and `openaipKey`. It does this only after the
+pilot opted in to syncing them. A server must keep such items out of its logs. A server must never expose
+them in another route, for example a club feed or an admin export.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
 | `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` | One of the collections the server stores per account. |
 | `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
 | `If-Match` | header | no | `string` | The current item version in double quotes, as the `ETag` header shows it. |
-| `If-None-Match` | header | no | `string` | The value `*` creates the item and fails when it exists. |
+| `If-None-Match` | header | no | `string` | The value `*` creates the item. The request fails when the item exists. |
 
 Request body (required): `application/json`: [ItemWrite](#schema-itemwrite)
 
@@ -453,7 +456,7 @@ Request body (required): `application/json`: [ItemWrite](#schema-itemwrite)
 | 200 | Stored. The body is the stored item. Headers: `ETag`: The item version in double quotes. | `application/json`: [Item](#schema-item) |
 | 400 | The body is not a valid `ItemWrite`. | `application/json`: [Error](#schema-error) |
 | 404 | `If-Match` was sent for an item that never existed. | `application/json`: [Error](#schema-error) |
-| 412 | The version does not match, or the item exists on create. The body is the current item. Headers: `ETag`: The item version in double quotes. | `application/json`: [Item](#schema-item) |
+| 412 | The version does not match, or the item exists when the client creates it. The body is the current item. Headers: `ETag`: The item version in double quotes. | `application/json`: [Item](#schema-item) |
 | 413 | The body is larger than `limits.maxItemBytes`. | `application/json`: [Error](#schema-error) |
 | 428 | Neither `If-Match` nor `If-None-Match` was sent. | `application/json`: [Error](#schema-error) |
 
@@ -503,8 +506,8 @@ Example `412` body:
 
 <summary><img src="https://img.shields.io/badge/DELETE-red?style=flat-square" alt="DELETE" align="middle" /> <code>/{collection}/{id}</code> Delete an item</summary>
 
-Needs `If-Match` with the current version. The server keeps a tombstone that shows in the feed, so other
-devices learn about the delete. The tombstone has a new version, no `data` and no `times`. Deleting a flight
+Send `If-Match` with the current version. The server keeps a tombstone that shows in the feed. Other devices
+then learn about the delete. The tombstone has a new version, no `data` and no `times`. A delete of a flight
 also deletes its tracks.
 
 | Parameter | In | Required | Type | Description |
@@ -517,7 +520,7 @@ also deletes its tracks.
 | --- | --- | --- |
 | 204 | Deleted. The tombstone stays. | none |
 | 404 | The item never existed. | `application/json`: [Error](#schema-error) |
-| 412 | The version does not match, or the item exists on create. The body is the current item. Headers: `ETag`: The item version in double quotes. | `application/json`: [Item](#schema-item) |
+| 412 | The version does not match, or the item exists when the client creates it. The body is the current item. Headers: `ETag`: The item version in double quotes. | `application/json`: [Item](#schema-item) |
 | 428 | `If-Match` was not sent. | `application/json`: [Error](#schema-error) |
 
 Also: 401, 429, 503 (see [Common responses](#common-responses)).
@@ -552,7 +555,7 @@ Track files of a flight. Each file is written once.
 
 <summary><img src="https://img.shields.io/badge/GET-blue?style=flat-square" alt="GET" align="middle" /> <code>/flights/{id}/track</code> Fetch the original track file</summary>
 
-Answers the bytes with the `Content-Type` they were stored with. A deleted flight has no tracks.
+Returns the stored bytes with the `Content-Type` they were stored with. A deleted flight has no tracks.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
@@ -573,10 +576,10 @@ Also: 401, 429, 503 (see [Common responses](#common-responses)).
 
 <summary><img src="https://img.shields.io/badge/PUT-orange?style=flat-square" alt="PUT" align="middle" /> <code>/flights/{id}/track</code> Upload the original track file</summary>
 
-The raw bytes of the file the pilot imported (IGC, GPX, FIT, KML and more), with any `Content-Type`.
-The server stores and serves it back with that type, and never parses it. A track is written once and is
-immutable. A second upload answers 412 and a missing `If-None-Match: *` answers 428. The flight item must
-exist and not be deleted, otherwise 404. A body over `limits.maxTrackBytes` answers 413.
+The raw bytes of the file that the pilot imported (IGC, GPX, FIT, KML and more), with any `Content-Type`.
+The server stores the file and serves it back with that type. It never parses the file. A track is written once
+and is immutable. A second upload answers 412. A missing `If-None-Match: *` answers 428. The flight item must
+exist and must not be deleted. Otherwise the answer is 404. A body over `limits.maxTrackBytes` answers 413.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
@@ -643,10 +646,10 @@ Example `200` body:
 
 <summary><img src="https://img.shields.io/badge/PUT-orange?style=flat-square" alt="PUT" align="middle" /> <code>/flights/{id}/track.json</code> Upload the parsed track</summary>
 
-The fixes the app parsed from the original file. It saves other devices the work of parsing. The server
-stores it as is and never looks inside. A parsed track is written once and is immutable. A second upload
-answers 412 and a missing `If-None-Match: *` answers 428. The flight item must exist and not be deleted,
-otherwise 404. A body over `limits.maxTrackBytes` answers 413.
+The fixes that the app parsed from the original file. They save other devices the work of parsing. The server
+stores them as is and never looks inside. A parsed track is written once and is immutable. A second upload
+answers 412. A missing `If-None-Match: *` answers 428. The flight item must exist and must not be deleted.
+Otherwise the answer is 404. A body over `limits.maxTrackBytes` answers 413.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
@@ -688,7 +691,7 @@ Also: 401, 429, 503 (see [Common responses](#common-responses)).
 
 ## Clubs
 
-Read only access to the flights shared with a club.
+Read only access to the flights that are shared with a club.
 
 <a id="listclubs"></a>
 
@@ -696,8 +699,8 @@ Read only access to the flights shared with a club.
 
 <summary><img src="https://img.shields.io/badge/GET-blue?style=flat-square" alt="GET" align="middle" /> <code>/clubs</code> List my clubs</summary>
 
-Only available when `clubs` is true, otherwise the server answers 403 or 404. Creating clubs and managing
-members is the server's business, the app only reads.
+Available only when `clubs` is true. Otherwise the server answers 403 or 404. Creating clubs and managing
+members is the business of the server. The app only reads.
 
 | Status | Description | Body |
 | --- | --- | --- |
@@ -730,23 +733,23 @@ Example `200` body:
 
 The flights shared with the club, with the same cursor rules as the collection feed. A flight is shared with a
 club when its `data.clubs` lists the club id. The server keeps the club id and the `data.club` summary next to
-the flight, so a club feed never has to load the heavy `data`. An unshare, a delete and a member who left show
-as `deleted: true`, so the client can drop them. The pilot must be a member, otherwise the answer is 404, the
-same 404 as for an unknown club, an unknown, unshared or deleted flight. All cases must look the same, so
-nobody learns what exists.
+the flight. A club feed therefore never has to load the heavy `data`. An unshare, a delete and a member who
+left show as `deleted: true`. The client can then drop them. The pilot must be a member. Otherwise the answer
+is 404. This 404 is the same as for an unknown club and for an unknown, unshared or deleted flight. All cases
+must look the same, so nobody learns what exists.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
 | `clubId` | path | yes | `string` | The id of a club from `GET /clubs`. |
-| `since` | query | no | `string` | The `cursor` of the previous page. Absent starts from the beginning. |
-| `limit` | query | no | `integer` (min 1) | Page size, 1 to `limits.maxPage`. Defaults to `limits.maxPage`. |
+| `since` | query | no | `string` | The `cursor` of the previous page. Without it, the feed starts at the beginning. |
+| `limit` | query | no | `integer` (min 1) | Page size, 1 to `limits.maxPage`. The default is `limits.maxPage`. |
 
 | Status | Description | Body |
 | --- | --- | --- |
 | 200 | One page. | `application/json`: [ClubFlightPage](#schema-clubflightpage) |
-| 400 | Bad cursor or limit. | `application/json`: [Error](#schema-error) |
+| 400 | The cursor or the limit is not valid. | `application/json`: [Error](#schema-error) |
 | 403 | Clubs are off. | `application/json`: [Error](#schema-error) |
-| 404 | Unknown club, or the pilot is not a member. | `application/json`: [Error](#schema-error) |
+| 404 | The club is unknown, or the pilot is not a member. | `application/json`: [Error](#schema-error) |
 
 Also: 401, 429, 503 (see [Common responses](#common-responses)).
 
@@ -788,7 +791,7 @@ Example `200` body:
 | Status | Description | Body |
 | --- | --- | --- |
 | 200 | The file, with the `Content-Type` it was stored with. | `*/*`: `string` (binary) |
-| 404 | Unknown, unshared or deleted flight, or the pilot is not a member. All look the same. | `application/json`: [Error](#schema-error) |
+| 404 | The flight is unknown, unshared or deleted, or the pilot is not a member. All cases look the same. | `application/json`: [Error](#schema-error) |
 
 Also: 401, 429, 503 (see [Common responses](#common-responses)).
 
@@ -808,7 +811,7 @@ Also: 401, 429, 503 (see [Common responses](#common-responses)).
 | Status | Description | Body |
 | --- | --- | --- |
 | 200 | The parsed fixes. | `application/json`: [TrackJson](#schema-trackjson) |
-| 404 | Unknown, unshared or deleted flight, or the pilot is not a member. All look the same. | `application/json`: [Error](#schema-error) |
+| 404 | The flight is unknown, unshared or deleted, or the pilot is not a member. All cases look the same. | `application/json`: [Error](#schema-error) |
 
 Also: 401, 429, 503 (see [Common responses](#common-responses)).
 
@@ -883,11 +886,11 @@ Example `200` body:
 
 <summary><code>Session</code> The answer of a sign in.</summary>
 
-The token lifetime is the server's choice and there is no refresh.
+The server chooses the token lifetime. There is no refresh.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `token` | `string` | yes | Opaque. Sent as `Authorization Bearer` on every other route. |
+| `token` | `string` | yes | Opaque. The client sends it as `Authorization Bearer` on every other route. |
 | `user` | `object` | yes |  |
 | `user.id` | `string` | yes |  |
 | `user.name` | `string` | yes | A label for the account, such as the email. |
@@ -910,7 +913,7 @@ The token lifetime is the server's choice and there is no refresh.
 
 <summary><code>Error</code> The body of every error answer.</summary>
 
-Extra fields are ignored and the app shows `message` as is.
+The client ignores extra fields. The app shows `message` as is.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -935,15 +938,15 @@ Extra fields are ignored and the app shows `message` as is.
 | `version` | `2` | yes | Must be 2. The client refuses any other value. |
 | `auth` | `object` | yes |  |
 | `auth.password` | `boolean` | yes | The client shows the email and password form. |
-| `auth.signup` | `boolean` | yes | The client shows Create account next to the form. It also allows OAuth to create accounts. |
-| `auth.oauth` | `object`[] | yes | Providers for the popup sign in, one sign in button per entry. An empty array when the server offers none. |
+| `auth.signup` | `boolean` | yes | The client shows Create account next to the form. It also lets OAuth create accounts. |
+| `auth.oauth` | `object`[] | yes | Providers for the popup sign in. The client shows one sign in button for each entry. The array is empty when the server offers none. |
 | `auth.oauth[].id` | `string` | yes | Pass it as `{provider}` to `GET /auth/redirect/{provider}`. |
 | `auth.oauth[].label` | `string` | yes | Display name for the sign in button. |
-| `clubs` | `boolean` | yes | True when the club routes work. Without it the app has no club. |
+| `clubs` | `boolean` | yes | True when the club routes work. Without it, the app has no clubs. |
 | `limits` | `object` | yes |  |
-| `limits.maxPage` | `integer` | yes | Largest feed page. The client asks for at most this many. |
-| `limits.maxItemBytes` | `integer` | yes | Largest body of an item write. |
-| `limits.maxTrackBytes` | `integer` | yes | Largest body of a track upload. Bigger bodies answer 413. |
+| `limits.maxPage` | `integer` | yes | Largest size of a feed page. The client asks for at most this many items. |
+| `limits.maxItemBytes` | `integer` | yes | Largest size of the body of an item write. |
+| `limits.maxTrackBytes` | `integer` | yes | Largest size of the body of a track upload. A bigger body answers 413. |
 
 ```json
 {
@@ -978,9 +981,9 @@ Extra fields are ignored and the app shows `message` as is.
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `id` | `string` (min length 1, max length 200) | yes | Chosen by the client. 1 to 200 characters. For `prefs` it is the pref key. |
-| `version` | `string` | yes | Opaque. Changes on every write, also on a delete. It is the value of the `ETag` header without quotes. |
+| `version` | `string` | yes | Opaque. It changes on every write, also on a delete. It is the value of the `ETag` header without quotes. |
 | `deleted` | `boolean` | yes | True for a tombstone. A tombstone has no `data` and no `times`. |
-| `data` | `object` | no | The record, opaque to the server, store it as is. Absent on a tombstone. |
+| `data` | `object` | no | The record. It is opaque to the server, so store it as is. A tombstone has no `data`. |
 | `times` | [Times](#schema-times) | no |  |
 | `secret` | `boolean` | no | Only on `prefs`. True when the value is a secret, such as an API key. |
 
@@ -1006,9 +1009,9 @@ Extra fields are ignored and the app shows `message` as is.
 
 <details>
 
-<summary><code>Times</code> Maps a top level field of `data` to the client clock in milliseconds when it last changed.</summary>
+<summary><code>Times</code> Maps each top level field of `data` to the client clock time, in milliseconds, of its last change.</summary>
 
-Absent on a tombstone.
+A tombstone has no `times`.
 
 Type: `object`, every value is `number`.
 
@@ -1056,7 +1059,7 @@ Type: `object`, every value is `number`.
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `items` | [Item](#schema-item)[] | yes | The changed and the deleted items of the signed in account, in a stable server order. |
-| `cursor` | `string` or `null` | yes | Opaque. Send it back as `since`. On an empty page it is the cursor that was sent, or null when none was. |
+| `cursor` | `string` or `null` | yes | Opaque. Send it back as `since`. On an empty page, it is the cursor that the client sent, or null when the client sent none. |
 | `more` | `boolean` | yes | True when the page was full, so there may be more items. |
 
 ```json
@@ -1094,12 +1097,12 @@ Type: `object`, every value is `number`.
 
 <summary><code>FlightData</code> The fields of a `flights` item that the server reads.</summary>
 
-Every other field is opaque. Not enforced on write.
+Every other field is opaque. The server does not enforce these fields on write.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `clubs` | `string`[] | no | Ids of the clubs the flight is shared with. |
-| `club` | `object` | no | Opaque summary shown in club feeds, for example `{ "km": 42.1 }`. |
+| `club` | `object` | no | Opaque summary that club feeds show, for example `{ "km": 42.1 }`. |
 | `hasTrack` | `boolean` | no | False for a manual logbook flight without a track. |
 
 ```json
@@ -1126,11 +1129,11 @@ The server never looks inside.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `fixes` | `object`[] | yes | At least one fix. A client rejects the whole track when one fix is missing a field. |
+| `fixes` | `object`[] | yes | At least one fix. A client rejects the whole track when one fix lacks a field. |
 | `fixes[].t` | `number` | yes | Unix time in milliseconds, UTC. |
 | `fixes[].lat` | `number` | yes | Latitude in decimal degrees. |
 | `fixes[].lon` | `number` | yes | Longitude in decimal degrees. |
-| `fixes[].alt` | `number` | yes | Altitude in metres as recorded. GPS altitude when the file has it, otherwise pressure altitude. |
+| `fixes[].alt` | `number` | yes | Altitude in metres, as recorded. It is the GPS altitude when the file has one. Otherwise it is the pressure altitude. |
 
 ```json
 {
@@ -1207,11 +1210,11 @@ It carries a summary and never the flight data.
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `key` | `string` | yes | Opaque id for the track routes. It is not the id of the owner's item. |
-| `owner` | `string` | yes | Opaque account id. The app groups the flights of one pilot by it. |
+| `owner` | `string` | yes | Opaque account id. The app uses it to group the flights of one pilot. |
 | `mine` | `boolean` | yes | True when the signed in account owns the flight. |
-| `version` | `string` | yes | Opaque. Changes whenever the entry changes. |
-| `deleted` | `boolean` | yes | True after an unshare, a delete or when the owner left the club. |
-| `summary` | `object` or `null` | no | The `club` field of the flight data, or null. Absent when deleted. |
+| `version` | `string` | yes | Opaque. It changes whenever the entry changes. |
+| `deleted` | `boolean` | yes | True after an unshare, after a delete, or when the owner left the club. |
+| `summary` | `object` or `null` | no | The `club` field of the flight data, or null. The field is absent when `deleted` is true. |
 | `hasTrack` | `boolean` | yes | False for a manual flight without a track. |
 
 ```json
@@ -1239,7 +1242,7 @@ It carries a summary and never the flight data.
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `items` | [ClubFlight](#schema-clubflight)[] | yes |  |
-| `cursor` | `string` or `null` | yes | Opaque. Send it back as `since`. On an empty page it is the cursor that was sent, or null when none was. |
+| `cursor` | `string` or `null` | yes | Opaque. Send it back as `since`. On an empty page, it is the cursor that the client sent, or null when the client sent none. |
 | `more` | `boolean` | yes | True when the page was full, so there may be more items. |
 
 ```json

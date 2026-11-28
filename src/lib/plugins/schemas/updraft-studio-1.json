@@ -1,9 +1,9 @@
 {
   "name": "updraft/studio@1",
-  "description": "Provided by the studio while it is open, not by the planner. Every value is read through a function, so it is always current. Call the function again instead of keeping its result.",
+  "description": "The studio provides it while it is open. The planner does not. You read every value through a function, so it is always current. Call the function again. Do not keep its result.",
   "methods": {
     "flights": {
-      "description": "All pilots in the studio, in list order. The same frozen array until flights, colors or visibility change.",
+      "description": "All pilots in the studio, in list order. The array stays the same frozen object until flights, colors or visibility change.",
       "access": "read",
       "params": [],
       "returns": {
@@ -83,7 +83,7 @@
       }
     },
     "setVisible": {
-      "description": "Shows or hides the pilot with that flight id. An unknown id is ignored. Anything but a boolean throws `Visible must be true or false.`. Fires `flights`.",
+      "description": "Shows or hides the pilot with that flight id. An unknown id is ignored. Any value other than a boolean throws `Visible must be true or false.`. It fires `flights`.",
       "access": "write",
       "params": [
         {
@@ -104,7 +104,7 @@
       }
     },
     "league": {
-      "description": "Id of the scoring league in use. Plugin leagues are `<plugin id>:<league id>`. `XContest` when the chosen one was removed.",
+      "description": "Id of the scoring league in use. Plugin leagues are `<plugin id>:<league id>`. The id is `XContest` when the chosen league was removed.",
       "access": "read",
       "params": [],
       "returns": {
@@ -135,7 +135,7 @@
       }
     },
     "setLeague": {
-      "description": "Switches the scoring league like the user would, so scores of the old league are dropped and scoring restarts. An unknown id throws `Unknown league \"x\".`. The current league is a no-op.",
+      "description": "Switches the scoring league in the same way as the user. The scores of the old league are dropped and scoring restarts. An unknown id throws `Unknown league \"x\".`. Setting the current league does nothing.",
       "access": "write",
       "params": [
         {
@@ -150,7 +150,7 @@
       }
     },
     "play": {
-      "description": "Starts playback. A no-op while playing. At the end it starts again from the beginning.",
+      "description": "Starts playback. It does nothing while playback runs. At the end, it starts again from the beginning.",
       "access": "write",
       "params": [],
       "returns": {
@@ -158,7 +158,7 @@
       }
     },
     "pause": {
-      "description": "Stops playback. A no-op while paused.",
+      "description": "Stops playback. It does nothing while playback is paused.",
       "access": "write",
       "params": [],
       "returns": {
@@ -174,7 +174,7 @@
       }
     },
     "range": {
-      "description": "The in and out marks of the timeline, which set the video export range, in ms on the studio clock. Unset marks read as the studio start and end. The same frozen object until a mark or the studio range changes.",
+      "description": "The in and out marks of the timeline, in ms on the studio clock. They set the video export range. Unset marks read as the studio start and end. The object stays the same frozen object until a mark or the studio range changes.",
       "access": "read",
       "params": [],
       "returns": {
@@ -194,7 +194,7 @@
       }
     },
     "setRange": {
-      "description": "Sets both marks. Both must be finite numbers with `start` before `end`, otherwise it throws `Range start and end must be finite numbers.` or `Range start must be before end.`. Values outside the studio range are clamped into it first, and the clamped values must still be in order, so a range entirely outside the studio throws `Range start must be before end.` too.",
+      "description": "Sets both marks. Both must be finite numbers, and `start` must be before `end`. Otherwise it throws `Range start and end must be finite numbers.` or `Range start must be before end.`. The studio first clamps values outside the studio range into it. The clamped values must still be in order. A range entirely outside the studio therefore also throws `Range start must be before end.`.",
       "access": "write",
       "params": [
         {
@@ -223,7 +223,7 @@
       }
     },
     "viewer": {
-      "description": "The Cesium viewer. Null while there is no 3D view, for example in the 2D map. The `viewer` event fires when it changes.",
+      "description": "The Cesium viewer. It is null while there is no 3D view, for example in the 2D map. The `viewer` event fires when it changes.",
       "access": "read",
       "params": [],
       "returns": {
@@ -243,7 +243,7 @@
       "description": "The playback time changed."
     },
     "flights": {
-      "description": "The pilot list changed: a flight was added or removed, or a color, visibility (also `setVisible`) or time shift changed."
+      "description": "The pilot list changed. A flight was added or removed, or a color, the visibility (also through `setVisible`) or a time shift changed."
     },
     "selection": {
       "description": "The selected pilot changed."
@@ -261,10 +261,10 @@
       "description": "Playback started or stopped."
     },
     "range": {
-      "description": "The effective range changed: the timeline marks, or the studio start and end while they are unset."
+      "description": "The effective range changed. Either the timeline marks changed, or the studio start and end changed while the marks are unset."
     },
     "viewer": {
-      "description": "The 3D view appeared or went away, so `viewer()` returns a different value."
+      "description": "The 3D view appeared or went away. `viewer()` now returns a different value."
     }
   },
   "$defs": {
@@ -274,7 +274,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Flight id, the value for `StudioService.selectedId()` and `select()`."
+          "description": "Flight id. It is the value for `StudioService.selectedId()` and `select()`."
         },
         "pilot": {
           "type": "string",
@@ -324,7 +324,7 @@
               "alt"
             ]
           },
-          "description": "Track points sorted by time. `t` is in ms on the studio clock, so time shifts of the pilot are already applied.\n`lat` and `lon` are degrees, `alt` is metres. Shared with the studio, do not modify it or its objects."
+          "description": "Track points sorted by time. `t` is in ms on the studio clock, so the time shifts of the pilot are already applied.\n`lat` and `lon` are in degrees and `alt` is in metres. The studio shares this array. Do not modify it or its objects."
         }
       },
       "required": [
@@ -337,7 +337,7 @@
       ]
     },
     "Units": {
-      "description": "The four display units. Values from the studio are always SI, convert them for display.",
+      "description": "The four display units. Values from the studio are always SI. Convert them for display.",
       "type": "object",
       "properties": {
         "distance": {

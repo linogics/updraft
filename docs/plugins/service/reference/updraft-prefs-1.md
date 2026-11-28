@@ -1,6 +1,6 @@
 # updraft/prefs@1
 
-Service `updraft/prefs@1`. The personal preferences of the user, kept in this browser, provided by the app on every page.
+Service `updraft/prefs@1`. The personal preferences of the user. This browser keeps them. The app provides them on every page.
 The ion token and API keys are not part of it.
 
 ## Events
@@ -12,7 +12,7 @@ Subscribe with `on(event: PrefsEvent, fn: () => void): () => void`.
 | `units` | The user or a plugin changed the display units. |
 | `altRef` | The altitude reference changed. |
 | `league` | The scoring league changed. |
-| `thermals` | The thermal columns or labels switched on or off. |
+| `thermals` | The thermal columns or labels were switched on or off. |
 
 ## Members
 
@@ -23,8 +23,8 @@ Methods marked `write` change state, the others only read.
 | `units(): Readonly<Units>` | read | The display units. The same frozen object until they change. |
 | `setUnits(units: Units): void` | write | Sets the display units. Throws `Invalid units.` when a field is not one of its allowed values. |
 | `altRef(): AltRef` | read | The altitude reference. |
-| `setAltRef(ref: AltRef): void` | write | Sets the altitude reference. Throws `Invalid altitude reference.` for any other value than `msl` or `agl`. |
-| `league(): string` | read | Id of the active XC scoring league. `XContest` when the chosen one was removed. |
+| `setAltRef(ref: AltRef): void` | write | Sets the altitude reference. Throws `Invalid altitude reference.` for any value other than `msl` or `agl`. |
+| `league(): string` | read | Id of the active XC scoring league. The id is `XContest` when the chosen league was removed. |
 | `setLeague(id: string): void` | write | Switches the XC league for the whole app. An unknown id throws `Unknown league "x".`. |
 | `thermalColumns(): boolean` | read | Whether the thermal columns are drawn in the 3D view. |
 | `thermalLabels(): boolean` | read | Whether the thermal labels are drawn in the 3D view. |
@@ -42,7 +42,7 @@ type AltRef = 'msl' | 'agl';
 
 ### Units
 
-The four display units. Values from the studio are always SI, convert them for display.
+The four display units. Values from the studio are always SI. Convert them for display.
 
 | Field | Type | Description |
 | --- | --- | --- |

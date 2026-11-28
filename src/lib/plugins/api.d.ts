@@ -1,40 +1,40 @@
 /**
  * The public contract of the Updraft plugin API, version 2 of the studio kind.
  *
- * This file is self-contained and the single source of truth. The app type-checks its own services against it.
- * Plugins are plain JavaScript modules, so use it from JSDoc, for example
+ * This file is self-contained. It is the single source of truth. The app type-checks its own services against it.
+ * Plugins are plain JavaScript modules. Use this file from JSDoc, for example
  * `/** @param {import('./updraft-plugin.d.ts').PluginContext} ctx *\/`.
  */
 import type { Viewer } from 'cesium';
 
-/** A dock a panel can sit in. The user can move the panel afterwards. */
+/** A dock that can hold a panel. The user can move the panel afterwards. */
 export type PluginDock = 'left' | 'right' | 'bottom';
 
 /** A page that can show a panel. `'plan'` is the XC planner. */
 export type PluginHost = 'studio' | 'plan';
 
-/** Background work a plugin can ask the studio for. `'xc'` scores the flights, `'ground'` loads ground heights. */
+/** Background work that a plugin can request from the studio. `'xc'` scores the flights. `'ground'` loads ground heights. */
 export type NeedKind = 'xc' | 'ground';
 
 /** The altitude reference for transition altitudes. */
 export type AltRef = 'msl' | 'agl';
 
-/** What a service factory gets. */
+/** The object that a service factory receives. */
 export interface ServiceContext {
-  /** Another service this one depends on. Built on first use. A cycle throws a clear error. */
+  /** Returns another service that this service depends on. The studio builds it on first use. A cycle throws a clear error. */
   use<T = unknown>(name: string): T;
 }
 
 /**
- * Builds a service on its first use. The result is cached and every caller gets the same object.
- * Treat everything a service returns as read only. A service may also offer write functions, documented per
- * service. The data they return stays read only.
+ * Builds a service on its first use. The studio caches the result, so every caller gets the same object.
+ * Treat everything that a service returns as read only. A service may also offer write functions.
+ * The documentation of each service lists them. The data that they return stays read only.
  */
 export type ServiceFactory = (ctx: ServiceContext) => object;
 
 /**
  * The JSON Schema subset that describes values in a service schema. Numbers must be finite.
- * `$ref` only points into `$defs` of the same service schema, as `#/$defs/Name`.
+ * `$ref` can only point into `$defs` of the same service schema, as `#/$defs/Name`.
  */
 export interface JsonSchema {
   /** The JSON type. `number` rejects `NaN` and infinities, `integer` is a whole number. */
@@ -45,9 +45,9 @@ export interface JsonSchema {
   const?: unknown;
   /** Schemas of the named fields of an object. Extra fields are allowed. */
   properties?: Record<string, JsonSchema>;
-  /** Names of the fields that must be present, which means not `undefined`. */
+  /** Names of the fields that must be present. A present field is not `undefined`. */
   required?: string[];
-  /** `false` forbids extra fields, a schema checks every field that is not in `properties`. */
+  /** `false` forbids extra fields. A schema checks every field that is not in `properties`. */
   additionalProperties?: boolean | JsonSchema;
   /** Schema of every item of an array. */
   items?: JsonSchema;
@@ -62,8 +62,8 @@ export interface JsonSchema {
   /** Human readable text, shown in the API explorer. */
   description?: string;
   /**
-   * `function` is a callback or a function value, `opaque` is a host object that cannot be described and is
-   * not checked, for example the Cesium viewer, `void` is the absence of a value, `promise` is a promise
+   * `function` is a callback or a function value. `opaque` is a host object that cannot be described and is
+   * not checked, for example the Cesium viewer. `void` is the absence of a value. `promise` is a promise
    * whose value matches `resolves`.
    */
   'x-kind'?: 'function' | 'opaque' | 'void' | 'promise';
@@ -75,7 +75,7 @@ export interface JsonSchema {
 export interface ServiceMethodSchema {
   /** What the method does. Shown in the API explorer. */
   description: string;
-  /** `read` returns data and changes nothing, `write` changes state. Generated from the `@write` TSDoc tag. */
+  /** `read` returns data and changes nothing. `write` changes state. Generated from the `@write` TSDoc tag. */
   access: 'read' | 'write';
   /** The parameters in call order. */
   params: { name: string; optional?: boolean; schema: JsonSchema }[];
@@ -84,20 +84,21 @@ export interface ServiceMethodSchema {
 }
 
 /**
- * The machine readable description of one service: methods with parameters, results and whether they write,
- * and events. Plugins ship it next to the factory. Generate it from your own `.d.ts` with `scripts/gen-plugin-docs.mjs`.
- * Calls across an installed plugin are checked against it, a call or result that does not match throws.
+ * The machine readable description of one service. It lists the methods with their parameters, their results and
+ * whether they write. It also lists the events. Plugins ship it next to the factory. To make it, run
+ * `scripts/gen-plugin-docs.mjs` on your own `.d.ts`. The app checks calls to an installed plugin against it.
+ * A call or result that does not match throws.
  */
 export interface ServiceSchema {
   /** The service name, the same as the key in `provides`. */
   name: string;
   /** What the service is for. Shown in the API explorer. */
   description: string;
-  /** The methods by name. A function `on(event, fn)` is not listed, declare `events` instead. */
+  /** The methods by name. Do not list the function `on(event, fn)`. Declare `events` instead. */
   methods: Record<string, ServiceMethodSchema>;
-  /** The events `on` accepts, by name. Leave it out for a service without `on`. */
+  /** The events that `on` accepts, by name. Omit it for a service without `on`. */
   events?: Record<string, { description: string }>;
-  /** Shared schemas that `$ref` points to. */
+  /** Shared schemas that `$ref` references. */
   $defs?: Record<string, JsonSchema>;
 }
 
@@ -112,31 +113,31 @@ export interface ServiceProvision {
 /** Fields every plugin kind may have. */
 export interface PluginBase {
   /**
-   * Services this plugin offers, by name `vendor/service@major`, each part matching `[a-z0-9-]{1,40}`.
-   * Each comes with its `schema`. The first provider of a name wins, a second one is refused. The vendor `updraft` is reserved.
-   * Removing the plugin removes its services.
+   * Services that this plugin offers, by name `vendor/service@major`. Each part must match `[a-z0-9-]{1,40}`.
+   * Each service comes with its `schema`. The first provider of a name wins. The app refuses a second provider.
+   * The vendor `updraft` is reserved. Removing the plugin removes its services.
    */
   provides?: Record<string, ServiceProvision>;
-  /** Services this plugin uses. `ctx.use` only hands out these. */
+  /** Services that this plugin uses. `ctx.use` gives out only these services. */
   requires?: string[];
 }
 
-/** What a mounted studio plugin gets. Data comes from services, see `StudioService`. It is frozen. */
+/** The object that a mounted studio plugin receives. Data comes from services, see `StudioService`. The object is frozen. */
 export interface PluginContext {
   /**
-   * A service named in the plugin's `requires`. Any other name throws `Service "x" is not in requires.`.
-   * A missing provider throws too, but the panel is not mounted at all in that case, the user sees which services are missing.
+   * Returns a service that is named in the `requires` of the plugin. Any other name throws `Service "x" is not in requires.`.
+   * A missing provider also throws. In that case the studio does not mount the panel at all. The user sees which services are missing.
    */
   use<T = unknown>(name: string): T;
   /**
-   * A div over the 3D and 2D views, owned by the plugin. It has `position: absolute`, fills the views and has
-   * `pointer-events: none`, so clicks pass through. Set `pointer-events: auto` on your own children that need clicks.
-   * The studio removes it on unmount. In the planner it covers the map.
+   * A div over the 3D and 2D views. The plugin owns it. It has `position: absolute` and fills the views.
+   * It has `pointer-events: none`, so clicks pass through. Set `pointer-events: auto` on your own children that need clicks.
+   * The studio removes it on unmount. In the planner, it covers the map.
    */
   overlay: HTMLDivElement;
   /**
-   * Asks the studio to run background work for as long as the plugin is mounted. Returns a release function.
-   * Every need is released on unmount. Any other `kind` throws. In the planner it throws `need is not available in the planner.`.
+   * Asks the studio to run background work while the plugin is mounted. Returns a release function.
+   * The studio releases every need on unmount. Any other `kind` throws. In the planner, it throws `need is not available in the planner.`.
    */
   need(kind: NeedKind): () => void;
 }
@@ -144,12 +145,12 @@ export interface PluginContext {
 /** Kind `studio`. A panel in a dock, apiVersion 2. */
 export interface StudioPlugin extends PluginBase {
   /**
-   * `vendor/name`, each part matching `[a-z0-9-]{1,40}`, for example `acme/wind-panel`.
-   * Unique among plugins and built-in panels. Stable, it identifies the panel in the saved layout.
+   * `vendor/name`. Each part must match `[a-z0-9-]{1,40}`, for example `acme/wind-panel`.
+   * It must be unique among plugins and built-in panels. It must not change, because it identifies the panel in the saved layout.
    * The vendor `updraft` is reserved for bundled plugins.
    */
   id: string;
-  /** Not blank. Shown as the panel title, in the Panels menu and in the export dialogs. */
+  /** Must not be blank. The studio shows it as the panel title, in the Panels menu and in the export dialogs. */
   name: string;
   /** Must be `'studio'`. */
   kind: 'studio';
@@ -157,29 +158,29 @@ export interface StudioPlugin extends PluginBase {
   apiVersion: 2;
   /** The dock the panel starts in. */
   dock: PluginDock;
-  /** Pages that show the panel, defaults to `['studio']`. A non-empty list without duplicates. */
+  /** Pages that show the panel. The default is `['studio']`. The list must not be empty and must not have duplicates. */
   hosts?: PluginHost[];
   /**
-   * Called when the panel is shown, again with a fresh `el` and `ctx` each time it is shown.
+   * The studio calls it each time it shows the panel, with a fresh `el` and `ctx`.
    * `el` is an empty div that fills the panel body. Write to it with `textContent` or DOM calls, not `innerHTML`,
-   * when the text comes from flight files. The returned function is called once when the panel is hidden or the
-   * plugin is removed. Stop timers, listeners and anything else you started there.
+   * when the text comes from flight files. The studio calls the returned function once, when the panel is hidden
+   * or the plugin is removed. In that function, stop timers, listeners and anything else that you started.
    */
   mount(el: HTMLElement, ctx: PluginContext): void | (() => void);
   /**
-   * Paints onto image and video exports. `ctx2d` is the 2D context of the export frame, `time` is the studio
-   * playback time of that frame in ms. It must be synchronous, a returned promise is ignored. The frame size is
-   * `ctx2d.canvas.width` by `ctx2d.canvas.height`. The canvas state is restored after each plugin.
-   * It has no `ctx`, keep the studio service from `mount` in a module variable if you need flight data.
+   * Paints onto image and video exports. `ctx2d` is the 2D context of the export frame. `time` is the studio
+   * playback time of that frame in ms. It must be synchronous. The studio ignores a returned promise. The frame size is
+   * `ctx2d.canvas.width` by `ctx2d.canvas.height`. The studio restores the canvas state after each plugin.
+   * This function has no `ctx`. To get flight data, keep the studio service from `mount` in a module variable.
    */
   drawExport?(ctx2d: CanvasRenderingContext2D, time: number): void;
 }
 
-/** Kind `service`. A headless plugin, apiVersion 1: no panel, it only provides services. */
+/** Kind `service`. A headless plugin, apiVersion 1. It has no panel. It only provides services. */
 export interface ServicePlugin extends PluginBase {
-  /** `vendor/name`, each part matching `[a-z0-9-]{1,40}`. Unique among plugins. The vendor `updraft` is reserved for bundled plugins. */
+  /** `vendor/name`. Each part must match `[a-z0-9-]{1,40}`. It must be unique among plugins. The vendor `updraft` is reserved for bundled plugins. */
   id: string;
-  /** Not blank. */
+  /** Must not be blank. */
   name: string;
   /** Must be `'service'`. */
   kind: 'service';
@@ -191,7 +192,7 @@ export interface ServicePlugin extends PluginBase {
 
 // Converter kind
 
-/** A track as plugins see it. Times in Unix ms, altitude in m, positions in degrees. */
+/** A track as plugins see it. Times are in Unix ms, altitudes in m and positions in degrees. */
 export interface PluginTrack {
   /** Pilot name. */
   pilot: string;
@@ -201,18 +202,18 @@ export interface PluginTrack {
   site: string | null;
   /** Flight date, `YYYY-MM-DD`. */
   date: string;
-  /** At least one fix, `t` never decreasing. */
+  /** At least one fix. `t` never decreases. */
   fixes: readonly Readonly<{ t: number; lat: number; lon: number; alt: number }>[];
 }
 
 /**
- * Kind `converter`. One track file format, apiVersion 1. A plugin reads and/or writes its format, the app converts through its own
- * flight model. Data that `PluginTrack` has no field for is lost.
+ * Kind `converter`. One track file format, apiVersion 1. A plugin reads its format, writes its format, or does both.
+ * The app converts through its own flight model. Data that has no field in `PluginTrack` is lost.
  */
 export interface ConverterPlugin extends PluginBase {
-  /** `vendor/name`, each part matching `[a-z0-9-]{1,40}`. Unique among plugins. The vendor `updraft` is reserved for bundled plugins. */
+  /** `vendor/name`. Each part must match `[a-z0-9-]{1,40}`. It must be unique among plugins. The vendor `updraft` is reserved for bundled plugins. */
   id: string;
-  /** Not blank. */
+  /** Must not be blank. */
   name: string;
   /** Must be `'converter'`. */
   kind: 'converter';
@@ -221,21 +222,21 @@ export interface ConverterPlugin extends PluginBase {
   /** Format name shown to the user, for example `IGC`. Not blank. */
   label: string;
   /**
-   * Lower case file extensions without the dot, 1 to 10 characters from `[a-z0-9]`, no duplicates.
-   * The first one is used for written files. An extension already handled by another converter is refused.
+   * Lower case file extensions without the dot. Each has 1 to 10 characters from `[a-z0-9]`. Duplicates are not allowed.
+   * The app uses the first extension for written files. The app refuses an extension that another converter already handles.
    */
   extensions: string[];
-  /** Media type of written files. Defaults to `application/octet-stream`. */
+  /** Media type of written files. The default is `application/octet-stream`. */
   mime?: string;
-  /** Parses a file. Throw an Error with a message for the user when it is not valid. The app validates the result. */
+  /** Parses a file. When the file is not valid, throw an Error with a message for the user. The app validates the result. */
   read?(file: File): PluginTrack | Promise<PluginTrack>;
-  /** Builds the file content. Text is stored as UTF-8. */
+  /** Builds the file content. The app stores text as UTF-8. */
   write?(track: PluginTrack): string | Uint8Array;
 }
 
 // XC planner kind
 
-/** A planned route as export plugins get it. */
+/** A planned route as export plugins receive it. */
 export interface PlanRoute {
   /** Turnpoints in order, at least 2. */
   points: readonly Readonly<{ lat: number; lon: number }>[];
@@ -243,69 +244,69 @@ export interface PlanRoute {
   speed: number;
 }
 
-/** One file format a planned route can be saved as. */
+/** One file format that can hold a saved planned route. */
 export interface PlanExport {
-  /** Shown on the export button, for example `XCTrack task`. Not blank. */
+  /** The export button shows it, for example `XCTrack task`. Must not be blank. */
   label: string;
   /** Lower case file extension without the dot, 1 to 10 characters from `[a-z0-9]`. */
   extension: string;
-  /** Media type of the file. Defaults to `application/octet-stream`. */
+  /** Media type of the file. The default is `application/octet-stream`. */
   mime?: string;
-  /** Builds the file content. Text is stored as UTF-8. */
+  /** Builds the file content. The app stores text as UTF-8. */
   write(route: PlanRoute): string | Uint8Array;
 }
 
 /** One route type a league scores. */
 export interface LeagueRule {
-  /** Shown to the user, for example `FAI triangle`. Not blank. */
+  /** The user sees it, for example `FAI triangle`. Must not be blank. */
   name: string;
   /**
    * `free`: distance via up to 3 turnpoints. `flat`: triangle. `fai`: FAI triangle.
    * `oar`: out-and-return via 1 turnpoint. `oar2`: out-and-return via 2 turnpoints.
    */
   type: 'free' | 'flat' | 'fai' | 'oar' | 'oar2';
-  /** Points per km, greater than 0, at most 10. */
+  /** Points per km. Greater than 0, at most 10. */
   multiplier: number;
-  /** Shortest side of a triangle as a share of the total, greater than 0 and below 0.5. `fai` only defaults to 0.28, `flat` has none unless set. */
+  /** Shortest side of a triangle as a share of the total. Greater than 0 and below 0.5. Only `fai` has a default, 0.28. `flat` has none unless you set it. */
   minSide?: number;
-  /** Longest side of a triangle as a share of the total, between 0 and 1, `flat` only. Must be above `minSide`. */
+  /** Longest side of a triangle as a share of the total. Between 0 and 1. For `flat` only. Must be above `minSide`. */
   maxSide?: number;
-  /** Shortest route in km that scores at all, 0 to 1000. */
+  /** Shortest route in km that scores. 0 to 1000. */
   minDistance?: number;
   /**
-   * Closing gap allowed for triangles and out-and-returns, all in km, each 0 to 100 and `relative` 0 to 1.
-   * The gap is max(fixed, relative * route length). Not for `free`.
+   * Allowed closing gap for triangles and out-and-returns. `fixed` and `free` are in km, each 0 to 100.
+   * `relative` is 0 to 1. The gap is max(fixed, relative * route length). Not allowed for rules of type `free`.
    */
   closing?: { fixed?: number; free?: number; relative?: number };
-  /** FAI cylinders in km, 0 to 5. Turnpoints are moved out by this radius. */
+  /** FAI cylinders in km, 0 to 5. The scoring moves turnpoints out by this radius. */
   cylinders?: number;
-  /** Decimals of the final score, 1 or 2, default 2. */
+  /** Decimals of the final score, 1 or 2. The default is 2. */
   decimals?: 1 | 2;
 }
 
-/** A scoring league made of declarative rules, so scoring never runs plugin code. */
+/** A scoring league made of declarative rules. Scoring therefore never runs plugin code. */
 export interface PlanLeague {
-  /** Unique within the plugin, `[a-z0-9-]{1,40}`. The app stores it as `<plugin id>:<id>`. */
+  /** Must be unique within the plugin and match `[a-z0-9-]{1,40}`. The app stores it as `<plugin id>:<id>`. */
   id: string;
-  /** Shown in the league pickers. Not blank. */
+  /** The league pickers show it. Must not be blank. */
   label: string;
-  /** 1 to 10 rules, the best scoring one wins. */
+  /** 1 to 10 rules. The rule with the best score wins. */
   rules: LeagueRule[];
 }
 
-/** Kind `xc-planner`. An extension of the XC planner, apiVersion 1: headless, it adds export buttons and scoring leagues. */
+/** Kind `xc-planner`. An extension of the XC planner, apiVersion 1. It is headless. It adds export buttons and scoring leagues. */
 export interface XcPlannerPlugin extends PluginBase {
-  /** `vendor/name`, each part matching `[a-z0-9-]{1,40}`. Unique among plugins. The vendor `updraft` is reserved for bundled plugins. */
+  /** `vendor/name`. Each part must match `[a-z0-9-]{1,40}`. It must be unique among plugins. The vendor `updraft` is reserved for bundled plugins. */
   id: string;
-  /** Not blank. */
+  /** Must not be blank. */
   name: string;
   /** Must be `'xc-planner'`. */
   kind: 'xc-planner';
   /** Must be `1`. */
   apiVersion: 1;
-  /** Task file formats, 1 to 10. Extensions must be unique within the plugin, other plugins may reuse them. */
+  /** Task file formats, 1 to 10. Extensions must be unique within the plugin. Other plugins may reuse them. */
   exports?: PlanExport[];
-  /** XC scoring leagues, 1 to 20. They apply everywhere the app scores. At least one of `exports` and `leagues` is needed. */
+  /** XC scoring leagues, 1 to 20. They apply everywhere the app scores. The plugin must have at least one of `exports` and `leagues`. */
   leagues?: PlanLeague[];
 }
 
@@ -314,17 +315,17 @@ export interface XcPlannerPlugin extends PluginBase {
 /** The quantity a badge measures. Thresholds and values are SI: metres, m/s, seconds, or a plain count. */
 export type BadgeUnit = 'distance' | 'speed' | 'duration' | 'altitude' | 'vario' | 'count';
 
-/** One flight as badges see it. Everything is SI, so convert for display only. */
+/** One flight as badges see it. All values are SI. Convert them for display only. */
 export interface BadgeFlight {
   /** Flight date, `YYYY-MM-DD`. */
   date: string;
-  /** Takeoff site name, or null when unknown. May be blank or differ in case between flights. */
+  /** Takeoff site name, or null when unknown. The name may be blank. It may differ in case between flights. */
   site: string | null;
-  /** Glider name, or null when unknown. May be blank or differ in case between flights. */
+  /** Glider name, or null when unknown. The name may be blank. It may differ in case between flights. */
   glider: string | null;
   /** Airtime in seconds. */
   durationS: number;
-  /** Free distance in metres, the furthest of the free route and the distance from takeoff. */
+  /** Free distance in metres. It is the larger of the free route and the distance from takeoff. */
   freeDistance: number;
   /** Highest altitude in metres above sea level. */
   maxAltMsl: number;
@@ -336,7 +337,7 @@ export interface BadgeFlight {
   bestClimb: number;
   /** Biggest altitude gain of one thermal in metres. */
   bestThermalGain: number;
-  /** The best scored route of the flight, missing when none scored. */
+  /** The best scored route of the flight. Missing when no route scored. */
   xc?: {
     /** Route type: `free`, `flat` (flat triangle), `fai` (FAI triangle), `oar` or `oar2` (out-and-return). */
     kind: string;
@@ -349,39 +350,39 @@ export interface BadgeFlight {
 
 /** One tiered achievement. The tier is the highest threshold that `value` reaches. */
 export interface BadgeDef {
-  /** Unique within the plugin, `[a-z0-9-]{1,40}`. */
+  /** Must be unique within the plugin and match `[a-z0-9-]{1,40}`. */
   id: string;
-  /** Shown to the user, for example `Longest flight`. Not blank. */
+  /** The user sees it, for example `Longest flight`. Must not be blank. */
   label: string;
-  /** The quantity the badge measures, it tells the app how to display the value. */
+  /** The quantity that the badge measures. It tells the app how to display the value. */
   unit: BadgeUnit;
   /**
    * The values for Bronze, Silver, Gold, Platinum, Diamond, Cloudbase, Stratos and Legend, in that order.
-   * Exactly 8 finite numbers above 0, strictly increasing, in the SI unit of `unit`.
+   * There must be exactly 8 finite numbers above 0. They must increase strictly. They use the SI unit of `unit`.
    */
   thresholds: number[];
   /**
-   * The badge value over all flights of a pilot, in any order. Return a finite number of 0 or more.
-   * It must never drop when a flight is added, like a maximum or a count. Anything else counts as 0.
+   * The badge value over all flights of a pilot. The flights are in any order. Return a finite number of 0 or more.
+   * The value must never drop when a flight is added, as with a maximum or a count. The app counts any other result as 0.
    */
   value(flights: BadgeFlight[]): number;
 }
 
-/** Kind `badge`. A set of badges, apiVersion 1: headless, the app shows the tiers a pilot reached. */
+/** Kind `badge`. A set of badges, apiVersion 1. It is headless. The app shows the tiers that a pilot reached. */
 export interface BadgePlugin extends PluginBase {
-  /** `vendor/name`, each part matching `[a-z0-9-]{1,40}`. Unique among plugins. The vendor `updraft` is reserved for bundled plugins. */
+  /** `vendor/name`. Each part must match `[a-z0-9-]{1,40}`. It must be unique among plugins. The vendor `updraft` is reserved for bundled plugins. */
   id: string;
-  /** Not blank. */
+  /** Must not be blank. */
   name: string;
   /** Must be `'badge'`. */
   kind: 'badge';
   /** Must be `1`. */
   apiVersion: 1;
-  /** 1 or more, ids unique within the plugin. */
+  /** 1 or more. The ids must be unique within the plugin. */
   badges: BadgeDef[];
 }
 
-/** The four display units. Values from the studio are always SI, convert them for display. */
+/** The four display units. Values from the studio are always SI. Convert them for display. */
 export interface Units {
   /** Distances: kilometres, miles or nautical miles. */
   distance: 'km' | 'mi' | 'nm';
@@ -395,7 +396,7 @@ export interface Units {
 
 /** One pilot in the studio. */
 export interface PluginFlight {
-  /** Flight id, the value for `StudioService.selectedId()` and `select()`. */
+  /** Flight id. It is the value for `StudioService.selectedId()` and `select()`. */
   readonly id: string;
   /** Pilot name. */
   readonly pilot: string;
@@ -406,8 +407,8 @@ export interface PluginFlight {
   /** Whether the pilot is shown. */
   readonly visible: boolean;
   /**
-   * Track points sorted by time. `t` is in ms on the studio clock, so time shifts of the pilot are already applied.
-   * `lat` and `lon` are degrees, `alt` is metres. Shared with the studio, do not modify it or its objects.
+   * Track points sorted by time. `t` is in ms on the studio clock, so the time shifts of the pilot are already applied.
+   * `lat` and `lon` are in degrees and `alt` is in metres. The studio shares this array. Do not modify it or its objects.
    */
   readonly fixes: readonly { t: number; lat: number; lon: number; alt: number }[];
 }
@@ -416,7 +417,7 @@ export interface PluginFlight {
 export type StudioEvent =
   /** The playback time changed. */
   | 'time'
-  /** The pilot list changed: a flight was added or removed, or a color, visibility (also `setVisible`) or time shift changed. */
+  /** The pilot list changed. A flight was added or removed, or a color, the visibility (also through `setVisible`) or a time shift changed. */
   | 'flights'
   /** The selected pilot changed. */
   | 'selection'
@@ -428,25 +429,25 @@ export type StudioEvent =
   | 'league'
   /** Playback started or stopped. */
   | 'playing'
-  /** The effective range changed: the timeline marks, or the studio start and end while they are unset. */
+  /** The effective range changed. Either the timeline marks changed, or the studio start and end changed while the marks are unset. */
   | 'range'
-  /** The 3D view appeared or went away, so `viewer()` returns a different value. */
+  /** The 3D view appeared or went away. `viewer()` now returns a different value. */
   | 'viewer';
 
 /**
- * Service `updraft/studio@1`. Provided by the studio while it is open, not by the planner.
- * Every value is read through a function, so it is always current. Call the function again instead of keeping its result.
+ * Service `updraft/studio@1`. The studio provides it while it is open. The planner does not.
+ * You read every value through a function, so it is always current. Call the function again. Do not keep its result.
  */
 export interface StudioService {
   /**
-   * Calls `fn` after the named event fired, at most once per animation frame. `fn` gets no payload, read the
-   * current values through the functions of this service. It does not fire for the state at the time you subscribe,
-   * so call your draw once yourself. Returns a function that stops it. Inside a plugin, every subscription made
-   * through a service from `ctx.use` also stops on its own when the plugin unmounts. An unknown event throws
-   * `Unknown event "x" of updraft/studio@1.`.
+   * * Calls `fn` after the named event fires, at most once per animation frame. `fn` gets no payload. Read the
+   * current values through the functions of this service. It does not fire for the state at the time you
+   * subscribe, so draw once yourself. Returns a function that stops the subscription. Inside a plugin, every
+   * subscription made through a service from `ctx.use` also stops when the plugin unmounts. An unknown event
+   * throws `Unknown event "x" of updraft/studio@1.`.
    */
   on(event: StudioEvent, fn: () => void): () => void;
-  /** All pilots in the studio, in list order. The same frozen array until flights, colors or visibility change. */
+  /** All pilots in the studio, in list order. The array stays the same frozen object until flights, colors or visibility change. */
   flights(): readonly PluginFlight[];
   /** Playback time in ms on the studio clock. */
   time(): number;
@@ -467,42 +468,43 @@ export interface StudioService {
    */
   select(id: string): void;
   /**
-   * Shows or hides the pilot with that flight id. An unknown id is ignored. Anything but a boolean throws
-   * `Visible must be true or false.`. Fires `flights`.
+   * Shows or hides the pilot with that flight id. An unknown id is ignored. Any value other than a boolean throws
+   * `Visible must be true or false.`. It fires `flights`.
    * @write
    */
   setVisible(id: string, visible: boolean): void;
-  /** Id of the scoring league in use. Plugin leagues are `<plugin id>:<league id>`. `XContest` when the chosen one was removed. */
+  /** Id of the scoring league in use. Plugin leagues are `<plugin id>:<league id>`. The id is `XContest` when the chosen league was removed. */
   league(): string;
   /** All scoring leagues, bundled and from plugins. The same frozen array until the list changes. */
   leagues(): readonly Readonly<{ id: string; label: string }>[];
   /**
-   * Switches the scoring league like the user would, so scores of the old league are dropped and scoring restarts.
-   * An unknown id throws `Unknown league "x".`. The current league is a no-op.
+   * Switches the scoring league in the same way as the user. The scores of the old league are dropped and scoring restarts.
+   * An unknown id throws `Unknown league "x".`. Setting the current league does nothing.
    * @write
    */
   setLeague(id: string): void;
   /**
-   * Starts playback. A no-op while playing. At the end it starts again from the beginning.
+   * Starts playback. It does nothing while playback runs. At the end, it starts again from the beginning.
    * @write
    */
   play(): void;
   /**
-   * Stops playback. A no-op while paused.
+   * Stops playback. It does nothing while playback is paused.
    * @write
    */
   pause(): void;
   /** Whether playback is running. */
   playing(): boolean;
   /**
-   * The in and out marks of the timeline, which set the video export range, in ms on the studio clock.
-   * Unset marks read as the studio start and end. The same frozen object until a mark or the studio range changes.
+   * The in and out marks of the timeline, in ms on the studio clock. They set the video export range.
+   * Unset marks read as the studio start and end. The object stays the same frozen object until a mark or the studio range changes.
    */
   range(): Readonly<{ start: number; end: number }>;
   /**
-   * Sets both marks. Both must be finite numbers with `start` before `end`, otherwise it throws
+   * Sets both marks. Both must be finite numbers, and `start` must be before `end`. Otherwise it throws
    * `Range start and end must be finite numbers.` or `Range start must be before end.`.
-   * Values outside the studio range are clamped into it first, and the clamped values must still be in order, so a range entirely outside the studio throws `Range start must be before end.` too.
+   * The studio first clamps values outside the studio range into it. The clamped values must still be in order.
+   * A range entirely outside the studio therefore also throws `Range start must be before end.`.
    * @write
    */
   setRange(start: number, end: number): void;
@@ -511,7 +513,7 @@ export interface StudioService {
    * @write
    */
   clearRange(): void;
-  /** The Cesium viewer. Null while there is no 3D view, for example in the 2D map. The `viewer` event fires when it changes. */
+  /** The Cesium viewer. It is null while there is no 3D view, for example in the 2D map. The `viewer` event fires when it changes. */
   viewer(): Viewer | null;
 }
 
@@ -521,9 +523,9 @@ export interface FlightStats {
   duration: number;
   /** Metres along the track. */
   trackLength: number;
-  /** Metres, straight line takeoff to landing. */
+  /** Metres, in a straight line from takeoff to landing. */
   straightDistance: number;
-  /** Metres, furthest point from takeoff. */
+  /** Metres, the furthest point from takeoff. */
   maxDistanceFromTakeoff: number;
   /** Highest altitude in metres. */
   maxAlt: number;
@@ -543,7 +545,7 @@ export interface FlightStats {
   glideRatio: number | null;
 }
 
-/** Transition altitudes: where climbs were left and the next one found. Glides only. */
+/** Transition altitudes: where the pilot left a climb and where the pilot found the next one. Glides only. */
 export interface TransitionSummary {
   /** Number of glides. */
   count: number;
@@ -561,27 +563,27 @@ export interface TransitionSummary {
 
 /** Events of `AnalysisService.on`. */
 export type AnalysisEvent =
-  /** Flights changed or ground heights arrived, so stats and transitions may differ. */
+  /** Flights changed or ground heights arrived. Stats and transitions may therefore differ. */
   'changed';
 
 /**
- * Service `updraft/flight-analysis@1`. Provided by the studio while it is open, not by the planner.
- * Lookups are by flight id and return null for an unknown id. Results are the studio's own objects, read only.
+ * Service `updraft/flight-analysis@1`. The studio provides it while it is open. The planner does not.
+ * Lookups use the flight id. An unknown id returns null. The results are objects of the studio. They are read only.
  */
 export interface AnalysisService {
   /**
-   * Calls `fn` after the named event fired, at most once per animation frame. `fn` gets no payload, read the
-   * current values through the functions of this service. It does not fire for the state at the time you subscribe,
-   * so call your draw once yourself. Returns a function that stops it. Inside a plugin, every subscription made
-   * through a service from `ctx.use` also stops on its own when the plugin unmounts. An unknown event throws
-   * `Unknown event "x" of updraft/flight-analysis@1.`.
+   * * Calls `fn` after the named event fires, at most once per animation frame. `fn` gets no payload. Read the
+   * current values through the functions of this service. It does not fire for the state at the time you
+   * subscribe, so draw once yourself. Returns a function that stops the subscription. Inside a plugin, every
+   * subscription made through a service from `ctx.use` also stops when the plugin unmounts. An unknown event
+   * throws `Unknown event "x" of updraft/flight-analysis@1.`.
    */
   on(event: AnalysisEvent, fn: () => void): () => void;
   /** Duration, distances, altitudes, max climb and sink, glide ratio and phase shares of the flight. */
   stats(id: string): FlightStats | null;
   /**
    * Summary of the glides between climbs, with altitudes in `'msl'` or `'agl'`.
-   * AGL values are null until ground heights have loaded, so hold `ctx.need('ground')` while asking for them.
+   * AGL values are null until the ground heights load. Hold `ctx.need('ground')` while you ask for them.
    */
   transitions(id: string, ref: AltRef): TransitionSummary | null;
 }
@@ -598,16 +600,16 @@ export type PlanEvent =
   | 'league';
 
 /**
- * Service `updraft/plan@1`. Provided by the planner while it is open, not by the studio.
- * Everything is read through functions, so it is always current.
+ * Service `updraft/plan@1`. The planner provides it while it is open. The studio does not.
+ * You read everything through functions, so it is always current.
  */
 export interface PlanService {
   /**
-   * Calls `fn` after the named event fired, at most once per animation frame. `fn` gets no payload, read the
-   * current values through the functions of this service. It does not fire for the state at the time you subscribe,
-   * so call your draw once yourself. Returns a function that stops it. Inside a plugin, every subscription made
-   * through a service from `ctx.use` also stops on its own when the plugin unmounts. An unknown event throws
-   * `Unknown event "x" of updraft/plan@1.`.
+   * * Calls `fn` after the named event fires, at most once per animation frame. `fn` gets no payload. Read the
+   * current values through the functions of this service. It does not fire for the state at the time you
+   * subscribe, so draw once yourself. Returns a function that stops the subscription. Inside a plugin, every
+   * subscription made through a service from `ctx.use` also stops when the plugin unmounts. An unknown event
+   * throws `Unknown event "x" of updraft/plan@1.`.
    */
   on(event: PlanEvent, fn: () => void): () => void;
   /** The route. The same frozen array until the route changes. */
@@ -619,18 +621,18 @@ export interface PlanService {
   /** The same frozen object until the user changes units. */
   units(): Readonly<Units>;
   /**
-   * Replaces the whole route. The user can undo it in the planner, as one step. An empty array clears the route.
-   * Throws when the argument is not an array, has more than 100 points, or a point lacks a finite `lat` in
-   * [-90, 90] or `lon` in [-180, 180]. The points are copied.
+   * Replaces the whole route. The user can undo it in the planner as one step. An empty array clears the route.
+   * It throws when the argument is not an array or has more than 100 points. It also throws when a point lacks
+   * a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180]. The function copies the points.
    * @write
    */
   setRoute(points: readonly { lat: number; lon: number }[]): void;
-  /** Id of the active XC scoring league. Plugin leagues are `<plugin id>:<league id>`. `XContest` when the chosen one was removed. */
+  /** Id of the active XC scoring league. Plugin leagues are `<plugin id>:<league id>`. The id is `XContest` when the chosen league was removed. */
   league(): string;
   /** The leagues the user can pick. The same frozen array until the list changes. */
   leagues(): readonly Readonly<{ id: string; label: string }>[];
   /**
-   * Switches the XC league for the whole app, it is a global preference. An unknown id throws `Unknown league "x".`.
+   * Switches the XC league for the whole app. It is a global preference. An unknown id throws `Unknown league "x".`.
    * @write
    */
   setLeague(id: string): void;
@@ -696,9 +698,9 @@ export interface FlightSummary {
   maxAlt?: number;
   /** Track length in km. */
   trackKm?: number;
-  /** False for an entry logged by hand. A flight from another device has it true before its track is downloaded. */
+  /** False for an entry that the user logged by hand. A flight from another device has `hasTrack` true before the app downloads its track. */
   hasTrack: boolean;
-  /** Logged by hand, no track stored. Same as `hasTrack` being false. */
+  /** Logged by hand, with no stored track. It is the same as `hasTrack` false. */
   manual?: true;
   /** Ids of the clubs of the sync server this entry is shared with. */
   clubs?: string[];
@@ -706,7 +708,7 @@ export interface FlightSummary {
 
 /** A flight logged by hand, without a track. */
 export interface ManualEntry {
-  /** An existing id replaces that entry, leave it out for a new one. */
+  /** An existing id replaces that entry. Omit it for a new entry. */
   id?: string;
   /** Flight date, ISO 8601 (YYYY-MM-DD). */
   date: string;
@@ -738,26 +740,26 @@ export interface MetaPatch {
 
 /** Events of `FlightsService.on`. */
 export type FlightsEvent =
-  /** The logbook changed: a flight or manual entry was saved, edited, deleted, imported or restored, or a sync pulled changes. Also fires for other local writes that sync, such as camera paths. */
+  /** The logbook changed. A flight or manual entry was saved, edited, deleted, imported or restored, or a sync pulled changes. It also fires for other local writes that sync, such as camera paths. */
   'changed';
 
 /**
- * Service `updraft/flights@1`. The logbook stored in this browser, provided by the app on every page.
- * Listings carry no track points, read them with `track`.
+ * Service `updraft/flights@1`. The logbook that this browser stores. The app provides it on every page.
+ * Listings carry no track points. Read them with `track`.
  */
 export interface FlightsService {
   /**
-   * Calls `fn` after the named event fired. `fn` gets no payload, read the current data through the functions
-   * of this service. It does not fire for the state at the time you subscribe. Returns a function that stops it.
-   * Inside a plugin, every subscription made through a service from `ctx.use` also stops on its own when the
-   * plugin unmounts. An unknown event throws `Unknown event "x" of updraft/flights@1.`.
+   * * Calls `fn` after the named event fires. `fn` gets no payload. Read the current values through the
+   * functions of this service. It does not fire for the state at the time you subscribe. Returns a function that
+   * stops the subscription. Inside a plugin, every subscription made through a service from `ctx.use` also stops
+   * when the plugin unmounts. An unknown event throws `Unknown event "x" of updraft/flights@1.`.
    */
   on(event: FlightsEvent, fn: () => void): () => void;
   /** All entries, manual ones included, newest first. */
   list(): Promise<readonly FlightSummary[]>;
   /** One entry by id, or null when there is none. */
   get(id: string): Promise<FlightSummary | null>;
-  /** The track points of a flight, sorted by time. Downloaded from the sync server when this device has none yet. Null for a manual entry, an unknown id, or when the download fails. */
+  /** The track points of a flight, sorted by time. The app downloads them from the sync server when this device has none yet. The result is null for a manual entry, for an unknown id, or when the download fails. */
   track(id: string): Promise<readonly Fix[] | null>;
   /**
    * Stores a flight, or replaces the one with the same id. Resolves to the flight id.
@@ -790,19 +792,20 @@ export type PrefsEvent =
   | 'altRef'
   /** The scoring league changed. */
   | 'league'
-  /** The thermal columns or labels switched on or off. */
+  /** The thermal columns or labels were switched on or off. */
   | 'thermals';
 
 /**
- * Service `updraft/prefs@1`. The personal preferences of the user, kept in this browser, provided by the app on every page.
+ * Service `updraft/prefs@1`. The personal preferences of the user. This browser keeps them. The app provides them on every page.
  * The ion token and API keys are not part of it.
  */
 export interface PrefsService {
   /**
-   * Calls `fn` after the named event fired, at most once per animation frame. `fn` gets no payload, read the
-   * current values through the functions of this service. It does not fire for the state at the time you subscribe.
-   * Returns a function that stops it. Inside a plugin, every subscription made through a service from `ctx.use`
-   * also stops on its own when the plugin unmounts. An unknown event throws `Unknown event "x" of updraft/prefs@1.`.
+   * * Calls `fn` after the named event fires, at most once per animation frame. `fn` gets no payload. Read the
+   * current values through the functions of this service. It does not fire for the state at the time you
+   * subscribe. Returns a function that stops the subscription. Inside a plugin, every subscription made through
+   * a service from `ctx.use` also stops when the plugin unmounts. An unknown event throws `Unknown event "x" of
+   * updraft/prefs@1.`.
    */
   on(event: PrefsEvent, fn: () => void): () => void;
   /** The display units. The same frozen object until they change. */
@@ -815,11 +818,11 @@ export interface PrefsService {
   /** The altitude reference. */
   altRef(): AltRef;
   /**
-   * Sets the altitude reference. Throws `Invalid altitude reference.` for any other value than `msl` or `agl`.
+   * Sets the altitude reference. Throws `Invalid altitude reference.` for any value other than `msl` or `agl`.
    * @write
    */
   setAltRef(ref: AltRef): void;
-  /** Id of the active XC scoring league. `XContest` when the chosen one was removed. */
+  /** Id of the active XC scoring league. The id is `XContest` when the chosen league was removed. */
   league(): string;
   /**
    * Switches the XC league for the whole app. An unknown id throws `Unknown league "x".`.
@@ -840,7 +843,7 @@ export interface PrefsService {
 
 /** Events of `SyncService.on`. */
 export type SyncEvent =
-  /** The status changed: signed in or out, a server was chosen or forgotten, a sync started or ended. */
+  /** The status changed. The user signed in or out, a server was chosen or forgotten, or a sync started or ended. */
   'status';
 
 /** The state of the sync with a server. */
@@ -856,22 +859,23 @@ export interface SyncInfo {
 }
 
 /**
- * Service `updraft/sync@1`. The sync of the logbook with a server, provided by the app on every page.
- * Signing in and out stays with the user.
+ * Service `updraft/sync@1`. The sync of the logbook with a server. The app provides it on every page.
+ * Only the user signs in or out.
  */
 export interface SyncService {
   /**
-   * Calls `fn` after the named event fired, at most once per animation frame. `fn` gets no payload, read the
-   * current values through the functions of this service. It does not fire for the state at the time you subscribe.
-   * Returns a function that stops it. Inside a plugin, every subscription made through a service from `ctx.use`
-   * also stops on its own when the plugin unmounts. An unknown event throws `Unknown event "x" of updraft/sync@1.`.
+   * * Calls `fn` after the named event fires, at most once per animation frame. `fn` gets no payload. Read the
+   * current values through the functions of this service. It does not fire for the state at the time you
+   * subscribe. Returns a function that stops the subscription. Inside a plugin, every subscription made through
+   * a service from `ctx.use` also stops when the plugin unmounts. An unknown event throws `Unknown event "x" of
+   * updraft/sync@1.`.
    */
   on(event: SyncEvent, fn: () => void): () => void;
   /** The current sync state. A new object on every call. */
   status(): SyncInfo;
   /**
-   * Runs a sync now. Resolves when it ended, also when nothing ran because the user is not signed in or a sync just ran.
-   * Failures show in the sync panel of the app and never reject.
+   * Runs a sync now. It resolves when the sync ends. It also resolves when nothing ran, because the user is not signed in or a sync just ran.
+   * Failures show in the sync panel of the app. They never reject.
    * @write
    */
   syncNow(): Promise<void>;
