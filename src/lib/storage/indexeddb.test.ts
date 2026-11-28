@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 
 import { type CameraTracks, DEFAULT_TRACKS } from '../domain/cameraPath';
 import type { Flight } from '../domain/model';
+import type { SavedPlan } from '../plan/saved';
 import type { XcScore } from '../xc/types';
 import { IndexedDbFlightRepository } from './indexeddb';
+import { summarize } from './repository';
 
 const tracks = (): CameraTracks => ({
   ...DEFAULT_TRACKS,
@@ -114,6 +116,23 @@ describe('IndexedDbFlightRepository', () => {
     expect(await repo.get('b')).toEqual(flight('b'));
     await repo.saveCameraTracks(['b'], tracks());
     expect(await repo.getCameraTracks(['b'])).toEqual(tracks());
+  });
+
+  it('keeps flights when a version 6 database gets the plans store', async () => {
+    const name = `db-${crypto.randomUUID()}`;
+    const old = await openDB(name, 6, {
+      upgrade(db) {
+        db.createObjectStore('summaries', { keyPath: 'id' });
+        db.createObjectStore('tracks', { keyPath: 'id' });
+      }
+    });
+    await old.put('summaries', summarize(flight('a')));
+    await old.put('tracks', { id: 'a', fixes: flight('a').fixes });
+    old.close();
+
+    const repo = new IndexedDbFlightRepository(name);
+    expect(await repo.get('a')).toEqual(flight('a'));
+    expect(await repo.listPlans()).toEqual([]);
   });
 
   it('keeps the original file with the flight and drops it on delete', async () => {
@@ -245,5 +264,46 @@ describe('manual entries, meta and backup', () => {
     await repo.putBadgeStats('a', 'FFVL', stats);
     await repo.delete('a');
     expect(await repo.getBadgeStats('a', 'FFVL')).toBeUndefined();
+  });
+});
+
+describe('saved plans', () => {
+  const plan = (id: string, updatedAt: number): SavedPlan => ({
+    id,
+    name: id,
+    points: [{ lat: 47, lon: 8 }],
+    speed: 20,
+    league: 'xcontest',
+    glide: { altitude: 3000, ld: 30, airspeed: 10, windSpeed: 0, windFrom: 270, margin: 150 },
+    start: null,
+    note: '',
+    date: '',
+    createdAt: 1,
+    updatedAt
+  });
+
+  it('saves, lists the newest first, reads and deletes', async () => {
+    const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
+    await repo.savePlan(plan('old', 1));
+    await repo.savePlan(plan('new', 5));
+    await repo.savePlan({ ...plan('old', 9), name: 'renamed' });
+
+    expect((await repo.listPlans()).map((p) => p.id)).toEqual(['old', 'new']);
+    expect((await repo.getPlan('old'))?.name).toBe('renamed');
+    await repo.deletePlan('old');
+    expect(await repo.getPlan('old')).toBeUndefined();
+    expect((await repo.listPlans()).map((p) => p.id)).toEqual(['new']);
+  });
+
+  it('skips a stored plan that is not valid', async () => {
+    const name = `db-${crypto.randomUUID()}`;
+    const repo = new IndexedDbFlightRepository(name);
+    await repo.savePlan(plan('ok', 1));
+    const raw = await openDB(name);
+    await raw.put('routes', { id: 'bad', points: 'x' });
+    raw.close();
+
+    expect((await repo.listPlans()).map((p) => p.id)).toEqual(['ok']);
+    expect(await repo.getPlan('bad')).toBeUndefined();
   });
 });

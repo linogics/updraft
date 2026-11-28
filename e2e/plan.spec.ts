@@ -6,7 +6,10 @@ const titles = (page: import('@playwright/test').Page) =>
 
 test('planner panels start collapsed, move, persist and reset', async ({ page }) => {
   await page.goto('/plan');
-  await expect.poll(() => titles(page)).toEqual(['Thermal overlay', 'XC score', 'Glide', 'Airspace', 'Export']);
+  await expect
+    .poll(() => titles(page))
+    .toEqual(['Saved plans', 'Thermal overlay', 'XC score', 'Glide', 'Airspace', 'Export']);
+
   for (const name of ['Thermal overlay', 'XC score', 'Glide', 'Airspace']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-expanded', 'false');
   }
@@ -15,15 +18,21 @@ test('planner panels start collapsed, move, persist and reset', async ({ page })
   await expect(page.getByRole('menuitem', { name: /^Move to/ })).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: 'Remove' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Move down' }).click();
-  await expect.poll(() => titles(page)).toEqual(['XC score', 'Thermal overlay', 'Glide', 'Airspace', 'Export']);
+  await expect
+    .poll(() => titles(page))
+    .toEqual(['Saved plans', 'XC score', 'Thermal overlay', 'Glide', 'Airspace', 'Export']);
 
   await page.reload();
-  await expect.poll(() => titles(page)).toEqual(['XC score', 'Thermal overlay', 'Glide', 'Airspace', 'Export']);
+  await expect
+    .poll(() => titles(page))
+    .toEqual(['Saved plans', 'XC score', 'Thermal overlay', 'Glide', 'Airspace', 'Export']);
 
   await page.getByRole('button', { name: 'Airspace', exact: true }).click();
   await page.getByRole('button', { name: 'XC score panel actions' }).click();
   await page.getByRole('menuitem', { name: 'Reset layout' }).click();
-  await expect.poll(() => titles(page)).toEqual(['Thermal overlay', 'XC score', 'Glide', 'Airspace', 'Export']);
+  await expect
+    .poll(() => titles(page))
+    .toEqual(['Saved plans', 'Thermal overlay', 'XC score', 'Glide', 'Airspace', 'Export']);
   await expect(page.getByRole('button', { name: 'Airspace', exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -42,6 +51,39 @@ test('the XC switch turns scoring on and off, legs show with a route', async ({ 
 
   await xc.getByRole('checkbox', { name: 'Score flights' }).uncheck();
   await expect(xc).not.toContainText(/\d+ points/);
+});
+
+test('a route is saved, reopened from the URL, edited and deleted', async ({ page }) => {
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2~47.2,8.2'));
+  const panel = page.getByRole('region', { name: 'Saved plans' });
+  await expect(panel.getByText('No saved plans yet')).toBeVisible();
+
+  await panel.getByLabel('Name').fill('Morning loop');
+  await panel.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/plan=/);
+  await expect(panel.getByRole('listitem')).toHaveCount(1);
+  await expect(panel.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+
+  // The route is gone from the URL, only the id is left to open it.
+  await page.goto(
+    page
+      .url()
+      .replace(/[?&]r=[^&]*/, '')
+      .replace('&', '?')
+  );
+  await expect(panel.getByLabel('Name')).toHaveValue('Morning loop');
+  await expect(panel.getByRole('listitem')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('region', { name: 'Legs' })).toBeVisible();
+
+  await panel.getByLabel('Note').fill('Check the wind');
+  await expect(panel.getByText('Unsaved changes')).toBeAttached();
+  await panel.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel.getByText('Unsaved changes')).toHaveCount(0);
+
+  page.once('dialog', (d) => d.accept());
+  await panel.getByRole('button', { name: 'Delete Morning loop' }).click();
+  await expect(panel.getByText('No saved plans yet')).toBeVisible();
+  await expect(page).not.toHaveURL(/plan=/);
 });
 
 test('the route downloads as an XCTrack task', async ({ page }) => {
@@ -93,7 +135,7 @@ test.describe('plugins', () => {
 
     await expect
       .poll(() => titles(page))
-      .toEqual(['Thermal overlay', 'XC score', 'Glide', 'Airspace', 'Export', 'Legs', 'Plan Hello']);
+      .toEqual(['Saved plans', 'Thermal overlay', 'XC score', 'Glide', 'Airspace', 'Export', 'Legs', 'Plan Hello']);
     const panel = page.getByRole('region', { name: 'Plan Hello' });
     // Not collapsed, so it is mounted.
     await expect(panel).toContainText('points=2');
