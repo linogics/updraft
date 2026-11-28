@@ -1,6 +1,6 @@
 // Shared by the route files. Handlers run in isolated scopes, so they load this with require().
 const LIMITS = { maxPage: 200, maxItemBytes: 1000000, maxTrackBytes: 20000000 };
-const COLLECTIONS = ['flights', 'camera-paths', 'prefs'];
+const COLLECTIONS = ['flights', 'camera-paths', 'prefs', 'routes'];
 const KINDS = ['track', 'track.json'];
 
 function fail(e, status, message) {

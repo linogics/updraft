@@ -16,6 +16,7 @@
   "backup_bad_camera": "La sauvegarde contient des images clés caméra défectueuses.",
   "backup_bad_flight": "La sauvegarde contient un vol sans identifiant ni trace.",
   "backup_bad_manual": "La sauvegarde contient une saisie manuelle défectueuse.",
+  "backup_bad_route": "La sauvegarde contient des plans enregistrés défectueux.",
   "backup_confirm_replace": "Remplacer tous les vols, images clés caméra et réglages de ce navigateur ?",
   "backup_export": "Exporter la sauvegarde",
   "backup_exported": "{count} vols exportés.",

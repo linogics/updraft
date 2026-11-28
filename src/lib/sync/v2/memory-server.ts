@@ -39,7 +39,7 @@ interface ClubEntry {
 }
 
 const LIMITS = { maxPage: 100, maxItemBytes: 1_000_000, maxTrackBytes: 5_000_000 };
-const COLLECTIONS = ['flights', 'camera-paths', 'prefs'];
+const COLLECTIONS = ['flights', 'camera-paths', 'prefs', 'routes'];
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });

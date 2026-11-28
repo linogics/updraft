@@ -69,7 +69,7 @@ The sync is local-first. IndexedDB stays the main copy. `SyncEngine` (`src/lib/s
 
 - The app stores a flight as three parts: the metadata (the summary, `hasTrack`, `clubs`, `club`), the track (`tracks`) and the imported file (`originals`). The synced item `data` is the metadata. A manual entry is a flight with `hasTrack: false`.
 - Every repository write marks the item dirty in the `sync` store (`collection:id`). It also sets `times[field]` for each changed field. XC scores are a cache. They never sync.
-- A run goes through `flights`, `camera-paths` and `prefs`. For each collection, the engine pulls the changes from the stored cursor, page by page. Then it pushes the dirty items.
+- A run goes through `flights`, `camera-paths`, `prefs` and `routes`. For each collection, the engine pulls the changes from the stored cursor, page by page. Then it pushes the dirty items.
 - A create sends `If-None-Match: *`. An update sends `If-Match` with the stored version.
 - On a 412, the engine merges the server item field by field (`src/lib/sync/merge.ts`). The newer time wins. A tie keeps the remote value. Then the engine tries the write again. A delete wins over a conflict.
 - After the engine stores a flight item, it uploads the original file and the parsed `track.json` one time. A pulled flight shows in the logbook from its metadata. The app fetches its fixes on first use.

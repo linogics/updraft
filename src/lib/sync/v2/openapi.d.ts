@@ -771,7 +771,7 @@ export interface components {
     };
     parameters: {
         /** @description One of the collections the server stores per account. */
-        Collection: "flights" | "camera-paths" | "prefs";
+        Collection: "flights" | "camera-paths" | "prefs" | "routes";
         /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
         Id: string;
         /** @description The id of a club from `GET /clubs`. */

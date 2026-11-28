@@ -17,7 +17,7 @@ This guide tells the story and explains the reasons. The [reference](reference.m
 The spec covers only what the app needs:
 
 - sign in
-- three collections of items (`flights`, `camera-paths`, `prefs`)
+- four collections of items (`flights`, `camera-paths`, `prefs`, `routes`)
 - track files
 - reading the flights of a club
 

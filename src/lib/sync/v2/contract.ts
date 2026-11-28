@@ -280,9 +280,13 @@ export function contractSuite(env: ContractEnv) {
       expect(revived.body).toMatchObject({ deleted: false, data: { a: 2 } });
     });
 
-    it('stores camera paths and prefs, and the secret flag', async () => {
+    it('stores camera paths, routes and prefs, and the secret flag', async () => {
       const path = await put('camera-paths', newId(), { points: [] }, { points: 1 });
       expect(path.status).toBe(200);
+
+      const route = await put('routes', newId(), { name: 'Alps', points: [] }, { name: 1, points: 1 });
+      expect(route.status).toBe(200);
+      expect(route.body.data).toEqual({ name: 'Alps', points: [] });
 
       const plain = await put('prefs', newId(), { value: 1 }, { value: 1 });
       expect(plain.body.secret ?? false).toBe(false);

@@ -6,7 +6,7 @@ Generated from [openapi.yaml](openapi.yaml). The [guide](README.md) explains the
 
 The HTTP interface between the Updraft app and a server. Any server that implements it works as a backend.
 
-The server stores three collections for each account: `flights`, `camera-paths` and `prefs`. Every item has an
+The server stores four collections for each account: `flights`, `camera-paths`, `prefs` and `routes`. Every item has an
 opaque `version`. The version changes on every write. Writes are conditional (`If-Match`, `If-None-Match`).
 Two devices can therefore never overwrite each other silently. The server never merges. On a conflict, the server
 answers 412 with the current item. The client then merges the two items field by field with the `times` map.
@@ -304,7 +304,7 @@ Also: 429 (see [Common responses](#common-responses)).
 
 ## Items
 
-The three collections of an account, with a catch-up feed and conditional writes.
+The four collections of an account, with a catch-up feed and conditional writes.
 
 <a id="listchanges"></a>
 
@@ -327,7 +327,7 @@ index seek.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` | One of the collections the server stores per account. |
+| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` or `"routes"` | One of the collections the server stores per account. |
 | `since` | query | no | `string` | The `cursor` of the previous page. Without it, the feed starts at the beginning. |
 | `limit` | query | no | `integer` (min 1) | Page size, 1 to `limits.maxPage`. The default is `limits.maxPage`. |
 
@@ -380,7 +380,7 @@ existed. A deleted item answers 200 with the tombstone. The tombstone has no `da
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` | One of the collections the server stores per account. |
+| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` or `"routes"` | One of the collections the server stores per account. |
 | `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
 
 | Status | Description | Body |
@@ -431,7 +431,7 @@ them in another route, for example a club feed or an admin export.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` | One of the collections the server stores per account. |
+| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` or `"routes"` | One of the collections the server stores per account. |
 | `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
 | `If-Match` | header | no | `string` | The current item version in double quotes, as the `ETag` header shows it. |
 | `If-None-Match` | header | no | `string` | The value `*` creates the item. The request fails when the item exists. |
@@ -512,7 +512,7 @@ also deletes its tracks.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` | One of the collections the server stores per account. |
+| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` or `"routes"` | One of the collections the server stores per account. |
 | `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
 | `If-Match` | header | no | `string` | The current item version in double quotes, as the `ETag` header shows it. |
 

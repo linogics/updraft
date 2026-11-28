@@ -16,6 +16,7 @@
   "backup_bad_camera": "The backup contains broken camera keys.",
   "backup_bad_flight": "The backup contains a flight without id or track.",
   "backup_bad_manual": "The backup contains a broken manual entry.",
+  "backup_bad_route": "The backup contains broken saved plans.",
   "backup_confirm_replace": "Replace all flights, camera keys and settings in this browser?",
   "backup_export": "Export backup",
   "backup_exported": "Exported {count} flights.",

@@ -156,6 +156,34 @@ describe('SyncEngine', () => {
     expect(cursors['camera-paths']).toBeTruthy();
   });
 
+  it('syncs saved plans and their delete between devices', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    const b = device(handle);
+    await a.repo.savePlan({
+      id: 'p1',
+      name: 'Alps',
+      points: [{ lat: 47, lon: 11 }],
+      speed: 30,
+      league: 'dhv',
+      glide: { altitude: 2000, ld: 9, airspeed: 38, windSpeed: 0, windFrom: 0, margin: 100 },
+      start: null,
+      note: '',
+      date: '',
+      createdAt: 1,
+      updatedAt: 1
+    });
+
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+    expect((await b.repo.getPlan('p1'))?.name).toBe('Alps');
+
+    await a.repo.deletePlan('p1');
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+    expect(await b.repo.getPlan('p1')).toBeUndefined();
+  });
+
   it('starts again from the beginning when the server does not know the cursor', async () => {
     const handle = newServer();
     const a = device(handle);

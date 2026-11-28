@@ -67,6 +67,7 @@ const STORES = [
 
 type Tx = IDBPTransaction<FlightDb, typeof STORES, 'readwrite'>;
 type Data = Record<string, unknown>;
+type LocalCollection = 'flights' | 'camera-paths' | 'routes';
 
 /** Metadata fields a user edit may change. `club` is set by the share flow. */
 export type StoredMetaPatch = MetaPatch & { club?: ClubStats | null };
@@ -162,6 +163,17 @@ async function putManual(tx: Tx, summary: StoredSummary) {
   const prev = await tx.objectStore('summaries').get(summary.id);
   await tx.objectStore('summaries').put(summary);
   await markDirty(tx, 'flights', summary.id, { prev: prev && flightData(prev), next: flightData(summary) });
+}
+
+/** A saved plan syncs as an item with the plan id as item id and the other fields as data. */
+function planData({ id: _id, ...data }: SavedPlan): Data {
+  return data;
+}
+
+async function putPlan(tx: Tx, plan: SavedPlan) {
+  const prev = await tx.objectStore('routes').get(plan.id);
+  await tx.objectStore('routes').put(plan);
+  await markDirty(tx, 'routes', plan.id, { prev: prev && planData(prev), next: planData(plan) });
 }
 
 async function putCameraPath(tx: Tx, record: CameraPath) {
@@ -338,10 +350,11 @@ export class IndexedDbFlightRepository {
   /** Flights with a local track, manual entries and camera paths. Prefs and token are added by the backup layer. */
   async exportAll(): Promise<Backup> {
     const db = await this.db;
-    const [summaries, tracks, cameraPaths] = await Promise.all([
+    const [summaries, tracks, cameraPaths, routes] = await Promise.all([
       db.getAll('summaries'),
       db.getAll('tracks'),
-      db.getAll('cameraPaths')
+      db.getAll('cameraPaths'),
+      this.listPlans()
     ]);
     const flights = (await Promise.all(tracks.map((t) => this.get(t.id)))).filter((f): f is Flight => !!f);
     return {
@@ -351,6 +364,7 @@ export class IndexedDbFlightRepository {
       flights,
       manual: summaries.filter((s) => !s.hasTrack),
       cameraPaths,
+      routes,
       prefs: {}
     };
   }
@@ -360,7 +374,8 @@ export class IndexedDbFlightRepository {
       const kept = new Set([
         ...backup.flights.map((f) => `flights:${f.id}`),
         ...backup.manual.map((e) => `flights:${e.id}`),
-        ...backup.cameraPaths.map((c) => `camera-paths:${c.key}`)
+        ...backup.cameraPaths.map((c) => `camera-paths:${c.key}`),
+        ...(backup.routes ?? []).map((p) => `routes:${p.id}`)
       ]);
 
       if (mode === 'replace') {
@@ -373,7 +388,19 @@ export class IndexedDbFlightRepository {
           if (!kept.has(`camera-paths:${key}`)) await markDirty(tx, 'camera-paths', key, {});
         }
 
-        for (const n of ['summaries', 'tracks', 'originals', 'cameraPaths', 'xcScores', 'badgeStats'] as const) {
+        for (const key of await tx.objectStore('routes').getAllKeys()) {
+          if (!kept.has(`routes:${key}`)) await markDirty(tx, 'routes', key, {});
+        }
+
+        for (const n of [
+          'summaries',
+          'tracks',
+          'originals',
+          'cameraPaths',
+          'xcScores',
+          'badgeStats',
+          'routes'
+        ] as const) {
           await tx.objectStore(n).clear();
         }
       }
@@ -381,6 +408,7 @@ export class IndexedDbFlightRepository {
       for (const f of backup.flights) await putFlight(tx, f);
       for (const e of backup.manual) await putManual(tx, { ...e, hasTrack: false, manual: true });
       for (const c of backup.cameraPaths) await putCameraPath(tx, c);
+      for (const p of backup.routes ?? []) await putPlan(tx, p);
     });
     notifyLocalChange();
   }
@@ -399,11 +427,18 @@ export class IndexedDbFlightRepository {
   }
 
   async savePlan(plan: SavedPlan): Promise<void> {
-    await (await this.db).put('routes', plan);
+    await this.write((tx) => putPlan(tx, plan));
+    notifyLocalChange();
   }
 
   async deletePlan(id: string): Promise<void> {
-    await (await this.db).delete('routes', id);
+    await this.write(async (tx) => {
+      if (!(await tx.objectStore('routes').get(id))) return;
+
+      await tx.objectStore('routes').delete(id);
+      await markDirty(tx, 'routes', id, {});
+    });
+    notifyLocalChange();
   }
 
   async getSyncState(): Promise<SyncState> {
@@ -431,11 +466,16 @@ export class IndexedDbFlightRepository {
   }
 
   /** The synced data of a local flight or camera path, undefined when the record is gone. */
-  async readData(collection: 'flights' | 'camera-paths', id: string): Promise<Data | undefined> {
+  async readData(collection: LocalCollection, id: string): Promise<Data | undefined> {
     const db = await this.db;
     if (collection === 'flights') {
       const s = await db.get('summaries', id);
       return s && flightData(s);
+    }
+
+    if (collection === 'routes') {
+      const p = await db.get('routes', id);
+      return p && planData(p);
     }
 
     const c = await db.get('cameraPaths', id);
@@ -472,7 +512,7 @@ export class IndexedDbFlightRepository {
    * Applies an item from the server, from a feed or from a 412. A clean local item takes the remote one, a dirty
    * one is merged field by field and stays dirty. Invalid data from the server is skipped.
    */
-  async applyRemote(collection: 'flights' | 'camera-paths', item: Item): Promise<'applied' | 'skipped' | 'invalid'> {
+  async applyRemote(collection: LocalCollection, item: Item): Promise<'applied' | 'skipped' | 'invalid'> {
     return this.write(async (tx) => {
       const key = `${collection}:${item.id}`;
       const sync = tx.objectStore('sync');
@@ -488,13 +528,20 @@ export class IndexedDbFlightRepository {
         }
 
         if (collection === 'flights') await removeFlightRecords(tx, item.id);
+        else if (collection === 'routes') await tx.objectStore('routes').delete(item.id);
         else await tx.objectStore('cameraPaths').delete(item.id);
         await sync.delete(key);
         return 'applied';
       }
 
       const data = item.data ?? {};
-      if (collection === 'flights' ? !isFlightData(data) : !isCameraData(data)) return 'invalid';
+      const valid =
+        collection === 'flights'
+          ? isFlightData(data)
+          : collection === 'routes'
+            ? !!parseSavedPlan({ id: item.id, ...data })
+            : isCameraData(data);
+      if (!valid) return 'invalid';
 
       const remoteTimes = item.times ?? {};
       if (meta?.dirty) {
@@ -550,19 +597,27 @@ export class IndexedDbFlightRepository {
     });
   }
 
-  private async readDataIn(tx: Tx, collection: 'flights' | 'camera-paths', id: string): Promise<Data | undefined> {
+  private async readDataIn(tx: Tx, collection: LocalCollection, id: string): Promise<Data | undefined> {
     if (collection === 'flights') {
       const s = await tx.objectStore('summaries').get(id);
       return s && flightData(s);
+    }
+
+    if (collection === 'routes') {
+      const p = await tx.objectStore('routes').get(id);
+      return p && planData(p);
     }
 
     const c = await tx.objectStore('cameraPaths').get(id);
     return c && { tracks: c.tracks };
   }
 
-  private async writeData(tx: Tx, collection: 'flights' | 'camera-paths', id: string, data: Data) {
+  private async writeData(tx: Tx, collection: LocalCollection, id: string, data: Data) {
     if (collection === 'flights') {
       await tx.objectStore('summaries').put(fromData(id, data));
+    } else if (collection === 'routes') {
+      // Validated on the way in, a merge of two valid plans stays valid.
+      await tx.objectStore('routes').put({ id, ...data } as SavedPlan);
     } else {
       await tx.objectStore('cameraPaths').put({ key: id, tracks: data.tracks as CameraTracks });
     }
