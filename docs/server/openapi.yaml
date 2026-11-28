@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: Updraft sync HTTP spec
+  title: Updraft server HTTP spec
   version: '2'
   description: |
-    The HTTP interface between the Updraft app and a sync server. Any server that implements it works as a backend.
+    The HTTP interface between the Updraft app and a server. Any server that implements it works as a backend.
 
     The server stores three collections for each account: `flights`, `camera-paths` and `prefs`. Every item has an
     opaque `version`. The version changes on every write. Writes are conditional (`If-Match`, `If-None-Match`).

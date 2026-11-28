@@ -1,4 +1,4 @@
-// Updraft sync HTTP spec v2, documented in docs/server/openapi.yaml.
+// Updraft server HTTP spec v2, documented in docs/server/openapi.yaml.
 // Handlers run in isolated scopes, so each one loads the shared module itself.
 const BASE = '/api/updraft/v2';
 const { LIMITS } = require(`${__hooks}/updraft.js`);

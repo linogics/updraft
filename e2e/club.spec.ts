@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { EMAIL, mockSyncServer, PASSWORD, SERVER } from './syncServer';
+import { EMAIL, mockServer, PASSWORD, SERVER } from './server';
 
 const CLUB = 'club1';
 
@@ -27,14 +27,14 @@ const FIXES = Array.from({ length: 120 }, (_, i) => ({
   alt: 1500 + Math.sin(i / 10) * 200
 }));
 
-/** A sync server with a club and one flight another pilot shared with it. */
-async function mockServer(
+/** A server with a club and one flight another pilot shared with it. */
+async function mockClubServer(
   page: Page,
   clubs: Record<string, { name: string; members: string[] }> = {
     [CLUB]: { name: 'Annecy club', members: ['account-a', 'account-b'] }
   }
 ) {
-  const server = await mockSyncServer(page, { clubs });
+  const server = await mockServer(page, { clubs });
   const put = (path: string, body: unknown) => server.asOther(path, 'PUT', body, { 'if-none-match': '*' });
 
   const first = Object.keys(clubs)[0];
@@ -58,9 +58,9 @@ async function signIn(page: Page) {
 }
 
 test('shows the club rankings and opens a shared flight read-only', async ({ page }) => {
-  const { writes } = await mockServer(page);
+  const { writes } = await mockClubServer(page);
   await page.goto('/');
-  await expect(page.getByText('Sign in to a sync server in the logbook to see your club.')).toBeVisible();
+  await expect(page.getByText('Sign in to a server in the logbook to see your club.')).toBeVisible();
   await signIn(page);
 
   await page.getByRole('link', { name: /^Club/ }).click();
@@ -89,7 +89,7 @@ test('shows the club rankings and opens a shared flight read-only', async ({ pag
 });
 
 test('a totals pilot filters the flights and the menu marks the current page', async ({ page }) => {
-  await mockServer(page);
+  await mockClubServer(page);
   await page.goto('/');
   await signIn(page);
 
@@ -119,7 +119,7 @@ test('the menu is shown on the converter', async ({ page }) => {
 });
 
 test('sharing a flight from the logbook uploads it as shared with the club', async ({ page }) => {
-  const server = await mockServer(page);
+  const server = await mockClubServer(page);
   await page.goto('/');
   await signIn(page);
   await page.getByRole('button', { name: 'load demo flights' }).click();
@@ -143,7 +143,7 @@ test('sharing a flight from the logbook uploads it as shared with the club', asy
 });
 
 test('a pilot in two clubs picks one and shares with each separately', async ({ page }) => {
-  const server = await mockServer(page, {
+  const server = await mockClubServer(page, {
     [CLUB]: { name: 'Annecy club', members: ['account-a', 'account-b'] },
     club2: { name: 'Second club', members: ['account-a'] }
   });
@@ -175,7 +175,7 @@ test('a pilot in two clubs picks one and shares with each separately', async ({ 
 });
 
 test('shows the empty state for a pilot who is in no club', async ({ page }) => {
-  await mockSyncServer(page, { clubs: { club1: { name: 'Other', members: ['account-b'] } } });
+  await mockServer(page, { clubs: { club1: { name: 'Other', members: ['account-b'] } } });
   await page.goto('/');
   await signIn(page);
 

@@ -19,7 +19,7 @@ Methods marked `write` change state, the others only read.
 | --- | --- | --- |
 | `list(): Promise<readonly FlightSummary[]>` | read | All entries, manual ones included, newest first. |
 | `get(id: string): Promise<FlightSummary \| null>` | read | One entry by id, or null when there is none. |
-| `track(id: string): Promise<readonly Fix[] \| null>` | read | The track points of a flight, sorted by time. The app downloads them from the sync server when this device has none yet. The result is null for a manual entry, for an unknown id, or when the download fails. |
+| `track(id: string): Promise<readonly Fix[] \| null>` | read | The track points of a flight, sorted by time. The app downloads them from the server when this device has none yet. The result is null for a manual entry, for an unknown id, or when the download fails. |
 | `save(flight: Flight): Promise<string>` | write | Stores a flight, or replaces the one with the same id. Resolves to the flight id. Rejects when the flight has no fixes. |
 | `saveManual(entry: ManualEntry): Promise<string>` | write | Stores a manual entry, or replaces the one with the same `id`. Resolves to the entry id. |
 | `updateMeta(id: string, patch: MetaPatch): Promise<void>` | write | Changes the pilot, glider, site or notes of an entry. An unknown id does nothing. |
@@ -51,7 +51,7 @@ A parsed flight with its track.
 | `site` | `string \| null` | Launch site, if known. |
 | `date` | `string` | Flight date, ISO 8601 (YYYY-MM-DD). |
 | `notes?` | `string` | Free text notes. |
-| `clubs?` | `string[]` | Ids of the clubs of the sync server this flight is shared with. |
+| `clubs?` | `string[]` | Ids of the clubs of the server this flight is shared with. |
 | `fixes` | `Fix[]` | Track points sorted by time. Not empty. |
 
 ### FlightSummary
@@ -74,7 +74,7 @@ A logbook entry without its track, for listings.
 | `trackKm?` | `number` | Track length in km. |
 | `hasTrack` | `boolean` | False for an entry that the user logged by hand. A flight from another device has `hasTrack` true before the app downloads its track. |
 | `manual?` | `true` | Logged by hand, with no stored track. It is the same as `hasTrack` false. |
-| `clubs?` | `string[]` | Ids of the clubs of the sync server this entry is shared with. |
+| `clubs?` | `string[]` | Ids of the clubs of the server this entry is shared with. |
 
 ### ManualEntry
 

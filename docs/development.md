@@ -30,7 +30,7 @@ The dependency direction is `domain → storage / cesium / ui`. The domain layer
 
 The diagram shows the main layers and the data flow.
 
-![Architecture: the Svelte UI uses state, domain and plugins. The data services provide core services to the plugins and read storage and the sync engine. Storage keeps flights in IndexedDB. State keeps preferences in localStorage. The sync engine mirrors the flights and calls the sync server through the HTTP client.](diagrams/architecture.svg)
+![Architecture: the Svelte UI uses state, domain and plugins. The data services provide core services to the plugins and read storage and the sync engine. Storage keeps flights in IndexedDB. State keeps preferences in localStorage. The sync engine mirrors the flights and calls the server through the HTTP client.](diagrams/architecture.svg)
 
 <details>
 <summary>Text version</summary>
@@ -39,8 +39,8 @@ The diagram shows the main layers and the data flow.
 2. `state/` saves the preferences in localStorage.
 3. `storage/` uses the types from `domain/`. It reads and writes IndexedDB. IndexedDB has 8 stores: `summaries`, `tracks`, `originals`, `cameraPaths`, `xcScores`, `badgeStats`, `sync` and `syncState`.
 4. `data/` provides the core services to the plugins. The flights service reads `storage/`. The sync service reads the status of the sync engine.
-5. `SyncEngine` (`src/lib/sync/engine.svelte.ts`) mirrors the flights in `storage/` to the sync server.
-6. `SyncEngine` calls the sync server through the typed HTTP client `src/lib/sync/v2/http.ts`. The calls use HTTPS and follow the sync spec v2.
+5. `SyncEngine` (`src/lib/sync/engine.svelte.ts`) mirrors the flights in `storage/` to the server.
+6. `SyncEngine` calls the server through the typed HTTP client `src/lib/sync/v2/http.ts`. The calls use HTTPS and follow the server spec v2.
 
 </details>
 
@@ -65,7 +65,7 @@ Do this setup one time:
 
 ## Sync
 
-The sync is local-first. IndexedDB stays the main copy. `SyncEngine` (`src/lib/sync/engine.svelte.ts`) mirrors it to a server that speaks the [sync spec v2](server/README.md). The typed HTTP client is `src/lib/sync/v2/http.ts`. The app-wide `syncClient` (`src/lib/sync/client.svelte.ts`) holds the server address and the session. It also signs in and runs the engine.
+The sync is local-first. IndexedDB stays the main copy. `SyncEngine` (`src/lib/sync/engine.svelte.ts`) mirrors it to a server that speaks the [server spec v2](server/README.md). The typed HTTP client is `src/lib/sync/v2/http.ts`. The app-wide `syncClient` (`src/lib/sync/client.svelte.ts`) holds the server address and the session. It also signs in and runs the engine.
 
 - The app stores a flight as three parts: the metadata (the summary, `hasTrack`, `clubs`, `club`), the track (`tracks`) and the imported file (`originals`). The synced item `data` is the metadata. A manual entry is a flight with `hasTrack: false`.
 - Every repository write marks the item dirty in the `sync` store (`collection:id`). It also sets `times[field]` for each changed field. XC scores are a cache. They never sync.
@@ -77,7 +77,7 @@ The sync is local-first. IndexedDB stays the main copy. `SyncEngine` (`src/lib/s
 - `start()` syncs on start, on `focus`, on `online` and 3 s after a local change. `stop()` removes the listeners.
 - The tests run the engine and the client against `createMemoryServer` (`src/lib/sync/v2/memory-server.ts`). The e2e tests serve it through `page.route`.
 
-The server contract is [server/openapi.yaml](server/openapi.yaml). The [sync server guide](server/README.md) explains it. The PocketBase reference server in `server/` is described in [self-hosting-sync.md](self-hosting-sync.md).
+The server contract is [server/openapi.yaml](server/openapi.yaml). The [server guide](server/README.md) explains it. The PocketBase reference server in `server/` is described in [self-hosting.md](self-hosting.md).
 
 ### Known limits
 

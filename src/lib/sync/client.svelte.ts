@@ -193,7 +193,7 @@ export class SyncClient {
   }
 
   private signedInApi(): SyncApi {
-    if (!this.api || !this.session) throw new Error('Sign in to a sync server first.');
+    if (!this.api || !this.session) throw new Error('Sign in to a server first.');
     return this.api;
   }
 

@@ -47,7 +47,7 @@ components:
 it('writes collapsible operations and schemas', () => {
   const dir = mkdtempSync(join(tmpdir(), 'syncdocs-'));
   writeFileSync(join(dir, 'api.yaml'), yaml);
-  execFileSync('node', ['scripts/gen-sync-docs.mjs', join(dir, 'api.yaml'), join(dir, 'ref.md')]);
+  execFileSync('node', ['scripts/gen-server-docs.mjs', join(dir, 'api.yaml'), join(dir, 'ref.md')]);
 
   const page = readFileSync(join(dir, 'ref.md'), 'utf8');
   expect(page).toContain('Do not edit');

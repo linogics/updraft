@@ -118,14 +118,14 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ## Sync
 
-- Optional, local-first sync of flights, manual entries, camera keys and settings. It uses a server that you host and that speaks the sync spec v2.
+- Optional, local-first sync of flights, manual entries, camera keys and settings. It uses a server that you host and that speaks the server spec v2.
 - Password and OAuth sign in. Automatic sync after changes and on focus. "Sync now". The newest change wins for each field. The app loads tracks on demand.
 - API keys sync only on request. Layout and plugin list stay on each device.
 - A hosted app can preset the server with `/config.json`.
 
 ## Club
 
-- Opt-in sharing for each flight with a club on your sync server. You can unshare a flight again.
+- Opt-in sharing for each flight with a club on your server. You can unshare a flight again.
 - Club page with all-time rankings (gold, silver, bronze) in eleven categories and a list of shared flights.
 - Badges tab: every pilot with shared flights and a medal for each badge reached (Bronze or better, from your installed badge plugins). The tab sorts pilots by badge score. Only shared flights count.
 - Shared flights open read-only in the studio. The app saves nothing locally.

@@ -1,4 +1,4 @@
-// The contract suite of the sync HTTP spec v2. It talks to a server with plain fetch and checks every JSON answer
+// The contract suite of the server HTTP spec v2. It talks to a server with plain fetch and checks every JSON answer
 // against the response schema of docs/server/openapi.yaml, so it works with any implementation.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

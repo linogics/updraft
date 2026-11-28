@@ -17,10 +17,10 @@ const CORS = {
 };
 
 /**
- * Serves the in-memory reference server of the sync spec on `SERVER`. It is spec exact, so the app is tested
+ * Serves the in-memory reference server of the server spec on `SERVER`. It is spec exact, so the app is tested
  * against the same behavior as the contract suite. `writes` lists every write of the signed in pilot.
  */
-export async function mockSyncServer(page: Page, extra: Partial<MemoryServerOptions> = {}) {
+export async function mockServer(page: Page, extra: Partial<MemoryServerOptions> = {}) {
   const handle = createMemoryServer({
     tokens: { [TOKEN]: 'account-a', [OTHER_TOKEN]: 'account-b' },
     password: { identity: EMAIL, password: PASSWORD, token: TOKEN },

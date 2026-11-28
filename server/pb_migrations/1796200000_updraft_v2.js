@@ -1,4 +1,4 @@
-// Storage of the sync spec v2. Every collection is closed (admin only), the hooks run as superuser and check
+// Storage of the server spec v2. Every collection is closed (admin only), the hooks run as superuser and check
 // ownership and club membership in code. Pilots only see their own data through the /api/updraft/v2 routes.
 migrate(
   (app) => {

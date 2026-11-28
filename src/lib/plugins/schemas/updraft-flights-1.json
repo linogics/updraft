@@ -42,7 +42,7 @@
       }
     },
     "track": {
-      "description": "The track points of a flight, sorted by time. The app downloads them from the sync server when this device has none yet. The result is null for a manual entry, for an unknown id, or when the download fails.",
+      "description": "The track points of a flight, sorted by time. The app downloads them from the server when this device has none yet. The result is null for a manual entry, for an unknown id, or when the download fails.",
       "access": "read",
       "params": [
         {
@@ -233,7 +233,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Ids of the clubs of the sync server this entry is shared with."
+          "description": "Ids of the clubs of the server this entry is shared with."
         }
       },
       "required": [
@@ -328,7 +328,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Ids of the clubs of the sync server this flight is shared with."
+          "description": "Ids of the clubs of the server this flight is shared with."
         },
         "fixes": {
           "type": "array",

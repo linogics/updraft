@@ -1,4 +1,4 @@
-// A minimal in-memory implementation of the sync HTTP spec v2. It is a test fixture that proves the spec can be
+// A minimal in-memory implementation of the server HTTP spec v2. It is a test fixture that proves the spec can be
 // implemented and runs the contract suite in normal CI. Only password sign in of one fixed account and a signup that gives a fixed token are there.
 // OAuth and CORS are left out on purpose.
 

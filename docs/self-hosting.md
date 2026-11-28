@@ -1,8 +1,8 @@
-# Self-hosting sync
+# Self-hosting
 
 updraft is local-first. Your flights stay in your browser. Sync is optional. When you turn it on, the app copies your flights, manual entries, camera paths and some settings to a server that you run yourself.
 
-The app speaks the [sync spec v2](server/README.md). The folder `server/` in this repository is a reference kit for this spec. It runs on [PocketBase](https://pocketbase.io), one small binary with SQLite inside. To write a server in another language, read the [sync server guide](server/README.md).
+The app speaks the [server spec v2](server/README.md). The folder `server/` in this repository is a reference kit for this spec. It runs on [PocketBase](https://pocketbase.io), one small binary with SQLite inside. To write a server in another language, read the [server guide](server/README.md).
 
 This page is for the admin who runs the server. Users connect from the Sync section of the logbook, see [Point the app at the server](#point-the-app-at-the-server).
 
@@ -46,13 +46,13 @@ The app asks the server what it can do. Then the user signs in and the app gets 
 
 </details>
 
-The full description is in the [sync server guide](server/README.md#a-sync-session).
+The full description is in the [server guide](server/README.md#a-sync-session).
 
 ### What stays on the device
 
 The table shows which data goes to your server and which data stays on the device.
 
-![Data on the device and on the sync server. Flights, camera paths and some settings sync. API keys sync on opt-in. Shared flights go to a club feed. All other data stays on the device.](diagrams/local-vs-server.svg)
+![Data on the device and on the server. Flights, camera paths and some settings sync. API keys sync on opt-in. Shared flights go to a club feed. All other data stays on the device.](diagrams/local-vs-server.svg)
 
 <details>
 <summary>Text version</summary>
@@ -82,14 +82,14 @@ The table shows which data goes to your server and which data stays on the devic
 3. Open `http://localhost:8090/_/` and sign in.
 4. In the `users` collection, add the pilots (email and password). Public signup is off. To allow it, start the server with `UPDRAFT_SIGNUP=true`, see [Environment variables](#environment-variables). Do not open the create rule of `users`. Signup goes through the hook.
 
-The first start applies `server/pb_migrations`. It creates the collections `items`, `tracks`, `clubs` and the others. All of them are closed. Only the superuser dashboard can read or change them. The hooks `server/pb_hooks/updraft.js` and `server/pb_hooks/updraft-v2.pb.js` serve the whole sync spec under `/api/updraft/v2`. Every write checks the item version. It also takes the next number of one server counter in one transaction.
+The first start applies `server/pb_migrations`. It creates the collections `items`, `tracks`, `clubs` and the others. All of them are closed. Only the superuser dashboard can read or change them. The hooks `server/pb_hooks/updraft.js` and `server/pb_hooks/updraft-v2.pb.js` serve the whole server spec under `/api/updraft/v2`. Every write checks the item version. It also takes the next number of one server counter in one transaction.
 
 `server/pb_hooks` is required. Docker mounts it. Without Docker, do these steps:
 
 1. Download PocketBase v0.40.6.
 2. Run `./pocketbase serve --migrationsDir server/pb_migrations --hooksDir server/pb_hooks --automigrate=false`.
 
-If a hoster manages the server, upload both folders. When the hooks are missing, the app reports that the sync server kit is outdated. Automigrate is off, so settings that you change in the dashboard do not write new migration files into the repository.
+If a hoster manages the server, upload both folders. When the hooks are missing, the app reports that the server kit is outdated. Automigrate is off, so settings that you change in the dashboard do not write new migration files into the repository.
 
 ## Environment variables
 
@@ -183,6 +183,6 @@ To fill in the address for everyone who opens your hosted app, serve a `config.j
 - If you build the app yourself, put the file at `static/config.json` before you run `npm run build`.
 - Otherwise, add the file next to `index.html` on the web server.
 
-The app reads the file at every start. The service worker never caches it, so a change applies at the next load. A missing or invalid file means no preset. An address that a user typed always wins over the file. The sync server must allow the origin of your app, see [HTTPS and CORS](#https-and-cors).
+The app reads the file at every start. The service worker never caches it, so a change applies at the next load. A missing or invalid file means no preset. An address that a user typed always wins over the file. The server must allow the origin of your app, see [HTTPS and CORS](#https-and-cors).
 
 To test a server, see [Testing your server](server/README.md#testing-your-server).
