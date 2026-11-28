@@ -4,12 +4,21 @@ import { provideFlightsService } from '#lib/data/flights';
 import { providePrefsService } from '#lib/data/prefs';
 import { provideSyncService } from '#lib/data/sync';
 import { providePlanService } from '#lib/plan/planService.svelte';
+import { providePlansService } from '#lib/plan/plansService.svelte';
 import { PlanState } from '#lib/state/plan.svelte';
 import { provideAnalysisService } from '#lib/studio/analysisService.svelte';
 import { provideStudioService } from '#lib/studio/studioService.svelte';
 
 import type { ServiceSchema } from './api';
-import { analysisSchema, flightsSchema, planSchema, prefsSchema, studioSchema, syncSchema } from './coreSchemas';
+import {
+  analysisSchema,
+  flightsSchema,
+  planSchema,
+  plansSchema,
+  prefsSchema,
+  studioSchema,
+  syncSchema
+} from './coreSchemas';
 import { services } from './services';
 
 // The real repository opens IndexedDB when it is imported.
@@ -33,6 +42,7 @@ describe('core schemas match the services', () => {
     [studioSchema, () => rawService(() => provideStudioService({ flights: [] } as never))],
     [analysisSchema, () => rawService(() => provideAnalysisService({ flights: [] } as never))],
     [planSchema, () => rawService(() => providePlanService(new PlanState(), { commit: () => {} }))],
+    [plansSchema, () => rawService(() => providePlansService(new PlanState(), { commit: () => {} }))],
     [flightsSchema, () => rawService(() => provideFlightsService())],
     [prefsSchema, () => rawService(() => providePrefsService())],
     [syncSchema, () => rawService(() => provideSyncService())]

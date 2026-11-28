@@ -5,7 +5,7 @@ import { xcPrefs } from '#lib/state/xcPrefs.svelte';
 import { flightRepository } from '#lib/storage';
 import { leagueOf } from '#lib/xc/leagues';
 
-import type { SavedPlan } from './saved';
+import { defaultPlanName, type SavedPlan } from './saved';
 
 /** Saved plans of this browser and the actions on them, shared by the planner page and its panel. */
 class SavedPlans {
@@ -24,9 +24,9 @@ class SavedPlans {
     return !plan.dirty || confirm(m.plans_confirm_discard());
   }
 
-  /** Replaces the route and settings with the saved ones. Asks first when the open plan has unsaved changes. */
-  open(plan: PlanState, saved: SavedPlan, { force = false } = {}) {
-    if (!force && !this.confirmDiscard(plan)) return;
+  /** Replaces the route and settings with the saved ones. Asks first when the open plan has unsaved changes. False when the user said no. */
+  open(plan: PlanState, saved: SavedPlan, { force = false } = {}): boolean {
+    if (!force && !this.confirmDiscard(plan)) return false;
 
     plan.commit(saved.points);
     plan.speed = saved.speed;
@@ -38,6 +38,7 @@ class SavedPlans {
     plan.note = saved.note;
     plan.date = saved.date;
     plan.baseline = plan.snapshot;
+    return true;
   }
 
   /** Writes the open plan, or a new one when none is open. */
@@ -52,7 +53,7 @@ class SavedPlans {
   private async write(plan: PlanState, id: string) {
     const now = Date.now();
     const prev = this.list.find((p) => p.id === id);
-    plan.name = plan.name.trim() || m.plans_default_name({ date: new Date().toISOString().slice(0, 10) });
+    plan.name = plan.name.trim() || defaultPlanName();
     await flightRepository.savePlan({
       id,
       name: plan.name,
@@ -83,9 +84,9 @@ class SavedPlans {
     plan.date = '';
   }
 
-  /** Asks first. The route of a deleted open plan stays as a draft. */
-  async remove(plan: PlanState, saved: SavedPlan) {
-    if (!confirm(m.plans_confirm_delete({ name: saved.name }))) return;
+  /** Asks first. The route of a deleted open plan stays as a draft. False when the user said no. */
+  async remove(plan: PlanState, saved: SavedPlan): Promise<boolean> {
+    if (!confirm(m.plans_confirm_delete({ name: saved.name }))) return false;
 
     await flightRepository.deletePlan(saved.id);
     if (plan.openId === saved.id) {
@@ -94,6 +95,7 @@ class SavedPlans {
     }
 
     await this.load();
+    return true;
   }
 }
 

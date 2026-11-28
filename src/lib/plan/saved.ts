@@ -1,5 +1,6 @@
 import { distance, type LatLon } from '#lib/domain/geo';
 import { MAX_ROUTE_POINTS } from '#lib/domain/route';
+import { m } from '#lib/paraglide/messages';
 import type { GlideInputs } from '#lib/state/glide.svelte';
 
 /** A route the user saved, with the settings it was planned with. */
@@ -66,3 +67,6 @@ export function parseSavedPlan(raw: unknown): SavedPlan | null {
 /** Length of the route in metres. */
 export const routeLength = (points: LatLon[]): number =>
   points.slice(1).reduce((sum, p, i) => sum + distance(points[i], p), 0);
+
+/** Name of a plan saved without one, with the date of today. */
+export const defaultPlanName = () => m.plans_default_name({ date: new Date().toISOString().slice(0, 10) });

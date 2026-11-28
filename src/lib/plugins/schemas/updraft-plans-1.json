@@ -1,0 +1,337 @@
+{
+  "name": "updraft/plans@1",
+  "description": "The saved plans of this browser. The planner provides it while it is open. The studio does not. Plans sync to the server of the user like other data. Results are frozen copies.",
+  "methods": {
+    "list": {
+      "description": "All saved plans, most recently changed first.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SavedPlanInfo"
+          }
+        }
+      }
+    },
+    "get": {
+      "description": "One saved plan by id, or null when there is none.",
+      "access": "read",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SavedPlanInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "current": {
+      "description": "Id of the plan that is open in the planner. Null when the planner shows a draft.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "dirty": {
+      "description": "True when the open plan has unsaved changes. A draft is never dirty.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "type": "boolean"
+      }
+    },
+    "create": {
+      "description": "Stores a new plan and resolves to its id. It does not open the plan. The league, glide inputs and reach start point come from the planner now. It rejects when `input` is not an object, `points` is not an array or has more than 100 points, a point lacks a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180], `name` is not a string or has more than 200 characters, `speed` is not a finite number more than 0, `note` is not a string, or `date` is not an empty string or `YYYY-MM-DD`.",
+      "access": "write",
+      "params": [
+        {
+          "name": "input",
+          "schema": {
+            "$ref": "#/$defs/PlanInput"
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "type": "string"
+        }
+      }
+    },
+    "update": {
+      "description": "Changes the given fields of a saved plan. The input rules are the same as for `create`. An unknown id rejects with `Unknown plan \"x\".`. When the plan is open in the planner, the planner shows the new values. The planner keeps the unsaved state: a plan with no other unsaved changes stays saved.",
+      "access": "write",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "patch",
+          "schema": {
+            "x-kind": "opaque"
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "x-kind": "void"
+        }
+      }
+    },
+    "open": {
+      "description": "Opens a saved plan in the planner. An unknown id rejects with `Unknown plan \"x\".`. When the open plan has unsaved changes, the app asks the user first. It rejects with `The user kept the unsaved changes.` when the user says no.",
+      "access": "write",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "x-kind": "void"
+        }
+      }
+    },
+    "save": {
+      "description": "Saves the planner like the Save button and resolves to the plan id. It stores a new plan when none is open. It rejects with `The route is empty.` when the route has no points.",
+      "access": "write",
+      "params": [],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "type": "string"
+        }
+      }
+    },
+    "delete": {
+      "description": "Deletes a saved plan. The app always asks the user first. It rejects with `The user did not delete the plan.` when the user says no. An unknown id rejects with `Unknown plan \"x\".`. The route of a deleted open plan stays in the planner as a draft.",
+      "access": "write",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "x-kind": "void"
+        }
+      }
+    }
+  },
+  "events": {
+    "list": {
+      "description": "Saved plans were added, changed or removed."
+    },
+    "open": {
+      "description": "Another plan was opened or closed, or the unsaved state of the open plan changed."
+    }
+  },
+  "$defs": {
+    "SavedPlanInfo": {
+      "description": "A saved planner plan. A frozen copy.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Plan id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the plan."
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          },
+          "description": "The route."
+        },
+        "speed": {
+          "type": "number",
+          "description": "Planned speed in km/h."
+        },
+        "league": {
+          "type": "string",
+          "description": "Id of the XC scoring league."
+        },
+        "glide": {
+          "type": "object",
+          "properties": {
+            "altitude": {
+              "type": "number"
+            },
+            "ld": {
+              "type": "number"
+            },
+            "airspeed": {
+              "type": "number"
+            },
+            "windSpeed": {
+              "type": "number"
+            },
+            "windFrom": {
+              "type": "number"
+            },
+            "margin": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "altitude",
+            "ld",
+            "airspeed",
+            "windSpeed",
+            "windFrom",
+            "margin"
+          ],
+          "description": "The glide inputs of the plan in SI units. Altitude and margin are in metres, airspeed and wind speed in m/s, `ld` is the glide ratio and `windFrom` is the direction the wind blows from, in degrees."
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "lat": {
+                  "type": "number"
+                },
+                "lon": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "lat",
+                "lon"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The reach start point of the glide panel. Null when there is none."
+        },
+        "note": {
+          "type": "string",
+          "description": "Free text note."
+        },
+        "date": {
+          "type": "string",
+          "description": "Planned flight date, ISO 8601 (YYYY-MM-DD). Empty when not set."
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Time of creation in epoch milliseconds."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Time of the last change in epoch milliseconds."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "points",
+        "speed",
+        "league",
+        "glide",
+        "start",
+        "note",
+        "date",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlanInput": {
+      "description": "The values of a new or changed saved plan.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the plan, at most 200 characters. An empty name on `create` becomes \"Plan YYYY-MM-DD\" with the date of today."
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          },
+          "description": "The route, at most 100 points. Each point needs a finite `lat` in [-90, 90] and a finite `lon` in [-180, 180]."
+        },
+        "speed": {
+          "type": "number",
+          "description": "Planned speed in km/h. Must be finite and more than 0. The default is the current planner speed."
+        },
+        "note": {
+          "type": "string",
+          "description": "Free text note. The default is empty."
+        },
+        "date": {
+          "type": "string",
+          "description": "Planned flight date as `YYYY-MM-DD`, or an empty string for none. The default is empty."
+        }
+      },
+      "required": [
+        "name",
+        "points"
+      ]
+    }
+  }
+}

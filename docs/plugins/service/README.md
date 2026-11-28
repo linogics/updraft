@@ -65,6 +65,7 @@ Each service has a generated reference page with its events, members and types.
 - [updraft/studio@1](reference/updraft-studio-1.md), provided by the studio. It gives flights, playback time, selection, display units, altitude reference and the Cesium viewer.
 - [updraft/flight-analysis@1](reference/updraft-flight-analysis-1.md), provided by the studio. It gives statistics and transition summaries by flight id.
 - [updraft/plan@1](reference/updraft-plan-1.md), provided by the planner. See the [XC planner host](../studio/README.md#the-xc-planner-host).
+- [updraft/plans@1](reference/updraft-plans-1.md), provided by the planner. It gives the saved plans: list, read, create, change, open, save and delete. Methods return promises. The app asks the user before it discards unsaved changes or deletes a plan.
 - [updraft/flights@1](reference/updraft-flights-1.md), provided on every page. It gives the logbook: list, read tracks, save, edit and delete flights. Methods return promises.
 - [updraft/prefs@1](reference/updraft-prefs-1.md), provided on every page. It gives units, altitude reference, XC league and thermal switches.
 - [updraft/sync@1](reference/updraft-sync-1.md), provided on every page. It gives the sync status and a manual sync.
