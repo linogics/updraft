@@ -10,6 +10,7 @@ This guide tells the story and explains the reasons. Every exact rule (statuses,
 - [reference.md](reference.md) is generated from it. Do not edit it.
 - `src/lib/sync/v2/openapi.d.ts` is the typed client code, generated from the same file.
 - Run `npm run docs:api` after you change the spec. CI fails when the generated files differ.
+- When you change `openapi.yaml`, update the diagrams in `docs/diagrams` and run `npm run docs:diagrams`. CI fails when the SVGs differ.
 
 ## What the spec covers
 
@@ -23,6 +24,10 @@ Not in the spec, because they are server business:
 A server is free to offer these in its own admin UI or its own routes. The app never calls them.
 
 ## A sync session
+
+![Sequence of a sync session between the app and the server: capabilities, sign in, catch up, write with merge on 412, track upload, clubs.](../diagrams/sync-session.svg)
+
+The numbered list below is the text version of the diagram.
 
 1. **Discover.** The client calls [`GET /`](reference.md#getcapabilities) and only uses what the server announces: password or OAuth sign in, signup, clubs and the size limits. See [Capabilities](reference.md#schema-capabilities) for what the client does with each field.
 2. **Sign in.** With a password, the client posts to [`/auth/password`](reference.md#signinwithpassword) and gets a [Session](reference.md#schema-session) with an opaque token. With OAuth, it opens a popup at [`/auth/redirect/{provider}`](reference.md#oauthredirect) and gets the same session back through [`/auth/callback`](reference.md#oauthcallback). The token goes into `Authorization: Bearer` on every other call.
@@ -112,6 +117,30 @@ npm run contract -- --url http://127.0.0.1:8090 --token <t> [--token2 <t>] [--cl
 
 The same suite runs in CI against `src/lib/sync/v2/memory-server.ts`, a small in-memory server that follows the spec. Read it if you want to see what a minimal implementation looks like.
 
+### Run it against a local PocketBase
+
+The contract suite needs two pilots in one club. The script `scripts/seed-contract.mjs` signs them up and prints the tokens and the club id. Signup must be on, so set `UPDRAFT_SIGNUP=true`. Pass `--migrationsDir server/pb_migrations` to every command that opens the data folder. CI does the same against the Docker image.
+
+With a local PocketBase binary:
+
+```sh
+mkdir /tmp/pb && UPDRAFT_SIGNUP=true ./pocketbase serve --dir /tmp/pb --migrationsDir server/pb_migrations --hooksDir server/pb_hooks --http=127.0.0.1:8090 --automigrate=false &
+./pocketbase superuser upsert admin@example.org a-long-password --dir /tmp/pb --migrationsDir server/pb_migrations
+eval "$(node scripts/seed-contract.mjs --url http://127.0.0.1:8090 --admin admin@example.org --password a-long-password)"
+npm run contract -- --url http://127.0.0.1:8090 --token "$T1" --token2 "$T2" --club "$CLUB"
+```
+
+With a local container:
+
+```sh
+docker build -t updraft-server server
+docker run -d --name pb -p 8090:8090 -e UPDRAFT_SIGNUP=true \
+  -v "$PWD/server/pb_migrations:/pb/pb_migrations" -v "$PWD/server/pb_hooks:/pb/pb_hooks" updraft-server
+docker exec pb pocketbase superuser upsert admin@example.org a-long-password --dir=/pb/pb_data --migrationsDir=/pb/pb_migrations
+eval "$(node scripts/seed-contract.mjs --url http://localhost:8090 --admin admin@example.org --password a-long-password)"
+npm run contract -- --url http://localhost:8090 --token "$T1" --token2 "$T2" --club "$CLUB"
+```
+
 ## Reference implementation
 
 The PocketBase kit in `server/`, set up as described in [self-hosting-sync.md](../self-hosting-sync.md). It passes the contract suite, club tests included.
@@ -132,14 +161,3 @@ How it keeps the promises of the spec:
 - Club entries (`club_entries`) hold the summary and an opaque key per flight and club. The key is the row id.
 - The auth routes are limited to 2 requests per 3 seconds per client IP in the hooks, with `Retry-After`. The other routes only have PocketBase's general limit, which does not send `Retry-After`.
 - Limits: `maxPage` 200, `maxItemBytes` 1 MB, `maxTrackBytes` 20 MB.
-
-To run the contract suite against a local container (signup must be on, see [self-hosting-sync.md](../self-hosting-sync.md#development)):
-
-```sh
-docker build -t updraft-server server
-docker run -d --name pb -p 8090:8090 -e UPDRAFT_SIGNUP=true \
-  -v "$PWD/server/pb_migrations:/pb/pb_migrations" -v "$PWD/server/pb_hooks:/pb/pb_hooks" updraft-server
-docker exec pb pocketbase superuser upsert admin@example.org a-long-password --dir=/pb/pb_data --migrationsDir=/pb/pb_migrations
-eval "$(node scripts/seed-contract.mjs --url http://localhost:8090 --admin admin@example.org --password a-long-password)"
-npm run contract -- --url http://localhost:8090 --token "$T1" --token2 "$T2" --club "$CLUB"
-```

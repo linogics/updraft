@@ -57,7 +57,7 @@ The server contract is [server/openapi.yaml](server/openapi.yaml), explained in 
 
 Each one is fine for a club-sized server and marked with a `shortcut:` comment in the code.
 
-- Last write wins compares `updatedAt` from each device's own clock. A device with a wrong clock can win or lose against newer changes.
+- Last write wins per field. The client merges by `times`, set by each device's own clock (`src/lib/sync/merge.ts`). A device with a wrong clock can win or lose against newer changes.
 - Synced prefs are written to localStorage and apply only after a reload.
 - After the server rejects the token, the panel still shows the account until sign out, sync reports the error.
 - Signing in with another account on the same device uploads all local records to that account, the device's data is not split per account.

@@ -1,0 +1,32 @@
+shape: sequence_diagram
+
+app: "App"
+server: "Server"
+
+app -> server: "GET / (capabilities)"
+server -> app: "password, OAuth, clubs, limits"
+app -> server: "sign in (password or OAuth)"
+server -> app: "session token"
+
+catchup: "Catch up per collection, repeat while more" {
+  app -> server: "GET /{collection}?since=cursor"
+  server -> app: "items, tombstones, more"
+}
+
+write: "Write an item" {
+  app -> server: "PUT /{collection}/{id}\nIf-None-Match: * or If-Match"
+  server -> app: "412 with the current item"
+  app -> app: "merge per field by times"
+  app -> server: "PUT again with If-Match"
+  server -> app: "200 with the new version"
+}
+
+tracks: "Tracks of a flight" {
+  app -> server: "PUT /flights/{id}/track"
+  app -> server: "PUT /flights/{id}/track.json"
+}
+
+clubs: "Clubs" {
+  app -> server: "GET /clubs"
+  app -> server: "GET /clubs/{clubId}/flights"
+}

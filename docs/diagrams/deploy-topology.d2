@@ -1,0 +1,63 @@
+admin: "Admin\nbrowser" {
+  top: 160
+  left: 0
+  width: 180
+  height: 100
+}
+
+app: "Browser app\nstatic site\noptional /config.json" {
+  top: 0
+  left: 340
+  width: 240
+  height: 100
+}
+
+proxy: "Reverse proxy\nHTTPS, Caddy or nginx\nsets X-Forwarded-For" {
+  top: 160
+  left: 340
+  width: 240
+  height: 100
+}
+
+provider: "OAuth provider\nGoogle, GitHub" {
+  top: 160
+  left: 740
+  width: 180
+  height: 100
+}
+
+pb: "PocketBase :8090" {
+  style.font-size: 24
+  top: 320
+  left: 200
+  width: 520
+  height: 220
+
+  hooks: "pb_hooks\n/api/updraft/v2" {
+    top: 0
+    left: 0
+    width: 180
+    height: 100
+  }
+
+  migrations: "pb_migrations" {
+    top: 0
+    left: 220
+    width: 180
+    height: 100
+  }
+}
+
+data: "pb_data volume\nSQLite and track files" {
+  shape: cylinder
+  top: 600
+  left: 340
+  width: 240
+  height: 140
+}
+
+app -> proxy: "sync API and\nsign in popup"
+admin -> proxy: "dashboard /_/"
+provider -> proxy: "redirect to\n/auth/callback"
+proxy -> pb: "HTTP, localhost only"
+pb -> data: "reads and writes"
