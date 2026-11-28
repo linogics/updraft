@@ -1,4 +1,4 @@
-# Sync server for updraft. Start it with: docker compose -f server/compose.yaml up -d --build
+# Server for updraft. Start it with: docker compose -f server/compose.yaml up -d --build
 # This listens on localhost port 8090 only (plain HTTP). Put a reverse proxy with HTTPS on the same host in front of it, the app needs HTTPS in production.
 services:
   pocketbase:

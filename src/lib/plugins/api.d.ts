@@ -666,7 +666,7 @@ export interface Flight {
   date: string;
   /** Free text notes. */
   notes?: string;
-  /** Ids of the clubs of the sync server this flight is shared with. */
+  /** Ids of the clubs of the server this flight is shared with. */
   clubs?: string[];
   /** Track points sorted by time. Not empty. */
   fixes: Fix[];
@@ -702,7 +702,7 @@ export interface FlightSummary {
   hasTrack: boolean;
   /** Logged by hand, with no stored track. It is the same as `hasTrack` false. */
   manual?: true;
-  /** Ids of the clubs of the sync server this entry is shared with. */
+  /** Ids of the clubs of the server this entry is shared with. */
   clubs?: string[];
 }
 
@@ -759,7 +759,7 @@ export interface FlightsService {
   list(): Promise<readonly FlightSummary[]>;
   /** One entry by id, or null when there is none. */
   get(id: string): Promise<FlightSummary | null>;
-  /** The track points of a flight, sorted by time. The app downloads them from the sync server when this device has none yet. The result is null for a manual entry, for an unknown id, or when the download fails. */
+  /** The track points of a flight, sorted by time. The app downloads them from the server when this device has none yet. The result is null for a manual entry, for an unknown id, or when the download fails. */
   track(id: string): Promise<readonly Fix[] | null>;
   /**
    * Stores a flight, or replaces the one with the same id. Resolves to the flight id.

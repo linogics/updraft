@@ -7,5 +7,5 @@ contact_links:
     url: https://github.com/linogics/updraft/blob/main/docs/plugins/README.md
     about: Writing and installing plugins.
   - name: Self-hosting sync
-    url: https://github.com/linogics/updraft/blob/main/docs/self-hosting-sync.md
-    about: Running your own sync server.
+    url: https://github.com/linogics/updraft/blob/main/docs/self-hosting.md
+    about: Running your own server.

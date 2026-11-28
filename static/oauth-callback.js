@@ -1,4 +1,4 @@
-// Landing page of the OAuth popup. The sync server redirects here with the result in the URL fragment.
+// Landing page of the OAuth popup. The server redirects here with the result in the URL fragment.
 // It hands the result to the app tab on a BroadcastChannel, because the provider's COOP header cuts window.opener.
 (() => {
   const raw = location.hash.slice(1);

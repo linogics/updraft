@@ -1,8 +1,8 @@
 import { expect, test } from './fixtures';
-import { EMAIL, mockSyncServer, PASSWORD, SERVER, TOKEN } from './syncServer';
+import { EMAIL, mockServer, PASSWORD, SERVER, TOKEN } from './server';
 
-test('connect, sign in and sync a record to a sync server', async ({ page }) => {
-  const server = await mockSyncServer(page);
+test('connect, sign in and sync a record to a server', async ({ page }) => {
+  const server = await mockServer(page);
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Add flight without a track' }).click();
@@ -60,7 +60,7 @@ test('says so when the server does not speak v2', async ({ page }) => {
 });
 
 test('creates an account on a server that allows signup', async ({ page }) => {
-  await mockSyncServer(page, { signup: { token: TOKEN } });
+  await mockServer(page, { signup: { token: TOKEN } });
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Sync', exact: true }).click();

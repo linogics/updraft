@@ -99,7 +99,7 @@ function parseClubFlight(raw: unknown): ClubFlight | null {
   };
 }
 
-/** Typed calls of the sync spec v2. Retries 429 and 503, turns error bodies into messages. */
+/** Typed calls of the server spec v2. Retries 429 and 503, turns error bodies into messages. */
 export class SyncApi {
   private readonly base: string;
   private readonly fetchFn: typeof fetch;

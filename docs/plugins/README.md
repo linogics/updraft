@@ -35,7 +35,7 @@ The `kind` field says what a plugin extends. Each kind has its own guide, its ow
 | `xc-planner` | Export buttons and scoring leagues.             | [xc-planner](xc-planner/README.md)   | [api](xc-planner/api.md)                |
 | `badge`      | Tiered achievements for the logbook.            | [badge](badge/README.md)             | [api](badge/api.md)                     |
 
-A sync server is not a plugin. Any server that follows the [sync server spec v2](../server/README.md) works with the app as it is.
+A server is not a plugin. Any server that follows the [server spec v2](../server/README.md) works with the app as it is.
 
 The full typed contract is `/updraft-plugin.d.ts` on the deployed app. Its source is `src/lib/plugins/api.d.ts`. JavaScript plugins can use it in JSDoc, for example `/** @param {import('./updraft-plugin.d.ts').PluginContext} ctx */`. The API reference pages are generated from it, so they cannot differ from the contract.
 

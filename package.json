@@ -21,7 +21,7 @@
     "lint": "npm run sync && prettier --check . && eslint .",
     "format": "npm run sync && prettier --write . && eslint --fix .",
     "contract": "node scripts/contract.mjs",
-    "docs:api": "node scripts/gen-plugin-docs.mjs src/lib/plugins/api.d.ts docs/plugins src/lib/plugins/schemas && node scripts/gen-sync-docs.mjs docs/server/openapi.yaml docs/server/reference.md && openapi-typescript docs/server/openapi.yaml -o src/lib/sync/v2/openapi.d.ts",
+    "docs:api": "node scripts/gen-plugin-docs.mjs src/lib/plugins/api.d.ts docs/plugins src/lib/plugins/schemas && node scripts/gen-server-docs.mjs docs/server/openapi.yaml docs/server/reference.md && openapi-typescript docs/server/openapi.yaml -o src/lib/sync/v2/openapi.d.ts",
     "docs:diagrams": "node scripts/render-diagrams.mjs"
   },
   "devDependencies": {

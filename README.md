@@ -21,7 +21,7 @@ Live at https://updraft.linogics.io
 | **Logbook and backup**             | The logbook is the start page, next to the navigation. Totals and breakdowns. Flights without a track. Backup of everything in one file.                                                                                                                                                                                                                  |
 | **Local-first, no account**        | Runs fully in your browser. Flights and settings stay on your device. Optional sync goes only to a server that you run. No tracking or analytics. Map tiles load from public tile servers, see [Privacy](docs/help.md#privacy). Imports IGC, GPX, KML, FIT, TRK and GeoJSON. You can install it as an app. It is available in English, German and French. |
 
-[docs/features.md](docs/features.md) lists all features. [docs/help.md](docs/help.md) explains how to use the app. Plugin authors start at [docs/plugins/README.md](docs/plugins/README.md). To sync between devices with your own server, see [docs/self-hosting-sync.md](docs/self-hosting-sync.md).
+[docs/features.md](docs/features.md) lists all features. [docs/help.md](docs/help.md) explains how to use the app. Plugin authors start at [docs/plugins/README.md](docs/plugins/README.md). To sync between devices with your own server, see [docs/self-hosting.md](docs/self-hosting.md).
 
 ## Local development
 

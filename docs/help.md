@@ -207,7 +207,7 @@ Make a backup now and then. When you clear the browser data, you lose all flight
 
 ## Sync
 
-Sync keeps your logbook the same on several devices. It needs a server that you run yourself, see [self-hosting sync](self-hosting-sync.md). Sync is off until you connect.
+Sync keeps your logbook the same on several devices. It needs a server that you run yourself, see [self-hosting](self-hosting.md). Sync is off until you connect.
 
 1. Open the logbook and find the **Sync** section above Backup.
 2. Enter the server address and click **Connect**. Use `https`. Plain `http` works only for `localhost`. If the site that you use already has a server set up, the app fills in the address.
@@ -225,7 +225,7 @@ What does not sync: the studio layout and the list of installed plugins stay on 
 
 ## Club
 
-A club is a group on your sync server. The server admin creates clubs and adds the members, see [Clubs](self-hosting-sync.md#clubs). You can be in several clubs. The club page is empty until you are a member. It needs [Sync](#sync). The app shares nothing until you choose to share.
+A club is a group on your server. The server admin creates clubs and adds the members, see [Clubs](self-hosting.md#clubs). You can be in several clubs. The club page is empty until you are a member. It needs [Sync](#sync). The app shares nothing until you choose to share.
 
 - To share a flight, click **Share** on a flight with a track in the logbook.
   - If you are in one club, the button changes to **Shared**. The flight goes to that club on the next sync. Click the button again to unshare.
@@ -280,12 +280,12 @@ Always check the official charts.
 - Without sync, the app reads and analyses flight files on your device. It never uploads them.
 - The browser keeps flights, settings and API keys (IndexedDB and local storage).
 - With [Sync](#sync) on, the data in the picture below goes to the server that you connect to. This includes the original flight file. Your API keys go there only when you tick **Sync API keys**. Flights that you share go to a club on that server.
-- There is no updraft account, no tracking and no analytics. The sync server has its own accounts. Its admin runs it.
+- There is no updraft account, no tracking and no analytics. The server has its own accounts. Its admin runs it.
 - Backups and exports are files that you save yourself.
 
-![Data on the device and on the sync server.](diagrams/local-vs-server.svg)
+![Data on the device and on the server.](diagrams/local-vs-server.svg)
 
-A text version is in [What stays on the device](self-hosting-sync.md#what-stays-on-the-device).
+A text version is in [What stays on the device](self-hosting.md#what-stays-on-the-device).
 
 The map needs tiles from public servers. These servers see your IP address and the map area that you look at. They never see your flight track:
 

@@ -1,6 +1,6 @@
-# Sync server spec v2
+# Server spec v2
 
-You can write your own sync server in any language. If the server follows this spec, a client that speaks v2 works with it as is. The app speaks v2. The PocketBase reference server in `server/` also speaks v2.
+You can write your own server in any language. If the server follows this spec, a client that speaks v2 works with it as is. The app speaks v2. The PocketBase reference server in `server/` also speaks v2.
 
 This guide tells the story and explains the reasons. The [reference](reference.md) holds every exact rule (statuses, headers, fields).
 
@@ -148,7 +148,7 @@ npm run contract -- --url http://localhost:8090 --token "$T1" --token2 "$T2" --c
 
 ## Reference implementation
 
-The reference implementation is the PocketBase kit in `server/`. Set it up as described in [self-hosting-sync.md](../self-hosting-sync.md). It passes the contract suite, club tests included.
+The reference implementation is the PocketBase kit in `server/`. Set it up as described in [self-hosting.md](../self-hosting.md). It passes the contract suite, club tests included.
 
 | File                                       | What it does                                                                                              |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
