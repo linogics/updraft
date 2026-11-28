@@ -1,9 +1,9 @@
 # Badge plugins
 
-A `badge` plugin adds tiered achievements. Each badge reads the summaries of a pilot's flights and returns one number. The tier is the highest threshold that number reaches.
+A `badge` plugin adds tiered achievements. Each badge reads the summaries of the flights of a pilot and returns one number. The tier is the highest threshold that the number reaches.
 
-- Where it runs: in the logbook Achievements panel and the club badges tab. Every track flight of the logbook counts, manual entries and demo flights do not. `maxAgl` is only set for flights shared with the club, because terrain heights are not fetched for the whole logbook.
-- How to load it: **Add badge plugin** at the bottom of the logbook Achievements panel. That panel only takes badge plugins. **Uninstall** removes it.
+- Where it runs: in the logbook Achievements panel and the club badges tab. Every track flight of the logbook counts. Manual entries and demo flights do not count. `maxAgl` is set only for flights shared with the club, because the app does not get terrain heights for the whole logbook.
+- How to load it: use **Add badge plugin** at the bottom of the logbook Achievements panel. That panel accepts only badge plugins. **Uninstall** removes the plugin.
 - Reference: [API reference](api.md).
 
 ## Fields
@@ -22,7 +22,7 @@ A badge:
 | ------------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`         | `string`                      | Unique within the plugin, 1 to 40 characters from `[a-z0-9-]`.                                                                                                    |
 | `label`      | `string`                      | Not blank. Shown to the user.                                                                                                                                     |
-| `unit`       | `BadgeUnit`                   | One of `distance`, `speed`, `duration`, `altitude`, `vario` or `count`. It tells the app how to display the number.                                                |
+| `unit`       | `BadgeUnit`                   | One of `distance`, `speed`, `duration`, `altitude`, `vario` or `count`. It tells the app how to show the number.                                                   |
 | `thresholds` | `number[]`                    | Exactly 8 finite numbers above 0, each larger than the one before. The tiers Bronze, Silver, Gold, Platinum, Diamond, Cloudbase, Stratos and Legend, in that order. |
 | `value`      | `(flights: BadgeFlight[]) => number` | Required. The badge value over all flights of a pilot.                                                                                                     |
 
@@ -38,15 +38,15 @@ Validation messages:
 
 ## Behaviour
 
-- Everything is SI: metres, m/s, seconds, or a plain count. The app converts for display only.
-- `value(flights)` gets every flight summary of a pilot, in any order, as `BadgeFlight` objects with `date`, `site`, `glider`, `durationS`, `freeDistance`, `maxAltMsl`, `maxGain`, optional `maxAgl`, `bestClimb`, `bestThermalGain` and an optional `xc` of `{ kind, distance, speed? }`. It returns a finite number of 0 or more. A throw or an invalid result counts as 0.
-- `site` and `glider` may be null, blank or differ in case between flights.
-- `value` must never drop when a flight is added, like a maximum, a sum or a count. The app finds the date a tier was reached by asking for the value of the flights up to a day.
-- The app keeps the badge list (id, label, unit, thresholds) when the plugin is added. The `value` functions are imported when badges are evaluated.
+- All values are SI units: metres, m/s, seconds, or a plain count. The app converts the units for display only.
+- `value(flights)` gets every flight summary of a pilot, in any order. Each summary is a `BadgeFlight` object with `date`, `site`, `glider`, `durationS`, `freeDistance`, `maxAltMsl`, `maxGain`, optional `maxAgl`, `bestClimb`, `bestThermalGain` and an optional `xc` of `{ kind, distance, speed? }`. It returns a finite number of 0 or more. If it throws or returns an invalid result, the app counts 0.
+- `site` and `glider` can be null or blank. They can also differ in case between flights.
+- `value` must never drop when a flight is added. A maximum, a sum and a count are examples. The app finds the date when a tier was reached. For this, it asks for the value of the flights up to a day.
+- The app keeps the badge list (id, label, unit, thresholds) when you add the plugin. The app imports the `value` functions when it evaluates badges.
 - The bundled `updraft/badges` plugin provides 15 badges and cannot be removed.
 
 ## Example
 
-[examples/long-flights.js](examples/long-flights.js) defines one badge, `long-flights`, with the unit `count`. `value` counts the flights of an hour or more (`durationS >= 3600`). A count never drops when a flight is added. The eight thresholds go from 1 flight (Bronze) to 500 flights (Legend).
+[examples/long-flights.js](examples/long-flights.js) defines one badge, `long-flights`, with the unit `count`. `value` counts the flights of one hour or more (`durationS >= 3600`). A count never drops when a flight is added. The eight thresholds go from 1 flight (Bronze) to 500 flights (Legend).
 
-The test `src/lib/plugins/examples.test.ts` checks that it validates.
+The test `src/lib/plugins/examples.test.ts` checks that the example validates.
