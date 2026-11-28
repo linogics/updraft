@@ -1,0 +1,90 @@
+device: "Device (browser)" {
+  style.font-size: 24
+  top: 0
+  left: 0
+  width: 440
+  height: 880
+
+  flights: "IndexedDB, synced\nsummaries, originals, tracks,\ncameraPaths" {
+    top: 0
+    left: 0
+    width: 440
+    height: 100
+  }
+
+  prefs: "localStorage, synced\nunits, thermalPrefs, airspacePrefs,\nthermalOverlayPrefs, xcLeague, xcEnabled, altRef" {
+    top: 160
+    left: 0
+    width: 440
+    height: 100
+  }
+
+  keys: "localStorage, opt-in (syncKeys = 1)\ncesiumIonToken, openaipKey" {
+    top: 320
+    left: 0
+    width: 440
+    height: 100
+  }
+
+  local: "Stays on device by design\nstudio, logbook, planner layouts\nplanner sidebar, plugin list and grants\nplugin code (Cache API)\nsync config, session token, language" {
+    top: 460
+    left: 0
+    width: 440
+    height: 140
+  }
+
+  gaps: "Stays on device, open gaps\nglide inputs updraft.glide (#190)\nplanner route, only in the URL (#193)" {
+    top: 640
+    left: 0
+    width: 440
+    height: 100
+  }
+
+  caches: "Local caches, recomputed\nxcScores, badgeStats" {
+    top: 780
+    left: 0
+    width: 440
+    height: 100
+  }
+}
+
+server: "Your sync server" {
+  style.font-size: 24
+  top: 0
+  left: 660
+  width: 840
+  height: 420
+
+  flights: "Flights and tracks\nmetadata, original file\nparsed fixes, camera paths" {
+    top: 0
+    left: 0
+    width: 320
+    height: 100
+  }
+
+  prefs: "Settings\nunits, thermals, airspaces,\nXC league, altitude reference" {
+    top: 160
+    left: 0
+    width: 320
+    height: 100
+  }
+
+  keys: "API keys\nCesium ion and openAIP\nplain text on the server" {
+    top: 320
+    left: 0
+    width: 320
+    height: 100
+  }
+
+  club: "Club feed\nsummary and track\nread only for members" {
+    top: 0
+    left: 520
+    width: 320
+    height: 100
+  }
+}
+
+device.flights -> server.flights: "syncs"
+device.prefs -> server.prefs: "syncs"
+device.keys -> server.keys: "opt-in"
+server.flights -> server.club: "share on request"

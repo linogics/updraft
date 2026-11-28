@@ -2,7 +2,7 @@
 
 How to use updraft. A list of all features is in [features.md](features.md).
 
-updraft runs fully in your browser. There is no account. Your flights and settings stay in this browser until you delete them or clear the site data. See [Privacy](#privacy).
+updraft runs fully in your browser. Without sync there is no account and your flights and settings stay in this browser until you delete them or clear the site data. See [Privacy](#privacy).
 
 ## Getting started
 
@@ -184,11 +184,11 @@ What syncs:
 
 ## Club
 
-The club is everyone who signs in to the same sync server. It needs [Sync](#sync). Nothing is shared until you choose to.
+A club is a group on your sync server. The server admin creates clubs and adds the members, see [Clubs](self-hosting-sync.md#clubs). You can be in several clubs. The club page is empty until you are a member. It needs [Sync](#sync). Nothing is shared until you choose to.
 
-- In the logbook, click **Share** on a flight with a track. The button shows **Shared** and the flight goes to the server on the next sync. Click it again to unshare. Flights logged by hand cannot be shared.
-- Other pilots see the flight in the club list with your pilot name, date, site, glider and the figures computed from the track. They can also open the full track in the studio, read-only. Nothing from the club is saved in their logbook.
-- Open **Club** from the start page. **Rankings** show gold, silver and bronze for XC points in your league, free distance, XC speed, longest flight, total airtime, most flights, highest altitude, biggest gain above takeoff, highest above ground, strongest thermal and biggest thermal gain. **Flights** lists everything shared, newest first. Click a pilot name in a flight to open it in the studio. In total airtime and most flights, click the pilot name to see only that pilot's flights, and "Show all" to clear it. **Badges** shows, per pilot, a medal for every badge reached from Bronze up, hover or focus a medal for the tier and value. Pilots are sorted by their badge score. Only flights shared with the club count, and only the badges you have installed.
+- In the logbook, click **Share** on a flight with a track. If you are in one club, the button shows **Shared** and the flight goes to that club on the next sync. Click it again to unshare. If you are in several clubs, **Share** opens a list. Tick **Share with** a club to share the flight with that club, and clear the tick to unshare. A flight can go to several clubs. Flights logged by hand cannot be shared.
+- Other members of the club see the flight in the club list with your pilot name, date, site, glider and the figures computed from the track. They can also open the full track in the studio, read-only. Nothing from the club is saved in their logbook.
+- Open **Club** from the start page. If you are in several clubs, pick the club at the top. **Rankings** show gold, silver and bronze for XC points in your league, free distance, XC speed, longest flight, total airtime, most flights, highest altitude, biggest gain above takeoff, highest above ground, strongest thermal and biggest thermal gain. **Flights** lists everything shared, newest first. Click a pilot name in a flight to open it in the studio. In total airtime and most flights, click the pilot name to see only that pilot's flights, and "Show all" to clear it. **Badges** shows, per pilot, a medal for every badge reached from Bronze up, hover or focus a medal for the tier and value. Pilots are sorted by their badge score. Only flights shared with the club count, and only the badges you have installed.
 - Rankings count all time. Per flight categories show each pilot once with their best flight. Your own entries are marked **You**.
 - Unsharing removes the flight from the club list and the rankings at once and nobody can open it any more. Deleting a flight does the same.
 
@@ -223,11 +223,16 @@ Airspace limits are approximate. Flight levels and AGL ceilings are treated as M
 
 ## Privacy
 
-- updraft runs fully in your browser on your device. There is no server that stores your data.
-- Flight files are read and analysed on your device. They are never uploaded.
-- Flights, settings and API keys are kept in this browser only (IndexedDB and local storage).
-- There is no account, no tracking and no analytics.
+- Without sync, updraft runs fully in your browser on your device. There is no server that stores your data.
+- Without sync, flight files are read and analysed on your device. They are never uploaded.
+- Flights, settings and API keys are kept in this browser (IndexedDB and local storage).
+- With [Sync](#sync) on, the data in the picture below goes to the server that you connect to. This includes the original flight file. Your API keys go there only when you tick **Sync API keys**. Flights that you share go to a club on that server.
+- There is no updraft account, no tracking and no analytics. The sync server has its own accounts, and its admin runs it.
 - Backups and exports are files you save yourself.
+
+![Data on the device and on the sync server.](diagrams/local-vs-server.svg)
+
+A text version is in [What stays on the device](self-hosting-sync.md#what-stays-on-the-device).
 
 The map needs tiles from public servers. These servers see your IP address and the map area you look at, never your flight track:
 
