@@ -1,0 +1,98 @@
+module: "ES module\nat a URL" {
+  top: 360
+  left: 60
+  width: 240
+  height: 100
+}
+
+browser: "Browser storage" {
+  style.font-size: 24
+  top: 500
+  left: 0
+
+  cache: "Cache API\nplugin code" {
+    top: 0
+    left: 0
+    width: 240
+    height: 100
+  }
+
+  ls: "localStorage\nplugin list, grants" {
+    top: 160
+    left: 0
+    width: 240
+    height: 100
+  }
+}
+
+app: "App" {
+  style.font-size: 24
+  top: 0
+  left: 660
+
+  xcplanner: "xc-planner\nplanner and leagues" {
+    top: 0
+    left: 0
+    width: 240
+    height: 100
+  }
+
+  converter: "converter\nconverter page" {
+    top: 140
+    left: 0
+    width: 240
+    height: 100
+  }
+
+  service: "service\nany page, at start" {
+    top: 280
+    left: 0
+    width: 240
+    height: 100
+  }
+
+  studio: "studio\nstudio page, planner" {
+    top: 420
+    left: 0
+    width: 240
+    height: 100
+  }
+
+  badge: "badge\nlogbook Achievements" {
+    top: 560
+    left: 0
+    width: 240
+    height: 100
+  }
+
+  core: "updraft/flights@1\nupdraft/prefs@1\nupdraft/sync@1" {
+    top: 120
+    left: 360
+    width: 240
+    height: 100
+  }
+
+  registry: "Service registry\nprovides, requires" {
+    top: 280
+    left: 360
+    width: 240
+    height: 240
+  }
+
+  grants: "Write grants\nconsent on install" {
+    top: 600
+    left: 360
+    width: 240
+    height: 100
+  }
+}
+
+module -> browser.cache: {
+  source-arrowhead.label: "stores a copy"
+}
+module -> app: "import() by kind"
+app -> browser.ls: "saves list\nand grants"
+app.service -> app.registry: "provides"
+app.studio -> app.registry: "requires"
+app.core -> app.registry: "registers"
+app.registry -> app.grants: "checks write calls"
