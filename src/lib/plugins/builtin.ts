@@ -58,6 +58,13 @@ export const BUILTIN_PLUGINS: readonly BuiltinPlugin[] = [
     load: () => import('./builtin/thermal-overlay')
   },
   {
+    id: 'updraft/plans',
+    title: () => m.plans_title(),
+    dock: 'right',
+    hosts: ['plan'],
+    load: () => import('./builtin/plans')
+  },
+  {
     id: 'updraft/plan-xc',
     title: () => m.plan_xc_score(),
     dock: 'right',

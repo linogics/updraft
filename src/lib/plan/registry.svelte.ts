@@ -5,6 +5,7 @@ import { builtinPanel, pluginPanel } from '#lib/studio/registry.svelte';
 
 /** Default order of the bundled planner panels. */
 const ORDER = [
+  'updraft/plans',
   'updraft/thermal-overlay',
   'updraft/plan-xc',
   'updraft/glide',

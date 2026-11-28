@@ -3,6 +3,7 @@ import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from '
 import type { ClubStats } from '../club/stats';
 import { type CameraTracks, parseTracks } from '../domain/cameraPath';
 import type { Fix, Flight } from '../domain/model';
+import { parseSavedPlan, type SavedPlan } from '../plan/saved';
 import { mergeItems } from '../sync/merge';
 import { EMPTY_SYNC_STATE, type Original, type SyncCollection, type SyncMeta, type SyncState } from '../sync/types';
 import type { Item } from '../sync/v2/http';
@@ -49,6 +50,7 @@ interface FlightDb extends DBSchema {
   badgeStats: { key: string; value: BadgeStatsRecord; indexes: { flightId: string } };
   sync: { key: string; value: SyncMeta };
   syncState: { key: string; value: SyncState };
+  routes: { key: string; value: SavedPlan };
 }
 
 const STORES = [
@@ -59,7 +61,8 @@ const STORES = [
   'xcScores',
   'badgeStats',
   'sync',
-  'syncState'
+  'syncState',
+  'routes'
 ] as const;
 
 type Tx = IDBPTransaction<FlightDb, typeof STORES, 'readwrite'>;
@@ -175,19 +178,23 @@ export class IndexedDbFlightRepository {
 
   constructor(name = 'updraft') {
     // Version 6 split flights into metadata and track, added originals and new sync stores. Pre-release, so an
-    // older database is recreated instead of converted.
-    this.db = openDB<FlightDb>(name, 6, {
-      upgrade(db) {
-        for (const n of Array.from(db.objectStoreNames)) db.deleteObjectStore(n);
+    // older database is recreated instead of converted. Version 7 adds saved plans and keeps everything else.
+    this.db = openDB<FlightDb>(name, 7, {
+      upgrade(db, oldVersion) {
+        if (oldVersion < 6) {
+          for (const n of Array.from(db.objectStoreNames)) db.deleteObjectStore(n);
 
-        db.createObjectStore('summaries', { keyPath: 'id' });
-        db.createObjectStore('tracks', { keyPath: 'id' });
-        db.createObjectStore('originals', { keyPath: 'id' });
-        db.createObjectStore('cameraPaths', { keyPath: 'key' });
-        db.createObjectStore('xcScores', { keyPath: 'key' }).createIndex('flightId', 'flightId');
-        db.createObjectStore('badgeStats', { keyPath: 'key' }).createIndex('flightId', 'flightId');
-        db.createObjectStore('sync', { keyPath: 'key' });
-        db.createObjectStore('syncState');
+          db.createObjectStore('summaries', { keyPath: 'id' });
+          db.createObjectStore('tracks', { keyPath: 'id' });
+          db.createObjectStore('originals', { keyPath: 'id' });
+          db.createObjectStore('cameraPaths', { keyPath: 'key' });
+          db.createObjectStore('xcScores', { keyPath: 'key' }).createIndex('flightId', 'flightId');
+          db.createObjectStore('badgeStats', { keyPath: 'key' }).createIndex('flightId', 'flightId');
+          db.createObjectStore('sync', { keyPath: 'key' });
+          db.createObjectStore('syncState');
+        }
+
+        if (oldVersion < 7) db.createObjectStore('routes', { keyPath: 'id' });
       }
     });
   }
@@ -376,6 +383,27 @@ export class IndexedDbFlightRepository {
       for (const c of backup.cameraPaths) await putCameraPath(tx, c);
     });
     notifyLocalChange();
+  }
+
+  /** Saved planner routes, most recently changed first. Invalid records are skipped. */
+  async listPlans(): Promise<SavedPlan[]> {
+    const all = await (await this.db).getAll('routes');
+    return all
+      .map(parseSavedPlan)
+      .filter((p): p is SavedPlan => !!p)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  async getPlan(id: string): Promise<SavedPlan | undefined> {
+    return parseSavedPlan(await (await this.db).get('routes', id)) ?? undefined;
+  }
+
+  async savePlan(plan: SavedPlan): Promise<void> {
+    await (await this.db).put('routes', plan);
+  }
+
+  async deletePlan(id: string): Promise<void> {
+    await (await this.db).delete('routes', id);
   }
 
   async getSyncState(): Promise<SyncState> {

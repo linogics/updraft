@@ -1,0 +1,172 @@
+<script lang="ts">
+  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { onMount } from 'svelte';
+
+  import { m } from '#lib/paraglide/messages';
+  import { routeLength } from '#lib/plan/saved';
+  import { savedPlans } from '#lib/plan/savedPlans.svelte';
+  import type { PlanState } from '#lib/state/plan.svelte';
+  import { unitPrefs } from '#lib/state/units.svelte';
+  import { formatDate } from '#lib/ui/format';
+  import { formatDistance } from '#lib/ui/units';
+
+  let { plan }: { plan: PlanState } = $props();
+
+  let error = $state('');
+
+  /** Runs a storage action and shows its failure. */
+  async function run(fn: () => Promise<void>) {
+    error = '';
+    try {
+      await fn();
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  onMount(() => void savedPlans.load());
+</script>
+
+<div class="plans">
+  <label>
+    <span class="head">
+      {m.plans_name()}
+      <span role="status">
+        {#if plan.dirty}<span class="dot" aria-hidden="true"></span><span class="sr">{m.plans_unsaved()}</span>{/if}
+      </span>
+    </span>
+    <input type="text" bind:value={plan.name} />
+  </label>
+  <label>
+    {m.plans_date()}
+    <input type="date" bind:value={plan.date} />
+  </label>
+  <label>
+    {m.plans_note()}
+    <textarea rows="3" bind:value={plan.note}></textarea>
+  </label>
+
+  <div class="row">
+    <button
+      onclick={() => run(() => savedPlans.save(plan))}
+      disabled={!plan.points.length || (plan.openId !== null && !plan.dirty)}
+    >
+      {m.common_save()}
+    </button>
+    <button onclick={() => run(() => savedPlans.saveAsNew(plan))} disabled={!plan.points.length}>
+      {m.plans_save_as()}
+    </button>
+    <button onclick={() => savedPlans.newPlan(plan)}>{m.plans_new()}</button>
+  </div>
+
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+
+  {#if savedPlans.list.length}
+    <ul aria-label={m.plans_title()}>
+      {#each savedPlans.list as saved (saved.id)}
+        <li aria-current={saved.id === plan.openId ? 'true' : undefined}>
+          <button
+            class="open"
+            aria-label={m.plans_open_aria({ name: saved.name })}
+            onclick={() => savedPlans.open(plan, saved)}
+          >
+            <span class="name">{saved.name}</span>
+            <span class="meta">
+              {[saved.date && formatDate(saved.date), formatDistance(routeLength(saved.points), unitPrefs.units)]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </button>
+          <button
+            aria-label={m.plans_delete_aria({ name: saved.name })}
+            onclick={() => run(() => savedPlans.remove(plan, saved))}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="empty">{m.plans_empty()}</p>
+  {/if}
+</div>
+
+<style>
+  .plans {
+    display: grid;
+    gap: 10px;
+  }
+  label {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  input,
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent, currentColor);
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  li {
+    display: flex;
+    gap: 4px;
+    align-items: stretch;
+  }
+  li[aria-current='true'] .open {
+    border-color: var(--accent, currentColor);
+  }
+  .open {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    text-align: left;
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .error {
+    color: var(--danger);
+    margin: 0;
+    font-size: 0.85rem;
+  }
+  .meta,
+  .empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+</style>

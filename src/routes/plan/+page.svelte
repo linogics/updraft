@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
-  import { replaceState } from '$app/navigation';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { beforeNavigate, replaceState } from '$app/navigation';
 
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import PlanPanelsMenu from '#lib/components/plan/PlanPanelsMenu.svelte';
@@ -20,6 +20,7 @@
   import { m } from '#lib/paraglide/messages';
   import { providePlanService, providePlanState } from '#lib/plan/planService.svelte';
   import { planRegistry } from '#lib/plan/registry.svelte';
+  import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import type { PluginEntry } from '#lib/plugins/entries';
   import { glide } from '#lib/state/glide.svelte';
   import { PlanState } from '#lib/state/plan.svelte';
@@ -64,12 +65,34 @@
   };
 
   // The map reads its initial view once on mount, so the URL must be parsed before it renders.
-  onMount(() => {
+  onMount(async () => {
     const q = new URL(location.href).searchParams;
-    plan.points = decodeRoute(q.get('r'));
+    await savedPlans.load();
+    const saved = savedPlans.list.find((p) => p.id === q.get('plan'));
+    if (saved) {
+      savedPlans.open(plan, saved, { force: true });
+      plan.history = [];
+    }
+
+    // A route in the URL wins over the saved one, so unsaved edits survive a reload and stay dirty.
+    if (q.has('r')) plan.points = decodeRoute(q.get('r'));
     const v = Number(q.get('v'));
     if (v > 0) plan.speed = v;
     mounted = true;
+  });
+
+  // Keeps the URL in step with the open plan and the route, also when a saved route replaces the current one.
+  $effect(() => {
+    void [plan.openId, plan.points, plan.speed];
+    if (mounted) untrack(syncUrl);
+  });
+
+  // The browser shows its own dialog for a reload or a closed tab.
+  const onunload = (e: BeforeUnloadEvent) => plan.dirty && e.preventDefault();
+
+  beforeNavigate((nav) => {
+    if (nav.willUnload || !plan.dirty || nav.to?.url.pathname === nav.from?.url.pathname) return;
+    if (!savedPlans.confirmDiscard(plan)) nav.cancel();
   });
 
   function commit(next: LatLon[]) {
@@ -81,6 +104,7 @@
     // Local query builder, not reactive state.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const q = new URLSearchParams();
+    if (plan.openId) q.set('plan', plan.openId);
     if (plan.points.length) q.set('r', encodeRoute(plan.points));
     if (plan.speed !== DEFAULT_SPEED) q.set('v', String(plan.speed));
     void replaceState(q.size ? `?${q}` : location.pathname, {});
@@ -176,7 +200,7 @@
   <title>{m.plan_title()}</title>
 </svelte:head>
 
-<svelte:window onkeydown={onkey} />
+<svelte:window onkeydown={onkey} onbeforeunload={onunload} />
 
 <div class="page" style:--sidebar="{planSidebar.open ? planSidebar.width : 0}px">
   <div class="sidebar" class:closed={!planSidebar.open}>
