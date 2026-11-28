@@ -1,0 +1,97 @@
+ui: "Svelte UI\ncomponents, cesium" {
+  top: 0
+  left: 460
+  width: 240
+  height: 100
+}
+
+state: "State\nsrc/lib/state" {
+  top: 160
+  left: 60
+  width: 240
+  height: 100
+}
+
+domain: "Domain\nsrc/lib/domain" {
+  top: 160
+  left: 460
+  width: 240
+  height: 100
+}
+
+plugins: "Plugins\nsrc/lib/plugins" {
+  top: 160
+  left: 860
+  width: 240
+  height: 100
+}
+
+data: "Data services\nsrc/lib/data" {
+  top: 320
+  left: 860
+  width: 240
+  height: 100
+}
+
+storage: "Storage\nsrc/lib/storage" {
+  top: 480
+  left: 460
+  width: 240
+  height: 100
+}
+
+sync: "Sync engine\nsrc/lib/sync" {
+  top: 480
+  left: 860
+  width: 240
+  height: 100
+}
+
+browser: "Browser storage" {
+  style.font-size: 24
+  top: 640
+  left: 0
+  width: 760
+  height: 220
+
+  ls: "localStorage\nprefs" {
+    top: 0
+    left: 0
+    width: 240
+    height: 100
+  }
+
+  idb: "IndexedDB\n8 stores" {
+    top: 0
+    left: 400
+    width: 240
+    height: 100
+  }
+}
+
+http: "HTTP client\nsync/v2/http.ts" {
+  top: 700
+  left: 860
+  width: 240
+  height: 100
+}
+
+server: "Sync server\nsync spec v2" {
+  top: 860
+  left: 860
+  width: 240
+  height: 100
+}
+
+ui -> state: "reads prefs"
+ui -> domain: "uses analysis"
+ui -> plugins: "loads modules"
+data -> plugins: "provides services"
+data -> sync: "reads status"
+data -> storage: "reads flights"
+sync -> storage: "mirrors flights"
+sync -> http: "calls"
+storage -> domain: "uses types"
+storage -> browser.idb: "reads and writes"
+state -> browser.ls: "saves"
+http -> server: "HTTPS"
