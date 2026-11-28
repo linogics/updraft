@@ -638,6 +638,122 @@ export interface PlanService {
   setLeague(id: string): void;
 }
 
+/** Events of `PlansService.on`. */
+export type PlansEvent =
+  /** Saved plans were added, changed or removed. */
+  | 'list'
+  /** Another plan was opened or closed, or the unsaved state of the open plan changed. */
+  | 'open';
+
+/** A saved planner plan. A frozen copy. */
+export interface SavedPlanInfo {
+  /** Plan id. */
+  id: string;
+  /** Name of the plan. */
+  name: string;
+  /** The route. */
+  points: readonly Readonly<{ lat: number; lon: number }>[];
+  /** Planned speed in km/h. */
+  speed: number;
+  /** Id of the XC scoring league. */
+  league: string;
+  /** The glide inputs of the plan in SI units. Altitude and margin are in metres, airspeed and wind speed in m/s, `ld` is the glide ratio and `windFrom` is the direction the wind blows from, in degrees. */
+  glide: Readonly<{
+    altitude: number;
+    ld: number;
+    airspeed: number;
+    windSpeed: number;
+    windFrom: number;
+    margin: number;
+  }>;
+  /** The reach start point of the glide panel. Null when there is none. */
+  start: Readonly<{ lat: number; lon: number }> | null;
+  /** Free text note. */
+  note: string;
+  /** Planned flight date, ISO 8601 (YYYY-MM-DD). Empty when not set. */
+  date: string;
+  /** Time of creation in epoch milliseconds. */
+  createdAt: number;
+  /** Time of the last change in epoch milliseconds. */
+  updatedAt: number;
+}
+
+/** The values of a new or changed saved plan. */
+export interface PlanInput {
+  /** Name of the plan, at most 200 characters. An empty name on `create` becomes "Plan YYYY-MM-DD" with the date of today. */
+  name: string;
+  /** The route, at most 100 points. Each point needs a finite `lat` in [-90, 90] and a finite `lon` in [-180, 180]. */
+  points: readonly { lat: number; lon: number }[];
+  /** Planned speed in km/h. Must be finite and more than 0. The default is the current planner speed. */
+  speed?: number;
+  /** Free text note. The default is empty. */
+  note?: string;
+  /** Planned flight date as `YYYY-MM-DD`, or an empty string for none. The default is empty. */
+  date?: string;
+}
+
+/**
+ * Service `updraft/plans@1`. The saved plans of this browser. The planner provides it while it is open. The studio does not.
+ * Plans sync to the server of the user like other data. Results are frozen copies.
+ */
+export interface PlansService {
+  /**
+   * * Calls `fn` after the named event fires, at most once per animation frame. `fn` gets no payload. Read the
+   * current values through the functions of this service. It does not fire for the state at the time you
+   * subscribe, so draw once yourself. Returns a function that stops the subscription. Inside a plugin, every
+   * subscription made through a service from `ctx.use` also stops when the plugin unmounts. An unknown event
+   * throws `Unknown event "x" of updraft/plans@1.`.
+   */
+  on(event: PlansEvent, fn: () => void): () => void;
+  /** All saved plans, most recently changed first. */
+  list(): Promise<readonly SavedPlanInfo[]>;
+  /** One saved plan by id, or null when there is none. */
+  get(id: string): Promise<SavedPlanInfo | null>;
+  /** Id of the plan that is open in the planner. Null when the planner shows a draft. */
+  current(): string | null;
+  /** True when the open plan has unsaved changes. A draft is never dirty. */
+  dirty(): boolean;
+  /**
+   * Stores a new plan and resolves to its id. It does not open the plan.
+   * The league, glide inputs and reach start point come from the planner now.
+   * It rejects when `input` is not an object, `points` is not an array or has more than 100 points,
+   * a point lacks a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180],
+   * `name` is not a string or has more than 200 characters, `speed` is not a finite number more than 0,
+   * `note` is not a string, or `date` is not an empty string or `YYYY-MM-DD`.
+   * @write
+   */
+  create(input: PlanInput): Promise<string>;
+  /**
+   * Changes the given fields of a saved plan. The input rules are the same as for `create`.
+   * An unknown id rejects with `Unknown plan "x".`.
+   * When the plan is open in the planner, the planner shows the new values.
+   * The planner keeps the unsaved state: a plan with no other unsaved changes stays saved.
+   * @write
+   */
+  update(id: string, patch: Partial<PlanInput>): Promise<void>;
+  /**
+   * Opens a saved plan in the planner. An unknown id rejects with `Unknown plan "x".`.
+   * When the open plan has unsaved changes, the app asks the user first.
+   * It rejects with `The user kept the unsaved changes.` when the user says no.
+   * @write
+   */
+  open(id: string): Promise<void>;
+  /**
+   * Saves the planner like the Save button and resolves to the plan id.
+   * It stores a new plan when none is open. It rejects with `The route is empty.` when the route has no points.
+   * @write
+   */
+  save(): Promise<string>;
+  /**
+   * Deletes a saved plan. The app always asks the user first.
+   * It rejects with `The user did not delete the plan.` when the user says no.
+   * An unknown id rejects with `Unknown plan "x".`.
+   * The route of a deleted open plan stays in the planner as a draft.
+   * @write
+   */
+  delete(id: string): Promise<void>;
+}
+
 /** One track point. */
 export interface Fix {
   /** Unix epoch milliseconds (UTC). */

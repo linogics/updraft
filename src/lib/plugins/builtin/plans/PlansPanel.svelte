@@ -84,7 +84,7 @@
           </button>
           <button
             aria-label={m.plans_delete_aria({ name: saved.name })}
-            onclick={() => run(() => savedPlans.remove(plan, saved))}
+            onclick={() => run(async () => void (await savedPlans.remove(plan, saved)))}
           >
             <Trash2 size={16} aria-hidden="true" />
           </button>

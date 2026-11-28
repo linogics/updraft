@@ -19,6 +19,7 @@
   import { computeReach } from '#lib/map/reach';
   import { m } from '#lib/paraglide/messages';
   import { providePlanService, providePlanState } from '#lib/plan/planService.svelte';
+  import { providePlansService } from '#lib/plan/plansService.svelte';
   import { planRegistry } from '#lib/plan/registry.svelte';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import type { PluginEntry } from '#lib/plugins/entries';
@@ -55,8 +56,10 @@
   // Plugins read the route through these services while the page is open.
   const unprovide = providePlanService(plan, { commit });
   const unprovideState = providePlanState(plan);
+  const unprovidePlans = providePlansService(plan, { commit });
   onDestroy(() => {
     unprovide();
+    unprovidePlans();
     unprovideState();
   });
 
