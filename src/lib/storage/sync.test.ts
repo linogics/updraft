@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Flight } from '../domain/model';
 import type { SavedPlan } from '../plan/saved';
+import { connect, newServer } from '../sync/testing';
 import type { Item } from '../sync/v2/http';
 import { flightData, IndexedDbFlightRepository } from './indexeddb';
 
@@ -45,19 +46,16 @@ const plan = (id = 'p1', name = 'Alps'): SavedPlan => ({
 afterEach(() => vi.useRealTimers());
 
 describe('sync metadata', () => {
-  it('marks every write dirty with a time per changed field', async () => {
+  it('keeps a time per changed field and the server version', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(1000);
     const repo = repoOf();
+    connect(repo, newServer());
     await repo.save(flight('f'));
 
     const meta = await repo.getMeta('flights', 'f');
-    expect(meta).toMatchObject({
-      dirty: true,
-      deleted: false,
-      version: null,
-      tracksPushed: { original: false, json: false }
-    });
+    expect(meta).toMatchObject({ tracksPushed: { json: true } });
+    expect(meta?.version).toBeTruthy();
     expect(meta?.times.pilot).toBe(1000);
 
     vi.setSystemTime(2000);
@@ -66,55 +64,41 @@ describe('sync metadata', () => {
     expect(next?.times.notes).toBe(2000);
     // An unchanged field keeps its time.
     expect(next?.times.pilot).toBe(1000);
+    expect(next?.version).not.toBe(meta?.version);
   });
 
   it('syncs a manual entry as a flight without a track', async () => {
     const repo = repoOf();
+    connect(repo, newServer());
     await repo.saveManual({ ...entry, id: 'm' });
 
     expect(await repo.readData('flights', 'm')).toMatchObject({ hasTrack: false, pilot: 'Ann' });
     expect((await repo.getMeta('flights', 'm'))?.tracksPushed).toBeUndefined();
   });
 
-  it('a delete of an item the server never saw leaves nothing', async () => {
+  it('a delete removes the record, its meta, the track and the original', async () => {
     const repo = repoOf();
-    await repo.save(flight('f'));
+    connect(repo, newServer());
+    await repo.save(flight('f'), { id: 'f', type: 't', bytes: new ArrayBuffer(1) });
     await repo.delete('f');
 
     expect(await repo.metas('flights')).toEqual([]);
-  });
-
-  it('a delete of a known item leaves a tombstone, and the track and original go', async () => {
-    const repo = repoOf();
-    await repo.save(flight('f'), { id: 'f', type: 't', bytes: new ArrayBuffer(1) });
-    await repo.markPushed('flights', 'f', (await repo.getMeta('flights', 'f'))!.rev, '5');
-    await repo.delete('f');
-
-    expect(await repo.getMeta('flights', 'f')).toMatchObject({ deleted: true, dirty: true, version: '5' });
     expect(await repo.trackUpload('f')).toBeUndefined();
   });
 
-  it('importAll marks records dirty and replace tombstones what it removed', async () => {
+  it('importAll replace deletes what the backup lacks on the server too', async () => {
+    const handle = newServer();
     const repo = repoOf();
+    const api = connect(repo, handle);
     await repo.save(flight('gone'));
-    await repo.markPushed('flights', 'gone', (await repo.getMeta('flights', 'gone'))!.rev, '1');
     const backup = { ...(await repo.exportAll()), flights: [flight('kept')], manual: [] };
 
     await repo.importAll(backup, 'replace');
 
-    expect(await repo.getMeta('flights', 'gone')).toMatchObject({ deleted: true, dirty: true });
-    expect(await repo.getMeta('flights', 'kept')).toMatchObject({ dirty: true });
-  });
-
-  it('markPushed keeps a record dirty when it was rewritten during the push', async () => {
-    const repo = repoOf();
-    await repo.save(flight('f'));
-    const first = await repo.getMeta('flights', 'f');
-    await repo.updateMeta('f', { notes: 'again' });
-
-    await repo.markPushed('flights', 'f', first!.rev, '3');
-
-    expect(await repo.getMeta('flights', 'f')).toMatchObject({ dirty: true, version: '3' });
+    expect((await repo.list()).map((s) => s.id)).toEqual(['kept']);
+    const items = (await api.listChanges('flights', null, 100)).items;
+    expect(items.find((i) => i.id === 'gone')?.deleted).toBe(true);
+    expect(items.find((i) => i.id === 'kept')?.deleted).toBe(false);
   });
 });
 
@@ -128,28 +112,21 @@ describe('applyRemote', () => {
     expect(await repo.summary('r')).toMatchObject({ id: 'r', hasTrack: true });
     expect(await repo.get('r')).toBeUndefined();
     expect(await repo.getMeta('flights', 'r')).toMatchObject({
-      dirty: false,
       version: '4',
       tracksPushed: { original: true, json: true }
     });
     expect(await repo.applyRemote('flights', item)).toBe('skipped');
   });
 
-  it('merges field by field into a dirty item and keeps it dirty with the new version', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(1000);
+  it('overwrites a local item with the server one', async () => {
     const repo = repoOf();
     await repo.save(flight('f'));
-    vi.setSystemTime(5000);
-    await repo.updateMeta('f', { notes: 'mine' });
     const item = await remote('f', '9', 3, { pilot: 'theirs', notes: 'theirs' });
-    item.times = { ...item.times, pilot: 9000 };
 
     await repo.applyRemote('flights', item);
 
-    const s = await repo.summary('f');
-    expect(s).toMatchObject({ pilot: 'theirs', notes: 'mine' });
-    expect(await repo.getMeta('flights', 'f')).toMatchObject({ dirty: true, version: '9' });
+    expect(await repo.summary('f')).toMatchObject({ pilot: 'theirs', notes: 'theirs' });
+    expect(await repo.getMeta('flights', 'f')).toMatchObject({ version: '9' });
   });
 
   it('a tombstone deletes the record with its xc scores', async () => {
@@ -164,16 +141,6 @@ describe('applyRemote', () => {
     expect(await repo.getMeta('flights', 'f')).toBeUndefined();
   });
 
-  it('a local edit wins over a remote delete', async () => {
-    const repo = repoOf();
-    await repo.save(flight('f'));
-
-    await repo.applyRemote('flights', { id: 'f', version: '2', deleted: true });
-
-    expect(await repo.summary('f')).toBeDefined();
-    expect(await repo.getMeta('flights', 'f')).toMatchObject({ dirty: true, version: '2' });
-  });
-
   it('skips invalid items without failing', async () => {
     const repo = repoOf();
 
@@ -184,14 +151,15 @@ describe('applyRemote', () => {
     expect(await repo.list()).toEqual([]);
   });
 
-  it('marks saved plans dirty and without the id in the data', async () => {
+  it('stores saved plans without the id in the data and deletes them', async () => {
     const repo = repoOf();
+    connect(repo, newServer());
     await repo.savePlan(plan());
 
-    expect(await repo.getMeta('routes', 'p1')).toMatchObject({ dirty: true, deleted: false });
     const data = await repo.readData('routes', 'p1');
     expect(data).toMatchObject({ name: 'Alps' });
     expect(data).not.toHaveProperty('id');
+    expect(await repo.getMeta('routes', 'p1')).toBeDefined();
 
     await repo.deletePlan('p1');
     expect(await repo.getMeta('routes', 'p1')).toBeUndefined();
@@ -221,31 +189,13 @@ describe('applyRemote', () => {
   });
 });
 
-describe('sync state and markAllDirty', () => {
+describe('sync state', () => {
   it('keeps and restores sync state', async () => {
     const repo = repoOf();
     expect(await repo.getSyncState()).toEqual({ cursors: {} });
 
     await repo.setSyncState({ cursors: { flights: '7' }, account: 'x' });
     expect(await repo.getSyncState()).toEqual({ cursors: { flights: '7' }, account: 'x' });
-  });
-
-  it('uploads pushed records again as creates and forgets tombstones', async () => {
-    const repo = repoOf();
-    await repo.save(flight('f'));
-    await repo.save(flight('d'));
-    await repo.markPushed('flights', 'f', (await repo.getMeta('flights', 'f'))!.rev, '3');
-    await repo.markPushed('flights', 'd', (await repo.getMeta('flights', 'd'))!.rev, '4');
-    await repo.delete('d');
-
-    await repo.markAllDirty();
-
-    expect(await repo.getMeta('flights', 'f')).toMatchObject({
-      dirty: true,
-      version: null,
-      tracksPushed: { original: false, json: false }
-    });
-    expect(await repo.getMeta('flights', 'd')).toBeUndefined();
   });
 
   it('flightData leaves out the id and the manual marker', () => {

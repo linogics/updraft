@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Flight } from '../domain/model';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { SyncEngine } from './engine.svelte';
-import { BASE, newServer, serverFetch, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
+import { ConflictError, OfflineError } from './errors';
+import { createRemote } from './remote';
+import { BASE, connect, newServer, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
 import { SyncApi } from './v2/http';
 
 const flight = (id: string, pilot = 'P'): Flight => ({
@@ -23,12 +25,9 @@ const flight = (id: string, pilot = 'P'): Flight => ({
 
 type Handle = ReturnType<typeof newServer>;
 
-const device = (
-  handle: Handle,
-  opts: { token?: string; maxPage?: number; cooldownMs?: number; debounceMs?: number } = {}
-) => {
+const device = (handle: Handle, opts: { token?: string; maxPage?: number; cooldownMs?: number } = {}) => {
   const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
-  const api = new SyncApi({ url: BASE, token: () => opts.token ?? TOKEN_A, fetch: serverFetch(handle) });
+  const api = connect(repo, handle, opts.token ?? TOKEN_A);
   return { repo, api, engine: new SyncEngine(repo, api, { cooldownMs: 0, ...opts }) };
 };
 
@@ -38,105 +37,146 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('SyncEngine', () => {
-  it('converges two devices and tracks stay on the server only until opened', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(1000);
+describe('write through', () => {
+  it('writes to the server first and the cache after, tracks included', async () => {
     const handle = newServer();
     const a = device(handle);
-    const b = device(handle);
 
     await a.repo.save(flight('f'), {
       id: 'f',
       type: 'application/vnd.fai.igc',
       bytes: new TextEncoder().encode('IGC').buffer
     });
-    await a.engine.syncNow();
+
+    expect((await a.api.listChanges('flights', null, 100)).items).toHaveLength(1);
+    expect(await a.api.getTrackJson('f')).toHaveLength(2);
+    expect(await a.repo.getMeta('flights', 'f')).toMatchObject({ tracksPushed: { original: true, json: true } });
+    expect((await a.repo.get('f'))?.pilot).toBe('P');
+  });
+
+  it('an unreachable server throws OfflineError and leaves the cache alone', async () => {
+    const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
+    const api = new SyncApi({ url: BASE, token: () => TOKEN_A, fetch: () => Promise.reject(new TypeError('down')) });
+    repo.setRemote(createRemote(api, repo));
+
+    await expect(repo.save(flight('f'))).rejects.toBeInstanceOf(OfflineError);
+
+    expect(await repo.list()).toEqual([]);
+    expect(await repo.metas('flights')).toEqual([]);
+  });
+
+  it('navigator offline throws OfflineError without a request', async () => {
+    const a = device(newServer());
+    vi.stubGlobal('navigator', { onLine: false });
+
+    await expect(a.repo.save(flight('f'))).rejects.toBeInstanceOf(OfflineError);
+    expect(await a.repo.list()).toEqual([]);
+  });
+
+  it('a lost race loads the server item and throws ConflictError', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    const b = device(handle);
+    await a.repo.save(flight('f'));
+    await b.engine.syncNow();
+    await a.repo.updateMeta('f', { pilot: 'from a' });
+
+    await expect(b.repo.updateMeta('f', { notes: 'from b' })).rejects.toBeInstanceOf(ConflictError);
+
+    expect(await b.repo.summary('f')).toMatchObject({ pilot: 'from a' });
+    expect((await b.repo.summary('f'))?.notes).toBeUndefined();
+  });
+
+  it('deletes on the server and in the cache, a gone item counts as done', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    const b = device(handle);
+    await a.repo.save(flight('f'));
     await b.engine.syncNow();
 
-    // The listing comes from metadata, the fixes are not on this device.
+    await a.repo.delete('f');
+    expect(await a.repo.summary('f')).toBeUndefined();
+    expect(await a.repo.metas('flights')).toEqual([]);
+    await b.engine.syncNow();
+    expect(await b.repo.summary('f')).toBeUndefined();
+  });
+
+  it('a delete of a stale version is a conflict, the server item comes back', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    const b = device(handle);
+    await a.repo.save(flight('f'));
+    await b.engine.syncNow();
+    await a.repo.updateMeta('f', { pilot: 'newer' });
+
+    await expect(b.repo.delete('f')).rejects.toBeInstanceOf(ConflictError);
+
+    expect(await b.repo.summary('f')).toMatchObject({ pilot: 'newer' });
+  });
+
+  it('a failed track upload is retried by the next pull', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    const spy = vi.spyOn(a.api, 'putTrackJson').mockRejectedValueOnce(new Error('boom'));
+
+    await a.repo.save(flight('f'));
+    expect(await a.repo.getMeta('flights', 'f')).toMatchObject({ tracksPushed: { json: false } });
+
+    await a.engine.syncNow();
+
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(await a.api.getTrackJson('f')).toHaveLength(2);
+    expect(await a.repo.getMeta('flights', 'f')).toMatchObject({ tracksPushed: { original: true, json: true } });
+  });
+
+  it('without a server nothing is written to the sync store', async () => {
+    const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
+
+    await repo.save(flight('f'));
+    await repo.updateMeta('f', { notes: 'x' });
+
+    expect(await repo.metas('flights')).toEqual([]);
+  });
+
+  it('uploadAll lists the record that fails and sends the others', async () => {
+    const handle = newServer();
+    const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
+    await repo.save(flight('ok'));
+    await repo.save(flight('bad'));
+    const api = connect(repo, handle);
+    const put = api.putItem.bind(api);
+    vi.spyOn(api, 'putItem').mockImplementation((c, id, w, v) =>
+      id === 'bad' ? Promise.reject(new Error('refused')) : put(c, id, w, v)
+    );
+
+    const failed = await repo.uploadAll();
+
+    expect(failed).toEqual([{ collection: 'flights', id: 'bad', error: 'refused' }]);
+    expect((await api.listChanges('flights', null, 100)).items.map((i) => i.id)).toEqual(['ok']);
+  });
+});
+
+describe('SyncEngine', () => {
+  it('pulls remote changes, and a flight track stays on the server until opened', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    const b = device(handle);
+    await a.repo.save(flight('f'));
+
+    await b.engine.syncNow();
+
     expect((await b.repo.summary('f'))?.pilot).toBe('P');
     expect(await b.repo.get('f')).toBeUndefined();
     expect(await b.api.getTrackJson('f')).toHaveLength(2);
-    const original = await handle(
-      new Request(`${BASE}/api/updraft/v2/flights/f/track`, { headers: { authorization: `Bearer ${TOKEN_A}` } })
-    );
-    expect(original.headers.get('content-type')).toBe('application/vnd.fai.igc');
 
-    vi.setSystemTime(2000);
-    await b.repo.updateMeta('f', { pilot: 'edited' });
+    await a.repo.updateMeta('f', { pilot: 'edited' });
     await b.engine.syncNow();
-    await a.engine.syncNow();
-    expect((await a.repo.get('f'))?.pilot).toBe('edited');
+    expect((await b.repo.summary('f'))?.pilot).toBe('edited');
 
-    vi.setSystemTime(3000);
     await a.repo.delete('f');
-    await a.engine.syncNow();
     await b.engine.syncNow();
     expect(await b.repo.summary('f')).toBeUndefined();
-    expect(a.engine.status).toBe('idle');
-    expect(a.engine.lastSyncAt).toBe(3000);
-    expect(await a.repo.metas('flights')).toEqual([]);
-  });
-
-  it('keeps both changes when two devices edit different fields', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(1000);
-    const handle = newServer();
-    const a = device(handle);
-    const b = device(handle);
-    await a.repo.save(flight('f'));
-    await a.engine.syncNow();
-    await b.engine.syncNow();
-
-    vi.setSystemTime(2000);
-    await a.repo.updateMeta('f', { pilot: 'from a' });
-    vi.setSystemTime(3000);
-    await b.repo.updateMeta('f', { notes: 'from b' });
-    await a.engine.syncNow();
-    await b.engine.syncNow();
-    await a.engine.syncNow();
-
-    for (const d of [a, b]) {
-      expect(await d.repo.summary('f')).toMatchObject({ pilot: 'from a', notes: 'from b' });
-    }
-  });
-
-  it('later write wins a conflict on the same field', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    const handle = newServer();
-    const a = device(handle);
-    const b = device(handle);
-    vi.setSystemTime(1000);
-    await a.repo.save(flight('f', 'a'));
-    vi.setSystemTime(2000);
-    await b.repo.save(flight('f', 'b'));
-
-    await a.engine.syncNow();
-    await b.engine.syncNow();
-    await a.engine.syncNow();
-
-    expect((await a.repo.get('f'))?.pilot).toBe('b');
-    expect((await b.repo.get('f'))?.pilot).toBe('b');
-  });
-
-  it('a delete wins over an edit of the other device', async () => {
-    const handle = newServer();
-    const a = device(handle);
-    const b = device(handle);
-    await a.repo.save(flight('f'));
-    await a.engine.syncNow();
-    await b.engine.syncNow();
-
-    await b.repo.updateMeta('f', { notes: 'edit' });
-    await a.repo.delete('f');
-    await a.engine.syncNow();
-    await b.engine.syncNow();
-    await b.engine.syncNow();
-
-    // The edit is newer than nothing, so it revives the item. Both devices end the same.
-    await a.engine.syncNow();
-    expect(await a.repo.summary('f')).toEqual(await b.repo.summary('f'));
+    expect(b.engine.status).toBe('idle');
   });
 
   it('pages the feed per collection and stores the cursors', async () => {
@@ -146,7 +186,6 @@ describe('SyncEngine', () => {
     for (let i = 0; i < 90; i++) await a.repo.save(flight(`f${i}`));
     await a.repo.saveCameraTracks(['f0'], await a.repo.getCameraTracks(['f0']));
 
-    await a.engine.syncNow();
     await b.engine.syncNow();
 
     expect(await b.repo.list()).toHaveLength(90);
@@ -173,12 +212,10 @@ describe('SyncEngine', () => {
       updatedAt: 1
     });
 
-    await a.engine.syncNow();
     await b.engine.syncNow();
     expect((await b.repo.getPlan('p1'))?.name).toBe('Alps');
 
     await a.repo.deletePlan('p1');
-    await a.engine.syncNow();
     await b.engine.syncNow();
     expect(await b.repo.getPlan('p1')).toBeUndefined();
   });
@@ -187,11 +224,7 @@ describe('SyncEngine', () => {
     const handle = newServer();
     const a = device(handle);
     await a.repo.save(flight('f'));
-    await a.engine.syncNow();
     await a.repo.setSyncState({ cursors: { flights: '99999' } });
-    await a.repo.deleteMeta('flights', 'f');
-    await a.repo.delete('f');
-    await a.repo.deleteMeta('flights', 'f');
 
     await a.engine.syncNow();
 
@@ -223,13 +256,11 @@ describe('SyncEngine', () => {
     const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
     const api = new SyncApi({ url: BASE, token: () => 'x', fetch: () => Promise.reject(new Error('boom')) });
     const engine = new SyncEngine(repo, api, { cooldownMs: 0 });
-    await repo.save(flight('f'));
 
     await engine.syncNow();
 
     expect(engine.status).toBe('error');
     expect(engine.lastError).toBe('boom');
-    expect((await repo.metas('flights'))[0].dirty).toBe(true);
   });
 
   it('reports a refused token', async () => {
@@ -246,24 +277,8 @@ describe('SyncEngine', () => {
     const a = device(handle);
     const b = device(handle, { token: TOKEN_B });
     await a.repo.save(flight('f'));
-    await a.engine.syncNow();
     await b.engine.syncNow();
 
     expect(await b.repo.list()).toEqual([]);
-  });
-
-  it('pushes after local changes once started', async () => {
-    const handle = newServer();
-    const a = device(handle, { debounceMs: 10 });
-    a.engine.start();
-    await vi.waitFor(() => expect(a.engine.lastSyncAt).not.toBeNull());
-
-    await a.repo.save(flight('f'));
-
-    await vi.waitFor(async () => expect((await a.api.listChanges('flights', null, 100)).items).toHaveLength(1));
-    a.engine.stop();
-    await a.repo.save(flight('g'));
-    await new Promise((r) => setTimeout(r, 50));
-    expect((await a.api.listChanges('flights', null, 100)).items).toHaveLength(1);
   });
 });
