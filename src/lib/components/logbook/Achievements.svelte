@@ -142,12 +142,12 @@
 <style>
   .achievements {
     display: grid;
-    gap: 16px;
+    gap: var(--space-4);
   }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    gap: 8px;
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -156,11 +156,7 @@
     display: flex;
     gap: 10px;
     padding: 10px;
-    border: 1px solid var(--border);
     border-left: 3px solid var(--tier);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--text);
   }
   .card > :global(svg) {
     flex: none;
@@ -176,12 +172,12 @@
   }
   .tier {
     color: var(--tier);
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-weight: 600;
   }
   h3 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-md);
   }
   .value {
     margin: 0;
@@ -192,7 +188,7 @@
     appearance: none;
     width: 100%;
     height: 6px;
-    margin: 4px 0;
+    margin: var(--space-1) 0;
     border: 0;
     border-radius: 3px;
     background: var(--border);
@@ -208,24 +204,24 @@
     background: var(--tier);
   }
   small {
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .muted {
     color: var(--muted);
   }
   a {
     justify-self: start;
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--primary-hi);
   }
   .plugins {
     display: grid;
     justify-items: start;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .plugins ul {
     display: grid;
-    gap: 4px;
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -234,6 +230,6 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 12px;
+    gap: var(--space-1) var(--space-3);
   }
 </style>

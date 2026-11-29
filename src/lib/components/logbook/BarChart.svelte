@@ -23,7 +23,7 @@
   figure {
     margin: 0;
     padding: 10px;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     background: var(--surface);
     border: 1px solid var(--border);
   }
@@ -39,8 +39,8 @@
     fill: var(--primary);
   }
   figcaption {
-    margin-top: 4px;
+    margin-top: var(--space-1);
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
 </style>

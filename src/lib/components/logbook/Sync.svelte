@@ -163,11 +163,11 @@
 <style>
   .muted {
     color: var(--muted);
-    margin: 4px 0;
+    margin: var(--space-1) 0;
   }
   form {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
     max-width: 360px;
   }
   label {
@@ -182,18 +182,10 @@
   .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin: 8px 0;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
   }
   .error {
     color: var(--danger);
-  }
-  .link {
-    border: 0;
-    background: none;
-    padding: 0;
-    color: var(--primary-hi);
-    text-decoration: underline;
-    cursor: pointer;
   }
 </style>

@@ -87,13 +87,13 @@
 <style>
   .muted {
     color: var(--muted);
-    margin: 4px 0;
+    margin: var(--space-1) 0;
   }
   .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin: 8px 0;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
   }
   .error {
     color: var(--danger);
@@ -109,14 +109,20 @@
     cursor: pointer;
   }
   .file span {
-    display: inline-block;
-    padding: 6px 12px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-h);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
     background: var(--surface-2);
+    font-size: var(--text-md);
+  }
+  .file:hover span {
+    background: var(--border);
   }
   .file:focus-within span {
-    outline: 2px solid var(--primary-hi);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 </style>
