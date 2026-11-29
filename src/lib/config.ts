@@ -1,3 +1,5 @@
+export const HELP_URL = 'https://github.com/linogics/updraft/blob/main/docs/help.md';
+
 export interface RuntimeConfig {
   cesiumIonToken: string;
 }
