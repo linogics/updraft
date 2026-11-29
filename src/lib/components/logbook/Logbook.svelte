@@ -293,14 +293,23 @@
 {/snippet}
 
 {#snippet uploadBody()}
-  <Dropzone onfiles={importFiles} {busy} />
+  <Dropzone onfiles={importFiles} {busy} disabled={syncClient.readOnly} />
   {#if errors.length}
     <ul class="errors">
       {#each errors as e (e)}<li>{e}</li>{/each}
     </ul>
   {/if}
   {#if ready && !flights.length}
-    <p class="muted">{m.logbook_no_igc()} <button onclick={loadDemo}>{m.logbook_load_demo()}</button></p>
+    <p class="muted">
+      {m.logbook_no_igc()}
+      <button
+        onclick={loadDemo}
+        disabled={syncClient.readOnly}
+        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+      >
+        {m.logbook_load_demo()}
+      </button>
+    </p>
   {/if}
 {/snippet}
 
@@ -316,7 +325,14 @@
       {#if ready && scored < todo.length}<span class="muted">
           {m.logbook_scoring({ scored, total: todo.length })}
         </span>{/if}
-      <button onclick={() => (adding = !adding)} aria-expanded={adding}>{m.logbook_add_manual()}</button>
+      <button
+        onclick={() => (adding = !adding)}
+        aria-expanded={adding}
+        disabled={syncClient.readOnly}
+        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+      >
+        {m.logbook_add_manual()}
+      </button>
       <button disabled={!selected.length} onclick={() => openStudio(selected)}>
         {m.logbook_studio_selected({ count: selected.length })}
       </button>
@@ -395,7 +411,8 @@
                     {@const only = syncClient.clubs[0].id}
                     <button
                       aria-pressed={shared.includes(only)}
-                      disabled={sharing !== null}
+                      disabled={sharing !== null || syncClient.readOnly}
+                      title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
                       onclick={() => setShare(f, shared.includes(only) ? [] : [only])}
                       aria-label={m.club_share_aria({ pilot: f.pilot, date: f.date })}
                     >
@@ -411,7 +428,8 @@
                           <input
                             type="checkbox"
                             checked={shared.includes(c.id)}
-                            disabled={sharing !== null}
+                            disabled={sharing !== null || syncClient.readOnly}
+                            title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
                             onchange={(e) =>
                               setShare(
                                 f,
@@ -424,10 +442,20 @@
                     </details>
                   {/if}
                 {/if}
-                <button onclick={() => edit(f)} aria-label={m.logbook_edit_aria({ pilot: f.pilot, date: f.date })}>
+                <button
+                  onclick={() => edit(f)}
+                  disabled={syncClient.readOnly}
+                  title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+                  aria-label={m.logbook_edit_aria({ pilot: f.pilot, date: f.date })}
+                >
                   {m.common_edit()}
                 </button>
-                <button onclick={() => remove(f)} aria-label={m.logbook_delete_aria({ pilot: f.pilot, date: f.date })}>
+                <button
+                  onclick={() => remove(f)}
+                  disabled={syncClient.readOnly}
+                  title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+                  aria-label={m.logbook_delete_aria({ pilot: f.pilot, date: f.date })}
+                >
                   ✕
                 </button>
               </td>

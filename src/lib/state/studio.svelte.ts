@@ -27,6 +27,7 @@ import { groundSeries } from '#lib/map/groundHeights';
 import type { NeedKind } from '#lib/plugins/api';
 import { xcPrefs } from '#lib/state/xcPrefs.svelte';
 import { flightRepository } from '#lib/storage';
+import { syncClient } from '#lib/sync/client.svelte';
 import { pilotColor } from '#lib/ui/colors';
 import { yieldToMain } from '#lib/ui/yield';
 import { scoreFlight, type XcScore } from '#lib/xc/score';
@@ -264,7 +265,8 @@ export class StudioState {
 
   /** Debounced so dragging a number field does not write on every keystroke. */
   private saveCameraTracks() {
-    if (this.readOnly) return;
+    // Offline with a server the write would be refused.
+    if (this.readOnly || syncClient.readOnly) return;
 
     clearTimeout(this.cameraSaveTimer);
     // Bind ids and tracks now: the flights may change before the timer fires.
