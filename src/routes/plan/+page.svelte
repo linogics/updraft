@@ -354,7 +354,7 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 14px;
-    padding: 4px 16px 20px;
+    padding: var(--space-1) var(--space-4) 20px;
   }
   .sr {
     position: absolute;
@@ -368,32 +368,35 @@
   .unit {
     margin: 0;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   .row {
     display: flex;
     flex-wrap: wrap;
     align-items: end;
-    gap: 8px;
+    gap: var(--space-2);
   }
   label {
     display: grid;
-    gap: 4px;
-    font-size: 13px;
+    gap: var(--space-1);
+    font-size: var(--text-md);
     color: var(--muted);
   }
   label.inline {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
   input {
     width: 90px;
   }
+  select {
+    min-width: 120px;
+  }
   .readout {
     display: grid;
-    padding: 8px 10px;
-    border-radius: 8px;
+    padding: var(--space-2) 10px;
+    border-radius: var(--radius-lg);
     background: var(--bg);
   }
   .big {
@@ -404,14 +407,14 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   li {
     display: grid;
     grid-template-columns: 1fr auto 5em;
-    gap: 8px;
+    gap: var(--space-2);
     text-align: right;
-    padding: 4px 0;
+    padding: var(--space-1) 0;
     border-bottom: 1px solid var(--border);
   }
   li.head {

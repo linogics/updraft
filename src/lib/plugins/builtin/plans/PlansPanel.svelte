@@ -83,6 +83,7 @@
             </span>
           </button>
           <button
+            class="icon"
             aria-label={m.plans_delete_aria({ name: saved.name })}
             onclick={() => run(async () => void (await savedPlans.remove(plan, saved)))}
           >
@@ -103,8 +104,8 @@
   }
   label {
     display: grid;
-    gap: 4px;
-    font-size: 13px;
+    gap: var(--space-1);
+    font-size: var(--text-md);
     color: var(--muted);
   }
   .head {
@@ -120,7 +121,7 @@
   .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .dot {
     display: inline-block;
@@ -142,11 +143,11 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 4px;
+    gap: var(--space-1);
   }
   li {
     display: flex;
-    gap: 4px;
+    gap: var(--space-1);
     align-items: stretch;
   }
   li[aria-current='true'] .open {
@@ -172,6 +173,6 @@
   .empty {
     margin: 0;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
 </style>
