@@ -2,10 +2,8 @@
   import { onMount, type Snippet } from 'svelte';
   import { page } from '$app/state';
 
-  import LanguageSelect from '#lib/components/LanguageSelect.svelte';
-  import SidebarHeader from '#lib/components/SidebarHeader.svelte';
   import SideDrawer from '#lib/components/SideDrawer.svelte';
-  import { HELP_URL } from '#lib/config';
+  import TopBar from '#lib/components/TopBar.svelte';
   import { m } from '#lib/paraglide/messages';
   import type { FlightsService, FlightSummary } from '#lib/plugins/api';
   import { services } from '#lib/plugins/services';
@@ -27,6 +25,10 @@
   // Prerendered files may be served with or without a trailing slash.
   const current = (href: string) => (page.url.pathname.replace(/\/$/, '') || '/') === href;
 
+  const title = $derived(
+    current('/club') ? m.home_club_title() : current('/convert') ? m.home_convert_title() : m.home_logbook_title()
+  );
+
   onMount(() => {
     void refresh();
     return flights.on('changed', () => void refresh());
@@ -34,11 +36,10 @@
 </script>
 
 <div class="page">
-  <SideDrawer label={m.home_tools()}>
-    {#snippet header()}
-      <SidebarHeader />
-    {/snippet}
+  <!-- Below 800px the drawer bar shows the same top bar next to its menu button. -->
+  <header class="top">{@render topbar()}</header>
 
+  <SideDrawer label={m.home_tools()} bar={topbar}>
     <div class="side">
       <nav aria-label={m.home_tools()}>
         <ul>
@@ -90,20 +91,6 @@
           </li>
         </ul>
       </nav>
-
-      <div class="meta">
-        <LanguageSelect />
-        <a
-          class="help"
-          href={HELP_URL}
-          target="_blank"
-          rel="noreferrer"
-          title={m.home_help()}
-          aria-label={m.home_help()}
-        >
-          ?
-        </a>
-      </div>
     </div>
   </SideDrawer>
 
@@ -112,11 +99,26 @@
   </main>
 </div>
 
+{#snippet topbar()}
+  <TopBar {title} />
+{/snippet}
+
 <style>
   .page {
     display: grid;
     grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     min-height: 100dvh;
+  }
+  .top {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--border);
+  }
+  /* The drawer is as tall as the viewport by default, here it only fills the row under the top bar. */
+  @media (min-width: 801px) {
+    .page :global(.drawer) {
+      height: 100%;
+    }
   }
   main {
     width: 100%;
@@ -184,34 +186,13 @@
     opacity: 0.6;
     cursor: not-allowed;
   }
-  .meta {
-    display: flex;
-    gap: var(--space-2);
-    margin-top: auto;
-  }
-  .meta :global(select) {
-    flex: 1;
-    min-width: 0;
-  }
-  .help {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface-2);
-    color: var(--text);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .help:hover {
-    border-color: var(--border-hi);
-  }
-
   @media (max-width: 800px) {
     .page {
       grid-template-columns: minmax(0, 1fr);
       min-height: 0;
+    }
+    .top {
+      display: none;
     }
     main {
       padding: 20px var(--space-4) 40px;

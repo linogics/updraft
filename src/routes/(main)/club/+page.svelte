@@ -113,7 +113,7 @@
 
 <div class="club">
   <header>
-    <h1>{m.club_title()}</h1>
+    <h1 class="sr">{m.club_title()}</h1>
     {#if syncClient.hasClub}
       <div class="bar">
         <div class="seg" role="group" aria-label={m.club_views()}>
@@ -251,9 +251,13 @@
     gap: var(--space-3);
     margin: 0;
   }
-  h1 {
-    margin: 0;
-    font: 600 32px/1.1 var(--display);
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   h2 {
     margin: 0 0 var(--space-2);

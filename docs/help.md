@@ -6,7 +6,7 @@ updraft runs fully in your browser. Without sync, there is no account. Your flig
 
 ## Getting started
 
-1. Open https://updraft.linogics.io. The start page shows the navigation on the left and your logbook on the right. The same navigation stays on the left in Club and Convert.
+1. Open https://updraft.linogics.io. The start page shows a top bar, the navigation on the left and your logbook on the right. The same top bar and navigation stay in Club and Convert.
 2. Drop one or more flight files on the drop zone (IGC, GPX, KML, FIT, TRK or GeoJSON). If you have no file, click "load demo flights".
 3. The app saves the flights in the logbook. Files from the same day open together in the studio.
 

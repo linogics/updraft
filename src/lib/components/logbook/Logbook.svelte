@@ -477,7 +477,7 @@
 
 <div class="logbook">
   <header>
-    <h1>{m.home_logbook_title()}</h1>
+    <h1 class="sr">{m.home_logbook_title()}</h1>
     <dl class="readouts" aria-busy={!ready}>
       <div>
         <dt>{m.home_hours_flown()}</dt>
@@ -530,10 +530,6 @@
     justify-content: space-between;
     gap: var(--space-4);
     flex-wrap: wrap;
-  }
-  h1 {
-    margin: 0;
-    font: 600 32px/1.1 var(--display);
   }
   .readouts {
     display: flex;

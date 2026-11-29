@@ -20,3 +20,12 @@ test('panels move between columns, persist and reset', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Reset layout' }).click();
   await expect(upload(main)).toBeVisible();
 });
+
+test('the logbook top bar shows the title and a language menu', async ({ page }) => {
+  await page.goto('/');
+  const bar = page.locator('header.top');
+  await expect(bar.getByText('Logbook')).toBeVisible();
+  await expect(bar.getByRole('link', { name: /^Help/ })).toBeVisible();
+  await bar.getByRole('button', { name: 'Language' }).click();
+  await expect(page.getByRole('button', { name: 'Deutsch' })).toBeVisible();
+});
