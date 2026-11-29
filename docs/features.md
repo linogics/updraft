@@ -4,9 +4,9 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ## Start page
 
-- The page has two columns. A sticky sidebar with the navigation is on the left. The full logbook is on the right. The logbook is the start page. There is no separate logbook route.
-- The sidebar has these entries: Studio (opens the last saved flight, disabled while there is none), Converter and XC planner. Language and help are at the bottom of the sidebar.
-- On narrow screens (800 px and below) the sidebar is a navigation drawer. To close it, use the menu button, swipe it away, tap outside, press Escape or use the close button.
+- The page has a top bar across the full width. It shows the logo, the page title, the language menu, the help link and the fullscreen button. Below it are two columns. A sticky sidebar with the navigation is on the left. The full logbook is on the right. The logbook is the start page. There is no separate logbook route.
+- The sidebar has these entries: Studio (opens the last saved flight, disabled while there is none), Converter and XC planner.
+- On narrow screens (800 px and below) the top bar sits next to the menu button and the sidebar is a navigation drawer. To close it, use the menu button, swipe it away, tap outside, press Escape or use the close button.
 - Pages fade into each other when you navigate. This does not happen when the user asks for reduced motion.
 - Demo flights let you try the app without your own files.
 
