@@ -69,7 +69,7 @@ League validation messages:
 
 ## Examples
 
-- [examples/csv-route.js](examples/csv-route.js) adds one export button, **CSV turnpoints**. `write(route)` joins `lat,lon` of every turnpoint, one per line.
-- [examples/club-league.js](examples/club-league.js) adds the league `club` with two rules. Free distance scores 1 point per km. The FAI triangle scores 2 points per km and allows a closing gap of 5 percent of the route length. The app stores it as `acme/club-league:club`.
+- [static/plugins/xc-planner/csv-route.js](../../../static/plugins/xc-planner/csv-route.js) adds one export button, **CSV turnpoints**. `write(route)` joins `lat,lon` of every turnpoint, one per line.
+- [static/plugins/xc-planner/club-league.js](../../../static/plugins/xc-planner/club-league.js) adds the league `club` with two rules. Free distance scores 1 point per km. The FAI triangle scores 2 points per km and allows a closing gap of 5 percent of the route length. The app stores it as `acme/club-league:club`.
 
 The test `src/lib/plugins/examples.test.ts` checks that both examples validate.

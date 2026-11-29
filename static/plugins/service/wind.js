@@ -31,6 +31,7 @@ export default {
       // The factory runs on the first use, the result is cached.
       create: () => ({
         // A fixed demo wind. A real plugin would look the wind up for the point and altitude.
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the demo keeps the real signature
         at: (lat, lon, alt) => ({ speed: 4, from: 270 })
       })
     }

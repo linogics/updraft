@@ -7,20 +7,18 @@ import { describe, expect, it } from 'vitest';
 import type { ConverterPlugin, PluginTrack } from './api';
 import { validatePlugin } from './core';
 
-const ROOT = join(process.cwd(), 'docs/plugins');
-const STATIC = join(process.cwd(), 'static/plugins');
+const ROOT = join(process.cwd(), 'static/plugins');
 
 // Paths are built from fixed folders in this file.
 // eslint-disable-next-line no-unsanitized/method -- test only, no user input
 const load = async (path: string) => ((await import(pathToFileURL(path).href)) as { default: unknown }).default;
-const examples = (kind: string) =>
-  readdirSync(join(ROOT, kind, 'examples')).map((f) => join(ROOT, kind, 'examples', f));
+const examples = (kind: string) => readdirSync(join(ROOT, kind)).map((f) => join(ROOT, kind, f));
 
 describe('plugin examples', () => {
-  const cases: [string, string[]][] = [
-    ['studio', [join(STATIC, 'example.js'), join(STATIC, 'compass.js')]],
-    ...['service', 'converter', 'xc-planner', 'badge'].map((k): [string, string[]] => [k, examples(k)])
-  ];
+  const cases = ['studio', 'service', 'converter', 'xc-planner', 'badge'].map((k): [string, string[]] => [
+    k,
+    examples(k)
+  ]);
 
   for (const [kind, files] of cases) {
     for (const file of files) {
@@ -31,7 +29,7 @@ describe('plugin examples', () => {
   }
 
   it('converter example reads what it writes', async () => {
-    const plugin = (await load(join(ROOT, 'converter/examples/csv.js'))) as ConverterPlugin;
+    const plugin = (await load(join(ROOT, 'converter/csv.js'))) as ConverterPlugin;
     const track: PluginTrack = {
       pilot: 'p',
       glider: null,

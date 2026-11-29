@@ -139,8 +139,8 @@ A route suggestion is not an export. Use a studio plugin with `hosts: ['plan']` 
 
 The app serves two examples. To try them, add `https://<host>/plugins/<file>`.
 
-- [static/plugins/example.js](../../../static/plugins/example.js), served at `/plugins/example.js`. It requires `updraft/studio@1` and shows the altitude and the climb of the selected pilot. It updates on the `time`, `selection` and `units` events. It writes a label into the overlay. It draws the pilot name and altitude into exports with `drawExport`. The plugin keeps the studio service from `mount` in a module variable for `drawExport`. It clears the variable in the destroy function.
-- [static/plugins/compass.js](../../../static/plugins/compass.js), served at `/plugins/compass.js`. It reads the Cesium viewer with `viewer()`. It shows the camera heading as a rose in the overlay. The rose turns with the 3D camera. A 3x3 picker sets where the rose sits. The plugin also paints the same rose into exports.
+- [static/plugins/studio/example.js](../../../static/plugins/studio/example.js), served at `/plugins/studio/example.js`. It requires `updraft/studio@1` and shows the altitude and the climb of the selected pilot. It updates on the `time`, `selection` and `units` events. It writes a label into the overlay. It draws the pilot name and altitude into exports with `drawExport`. The plugin keeps the studio service from `mount` in a module variable for `drawExport`. It clears the variable in the destroy function.
+- [static/plugins/studio/compass.js](../../../static/plugins/studio/compass.js), served at `/plugins/studio/compass.js`. It reads the Cesium viewer with `viewer()`. It shows the camera heading as a rose in the overlay. The rose turns with the 3D camera. A 3x3 picker sets where the rose sits. The plugin also paints the same rose into exports.
 
 The smallest panel is the `hello.js` of the [quick start](../README.md#quick-start).
 
