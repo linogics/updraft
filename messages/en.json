@@ -433,8 +433,6 @@
   "stats_flight": "Flight",
   "stats_glide_avg": "Glide ⌀",
   "stats_glide_ratio": "Glide ratio",
-  "stats_glides_many": "{count} glides",
-  "stats_glides_one": "{count} glide",
   "stats_leave_climbs": "Leave climbs at ⌀",
   "stats_leave_climbs_agl": "Leave climbs at ⌀ (AGL)",
   "stats_lowest_arrival": "Lowest arrival",

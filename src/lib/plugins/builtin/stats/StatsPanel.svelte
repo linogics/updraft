@@ -87,14 +87,8 @@
       {/each}
     </ul>
     {#if transitionItems.length}
-      <h4>
-        {m.climbs_tab_transitions()}
-        <span class="count">
-          {summary?.count === 1
-            ? m.stats_glides_one({ count: 1 })
-            : m.stats_glides_many({ count: summary?.count ?? 0 })}
-        </span><AltRefSwitch />
-      </h4>
+      <h4>{m.climbs_tab_transitions()}</h4>
+      <AltRefSwitch />
       <dl>
         {#each transitionItems as [label, value] (label)}
           <dt>{label}</dt>
@@ -119,10 +113,6 @@
   h4 {
     margin: 14px 0 6px;
     font-size: var(--text-md);
-  }
-  .count {
-    color: var(--muted);
-    font-weight: 400;
   }
   dd {
     margin: 0;
