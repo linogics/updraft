@@ -428,8 +428,6 @@
   "prop_heading": "Heading",
   "prop_pitch": "Pitch",
   "prop_range": "Range",
-  "splitter_collapse": "Collapse {label}",
-  "splitter_expand": "Expand {label}",
   "stats_arrive_next": "Arrive at next ⌀",
   "stats_arrive_next_agl": "Arrive at next ⌀ (AGL)",
   "stats_flight": "Flight",
