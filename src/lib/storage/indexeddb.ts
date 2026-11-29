@@ -575,12 +575,12 @@ export class IndexedDbFlightRepository {
     });
   }
 
-  /** Makes the next sync upload everything to a new account. Tombstones and prefs bookkeeping are dropped. */
+  /** Makes the next sync upload everything to a new account. Tombstones are dropped. */
   async markAllDirty(): Promise<void> {
     await this.write(async (tx) => {
       const sync = tx.objectStore('sync');
       for (const meta of await sync.getAll()) {
-        if (meta.deleted || meta.collection === 'prefs') {
+        if (meta.deleted) {
           await sync.delete(meta.key);
           continue;
         }

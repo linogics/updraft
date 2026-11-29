@@ -1,7 +1,6 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
-  import { setSyncKeys, syncKeysEnabled } from '#lib/sync';
   import { syncClient as client } from '#lib/sync/client.svelte';
   import { syncUrl } from '#lib/sync/config';
   import type { AuthMethod } from '#lib/sync/types';
@@ -12,7 +11,6 @@
   let identity = $state('');
   let password = $state('');
   let signingUp = $state(false);
-  let keys = $state(syncKeysEnabled());
 
   const url = $derived(urlDraft ?? client.preset?.url ?? '');
   const passwordMethod = $derived(client.methods?.some((x) => x.kind === 'password') ?? false);
@@ -51,10 +49,6 @@
     e.preventDefault();
     void client.signUp({ email: identity, password });
     password = '';
-  }
-
-  function toggleKeys() {
-    setSyncKeys(keys);
   }
 </script>
 
@@ -96,8 +90,6 @@
       <div class="row">
         <button onclick={() => client.syncNow()} disabled={status === 'syncing'}>{m.sync_now()}</button>
       </div>
-      <label class="check"><input type="checkbox" bind:checked={keys} onchange={toggleKeys} /> {m.sync_keys()}</label>
-      {#if keys}<p class="muted">{m.sync_keys_warning()}</p>{/if}
       <p class="muted">{m.sync_settings_note()}</p>
       <div class="row">
         <button onclick={() => client.signOut()}>{m.sync_sign_out()}</button>
@@ -173,11 +165,6 @@
   label {
     display: grid;
     gap: 2px;
-  }
-  label.check {
-    display: flex;
-    gap: 6px;
-    align-items: center;
   }
   .row {
     display: flex;

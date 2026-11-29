@@ -1,6 +1,5 @@
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { onLocalChange } from '../storage/localChange';
-import { applyRemotePref, detectPrefChanges, localPref, SYNC_SECRET_KEYS } from './prefs';
 import { SYNC_COLLECTIONS, type SyncCollection, type SyncMeta } from './types';
 import { ApiError, type Item, type SyncApi } from './v2/http';
 
@@ -109,8 +108,6 @@ export class SyncEngine {
       let applied = 0;
       for (const collection of SYNC_COLLECTIONS) {
         applied += await this.pull(collection);
-        // After the pull, so a pref this device never synced does not beat the copy the server has.
-        if (collection === 'prefs') await detectPrefChanges(this.repo);
         await this.push(collection);
       }
 
@@ -154,7 +151,6 @@ export class SyncEngine {
   }
 
   private async apply(collection: SyncCollection, item: Item): Promise<boolean> {
-    if (collection === 'prefs') return applyRemotePref(this.repo, item);
     return (await this.repo.applyRemote(collection, item)) === 'applied';
   }
 
@@ -216,11 +212,6 @@ export class SyncEngine {
   }
 
   private async readLocal(meta: SyncMeta): Promise<{ data: Record<string, unknown>; secret?: boolean } | undefined> {
-    if (meta.collection === 'prefs') {
-      const pref = localPref(meta.id);
-      return pref && { data: pref, secret: SYNC_SECRET_KEYS.includes(meta.id) };
-    }
-
     const data = await this.repo.readData(meta.collection, meta.id);
     return data && { data };
   }

@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Flight } from '../domain/model';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { SyncEngine } from './engine.svelte';
-import { setSyncKeys } from './prefs';
 import { BASE, newServer, serverFetch, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
 import { SyncApi } from './v2/http';
 
@@ -251,54 +250,6 @@ describe('SyncEngine', () => {
     await b.engine.syncNow();
 
     expect(await b.repo.list()).toEqual([]);
-  });
-
-  it('syncs prefs without echo and keeps the layout local', async () => {
-    const handle = newServer();
-    const a = device(handle);
-    const b = device(handle);
-    localStorage.setItem('units', JSON.stringify({ speed: 'kmh' }));
-    localStorage.setItem('studioLayout', '{"x":1}');
-
-    await a.engine.syncNow();
-    const feed = await a.api.listChanges('prefs', null, 100);
-    expect(feed.items.map((i) => i.id)).toEqual(['units']);
-
-    localStorage.clear();
-    await b.engine.syncNow();
-    expect(JSON.parse(localStorage.getItem('units') ?? 'null')).toEqual({ speed: 'kmh' });
-
-    await b.engine.syncNow();
-    await a.engine.syncNow();
-    expect((await a.api.listChanges('prefs', null, 100)).cursor).toBe(feed.cursor);
-  });
-
-  it('does not let a first-contact local pref beat the server value', async () => {
-    const handle = newServer();
-    const other = device(handle);
-    localStorage.setItem('units', JSON.stringify({ speed: 'new' }));
-    await other.engine.syncNow();
-
-    localStorage.setItem('units', JSON.stringify({ speed: 'old' }));
-    const a = device(handle);
-    await a.engine.syncNow();
-
-    expect(JSON.parse(localStorage.getItem('units') ?? 'null')).toEqual({ speed: 'new' });
-  });
-
-  it('syncs api keys only with opt-in and marks them secret', async () => {
-    const handle = newServer();
-    const a = device(handle);
-    localStorage.setItem('openaipKey', 'secret');
-
-    await a.engine.syncNow();
-    expect((await a.api.listChanges('prefs', null, 100)).items).toEqual([]);
-
-    setSyncKeys(true);
-    await a.engine.syncNow();
-    expect((await a.api.listChanges('prefs', null, 100)).items).toMatchObject([
-      { id: 'openaipKey', data: { value: 'secret' }, secret: true }
-    ]);
   });
 
   it('pushes after local changes once started', async () => {

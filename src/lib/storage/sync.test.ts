@@ -230,23 +230,13 @@ describe('sync state and markAllDirty', () => {
     expect(await repo.getSyncState()).toEqual({ cursors: { flights: '7' }, account: 'x' });
   });
 
-  it('uploads pushed records again as creates and forgets tombstones and prefs', async () => {
+  it('uploads pushed records again as creates and forgets tombstones', async () => {
     const repo = repoOf();
     await repo.save(flight('f'));
     await repo.save(flight('d'));
     await repo.markPushed('flights', 'f', (await repo.getMeta('flights', 'f'))!.rev, '3');
     await repo.markPushed('flights', 'd', (await repo.getMeta('flights', 'd'))!.rev, '4');
     await repo.delete('d');
-    await repo.putMeta({
-      key: 'prefs:units',
-      collection: 'prefs',
-      id: 'units',
-      version: '1',
-      dirty: false,
-      deleted: false,
-      times: {},
-      rev: 1
-    });
 
     await repo.markAllDirty();
 
@@ -256,7 +246,6 @@ describe('sync state and markAllDirty', () => {
       tracksPushed: { original: false, json: false }
     });
     expect(await repo.getMeta('flights', 'd')).toBeUndefined();
-    expect(await repo.getMeta('prefs', 'units')).toBeUndefined();
   });
 
   it('flightData leaves out the id and the manual marker', () => {
