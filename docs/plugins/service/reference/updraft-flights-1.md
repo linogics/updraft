@@ -20,10 +20,10 @@ Methods marked `write` change state, the others only read.
 | `list(): Promise<readonly FlightSummary[]>` | read | All entries, manual ones included, newest first. |
 | `get(id: string): Promise<FlightSummary \| null>` | read | One entry by id, or null when there is none. |
 | `track(id: string): Promise<readonly Fix[] \| null>` | read | The track points of a flight, sorted by time. The app downloads them from the server when this device has none yet. The result is null for a manual entry, for an unknown id, or when the download fails. |
-| `save(flight: Flight): Promise<string>` | write | Stores a flight, or replaces the one with the same id. Resolves to the flight id. Rejects when the flight has no fixes. |
-| `saveManual(entry: ManualEntry): Promise<string>` | write | Stores a manual entry, or replaces the one with the same `id`. Resolves to the entry id. |
-| `updateMeta(id: string, patch: MetaPatch): Promise<void>` | write | Changes the pilot, glider, site or notes of an entry. An unknown id does nothing. |
-| `delete(id: string): Promise<void>` | write | Deletes a flight or manual entry with its cached scores. An unknown id does nothing. |
+| `save(flight: Flight): Promise<string>` | write | Stores a flight, or replaces the one with the same id. Resolves to the flight id. Rejects when the flight has no fixes. With a server, the write goes to the server first. It rejects with "The server cannot be reached. Nothing was changed." while offline, and with "Changed on another device. The latest version is loaded, apply your change again." when another device changed the item first. |
+| `saveManual(entry: ManualEntry): Promise<string>` | write | Stores a manual entry, or replaces the one with the same `id`. Resolves to the entry id. With a server, the write goes to the server first. It rejects with "The server cannot be reached. Nothing was changed." while offline, and with "Changed on another device. The latest version is loaded, apply your change again." when another device changed the item first. |
+| `updateMeta(id: string, patch: MetaPatch): Promise<void>` | write | Changes the pilot, glider, site or notes of an entry. An unknown id does nothing. With a server, the write goes to the server first. It rejects with "The server cannot be reached. Nothing was changed." while offline, and with "Changed on another device. The latest version is loaded, apply your change again." when another device changed the item first. |
+| `delete(id: string): Promise<void>` | write | Deletes a flight or manual entry with its cached scores. An unknown id does nothing. With a server, the write goes to the server first. It rejects with "The server cannot be reached. Nothing was changed." while offline, and with "Changed on another device. The latest version is loaded, apply your change again." when another device changed the item first. |
 
 ## Types
 

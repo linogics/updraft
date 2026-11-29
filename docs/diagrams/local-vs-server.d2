@@ -5,7 +5,7 @@ device: "Device (browser)" {
   width: 440
   height: 740
 
-  flights: "IndexedDB, synced\nsummaries, originals, tracks,\ncameraPaths, routes" {
+  flights: "IndexedDB, cache of the server\nsummaries, originals, tracks,\ncameraPaths, routes" {
     top: 0
     left: 0
     width: 440
@@ -63,5 +63,5 @@ server: "Your server" {
   }
 }
 
-device.flights -> server.flights: "syncs"
+device.flights -> server.flights: "writes go to the server first"
 server.flights -> server.club: "share on request"

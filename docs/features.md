@@ -82,7 +82,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Total distance and distance per leg, XC score per league, and a duration estimate from a speed in km/h.
 - The URL holds the route and the speed. "Copy link" shares the URL. Remove point, clear and copy link are in the top bar.
 - The Export panel downloads the route as an XCTrack task (`.xctsk`, 400 m cylinders) or as a GPX route for other instruments.
-- The Saved plans panel keeps routes in this browser. They sync to your server when you sign in. Backups include them. A plan stores the route, speed, league, glide inputs, reach start point, a name, a note and a planned date. Save, save as new, open and delete are available. The URL holds `plan=<id>` while a plan is open. The planner warns before you leave with unsaved changes. Plugins can manage saved plans through `updraft/plans@1`.
+- The Saved plans panel keeps routes in this browser. They go to your server when you sign in. Backups include them. A plan stores the route, speed, league, glide inputs, reach start point, a name, a note and a planned date. Save, save as new, open and delete are available. The URL holds `plan=<id>` while a plan is open. The planner warns before you leave with unsaved changes. Plugins can manage saved plans through `updraft/plans@1`.
 - Thermal overlay and airspaces on the planner map.
 - The sidebar holds panels in one column in the sidebar: Saved plans, Thermal overlay, XC score, Airspace and Legs (only while the route has legs).
   - Drag a panel by its grip, fold it, or use the actions menu (Move up, Move down, Reset layout).
@@ -121,8 +121,8 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ## Sync
 
-- Optional, local-first sync of flights, manual entries, camera keys and saved plans. It uses a server that you host and that speaks the server spec v2.
-- Password and OAuth sign in. Automatic sync after changes and on focus. "Sync now". The newest change wins for each field. The app loads tracks on demand.
+- Optional server for flights, manual entries, camera keys and saved plans. It uses a server that you host and that speaks the server spec v2. With a server, the server is the main copy and every write goes to it first.
+- Password and OAuth sign in. The app pulls changes on start, on focus and when the network returns. "Sync now". Offline, the logbook is read-only. If another device changed an item first, the server version is loaded and you apply your change again. The app loads tracks on demand.
 - Preferences, API keys, layouts and the plugin list stay on each device. A backup includes them.
 - A hosted app can preset the server with `/config.json`.
 
@@ -137,7 +137,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 - Units: metric, imperial or aviation preset, or each unit on its own (distance, altitude, vario, speed).
 - Languages: English, German and French. The default is the browser language.
-- Installable app (PWA). The logbook, converter and stored flights work offline. Map tiles, terrain and 3D assets need the network.
+- Installable app (PWA). The logbook, converter and stored flights work offline. With a server, the logbook is read-only offline. Map tiles, terrain and 3D assets need the network.
 - Update banner when a new version is deployed.
 - On Chromium the installed app opens track files from the desktop.
 
