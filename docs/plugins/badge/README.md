@@ -47,6 +47,6 @@ Validation messages:
 
 ## Example
 
-[examples/long-flights.js](examples/long-flights.js) defines one badge, `long-flights`, with the unit `count`. `value` counts the flights of one hour or more (`durationS >= 3600`). A count never drops when a flight is added. The eight thresholds go from 1 flight (Bronze) to 500 flights (Legend).
+[static/plugins/badge/long-flights.js](../../../static/plugins/badge/long-flights.js) defines one badge, `long-flights`, with the unit `count`. `value` counts the flights of one hour or more (`durationS >= 3600`). A count never drops when a flight is added. The eight thresholds go from 1 flight (Bronze) to 500 flights (Legend).
 
 The test `src/lib/plugins/examples.test.ts` checks that the example validates.

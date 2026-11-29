@@ -42,7 +42,7 @@ Validation messages:
 
 ## Example
 
-[examples/csv.js](examples/csv.js) reads and writes a plain CSV with the columns `t, lat, lon, alt` and no header.
+[static/plugins/converter/csv.js](../../../static/plugins/converter/csv.js) reads and writes a plain CSV with the columns `t, lat, lon, alt` and no header.
 
 - `label`, `extensions: ['csv']` and `mime: 'text/csv'` describe the format.
 - `read(file)` splits the text into rows of numbers. The pilot is the file name without its extension. Glider and site are `null`. The date comes from the first fix. Every row becomes a fix.
