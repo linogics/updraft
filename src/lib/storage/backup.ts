@@ -1,3 +1,4 @@
+import { localDate } from '../domain/formats/common';
 import { parseSavedPlan } from '../plan/saved';
 import { pluginUrl } from '../plugins/core';
 import { parsePlugins } from '../plugins/entries';
@@ -48,6 +49,18 @@ function installedPlugins() {
   } catch {
     return [];
   }
+}
+
+/** Saves a backup file through the browser. Returns the number of flights in it. */
+export async function downloadBackup(includeToken: boolean): Promise<number> {
+  const backup = await buildBackup(includeToken);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `updraft-backup-${localDate(Date.now())}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return backup.flights.length + backup.manual.length;
 }
 
 export async function buildBackup(includeToken: boolean): Promise<Backup> {

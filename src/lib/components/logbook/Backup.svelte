@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { localDate } from '#lib/domain/formats/common';
   import { m } from '#lib/paraglide/messages';
   import { addPlugin } from '#lib/plugins/actions';
-  import { buildBackup, restoreBackup } from '#lib/storage/backup';
+  import { downloadBackup, restoreBackup } from '#lib/storage/backup';
   import { syncClient } from '#lib/sync/client.svelte';
 
   let { ondone }: { ondone: () => void } = $props();
@@ -25,14 +24,8 @@
 
   async function exportBackup() {
     try {
-      const backup = await buildBackup(includeToken);
-      const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `updraft-backup-${localDate(Date.now())}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      say(m.backup_exported({ count: backup.flights.length + backup.manual.length }));
+      const count = await downloadBackup(includeToken);
+      say(m.backup_exported({ count }));
     } catch (err) {
       say(err instanceof Error ? err.message : String(err), true);
     }
