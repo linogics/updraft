@@ -17,7 +17,7 @@ This guide tells the story and explains the reasons. The [reference](reference.m
 The spec covers only what the app needs:
 
 - sign in
-- four collections of items (`flights`, `camera-paths`, `prefs`, `routes`)
+- three collections of items (`flights`, `camera-paths`, `routes`)
 - track files
 - reading the flights of a club
 
@@ -101,7 +101,6 @@ The exact steps are in [`/auth/redirect/{provider}`](reference.md#oauthredirect)
 - Rate limit the auth routes and answer 429 with `Retry-After`, see [Common responses](reference.md#common-responses).
 - Set up CORS for the app origin, see the [global rules](reference.md#global-rules).
 - Check the body size before you read the body and answer 413, see [`PUT /{collection}/{id}`](reference.md#putitem).
-- Keep secret prefs out of logs and out of every other route, see [`PUT /{collection}/{id}`](reference.md#putitem).
 - Use opaque cursors and never offsets. Answer 400 for a cursor you do not know, see [`GET /{collection}`](reference.md#listchanges).
 - Check the version and write in one step. Then two devices cannot both win.
 - Give every club 404 answer the same shape, see [`GET /clubs/{clubId}/flights`](reference.md#listclubflights).

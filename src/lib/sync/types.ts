@@ -1,6 +1,6 @@
-export type SyncCollection = 'flights' | 'camera-paths' | 'prefs' | 'routes';
+export type SyncCollection = 'flights' | 'camera-paths' | 'routes';
 
-export const SYNC_COLLECTIONS: readonly SyncCollection[] = ['flights', 'camera-paths', 'prefs', 'routes'];
+export const SYNC_COLLECTIONS: readonly SyncCollection[] = ['flights', 'camera-paths', 'routes'];
 
 /** Sync bookkeeping of one item. A dirty item still has to be pushed. */
 export interface SyncMeta {

@@ -64,8 +64,7 @@ export function parseItem(raw: unknown): Item | null {
     version: raw.version,
     deleted: false,
     data: raw.data,
-    times,
-    ...(raw.secret === true ? { secret: true } : {})
+    times
   };
 }
 

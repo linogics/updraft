@@ -1,6 +1,5 @@
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { onLocalChange } from '../storage/localChange';
-import { applyRemotePref, detectPrefChanges, localPref, SYNC_SECRET_KEYS } from './prefs';
 import { SYNC_COLLECTIONS, type SyncCollection, type SyncMeta } from './types';
 import { ApiError, type Item, type SyncApi } from './v2/http';
 
@@ -109,8 +108,6 @@ export class SyncEngine {
       let applied = 0;
       for (const collection of SYNC_COLLECTIONS) {
         applied += await this.pull(collection);
-        // After the pull, so a pref this device never synced does not beat the copy the server has.
-        if (collection === 'prefs') await detectPrefChanges(this.repo);
         await this.push(collection);
       }
 
@@ -154,7 +151,6 @@ export class SyncEngine {
   }
 
   private async apply(collection: SyncCollection, item: Item): Promise<boolean> {
-    if (collection === 'prefs') return applyRemotePref(this.repo, item);
     return (await this.repo.applyRemote(collection, item)) === 'applied';
   }
 
@@ -191,18 +187,13 @@ export class SyncEngine {
         continue;
       }
 
-      const local = await this.readLocal(meta);
-      if (!local) {
+      const data = await this.repo.readData(meta.collection, meta.id);
+      if (!data) {
         await this.repo.deleteMeta(collection, id);
         return;
       }
 
-      const res = await this.api.putItem(
-        collection,
-        id,
-        { data: local.data, times: meta.times, ...(local.secret ? { secret: true } : {}) },
-        meta.version
-      );
+      const res = await this.api.putItem(collection, id, { data, times: meta.times }, meta.version);
 
       if (res.ok) {
         await this.repo.markPushed(collection, id, meta.rev, res.item.version);
@@ -213,16 +204,6 @@ export class SyncEngine {
     }
 
     throw new Error(`Could not sync "${id}", the server keeps changing it.`);
-  }
-
-  private async readLocal(meta: SyncMeta): Promise<{ data: Record<string, unknown>; secret?: boolean } | undefined> {
-    if (meta.collection === 'prefs') {
-      const pref = localPref(meta.id);
-      return pref && { data: pref, secret: SYNC_SECRET_KEYS.includes(meta.id) };
-    }
-
-    const data = await this.repo.readData(meta.collection, meta.id);
-    return data && { data };
   }
 
   /** Files are written once. The server saying "already there" or "no such flight" both end the job. */

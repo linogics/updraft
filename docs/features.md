@@ -121,9 +121,9 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ## Sync
 
-- Optional, local-first sync of flights, manual entries, camera keys and settings. It uses a server that you host and that speaks the server spec v2.
+- Optional, local-first sync of flights, manual entries, camera keys and saved plans. It uses a server that you host and that speaks the server spec v2.
 - Password and OAuth sign in. Automatic sync after changes and on focus. "Sync now". The newest change wins for each field. The app loads tracks on demand.
-- API keys sync only on request. Layout and plugin list stay on each device.
+- Preferences, API keys, layouts and the plugin list stay on each device. A backup includes them.
 - A hosted app can preset the server with `/config.json`.
 
 ## Club

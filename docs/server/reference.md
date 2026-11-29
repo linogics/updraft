@@ -6,7 +6,7 @@ Generated from [openapi.yaml](openapi.yaml). The [guide](README.md) explains the
 
 The HTTP interface between the Updraft app and a server. Any server that implements it works as a backend.
 
-The server stores four collections for each account: `flights`, `camera-paths`, `prefs` and `routes`. Every item has an
+The server stores three collections for each account: `flights`, `camera-paths` and `routes`. Every item has an
 opaque `version`. The version changes on every write. Writes are conditional (`If-Match`, `If-None-Match`).
 Two devices can therefore never overwrite each other silently. The server never merges. On a conflict, the server
 answers 412 with the current item. The client then merges the two items field by field with the `times` map.
@@ -304,7 +304,7 @@ Also: 429 (see [Common responses](#common-responses)).
 
 ## Items
 
-The four collections of an account, with a catch-up feed and conditional writes.
+The three collections of an account, with a catch-up feed and conditional writes.
 
 <a id="listchanges"></a>
 
@@ -327,7 +327,7 @@ index seek.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` or `"routes"` | One of the collections the server stores per account. |
+| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"routes"` | One of the collections the server stores per account. |
 | `since` | query | no | `string` | The `cursor` of the previous page. Without it, the feed starts at the beginning. |
 | `limit` | query | no | `integer` (min 1) | Page size, 1 to `limits.maxPage`. The default is `limits.maxPage`. |
 
@@ -380,8 +380,8 @@ existed. A deleted item answers 200 with the tombstone. The tombstone has no `da
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` or `"routes"` | One of the collections the server stores per account. |
-| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
+| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"routes"` | One of the collections the server stores per account. |
+| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. |
 
 | Status | Description | Body |
 | --- | --- | --- |
@@ -425,14 +425,10 @@ with `If-Match` set to the tombstone version revives the item.
 The server stores `data` and `times` as is. It reads only the known fields of `flights`, see `FlightData`.
 Manual logbook flights are in `flights` too.
 
-`secret` is for `prefs`. The client sets it on `cesiumIonToken` and `openaipKey`. It does this only after the
-pilot opted in to syncing them. A server must keep such items out of its logs. A server must never expose
-them in another route, for example a club feed or an admin export.
-
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` or `"routes"` | One of the collections the server stores per account. |
-| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
+| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"routes"` | One of the collections the server stores per account. |
+| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. |
 | `If-Match` | header | no | `string` | The current item version in double quotes, as the `ETag` header shows it. |
 | `If-None-Match` | header | no | `string` | The value `*` creates the item. The request fails when the item exists. |
 
@@ -512,8 +508,8 @@ also deletes its tracks.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"prefs"` or `"routes"` | One of the collections the server stores per account. |
-| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
+| `collection` | path | yes | `"flights"` or `"camera-paths"` or `"routes"` | One of the collections the server stores per account. |
+| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. |
 | `If-Match` | header | no | `string` | The current item version in double quotes, as the `ETag` header shows it. |
 
 | Status | Description | Body |
@@ -559,7 +555,7 @@ Returns the stored bytes with the `Content-Type` they were stored with. A delete
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
+| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. |
 
 | Status | Description | Body |
 | --- | --- | --- |
@@ -583,7 +579,7 @@ exist and must not be deleted. Otherwise the answer is 404. A body over `limits.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
+| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. |
 | `If-None-Match` | header | yes | `"*"` | Must be `*`. |
 
 Request body (required): `*/*`: `string` (binary)
@@ -608,7 +604,7 @@ Also: 401, 429, 503 (see [Common responses](#common-responses)).
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
+| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. |
 
 | Status | Description | Body |
 | --- | --- | --- |
@@ -653,7 +649,7 @@ Otherwise the answer is 404. A body over `limits.maxTrackBytes` answers 413.
 
 | Parameter | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. For `prefs` it is the pref key. |
+| `id` | path | yes | `string` (min length 1, max length 200) | The item id, 1 to 200 characters. |
 | `If-None-Match` | header | yes | `"*"` | Must be `*`. |
 
 Request body (required): `application/json`: [TrackJson](#schema-trackjson)
@@ -980,12 +976,11 @@ The client ignores extra fields. The app shows `message` as is.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `id` | `string` (min length 1, max length 200) | yes | Chosen by the client. 1 to 200 characters. For `prefs` it is the pref key. |
+| `id` | `string` (min length 1, max length 200) | yes | Chosen by the client. 1 to 200 characters. |
 | `version` | `string` | yes | Opaque. It changes on every write, also on a delete. It is the value of the `ETag` header without quotes. |
 | `deleted` | `boolean` | yes | True for a tombstone. A tombstone has no `data` and no `times`. |
 | `data` | `object` | no | The record. It is opaque to the server, so store it as is. A tombstone has no `data`. |
 | `times` | [Times](#schema-times) | no |  |
-| `secret` | `boolean` | no | Only on `prefs`. True when the value is a secret, such as an API key. |
 
 ```json
 {
@@ -1033,7 +1028,6 @@ Type: `object`, every value is `number`.
 | --- | --- | --- | --- |
 | `data` | `object` | yes | The record. The server stores it as is. |
 | `times` | [Times](#schema-times) | yes |  |
-| `secret` | `boolean` | no | Only for `prefs`. Marks the item as a secret. |
 
 ```json
 {
