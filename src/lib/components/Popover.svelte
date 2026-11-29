@@ -23,13 +23,7 @@
   }
 </script>
 
-<button
-  bind:this={button}
-  popovertarget={id}
-  class="trigger"
-  aria-label={icon ? label : undefined}
-  title={icon ? label : undefined}
->
+<button bind:this={button} popovertarget={id} aria-label={icon ? label : undefined} title={icon ? label : undefined}>
   {#if icon}{@render icon()}{:else}{label} ▾{/if}
 </button>
 <div bind:this={panel} {id} popover="auto" class="panel" ontoggle={place}>
@@ -37,21 +31,13 @@
 </div>
 
 <style>
-  .trigger {
-    font-size: 13px;
-  }
   .panel {
     position: fixed;
     inset: auto;
     margin: 0;
-    padding: 10px 12px;
+    padding: 10px var(--space-3);
     min-width: 220px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   @supports (position-area: block-end) {
     .panel {

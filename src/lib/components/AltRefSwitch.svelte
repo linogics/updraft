@@ -16,18 +16,13 @@
   }
   button {
     padding: 0 6px;
-    font-size: 11px;
-    color: var(--muted);
+    font-size: var(--text-xs);
   }
   button:first-child {
-    border-radius: 4px 0 0 4px;
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
   }
   button:last-child {
-    border-radius: 0 4px 4px 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     margin-left: -1px;
-  }
-  button[aria-pressed='true'] {
-    color: var(--text);
-    background: var(--surface-2);
   }
 </style>

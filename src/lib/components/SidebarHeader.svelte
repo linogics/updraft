@@ -30,7 +30,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   .title::before {
     content: '/';

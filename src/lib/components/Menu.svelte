@@ -69,7 +69,7 @@
 <button
   bind:this={button}
   id={tid}
-  class="trigger"
+  class="trigger ghost icon"
   type="button"
   aria-haspopup="menu"
   aria-expanded={open}
@@ -99,30 +99,16 @@
 </div>
 
 <style>
-  .trigger {
-    padding: 0 6px;
-    line-height: 1.4;
-    border-color: transparent;
-    background: none;
-    color: var(--muted);
-  }
-  .trigger:hover,
   .trigger[aria-expanded='true'] {
-    color: var(--text);
     background: var(--surface-2);
   }
   [popover] {
     position: fixed;
     inset: auto;
     margin: 0;
-    padding: 4px;
+    padding: var(--space-1);
     min-width: 180px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   @supports (position-area: block-end) {
     [popover] {
@@ -147,7 +133,7 @@
   }
   [focusgroup] :global(hr) {
     width: 100%;
-    margin: 4px 0;
+    margin: var(--space-1) 0;
     border: 0;
     border-top: 1px solid var(--border);
   }

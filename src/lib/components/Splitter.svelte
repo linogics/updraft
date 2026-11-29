@@ -154,12 +154,11 @@
   }
   button {
     position: relative;
+    min-height: 0;
     padding: 0;
-    border-radius: 4px;
-    font-size: 13px;
+    border-radius: var(--radius-sm);
     line-height: 1;
     color: var(--muted);
-    background: var(--surface-2);
   }
   .x button {
     width: 14px;

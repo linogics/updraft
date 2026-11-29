@@ -19,8 +19,8 @@
     letter-spacing: -0.01em;
   }
   .logo.compact {
-    font-size: 16px;
-    gap: 8px;
+    font-size: var(--text-lg);
+    gap: var(--space-2);
   }
   .mark {
     width: 28px;
@@ -31,8 +31,6 @@
     height: 24px;
   }
   .logo:focus-visible {
-    outline: 2px solid var(--primary-hi);
-    outline-offset: 3px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
   }
 </style>

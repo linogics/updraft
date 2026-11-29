@@ -45,13 +45,13 @@
   <div class="center">
     <div class="group" role="group" aria-label={m.toolbar_layout()}>
       {#each LAYOUTS as l (l)}
-        <button class:active={studio.layout === l} onclick={() => (studio.layout = l)}>{LAYOUT_LABELS[l]()}</button>
+        <button aria-pressed={studio.layout === l} onclick={() => (studio.layout = l)}>{LAYOUT_LABELS[l]()}</button>
       {/each}
     </div>
 
     <div class="group" role="group" aria-label={m.toolbar_camera()}>
       {#each CAMERA_MODES as c (c)}
-        <button class:active={studio.camera === c} onclick={() => (studio.camera = c)}>{CAMERA_LABELS[c]()}</button>
+        <button aria-pressed={studio.camera === c} onclick={() => (studio.camera = c)}>{CAMERA_LABELS[c]()}</button>
       {/each}
     </div>
   </div>
@@ -89,8 +89,8 @@
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
   }
   .toolbar > :global(.logo) {
     justify-self: start;
@@ -99,16 +99,12 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .end {
     display: flex;
     justify-self: end;
-    gap: 8px;
-  }
-  .end > :global(button) {
-    display: inline-flex;
-    align-items: center;
+    gap: var(--space-2);
   }
   /* Narrow screens stack the three parts. */
   @media (max-width: 1099px) {
@@ -128,19 +124,14 @@
     text-transform: capitalize;
   }
   .group button:first-child {
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--radius) 0 0 var(--radius);
   }
   .group button:last-child {
-    border-radius: 0 6px 6px 0;
-  }
-  .group button.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--bg);
+    border-radius: 0 var(--radius) var(--radius) 0;
   }
   .locales {
     display: grid;
-    gap: 4px;
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -150,8 +141,8 @@
     text-align: left;
   }
   .locales button[aria-current='true'] {
-    background: var(--primary);
+    background: var(--primary-dim);
     border-color: var(--primary);
-    color: var(--bg);
+    color: var(--primary-hi);
   }
 </style>
