@@ -4,8 +4,8 @@ import { flightRepository } from './index';
 import type { Backup } from './repository';
 import { isCameraPath, isFlight, isManual, isObj } from './validate';
 
-// The studio layout never syncs but belongs in a backup.
-const PREF_KEYS = [...SYNC_PREF_KEYS, 'studioLayout'];
+// Page layouts never sync but belong in a backup.
+const PREF_KEYS = [...SYNC_PREF_KEYS, 'studioLayout', 'logbookLayout', 'planLayout', 'updraft.planSidebar'];
 const TOKEN_KEY = 'cesiumIonToken';
 const OPENAIP_KEY = 'openaipKey';
 
