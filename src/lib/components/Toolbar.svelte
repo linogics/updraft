@@ -6,13 +6,15 @@
   import { CAMERA_MODES, LAYOUTS } from '#lib/domain/scene';
   import { m } from '#lib/paraglide/messages';
   import { getLocale, type Locale, setLocale } from '#lib/paraglide/runtime';
+  import type { HistoryControls } from '#lib/state/history.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
 
+  import HistoryButtons from './HistoryButtons.svelte';
   import Logo from './Logo.svelte';
   import Popover from './Popover.svelte';
   import PanelsMenu from './studio/PanelsMenu.svelte';
 
-  let { studio }: { studio: StudioState } = $props();
+  let { studio, history }: { studio: StudioState; history: HistoryControls } = $props();
 
   const LAYOUT_LABELS = { '3d': () => '3D', '2d': () => '2D', split: () => m.layout_split() } as const;
   const CAMERA_LABELS = {
@@ -57,6 +59,7 @@
   </div>
 
   <div class="end">
+    <HistoryButtons {history} />
     <PanelsMenu />
 
     <Popover label={m.lang_label()}>

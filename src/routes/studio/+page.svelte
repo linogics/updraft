@@ -17,6 +17,7 @@
   import type { Flight } from '#lib/domain/model';
   import { decodeScene, encodeScene, resolveTerrain } from '#lib/domain/scene';
   import { m } from '#lib/paraglide/messages';
+  import { History, historyKey } from '#lib/state/history.svelte';
   import { StudioState } from '#lib/state/studio.svelte';
   import { LAYOUT_LIMITS as L } from '#lib/state/studioLayout';
   import { studioLayout } from '#lib/state/studioLayout.svelte';
@@ -37,6 +38,67 @@
     'xc',
     () => xcPrefs.enabled
   );
+  // One undo history for the scene settings, camera keys, league, export range, layout and selected pilot.
+  const history = new History(
+    () =>
+      $state.snapshot({
+        camera: studio.camera,
+        colorBy: studio.colorBy,
+        layout: studio.layout,
+        basemap: studio.basemap,
+        terrain: studio.terrain,
+        syncMode: studio.syncMode,
+        nudges: studio.nudges,
+        thermalFilter: studio.thermalFilter,
+        trackStyle: studio.trackStyle,
+        trackWidth: studio.trackWidth,
+        smoothTrack: studio.smoothTrack,
+        colorOverrides: studio.colorOverrides,
+        exaggeration: studio.exaggeration,
+        lighting: studio.lighting,
+        labels: studio.labels,
+        league: xcPrefs.league,
+        cameraTracks: studio.cameraTracks,
+        exportIn: studio.exportIn,
+        exportOut: studio.exportOut,
+        panels: studioLayout.value,
+        selectedId: studio.selectedId
+      }),
+    (s) => {
+      studio.camera = s.camera;
+      studio.colorBy = s.colorBy;
+      studio.layout = s.layout;
+      studio.basemap = s.basemap;
+      studio.terrain = s.terrain;
+      studio.trackStyle = s.trackStyle;
+      studio.trackWidth = s.trackWidth;
+      studio.smoothTrack = s.smoothTrack;
+      studio.exaggeration = s.exaggeration;
+      studio.lighting = s.lighting;
+      studio.labels = s.labels;
+      studio.exportIn = s.exportIn;
+      studio.exportOut = s.exportOut;
+      studio.selectedId = s.selectedId;
+      if (s.syncMode !== studio.syncMode || JSON.stringify(s.nudges) !== JSON.stringify(studio.nudges)) {
+        studio.restoreSync(s.syncMode, s.nudges);
+      }
+
+      if (JSON.stringify(s.thermalFilter) !== JSON.stringify(studio.thermalFilter)) {
+        studio.setThermalFilter(s.thermalFilter);
+      }
+
+      for (const id of new Set([...Object.keys(s.colorOverrides), ...Object.keys(studio.colorOverrides)])) {
+        if (s.colorOverrides[id] !== studio.colorOverrides[id]) studio.setPilotColor(id, s.colorOverrides[id] ?? null);
+      }
+
+      if (s.league !== xcPrefs.league) studio.setLeague(s.league);
+      studio.restoreCameraTracks(s.cameraTracks);
+      studioLayout.restore(s.panels);
+    }
+  );
+  $effect(() => {
+    if (loaded) history.track();
+  });
   let error = $state('');
   let loaded = $state(false);
   const steps = $state<string[]>([m.studio_step_read_flights(), m.studio_step_thermals(), m.studio_step_camera()]);
@@ -105,6 +167,7 @@
     if (!clubId) await studio.loadCameraTracks();
     // Flights from different days need aligning, so open the timeline first.
     if (studio.multiDay) studioLayout.setTab(pluginPanelId('updraft/timeline'), false);
+    history.reset();
     loaded = true;
   });
 
@@ -185,6 +248,7 @@
   });
 
   function onKey(e: KeyboardEvent) {
+    if (loaded && historyKey(e, history)) return;
     if (!loaded || (e.target as HTMLElement).closest('input, select, textarea')) return;
     if (e.code === 'Space') {
       e.preventDefault();
@@ -220,7 +284,7 @@
     style:--chart="{layout.sizes.bottom}px"
     style:--split="{layout.sizes.split * 100}%"
   >
-    <header><Toolbar {studio} /></header>
+    <header><Toolbar {studio} {history} /></header>
 
     <Dock dock="left" {studio} ids={layout.docks.left} />
 

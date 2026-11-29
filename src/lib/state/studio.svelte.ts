@@ -36,8 +36,6 @@ export type { NeedKind };
 
 /** Camera edits wait this long after the last change before they are stored, ms. */
 const CAMERA_SAVE_DELAY = 300;
-/** Camera edits kept for undo. */
-const UNDO_LIMIT = 50;
 
 /** Climbs that pass the thermal filter. Index-based, like the analysis. */
 export interface Climbs {
@@ -126,10 +124,6 @@ export class StudioState {
   cameraTracks = $state.raw<CameraTracks>(DEFAULT_TRACKS);
   /** Camera view of the selected pilot now. Null until the 3D viewer is ready or no pilot is shown. */
   captureCameraView = $state.raw<(() => CameraView | null) | null>(null);
-  private undoStack = $state.raw<CameraTracks[]>([]);
-  private redoStack = $state.raw<CameraTracks[]>([]);
-  canUndoCamera = $derived(this.undoStack.length > 0);
-  canRedoCamera = $derived(this.redoStack.length > 0);
 
   start = $derived(this.flights.length ? Math.min(...this.flights.map((f) => f.flight.fixes[0].t)) : 0);
   end = $derived(this.flights.length ? Math.max(...this.flights.map((f) => f.flight.fixes.at(-1)!.t)) : 0);
@@ -146,8 +140,6 @@ export class StudioState {
     // Camera tracks belong to the previous set of flights: save them, then start from the defaults.
     this.persistCameraTracks();
     this.cameraTracks = DEFAULT_TRACKS;
-    this.undoStack = [];
-    this.redoStack = [];
     this.syncMode = init.syncMode ?? defaultSyncMode(flights.map((f) => f.fixes));
     this.nudges = init.nudges ?? {};
     this.thermalFilter = init.thermalFilter ?? DEFAULT_FILTER;
@@ -256,33 +248,17 @@ export class StudioState {
     }
   }
 
-  /**
-   * The one way to edit camera tracks. Undoable, stored, and switches the camera to 'keys'.
-   */
+  /** The one way to edit camera tracks. Stored, and switches the camera to 'keys'. */
   editCamera(next: CameraTracks) {
     if (next === this.cameraTracks) return;
-    this.undoStack = [...this.undoStack.slice(-(UNDO_LIMIT - 1)), this.cameraTracks];
-    this.redoStack = [];
     this.cameraTracks = next;
     this.camera = 'keys';
     this.saveCameraTracks();
   }
 
-  undoCamera() {
-    const prev = this.undoStack.at(-1);
-    if (!prev) return;
-    this.undoStack = this.undoStack.slice(0, -1);
-    this.redoStack = [...this.redoStack, this.cameraTracks];
-    this.cameraTracks = prev;
-    this.saveCameraTracks();
-  }
-
-  redoCamera() {
-    const next = this.redoStack.at(-1);
-    if (!next) return;
-    this.redoStack = this.redoStack.slice(0, -1);
-    this.undoStack = [...this.undoStack, this.cameraTracks];
-    this.cameraTracks = next;
+  /** Puts camera tracks back from the undo history. Unlike editCamera it keeps the camera mode. */
+  restoreCameraTracks(tracks: CameraTracks) {
+    this.cameraTracks = tracks;
     this.saveCameraTracks();
   }
 
@@ -430,6 +406,13 @@ export class StudioState {
   setSyncMode(mode: SyncMode) {
     this.syncMode = mode;
     this.nudges = {};
+    this.reshift();
+  }
+
+  /** Puts alignment and nudges back from the undo history. */
+  restoreSync(mode: SyncMode, nudges: Record<string, number>) {
+    this.syncMode = mode;
+    this.nudges = nudges;
     this.reshift();
   }
 

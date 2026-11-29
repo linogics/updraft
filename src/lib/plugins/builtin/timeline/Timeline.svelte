@@ -160,11 +160,7 @@
     if ((e.target as HTMLElement).closest('input, select, textarea')) return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
-    if (mod && key === 'z') {
-      e.preventDefault();
-      if (e.shiftKey) studio.redoCamera();
-      else studio.undoCamera();
-    } else if (mod && key === 'c') {
+    if (mod && key === 'c') {
       editor.copy();
     } else if (mod && key === 'v') {
       e.preventDefault();
@@ -192,12 +188,6 @@
       {/each}
     </div>
     <span class="hint">{m.timeline_hint()}</span>
-    <button onclick={() => studio.undoCamera()} disabled={!studio.canUndoCamera} title={m.timeline_undo_title()}>
-      {m.timeline_undo()}
-    </button>
-    <button onclick={() => studio.redoCamera()} disabled={!studio.canRedoCamera} title={m.timeline_redo_title()}>
-      {m.timeline_redo()}
-    </button>
     {#if zoom}<button onclick={() => (zoom = null)}>{m.timeline_fit()}</button>{/if}
   </div>
 
