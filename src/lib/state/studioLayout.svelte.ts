@@ -104,6 +104,16 @@ class StudioLayout {
     this.save(parseStudioLayout(null, registry.defaults, options()));
   }
 
+  /** Puts a layout back from the undo history. Panels that were shown or hidden get their enable call. */
+  restore(next: StudioLayoutValue) {
+    for (const id of new Set([...this.value.hidden, ...next.hidden])) {
+      const was = this.value.hidden.includes(id);
+      if (was !== next.hidden.includes(id)) panelById(id)?.enable?.(was);
+    }
+
+    this.save(next);
+  }
+
   private save(next: StudioLayoutValue) {
     this.value = next;
     try {

@@ -485,3 +485,24 @@ test.describe('plugins', () => {
     expect(await corner()).not.toEqual([255, 0, 255]);
   });
 });
+
+test('Ctrl+Z undoes a layout change and the toolbar button follows', async ({ page }) => {
+  await openDemoStudio(page);
+  const undo = page.getByRole('button', { name: /^Undo/ });
+  const redo = page.getByRole('button', { name: /^Redo/ });
+  const layout = (name: string) =>
+    page.getByRole('group', { name: 'Layout' }).getByRole('button', { name, exact: true });
+  await expect(undo).toBeDisabled();
+
+  await layout('2D').click();
+  await expect(layout('2D')).toHaveAttribute('aria-pressed', 'true');
+  await expect(undo).toBeEnabled();
+
+  await page.keyboard.press('Control+z');
+  await expect(layout('3D')).toHaveAttribute('aria-pressed', 'true');
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeEnabled();
+
+  await page.keyboard.press('Control+Shift+z');
+  await expect(layout('2D')).toHaveAttribute('aria-pressed', 'true');
+});

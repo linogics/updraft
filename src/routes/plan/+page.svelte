@@ -2,6 +2,7 @@
   import { onDestroy, onMount, untrack } from 'svelte';
   import { beforeNavigate, replaceState } from '$app/navigation';
 
+  import HistoryButtons from '#lib/components/HistoryButtons.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import PlanPanelsMenu from '#lib/components/plan/PlanPanelsMenu.svelte';
   import PlanMap from '#lib/components/PlanMap.svelte';
@@ -24,6 +25,7 @@
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import type { PluginEntry } from '#lib/plugins/entries';
   import { glide } from '#lib/state/glide.svelte';
+  import { History, historyKey } from '#lib/state/history.svelte';
   import { PlanState } from '#lib/state/plan.svelte';
   import { LEGS_PANEL, planLayout } from '#lib/state/planLayout.svelte';
   import { PLAN_SIDEBAR, planSidebar } from '#lib/state/planSidebar.svelte';
@@ -37,6 +39,29 @@
   import { scoreFlight } from '#lib/xc/score';
 
   const plan = new PlanState();
+  // One undo history for the route, the panel layout and the sidebar.
+  const history = new History(
+    () =>
+      $state.snapshot({
+        points: plan.points,
+        panels: planLayout.value,
+        sidebar: { width: planSidebar.width, open: planSidebar.open }
+      }),
+    (s) => {
+      plan.points = s.points;
+      plan.selected = null;
+      planLayout.restore(s.panels);
+      planSidebar.restore(s.sidebar);
+    }
+  );
+  $effect(() => {
+    if (mounted) history.track();
+  });
+  // Opening or closing a saved plan starts a new history.
+  $effect(() => {
+    void plan.openId;
+    untrack(() => history.reset());
+  });
   let basemap = $state<BasemapId>('topo');
   let mounted = $state(false);
   let copied = $state(false);
@@ -74,13 +99,13 @@
     const saved = savedPlans.list.find((p) => p.id === q.get('plan'));
     if (saved) {
       savedPlans.open(plan, saved, { force: true });
-      plan.history = [];
     }
 
     // A route in the URL wins over the saved one, so unsaved edits survive a reload and stay dirty.
     if (q.has('r')) plan.points = decodeRoute(q.get('r'));
     const v = Number(q.get('v'));
     if (v > 0) plan.speed = v;
+    history.reset();
     mounted = true;
   });
 
@@ -118,12 +143,9 @@
   const insert = (i: number, p: LatLon) =>
     plan.points.length < MAX_ROUTE_POINTS && commit(plan.points.toSpliced(i, 0, p));
   const remove = () => plan.selected !== null && commit(plan.points.toSpliced(plan.selected, 1));
-  const undo = () => {
-    plan.undo();
-    syncUrl();
-  };
 
   function onkey(e: KeyboardEvent) {
+    if (mounted && historyKey(e, history)) return;
     const t = e.target as HTMLElement;
     // The desktop sidebar is a closed popover, so only the open mobile drawer keeps the keys for its controls.
     if (
@@ -210,7 +232,7 @@
     <SideDrawer label={m.plan_title()}>
       {#snippet header()}
         <SidebarHeader title={m.home_planner_title()}>
-          {#snippet actions()}<PlanPanelsMenu
+          {#snippet actions()}<HistoryButtons {history} /><PlanPanelsMenu
               onadd={(el) => {
                 opener = el;
                 addPlugin.open();
@@ -222,7 +244,6 @@
         <p class="hint">{m.plan_hint()}</p>
 
         <div class="row">
-          <button onclick={undo} disabled={!plan.history.length}>{m.timeline_undo()}</button>
           <button onclick={remove} disabled={plan.selected === null}>{m.plan_remove_point()}</button>
           <button onclick={() => commit([])} disabled={!plan.points.length}>{m.common_clear()}</button>
           <button onclick={copy} disabled={!plan.points.length}>{copied ? m.plan_copied() : m.plan_copy_link()}</button>

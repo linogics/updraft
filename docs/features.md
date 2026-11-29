@@ -49,11 +49,12 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Airspaces from openAIP with your own free key, filtered by class and floor. Click for details in 2D. 3D shows translucent volumes.
 - The URL holds the studio view (flights, layout, track style, filters, alignment). A link restores the view in the same browser.
 - A staged load screen shows while the studio opens.
+- Undo and redo cover the scene settings, camera keys, XC league, export range, panel layout and selected pilot. Use the top bar buttons or Ctrl+Z and Ctrl+Shift+Z. Playback is not part of it.
 
 ## Camera
 
 - Modes: follow (smoothed chase cam), cockpit, orbit, free and keys.
-- Keys mode: heading, pitch and range each have a lane in the timeline. You can add, move, copy, paste and delete keys. The interpolation is auto, linear, hold or ease. Undo and redo cover every edit.
+- Keys mode: heading, pitch and range each have a lane in the timeline. You can add, move, copy, paste and delete keys. The interpolation is auto, linear, hold or ease.
 - "Capture view" keys the current 3D camera at the playhead.
 - "Auto" builds a shot list from the flight phases (establishing shot, chase on glides, orbits in thermals, pull-back). The key density is low, mid or high.
 - The browser keeps the keys for each set of flights.
@@ -76,7 +77,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ## Route planner
 
-- `/plan`: click the map to add points. Drag a point to move it. Click a leg midpoint to insert a point. Undo and clear are available.
+- `/plan`: click the map to add points. Drag a point to move it. Click a leg midpoint to insert a point. Undo, redo and clear are available.
 - Total distance and distance per leg, XC score per league, and a duration estimate from a speed in km/h.
 - The URL holds the route and the speed. "Copy link" shares the URL.
 - The Export panel downloads the route as an XCTrack task (`.xctsk`, 400 m cylinders) or as a GPX route for other instruments.

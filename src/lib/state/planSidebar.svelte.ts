@@ -37,6 +37,13 @@ class PlanSidebar {
     this.save();
   }
 
+  /** Puts size and open state back from the undo history. */
+  restore(v: { width: number; open: boolean }) {
+    this.width = clamp(v.width);
+    this.open = v.open;
+    this.save();
+  }
+
   private save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({ width: this.width, open: this.open }));
