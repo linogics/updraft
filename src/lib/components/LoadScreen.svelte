@@ -31,7 +31,7 @@
     place-items: center;
     height: 100vh;
     height: 100dvh;
-    padding: 16px;
+    padding: var(--space-4);
   }
   .box {
     width: min(360px, 100%);
@@ -55,8 +55,8 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 4px;
-    font-size: 13px;
+    gap: var(--space-1);
+    font-size: var(--text-md);
     color: var(--muted);
   }
   li::before {
@@ -64,7 +64,7 @@
     display: inline-block;
     width: 6px;
     height: 6px;
-    margin-right: 8px;
+    margin-right: var(--space-2);
     border-radius: 50%;
     border: 1px solid currentColor;
     vertical-align: middle;
