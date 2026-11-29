@@ -64,7 +64,7 @@ export default {
 };
 ```
 
-Serve the file from any static host that sends CORS headers. To serve it locally, run this command:
+Serve the file from any static host that sends CORS headers, see [Hosting and CORS](#hosting-and-cors). To serve it locally, run this command:
 
 ```sh
 npx serve --cors
@@ -81,7 +81,24 @@ Then add the plugin:
 
 The panel appears in the dock that you named.
 
-Every other kind has a small example in the `examples/` folder of its guide.
+## Example plugins
+
+The app serves one or more examples for each kind. Use them to try the plugin dialog or to test a change to the app. Copy a URL into **Add plugin...** on a page that takes the kind:
+
+| Kind       | URL                                                      | Source                                                                   |
+| ---------- | -------------------------------------------------------- | ------------------------------------------------------------------------ |
+| studio     | `https://updraft.linogics.io/plugins/studio/example.js`  | [studio/example.js](../../static/plugins/studio/example.js)              |
+| studio     | `https://updraft.linogics.io/plugins/studio/compass.js`  | [studio/compass.js](../../static/plugins/studio/compass.js)              |
+| service    | `https://updraft.linogics.io/plugins/service/wind.js`    | [service/wind.js](../../static/plugins/service/wind.js)                  |
+| converter  | `https://updraft.linogics.io/plugins/converter/csv.js`   | [converter/csv.js](../../static/plugins/converter/csv.js)                |
+| xc-planner | `https://updraft.linogics.io/plugins/xc-planner/csv-route.js`   | [xc-planner/csv-route.js](../../static/plugins/xc-planner/csv-route.js)     |
+| xc-planner | `https://updraft.linogics.io/plugins/xc-planner/club-league.js` | [xc-planner/club-league.js](../../static/plugins/xc-planner/club-league.js) |
+| badge      | `https://updraft.linogics.io/plugins/badge/long-flights.js`     | [badge/long-flights.js](../../static/plugins/badge/long-flights.js)         |
+
+- The files are in `static/plugins/<kind>/`. A release deploys them with the app. A change goes live with the next release.
+- A self-hosted app or `npm run dev` serves the same files at `/plugins/<kind>/<name>.js` on its own origin.
+- The guide of each kind explains its examples.
+- The unit tests load every file in `static/plugins/` and check the contract. Add a new example to the folder of its kind and the tests check it too.
 
 ## Module contract
 
@@ -139,11 +156,67 @@ A plugin that was added earlier can fail to load later. For example, the host ca
 ## Offline and hosting
 
 - Serve the plugin as one bundled file. The app stores only that file for offline use. A plugin that imports other files from the network does not work offline.
-- The host must send CORS headers (`Access-Control-Allow-Origin`), because the app imports the file from another origin. Files from the same origin need no header.
+- The host must send CORS headers and a JavaScript content type, see [Hosting and CORS](#hosting-and-cors).
 - The app stores a copy of the file in the browser when you add the plugin. The service worker loads plugins network first. An update on your host is used as soon as the host is reachable. The service worker uses the stored copy only when the network is not available. The app refreshes the copy on every successful load. It deletes the copy when you remove the plugin.
 - The app makes the copy on a best effort basis. If the copy fails, the plugin still works online and a warning goes to the console.
 - Files in the `static/plugins/` folder of the app are part of the app. They are available offline with the app.
 - The app accepts only `https` URLs. It accepts plain `http` only for `localhost` and `127.0.0.1`.
+
+## Hosting and CORS
+
+The app loads a plugin with `import(url)`. The browser applies two checks to a module from another origin:
+
+1. CORS. The response must have the header `Access-Control-Allow-Origin: *` or the origin of the app.
+2. Content type. The response must have a JavaScript type, for example `Content-Type: text/javascript`. With `X-Content-Type-Options: nosniff`, the browser refuses any other type.
+
+The host of the plugin controls these headers. The app cannot change them. The browser has no setting that trusts a domain for CORS.
+
+| Host                           | Result | What to do                                                                                                |
+| ------------------------------ | ------ | --------------------------------------------------------------------------------------------------------- |
+| `raw.githubusercontent.com`    | Fails  | It sends `text/plain` with `nosniff`. Use jsDelivr or GitHub Pages instead.                               |
+| jsDelivr, files from GitHub    | Works  | Use `https://cdn.jsdelivr.net/gh/<user>/<repo>@<tag>/<file>.js`. Use a tag, a branch URL is cached.       |
+| GitHub Pages                   | Works  | It sends `Access-Control-Allow-Origin: *` and the correct type.                                           |
+| Your own server                | Works  | Add `Access-Control-Allow-Origin: *` for the file. Make sure the server sends `text/javascript` for `.js`. |
+| The origin of the app          | Works  | Put the file in `static/plugins/` of a self-hosted app. Files from the same origin need no CORS header.   |
+| Your machine                   | Works  | Run `npx serve --cors` and use `http://localhost:3000/<file>.js`.                                         |
+
+Header examples for your own server:
+
+```nginx
+location ~ \.js$ {
+    add_header Access-Control-Allow-Origin *;
+}
+```
+
+```caddy
+@plugins path *.js
+header @plugins Access-Control-Allow-Origin *
+```
+
+### Find the cause
+
+The dialog shows "Could not load the plugin." followed by the browser message. Open the browser console for the full error:
+
+- "blocked by CORS policy" or "No 'Access-Control-Allow-Origin' header": the host does not send the CORS header.
+- "Expected a JavaScript module script" or "disallowed MIME type": the host sends a wrong content type.
+- "Failed to fetch dynamically imported module" with no other message: the URL is wrong, the host is down or the network blocks it. Open the URL in a new tab to check.
+
+To test the response headers, run this command:
+
+```sh
+curl -sI -H 'Origin: https://updraft.linogics.io' https://example.com/plugin.js
+```
+
+The output must have `access-control-allow-origin` and a `content-type` with `javascript`.
+
+### Workarounds for tests only
+
+Use these only on a test machine. They turn off a protection of the browser.
+
+- A browser extension that adds CORS headers. Limit it to the plugin host.
+- Chrome started with `--disable-web-security --user-data-dir=<new empty folder>`. This turns off the same-origin policy for that browser profile.
+
+Do not ask users to do this. Fix the host instead.
 
 ## Versioning
 

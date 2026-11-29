@@ -203,8 +203,9 @@ Export works in the 3D and Split layout. Open the **Export** panel in the right 
 
 The Backup section is at the bottom of the logbook.
 
-- **Export backup** saves flights, manual entries, camera keys and settings to one JSON file. To also save your Cesium ion and openAIP keys, tick "Include API keys". Do not share such a file.
+- **Export backup** saves flights, manual entries, camera keys, settings and the list of installed plugins to one JSON file. To also save your Cesium ion and openAIP keys, tick "Include API keys". Do not share such a file.
 - **Import backup** reads a file. Choose **Merge with this browser** to add the data to what is there. Choose **Replace everything** to start fresh. Reload the page to apply the restored settings.
+- After an import, the logbook lists the plugins that are not installed yet. Tick the ones to install and click **Install selected**. A plugin runs with full access, so nothing installs without your tick. Grant write permissions again in the plugin settings.
 
 Make a backup now and then. When you clear the browser data, you lose all flights.
 

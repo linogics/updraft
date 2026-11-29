@@ -2,7 +2,7 @@
 // Shows the altitude of the selected pilot and the climb over the last 10 s.
 // Plain JavaScript, no build step. The default export is the whole contract.
 
-/** @import { PluginFlight, StudioService } from '../../src/lib/studio/studioService.svelte' */
+/** @import { PluginFlight, StudioService } from '../../../src/lib/studio/studioService.svelte' */
 
 const WINDOW = 10_000;
 const M_TO_FT = 3.28084;
@@ -43,7 +43,7 @@ function read(studio, time) {
   };
 }
 
-/** @type {import('../../src/lib/studio/plugins').StudioPlugin} */
+/** @type {import('../../../src/lib/studio/plugins').StudioPlugin} */
 export default {
   id: 'example/altitude',
   name: 'Example',

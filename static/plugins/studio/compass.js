@@ -3,7 +3,7 @@
 // It reads the Cesium viewer through studio.viewer(), which is null in the 2D map.
 // Plain JavaScript, no build step. The default export is the whole contract.
 
-/** @import { StudioService } from '../../src/lib/studio/studioService.svelte' */
+/** @import { StudioService } from '../../../src/lib/studio/studioService.svelte' */
 
 const KEY = 'example/compass:pos';
 const SPOTS = ['top-left', 'top', 'top-right', 'left', 'center', 'right', 'bottom-left', 'bottom', 'bottom-right'];
@@ -79,7 +79,7 @@ function svg(tag, attrs) {
   return node;
 }
 
-/** @type {import('../../src/lib/studio/plugins').StudioPlugin} */
+/** @type {import('../../../src/lib/studio/plugins').StudioPlugin} */
 export default {
   id: 'example/compass',
   name: 'Compass',

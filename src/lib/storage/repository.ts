@@ -15,6 +15,8 @@ export interface Backup {
   cameraPaths: { key: string; tracks: CameraTracks }[];
   /** Missing in backups from before saved plans. */
   routes?: SavedPlan[];
+  /** Missing in backups from before the plugin list. */
+  plugins?: { id: string; name: string; url: string }[];
   prefs: Record<string, unknown>;
   ionToken?: string;
   openaipKey?: string;

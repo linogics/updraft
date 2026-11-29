@@ -63,14 +63,13 @@ The table shows which data goes to your server and which data stays on the devic
 | Track as original file and as parsed fixes (`track.json`)                                     | IndexedDB `originals` and `tracks`  | Yes                                                        |
 | Camera paths                                                                                  | IndexedDB `cameraPaths`             | Yes                                                        |
 | Saved plans of the planner                                                                    | IndexedDB `routes`                  | Yes                                                        |
-| Settings `units`, `thermalPrefs`, `airspacePrefs`, `thermalOverlayPrefs`, `xcLeague`, `xcEnabled`, `altRef` | localStorage                        | Yes                                                        |
+| Settings `units`, `thermalPrefs`, `airspacePrefs`, `thermalOverlayPrefs`, `xcLeague`, `xcEnabled`, `altRef`, `updraft.glide` | localStorage                        | Yes                                                        |
 | `cesiumIonToken` and `openaipKey`                                                             | localStorage                        | Only when the user turns on **Sync API keys**. Plain text. |
 | Summary and track of a flight that the pilot shares with a club                               | IndexedDB                           | Only on request. Club members can read it, not change it.  |
 | Studio layout, logbook and planner panel layouts, planner sidebar, language                   | localStorage                        | No, by design                                              |
 | Installed plugin list and plugin grants                                                       | localStorage                        | No, by design. A plugin runs with full trust, so a server write must not install code. |
 | Plugin code                                                                                   | Cache API                           | No, by design                                              |
 | Sync config and session token                                                                 | localStorage                        | No, by design                                              |
-| Glide calculator inputs (`updraft.glide`)                                                     | localStorage                        | No. This is a known gap, see issue #190.                   |
 | Planner route                                                                                 | In the page URL only                | No. This is a known gap, see issue #193.                   |
 | `xcScores` and `badgeStats`                                                                   | IndexedDB                           | No. The app recomputes them.                               |
 

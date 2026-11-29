@@ -405,7 +405,7 @@ test.describe('plugins', () => {
     await page.getByRole('button', { name: /^Panels/ }).click();
     await page.getByRole('button', { name: 'Add plugin…' }).click();
     const dialog = page.getByRole('dialog', { name: 'Add plugin' });
-    await dialog.getByLabel(/^Plugin address/).fill(new globalThis.URL('/plugins/example.js', page.url()).href);
+    await dialog.getByLabel(/^Plugin address/).fill(new globalThis.URL('/plugins/studio/example.js', page.url()).href);
     await dialog.getByRole('button', { name: 'Add', exact: true }).click();
     await dialog.getByRole('button', { name: 'Install' }).click();
     await expect(dialog).toBeHidden();

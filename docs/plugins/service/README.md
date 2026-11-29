@@ -72,7 +72,7 @@ Each service has a generated reference page with its events, members and types.
 
 ## Example
 
-[examples/wind.js](examples/wind.js) is a headless plugin that provides `me/wind@1`. The factory returns an object with one function, `at(lat, lon, alt)`, that gives a fixed demo wind. Another plugin lists `'me/wind@1'` in `requires`. It calls `ctx.use('me/wind@1').at(...)`.
+[static/plugins/service/wind.js](../../../static/plugins/service/wind.js) is a headless plugin that provides `me/wind@1`. The factory returns an object with one function, `at(lat, lon, alt)`, that gives a fixed demo wind. Another plugin lists `'me/wind@1'` in `requires`. It calls `ctx.use('me/wind@1').at(...)`.
 
 ```js
 export default {
