@@ -131,11 +131,13 @@
   .swatch {
     appearance: none;
     flex: none;
-    width: 14px;
-    height: 14px;
+    /* As tall as the pilot and glider lines, not the taller live column. */
+    width: 4px;
+    height: 32px;
+    min-height: 0;
     padding: 0;
-    border: 2px solid var(--surface);
-    border-radius: 50%;
+    border: 0;
+    border-radius: var(--radius-sm);
     cursor: pointer;
   }
   .swatch::-webkit-color-swatch-wrapper {
@@ -144,7 +146,7 @@
   .swatch::-webkit-color-swatch,
   .swatch::-moz-color-swatch {
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--radius-sm);
   }
   .reset {
     all: unset;
