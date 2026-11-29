@@ -25,9 +25,10 @@ import { defaultSyncMode, shiftFixes, type SyncMode, syncOffsets } from '#lib/do
 import { indexAt } from '#lib/domain/timeline';
 import { groundSeries } from '#lib/map/groundHeights';
 import type { NeedKind } from '#lib/plugins/api';
+import { toast } from '#lib/state/toast.svelte';
 import { xcPrefs } from '#lib/state/xcPrefs.svelte';
 import { flightRepository } from '#lib/storage';
-import { syncClient } from '#lib/sync/client.svelte';
+import { OfflineError } from '#lib/sync/errors';
 import { pilotColor } from '#lib/ui/colors';
 import { yieldToMain } from '#lib/ui/yield';
 import { scoreFlight, type XcScore } from '#lib/xc/score';
@@ -265,17 +266,18 @@ export class StudioState {
 
   /** Debounced so dragging a number field does not write on every keystroke. */
   private saveCameraTracks() {
-    // Offline with a server the write would be refused.
-    if (this.readOnly || syncClient.readOnly) return;
+    if (this.readOnly) return;
 
     clearTimeout(this.cameraSaveTimer);
     // Bind ids and tracks now: the flights may change before the timer fires.
     const ids = this.flights.map((f) => f.flight.id);
     const tracks = this.cameraTracks;
     this.pendingCameraSave = () =>
-      void flightRepository
-        .saveCameraTracks(ids, tracks)
-        .catch((err) => console.error('Could not save camera tracks', err));
+      void flightRepository.saveCameraTracks(ids, tracks).catch((err) => {
+        console.error('Could not save camera tracks', err);
+        // A conflict shows its own toast, offline would otherwise lose the keys without a word.
+        if (err instanceof OfflineError) toast(err.message);
+      });
     this.cameraSaveTimer = setTimeout(() => this.persistCameraTracks(), CAMERA_SAVE_DELAY);
   }
 
