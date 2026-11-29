@@ -220,10 +220,9 @@ Sync keeps your logbook the same on several devices. It needs a server that you 
 
 What syncs:
 
-- Flights, manual entries, camera keys, and the settings for units, thermals, airspaces, XC league and altitude reference. Settings from another device apply after a reload.
-- Your Cesium ion and openAIP keys, only when you tick **Sync API keys**. The server stores them as plain text.
+- Flights, manual entries, camera keys and saved plans.
 
-What does not sync: the studio layout and the list of installed plugins stay on each device.
+What does not sync: your preferences stay on each device. This includes the settings for units, thermals, airspaces, XC league, altitude reference and glide inputs. It also includes your API keys, the layouts and the list of installed plugins. A backup includes them, so you can move them to another device.
 
 **Sign out** keeps your data on this device. **Disconnect** forgets the server as well. When you sign in with a different account, the app uploads everything on this device to that account. Then it downloads what the account has. If two devices change the same record, the newer change wins.
 
@@ -283,7 +282,7 @@ Always check the official charts.
 - Without sync, updraft runs fully in your browser on your device. No server stores your data.
 - Without sync, the app reads and analyses flight files on your device. It never uploads them.
 - The browser keeps flights, settings and API keys (IndexedDB and local storage).
-- With [Sync](#sync) on, the data in the picture below goes to the server that you connect to. This includes the original flight file. Your API keys go there only when you tick **Sync API keys**. Flights that you share go to a club on that server.
+- With [Sync](#sync) on, the data in the picture below goes to the server that you connect to. This includes the original flight file. Flights that you share go to a club on that server.
 - There is no updraft account, no tracking and no analytics. The server has its own accounts. Its admin runs it.
 - Backups and exports are files that you save yourself.
 

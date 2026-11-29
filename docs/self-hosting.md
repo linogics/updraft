@@ -1,6 +1,6 @@
 # Self-hosting
 
-updraft is local-first. Your flights stay in your browser. Sync is optional. When you turn it on, the app copies your flights, manual entries, camera paths, saved plans and some settings to a server that you run yourself.
+updraft is local-first. Your flights stay in your browser. Sync is optional. When you turn it on, the app copies your flights, manual entries, camera paths and saved plans to a server that you run yourself.
 
 The app speaks the [server spec v2](server/README.md). The folder `server/` in this repository is a reference kit for this spec. It runs on [PocketBase](https://pocketbase.io), one small binary with SQLite inside. To write a server in another language, read the [server guide](server/README.md).
 
@@ -52,7 +52,7 @@ The full description is in the [server guide](server/README.md#a-sync-session).
 
 The table shows which data goes to your server and which data stays on the device.
 
-![Data on the device and on the server. Flights, camera paths, saved plans and some settings sync. API keys sync on opt-in. Shared flights go to a club feed. All other data stays on the device.](diagrams/local-vs-server.svg)
+![Data on the device and on the server. Flights, camera paths and saved plans sync. Preferences and API keys stay on the device. Shared flights go to a club feed. All other data stays on the device.](diagrams/local-vs-server.svg)
 
 <details>
 <summary>Text version</summary>
@@ -63,8 +63,7 @@ The table shows which data goes to your server and which data stays on the devic
 | Track as original file and as parsed fixes (`track.json`)                                     | IndexedDB `originals` and `tracks`  | Yes                                                        |
 | Camera paths                                                                                  | IndexedDB `cameraPaths`             | Yes                                                        |
 | Saved plans of the planner                                                                    | IndexedDB `routes`                  | Yes                                                        |
-| Settings `units`, `thermalPrefs`, `airspacePrefs`, `thermalOverlayPrefs`, `xcLeague`, `xcEnabled`, `altRef`, `updraft.glide` | localStorage                        | Yes                                                        |
-| `cesiumIonToken` and `openaipKey`                                                             | localStorage                        | Only when the user turns on **Sync API keys**. Plain text. |
+| Preferences `units`, `thermalPrefs`, `airspacePrefs`, `thermalOverlayPrefs`, `xcLeague`, `xcEnabled`, `altRef`, `updraft.glide`, `cesiumIonToken`, `openaipKey` | localStorage                        | No, by design. A backup includes them. |
 | Summary and track of a flight that the pilot shares with a club                               | IndexedDB                           | Only on request. Club members can read it, not change it.  |
 | Studio layout, logbook and planner panel layouts, planner sidebar, language                   | localStorage                        | No, by design                                              |
 | Installed plugin list and plugin grants                                                       | localStorage                        | No, by design. A plugin runs with full trust, so a server write must not install code. |
