@@ -50,7 +50,7 @@ The app checks access in these cases:
 
 A checked call validates the parameters before the call and the result after the call. For a method that returns a promise, the app validates the resolved value (`x-kind: promise` with `resolves`). A rejection passes through unchanged. A failed check throws `Error('<service>.<method>: <message>')`, for example `updraft/studio@1.flights: flights()[0].fixes[3].lat: expected number`. `on` accepts only the declared events. A checked service exposes only the methods of its schema. The app does not check a result object again after it passed once. Services that return the same frozen object stay cheap. The app does not check calls between the app and bundled code in production, so per-frame calls stay fast.
 
-The app lists every service with its schema on the API page (`/api`). The Add plugin dialog links to this page. The schemas of the services of the app are generated from `src/lib/plugins/api.d.ts`. They are in `src/lib/plugins/schemas/`.
+The schemas of the services of the app are in `src/lib/plugins/schemas/`. The generated reference is in `docs/plugins/service/` on GitHub.
 
 Consent also controls write methods. An installed plugin that calls a write method of a service that it does not provide needs a grant for that service. See Permissions in the [plugin overview](../README.md). Without the grant, the call throws `Error('<plugin id> may not change <service>. Allow it in the plugin settings.')`. Reads of required services are always allowed.
 
