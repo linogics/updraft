@@ -183,6 +183,14 @@ body {
     progress {
       accent-color: var(--primary);
     }
+
+    a {
+      color: var(--primary-hi);
+    }
+
+    a:hover {
+      color: var(--text);
+    }
   }
 }
 
