@@ -18,6 +18,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ## Studio
 
+- The studio and the planner share one top bar. It has the logo and page title, page buttons, and at the right end the language menu, a help link and the full screen button.
 - The 3D view uses CesiumJS. The 2D map uses MapLibre. A split view shows both. You can resize and collapse the panels. The browser keeps the sizes.
 - Dockable panels: pilots, climbs, XC, stats, export, scene, track, settings, altitude chart and timeline. They sit in a left, right or bottom dock.
   - Drag a panel by its grip into any dock, also an empty one. Or move it from its actions menu (the keyboard alternative).
@@ -42,7 +43,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Add pilots without a switch of page. The "Add pilot" button opens a picker over the logbook (filter, multi-select, import files). You can also drop track files anywhere on the page.
 - Track colour by vario, flight phase, climb and transition, or pilot. You can pick any pilot colour.
 - Track style: solid, outline, dashed, curtain (3D wall down to the ground) or glow. Width 1 to 10 px. Smoothing (on by default).
-- Scene panel with the view toggles: pilot names, height exaggeration 1× to 3×, sun lighting at the recorded time, thermal columns and labels. A full screen button is in the toolbar.
+- Scene panel with the view toggles: pilot names, height exaggeration 1× to 3×, sun lighting at the recorded time, thermal columns and labels. A full screen button is in the top bar.
 - Terrain: free AWS Terrain Tiles, Cesium World Terrain with your own ion token, or flat. The app shifts each track so that takeoff is on the ground (at most ±150 m).
 - Base maps in 3D and 2D: satellite (Esri), topo (OpenTopoMap) or OSM with hillshade.
 - Thermals and skyways from thermal.kk7.ch, in 2D, 3D and the planner. Filter by season and time of day. Set the opacity of each layer.
@@ -79,11 +80,11 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 - `/plan`: click the map to add points. Drag a point to move it. Click a leg midpoint to insert a point. Undo, redo and clear are available.
 - Total distance and distance per leg, XC score per league, and a duration estimate from a speed in km/h.
-- The URL holds the route and the speed. "Copy link" shares the URL.
+- The URL holds the route and the speed. "Copy link" shares the URL. Remove point, clear and copy link are in the top bar.
 - The Export panel downloads the route as an XCTrack task (`.xctsk`, 400 m cylinders) or as a GPX route for other instruments.
 - The Saved plans panel keeps routes in this browser. They sync to your server when you sign in. Backups include them. A plan stores the route, speed, league, glide inputs, reach start point, a name, a note and a planned date. Save, save as new, open and delete are available. The URL holds `plan=<id>` while a plan is open. The planner warns before you leave with unsaved changes. Plugins can manage saved plans through `updraft/plans@1`.
 - Thermal overlay and airspaces on the planner map.
-- The sidebar holds panels in one column below the route controls: Saved plans, Thermal overlay, XC score, Airspace and Legs (only while the route has legs).
+- The sidebar holds panels in one column in the sidebar: Saved plans, Thermal overlay, XC score, Airspace and Legs (only while the route has legs).
   - Drag a panel by its grip, fold it, or use the actions menu (Move up, Move down, Reset layout).
   - All panels start folded except Legs.
   - The browser keeps the layout.

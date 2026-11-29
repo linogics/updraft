@@ -8,13 +8,16 @@
   let {
     label,
     header,
+    bar: barContent,
     children,
     inertTarget = () => document.querySelector<HTMLElement>('main')
   }: {
     /** Accessible name of the sidebar and of the drawer. */
     label: string;
     /** Sticky top part, shown in the mobile top bar and above the body. */
-    header: Snippet;
+    header?: Snippet;
+    /** Replaces the header in the mobile top bar, so a page can keep one bar next to the menu button. */
+    bar?: Snippet;
     /** Scrollable body. */
     children: Snippet;
     /** The page content that becomes inert while the drawer is open. */
@@ -121,7 +124,7 @@
   >
     <MenuIcon size={22} aria-hidden="true" />
   </button>
-  {@render header()}
+  {@render (barContent ?? header)?.()}
 </div>
 
 <!-- popover="manual" is required: auto would light-dismiss mid-swipe. Light dismiss is handled on click instead. -->
@@ -138,8 +141,8 @@
 >
   <div class="scroller" bind:this={scroller}>
     <div class="sheet" bind:this={sheet}>
-      <div class="head">
-        {@render header()}
+      <div class="head" class:bare={!header}>
+        {@render header?.()}
         <!-- svelte-ignore a11y_autofocus -->
         <button bind:this={closeBtn} class="close ghost" aria-label={m.drawer_close()} autofocus onclick={closeDrawer}>
           <X size={20} aria-hidden="true" />
@@ -191,6 +194,12 @@
     justify-content: space-between;
     border-bottom: 1px solid var(--border);
   }
+  /* Without a header, only the mobile drawer has something to show here: its close button. The row stays so the body keeps the rest. */
+  .head.bare {
+    height: 0;
+    overflow: hidden;
+    border: 0;
+  }
   .body {
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -217,6 +226,12 @@
       padding: 6px var(--space-3);
       border-bottom: 1px solid var(--border);
       background: var(--bg);
+    }
+    .head.bare {
+      height: auto;
+      overflow: visible;
+      border-bottom: 1px solid var(--border);
+      justify-content: flex-end;
     }
     .menu,
     .close {

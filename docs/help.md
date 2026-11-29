@@ -89,7 +89,7 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 
 - **Track** panel: colour by vario, phase, climb / transition or pilot. Also style (solid, outline, dashed, curtain, glow), width and smoothing.
 - **Scene** panel: the base map and terrain, pilot names, height exaggeration, sun lighting, thermal columns and labels, thermal overlay (thermals, skyways, season, time of day, opacity) and airspaces.
-- The full screen button at the right end of the toolbar hides the browser UI.
+- The full screen button at the right end of the top bar hides the browser UI.
 
 The studio URL holds the flights and most view settings. Bookmark it to come back to the same view in this browser.
 
@@ -147,9 +147,9 @@ Pick a league: XContest, FFVL, FAI, FAI with cylinders, FAI out-and-return or UK
 Open "XC Planner" in the navigation.
 
 - Click the map to add points. Drag a point to move it. Click a leg midpoint to insert a point.
-- Use Undo, Redo and Clear to fix mistakes. The Undo and Redo buttons are in the header. Ctrl+Z and Ctrl+Shift+Z do the same.
+- Use Undo, Redo and Clear to fix mistakes. The Undo and Redo buttons are in the top bar. Ctrl+Z and Ctrl+Shift+Z do the same.
 - Set a speed in km/h to get a duration estimate.
-- The panels Saved plans, Thermal overlay, XC score, Airspace and Legs are below the route controls. Drag a panel by its grip, fold it, or open its actions menu to move it or to reset the layout.
+- The panels Saved plans, Thermal overlay, XC score, Airspace and Legs are in the sidebar. Drag a panel by its grip, fold it, or open its actions menu to move it or to reset the layout.
 - The Saved plans panel keeps your routes in this browser. They sync to your server when you sign in. Backups include them. Enter a name, a planned date and a note. Then use **Save**. **Save as new** makes a copy. **New plan** clears the route. Select a plan in the list to open it, or select the delete button to remove it. A dot next to the name shows unsaved changes. The planner asks before it discards them.
 - The Glide panel shows where you can glide to. To set the start point, click the crosshair button, then click the map.
   1. Enter the start altitude (MSL). The height above ground follows.
@@ -158,11 +158,11 @@ Open "XC Planner" in the navigation.
 
   The blue area is the ground that you reach with that margin above terrain. To fill the glide ratio and the airspeed, pick a glider from your logbook. The values come from the straight glides of that glider. You can still edit them. The Legs panel shows the height that you need at the start of each leg with these values, over flat ground.
 - The XC score panel starts switched off. Turn on "Score flights" to see the score for the chosen league.
-- The Panels menu next to the title adds plugins. It also lists the plugins that you added.
-- **Copy link** copies a URL with the route. Use it to share the route.
+- The Panels menu in the top bar adds plugins. It also lists the plugins that you added.
+- **Remove point**, **Clear** and **Copy link** are in the middle of the top bar. **Copy link** copies a URL with the route. Use it to share the route.
 - **XCTrack task** and **GPX route** download the route for your flight instrument. XCTrack gets a 400 m cylinder around each point.
 - The planner map has the same base maps, thermal overlay and airspaces as the studio.
-- On a phone, the controls are in a drawer. Tap the menu button or swipe to open it.
+- On a phone, the panels are in a drawer. Tap the menu button or swipe to open it. The top bar stays at the top.
 
 ## Logbook
 
@@ -246,7 +246,7 @@ A club is a group on your server. The server admin creates clubs and adds the me
 
 ### Units and language
 
-The **Units** section of the **Settings** panel picks a preset (metric, imperial, aviation) or each unit on its own. Turn Settings on from the Panels menu. The globe button in the toolbar picks the language. The browser keeps both choices.
+The **Units** section of the **Settings** panel picks a preset (metric, imperial, aviation) or each unit on its own. Turn Settings on from the Panels menu. The language button in the top bar picks the language. The browser keeps both choices.
 
 ### Terrain and the Cesium ion token
 

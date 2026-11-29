@@ -5,6 +5,7 @@
   import LanguageSelect from '#lib/components/LanguageSelect.svelte';
   import SidebarHeader from '#lib/components/SidebarHeader.svelte';
   import SideDrawer from '#lib/components/SideDrawer.svelte';
+  import { HELP_URL } from '#lib/config';
   import { m } from '#lib/paraglide/messages';
   import type { FlightsService, FlightSummary } from '#lib/plugins/api';
   import { services } from '#lib/plugins/services';
@@ -12,8 +13,6 @@
   import { syncClient } from '#lib/sync/client.svelte';
 
   let { children }: { children: Snippet } = $props();
-
-  const HELP_URL = 'https://github.com/linogics/updraft/blob/main/docs/help.md';
 
   const flights = services.use<FlightsService>('updraft/flights@1');
   let loaded = $state(false);
