@@ -65,7 +65,7 @@
 <style>
   ul {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
     margin: 0 0 10px;
     padding: 0;
     list-style: none;
@@ -75,7 +75,7 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .actions {
     display: grid;
@@ -84,15 +84,10 @@
   label {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
   input[type='checkbox'] {
-    accent-color: var(--primary);
     margin: 0;
     cursor: pointer;
-  }
-  input[type='checkbox']:focus-visible {
-    outline: 3px solid var(--primary-hi);
-    outline-offset: 3px;
   }
 </style>

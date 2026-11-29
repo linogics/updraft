@@ -30,12 +30,12 @@
   fieldset {
     flex-basis: 100%;
     display: grid;
-    gap: 4px;
+    gap: var(--space-1);
     min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--muted);
   }
   label {
@@ -44,7 +44,6 @@
     gap: 6px;
   }
   input {
-    accent-color: var(--primary);
     margin: 0;
   }
   .sr-only {

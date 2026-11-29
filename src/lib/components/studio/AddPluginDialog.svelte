@@ -117,13 +117,8 @@
     width: min(480px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
     margin: auto;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    font-size: 13px;
+    padding: var(--space-4);
+    font-size: var(--text-md);
   }
   dialog:modal {
     overscroll-behavior: contain;
@@ -131,7 +126,6 @@
   dialog::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
-    background: rgba(0, 0, 0, 0.5);
   }
   dialog[open] {
     display: flex;
@@ -140,33 +134,25 @@
   }
   h1 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
   form {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
   }
   p {
     margin: 0;
   }
   .warning {
-    padding: 8px 10px;
+    padding: var(--space-2) 10px;
     border: 1px solid var(--warn, var(--border-hi));
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--surface-2);
   }
   label {
     color: var(--muted);
-    font-size: 12px;
-  }
-  input {
-    font: inherit;
-    color: var(--text);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 6px 8px;
+    font-size: var(--text-sm);
   }
   input[aria-invalid='true'] {
     border-color: var(--danger);
@@ -175,29 +161,25 @@
     display: grid;
     gap: 6px;
     margin: 0;
-    padding: 8px 10px;
+    padding: var(--space-2) 10px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
   }
   fieldset label {
     display: flex;
     align-items: center;
     gap: 6px;
     color: var(--text);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   .error {
     color: var(--danger);
-    font-size: 12px;
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
   .row {
     display: flex;
     justify-content: flex-end;
     gap: 6px;
-  }
-  .primary {
-    border-color: var(--primary);
-    background: var(--primary-dim);
   }
 </style>

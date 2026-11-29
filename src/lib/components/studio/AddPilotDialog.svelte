@@ -144,13 +144,8 @@
     width: min(520px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
     margin: auto;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    font-size: 13px;
+    padding: var(--space-4);
+    font-size: var(--text-md);
   }
   dialog:modal {
     overscroll-behavior: contain;
@@ -158,7 +153,6 @@
   dialog::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
-    background: rgba(0, 0, 0, 0.5);
   }
   dialog[open] {
     display: flex;
@@ -167,23 +161,15 @@
   }
   h1 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
   search {
     display: grid;
-    gap: 4px;
+    gap: var(--space-1);
   }
   label[for] {
     color: var(--muted);
-    font-size: 12px;
-  }
-  input[type='search'] {
-    font: inherit;
-    color: var(--text);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 6px 8px;
+    font-size: var(--text-sm);
   }
   form {
     display: flex;
@@ -199,13 +185,13 @@
     overscroll-behavior: contain;
     max-height: 320px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
   }
   li label {
     display: grid;
     grid-template-columns: auto 1fr;
-    column-gap: 8px;
-    padding: 6px 8px;
+    column-gap: var(--space-2);
+    padding: 6px var(--space-2);
     cursor: pointer;
   }
   li label:hover {
@@ -220,18 +206,18 @@
   }
   .meta {
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .empty {
-    padding: 12px;
+    padding: var(--space-3);
     color: var(--muted);
   }
   .errors {
     max-height: none;
     border-color: var(--danger);
-    padding: 6px 8px;
+    padding: 6px var(--space-2);
     color: var(--danger);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .row {
     display: flex;
@@ -240,9 +226,5 @@
   }
   .grow {
     flex: 1;
-  }
-  .primary {
-    border-color: var(--primary);
-    background: var(--primary-dim);
   }
 </style>

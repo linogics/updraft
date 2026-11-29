@@ -124,7 +124,7 @@
         <header>
           <button
             type="button"
-            class="grip"
+            class="grip ghost"
             tabindex="-1"
             aria-label={m.panel_drag({ title: p.title() })}
             onpointerdown={(e) => startDrag(e, p.id)}
@@ -153,13 +153,13 @@
   .panel {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     overflow: hidden;
   }
   .side {
     position: relative;
     overflow-y: auto;
-    padding: 12px;
+    padding: var(--space-3);
     display: grid;
     align-content: start;
     gap: 20px;
@@ -172,8 +172,8 @@
   header {
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin-bottom: 8px;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
   }
   header h3 {
     flex: 1;
@@ -183,7 +183,7 @@
   .fold {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     width: 100%;
     border: 0;
     background: none;
@@ -215,9 +215,7 @@
   }
   .grip {
     display: flex;
-    border: 0;
-    background: none;
-    padding: 4px;
+    padding: var(--space-1);
     color: var(--muted);
   }
   .grip:hover {
@@ -234,8 +232,8 @@
     scale: 1.02;
     pointer-events: none;
     background: var(--surface);
-    border-radius: 8px;
-    padding: 8px;
+    border-radius: var(--radius-lg);
+    padding: var(--space-2);
     box-shadow: var(--drop-lift-shadow, 0 8px 24px rgb(0 0 0 / 0.35));
     opacity: var(--drop-lift-opacity, 0.95);
     overflow: hidden;
@@ -244,7 +242,7 @@
     flex: none;
     box-sizing: border-box;
     border: 1px dashed var(--drop-slot-border, var(--border));
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
   }
   .tab[data-lifted] {
     background: var(--bg);
@@ -301,35 +299,25 @@
   }
   .chart {
     height: var(--chart);
-    padding: 6px 8px;
+    padding: 6px var(--space-2);
     border-top: 1px solid var(--border);
   }
   .tabs {
     position: relative;
     display: flex;
     padding: 2px;
-    border-radius: 7px;
-    background: var(--surface-2);
   }
   .tab {
     display: flex;
     align-items: center;
   }
   .tab [role='tab'] {
-    border: 0;
-    border-radius: 5px;
-    background: none;
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 4px 4px 8px;
-    color: var(--muted);
-    font-size: 12px;
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+    font-size: var(--text-sm);
     font-weight: 500;
-  }
-  .tab [role='tab'][aria-selected='true'] {
-    color: var(--text);
-    background: var(--bg);
   }
 
   @media (max-width: 800px) {
