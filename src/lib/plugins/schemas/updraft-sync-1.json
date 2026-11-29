@@ -11,7 +11,7 @@
       }
     },
     "syncNow": {
-      "description": "Runs a sync now. It resolves when the sync ends. It also resolves when nothing ran, because the user is not signed in or a sync just ran. Failures show in the sync panel of the app. They never reject.",
+      "description": "Pulls the changes of the server now. It resolves when the pull ends. It also resolves when nothing ran, because the user is not signed in or a sync just ran. Failures show in the sync panel of the app. They never reject.",
       "access": "write",
       "params": [],
       "returns": {

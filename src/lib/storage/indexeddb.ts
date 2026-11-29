@@ -4,7 +4,9 @@ import type { ClubStats } from '../club/stats';
 import { type CameraTracks, parseTracks } from '../domain/cameraPath';
 import type { Fix, Flight } from '../domain/model';
 import { parseSavedPlan, type SavedPlan } from '../plan/saved';
-import { mergeItems } from '../sync/merge';
+import { toast } from '../state/toast.svelte';
+import { ConflictError } from '../sync/errors';
+import type { RemoteWriter } from '../sync/remote';
 import { EMPTY_SYNC_STATE, type Original, type SyncCollection, type SyncMeta, type SyncState } from '../sync/types';
 import type { Item } from '../sync/v2/http';
 import { leagueCacheId } from '../xc/leagues';
@@ -84,46 +86,18 @@ const fromData = (id: string, data: Data): StoredSummary =>
   ({ id, ...data, ...(data.hasTrack === true ? {} : { manual: true }) }) as unknown as StoredSummary;
 
 /**
- * Marks an item as changed by this device. Every changed top level field gets the current time, which is what
- * the per field merge compares. `next` undefined means a delete.
+ * Every changed top level field gets the current time, which is what the server keeps per field.
+ * `prev` is undefined for an item the server does not have yet.
  */
-async function markDirty(
-  tx: Tx,
-  collection: SyncCollection,
-  id: string,
-  change: { prev?: Data; next?: Data; hasTrack?: boolean }
-) {
-  const sync = tx.objectStore('sync');
-  const key = `${collection}:${id}`;
-  const meta = await sync.get(key);
-  if (!change.next) {
-    // Never reached the server, so there is nothing to tell it.
-    if (!meta || meta.version === null) await sync.delete(key);
-    else await sync.put({ ...meta, deleted: true, dirty: true, times: {}, tracksPushed: undefined, rev: meta.rev + 1 });
-    return;
-  }
-
-  const alive = meta && !meta.deleted ? meta : undefined;
-  const times = { ...alive?.times };
-  const prev = alive ? change.prev : undefined;
+function nextTimes(meta: SyncMeta | undefined, prev: Data | undefined, next: Data): Record<string, number> {
+  const times = { ...meta?.times };
   const now = Date.now();
-  for (const k of new Set([...Object.keys(prev ?? {}), ...Object.keys(change.next)])) {
+  for (const k of new Set([...Object.keys(prev ?? {}), ...Object.keys(next)])) {
     // Strictly increasing per field, so a rewrite within the same millisecond still counts as newer.
-    if (JSON.stringify(prev?.[k]) !== JSON.stringify(change.next[k])) times[k] = Math.max(now, (times[k] ?? 0) + 1);
+    if (JSON.stringify(prev?.[k]) !== JSON.stringify(next[k])) times[k] = Math.max(now, (times[k] ?? 0) + 1);
   }
 
-  const tracksPushed = alive?.tracksPushed ?? (change.hasTrack ? { original: false, json: false } : undefined);
-  await sync.put({
-    key,
-    collection,
-    id,
-    version: meta?.version ?? null,
-    dirty: true,
-    deleted: false,
-    times,
-    ...(tracksPushed ? { tracksPushed } : {}),
-    rev: (meta?.rev ?? 0) + 1
-  });
+  return times;
 }
 
 /** Order-independent key for a set of flights. */
@@ -143,50 +117,14 @@ async function removeFlightRecords(tx: Tx, id: string) {
   ]);
 }
 
-async function putFlight(tx: Tx, flight: Flight, original?: Original) {
-  const summaries = tx.objectStore('summaries');
-  const prev = await summaries.get(flight.id);
-  const summary = summarize(flight);
-  await Promise.all([
-    summaries.put(summary),
-    tx.objectStore('tracks').put({ id: flight.id, fixes: flight.fixes }),
-    original ? tx.objectStore('originals').put(original) : tx.objectStore('originals').delete(flight.id)
-  ]);
-  await markDirty(tx, 'flights', flight.id, {
-    prev: prev && flightData(prev),
-    next: flightData(summary),
-    hasTrack: true
-  });
-}
-
-async function putManual(tx: Tx, summary: StoredSummary) {
-  const prev = await tx.objectStore('summaries').get(summary.id);
-  await tx.objectStore('summaries').put(summary);
-  await markDirty(tx, 'flights', summary.id, { prev: prev && flightData(prev), next: flightData(summary) });
-}
-
 /** A saved plan syncs as an item with the plan id as item id and the other fields as data. */
 function planData({ id: _id, ...data }: SavedPlan): Data {
   return data;
 }
 
-async function putPlan(tx: Tx, plan: SavedPlan) {
-  const prev = await tx.objectStore('routes').get(plan.id);
-  await tx.objectStore('routes').put(plan);
-  await markDirty(tx, 'routes', plan.id, { prev: prev && planData(prev), next: planData(plan) });
-}
-
-async function putCameraPath(tx: Tx, record: CameraPath) {
-  const prev = await tx.objectStore('cameraPaths').get(record.key);
-  await tx.objectStore('cameraPaths').put(record);
-  await markDirty(tx, 'camera-paths', record.key, {
-    prev: prev && { tracks: prev.tracks },
-    next: { tracks: record.tracks }
-  });
-}
-
 export class IndexedDbFlightRepository {
   private db: Promise<IDBPDatabase<FlightDb>>;
+  private remote: RemoteWriter | null = null;
 
   constructor(name = 'updraft') {
     // Version 6 split flights into metadata and track, added originals and new sync stores. Pre-release, so an
@@ -217,6 +155,138 @@ export class IndexedDbFlightRepository {
     return result;
   }
 
+  /** Set while a server is configured and the user is signed in. Writes go there first. */
+  setRemote(remote: RemoteWriter | null) {
+    this.remote = remote;
+  }
+
+  /**
+   * Without a server this is a plain local write. With one, the server gets the change first and the cache
+   * changes only after it accepted. `next` undefined means a delete. `fresh` ignores the known server version,
+   * for the first upload to an account. An IndexedDB transaction cannot stay open across a network call, so the
+   * request sits between the read and the local transaction.
+   */
+  private async commit(
+    collection: SyncCollection,
+    id: string,
+    change: { prev?: Data; next?: Data; hasTrack?: boolean },
+    local: (tx: Tx) => Promise<void>,
+    fresh = false
+  ): Promise<void> {
+    const remote = this.remote;
+    if (!remote) {
+      await this.write(local);
+      return;
+    }
+
+    const key = `${collection}:${id}`;
+    const meta = fresh ? undefined : await (await this.db).get('sync', key);
+    if (!change.next) {
+      // An item the server never had has nothing to delete there.
+      if (meta) {
+        const res = await remote.delete(collection, id, meta.version);
+        if (res !== 'gone' && !res.ok) await this.lost(collection, res.item);
+      }
+
+      await this.write(async (tx) => {
+        await local(tx);
+        await tx.objectStore('sync').delete(key);
+      });
+      return;
+    }
+
+    const times = nextTimes(meta, meta ? change.prev : undefined, change.next);
+    const res = await remote.put(collection, id, { data: change.next, times }, meta?.version ?? null);
+    if (!res.ok) await this.lost(collection, res.item);
+
+    const tracksPushed = meta?.tracksPushed ?? (change.hasTrack ? { original: false, json: false } : undefined);
+    await this.write(async (tx) => {
+      await local(tx);
+      await tx.objectStore('sync').put({
+        key,
+        collection,
+        id,
+        version: res.item.version,
+        times,
+        ...(tracksPushed ? { tracksPushed } : {})
+      });
+    });
+
+    // The item is safe on the server. A failed upload is retried by the next pull.
+    if (tracksPushed) await remote.uploadTracks(id).catch(() => {});
+  }
+
+  /** The server holds another version, so the cache takes it and the user applies the change again. */
+  private async lost(collection: SyncCollection, item: Item): Promise<never> {
+    await this.applyRemote(collection, item);
+    const error = new ConflictError();
+    toast(error.message);
+    throw error;
+  }
+
+  private async putFlight(flight: Flight, original?: Original) {
+    const prev = await this.summary(flight.id);
+    const summary = summarize(flight);
+    await this.commit(
+      'flights',
+      flight.id,
+      { prev: prev && flightData(prev), next: flightData(summary), hasTrack: true },
+      (tx) =>
+        Promise.all([
+          tx.objectStore('summaries').put(summary),
+          tx.objectStore('tracks').put({ id: flight.id, fixes: flight.fixes }),
+          original ? tx.objectStore('originals').put(original) : tx.objectStore('originals').delete(flight.id)
+        ]).then(() => {})
+    );
+  }
+
+  private async putManual(summary: StoredSummary) {
+    const prev = await this.summary(summary.id);
+    await this.commit(
+      'flights',
+      summary.id,
+      { prev: prev && flightData(prev), next: flightData(summary) },
+      async (tx) => {
+        await tx.objectStore('summaries').put(summary);
+      }
+    );
+  }
+
+  private deleteFlight(id: string) {
+    return this.commit('flights', id, {}, (tx) => removeFlightRecords(tx, id));
+  }
+
+  private async putPlan(plan: SavedPlan) {
+    const prev = await (await this.db).get('routes', plan.id);
+    await this.commit('routes', plan.id, { prev: prev && planData(prev), next: planData(plan) }, async (tx) => {
+      await tx.objectStore('routes').put(plan);
+    });
+  }
+
+  private deletePlanItem(id: string) {
+    return this.commit('routes', id, {}, async (tx) => {
+      await tx.objectStore('routes').delete(id);
+    });
+  }
+
+  private async putCameraPath(record: CameraPath) {
+    const prev = await (await this.db).get('cameraPaths', record.key);
+    await this.commit(
+      'camera-paths',
+      record.key,
+      { prev: prev && { tracks: prev.tracks }, next: { tracks: record.tracks } },
+      async (tx) => {
+        await tx.objectStore('cameraPaths').put(record);
+      }
+    );
+  }
+
+  private deleteCameraPath(key: string) {
+    return this.commit('camera-paths', key, {}, async (tx) => {
+      await tx.objectStore('cameraPaths').delete(key);
+    });
+  }
+
   /** Camera tracks for a set of flights. The order of ids does not matter. Defaults when none saved. */
   async getCameraTracks(flightIds: string[]): Promise<CameraTracks> {
     // Records of the old keyframe format have no tracks and fall back to the defaults.
@@ -225,7 +295,7 @@ export class IndexedDbFlightRepository {
   }
 
   async saveCameraTracks(flightIds: string[], tracks: CameraTracks): Promise<void> {
-    await this.write((tx) => putCameraPath(tx, { key: pathKey(flightIds), tracks }));
+    await this.putCameraPath({ key: pathKey(flightIds), tracks });
     notifyLocalChange();
   }
 
@@ -285,66 +355,61 @@ export class IndexedDbFlightRepository {
 
   /** The original file is kept next to the track, `original` is left out for flights that came from nowhere. */
   async save(flight: Flight, original?: Original): Promise<void> {
-    await this.write((tx) => putFlight(tx, flight, original));
+    await this.putFlight(flight, original);
     notifyLocalChange();
   }
 
   async delete(id: string): Promise<void> {
-    await this.write(async (tx) => {
-      const had = await tx.objectStore('summaries').get(id);
-      await removeFlightRecords(tx, id);
-      if (had) await markDirty(tx, 'flights', id, {});
-    });
+    await this.deleteFlight(id);
     notifyLocalChange();
   }
 
   async saveManual(e: ManualEntry): Promise<void> {
     const startTime = new Date(`${e.date}T12:00:00`).getTime();
-    const id = e.id ?? crypto.randomUUID();
-    await this.write((tx) =>
-      putManual(tx, {
-        id,
-        sourceName: '',
-        pilot: e.pilot,
-        glider: e.glider,
-        site: e.site,
-        date: e.date,
-        notes: e.notes,
-        fixCount: 0,
-        startTime,
-        endTime: startTime + e.durationMin * 60_000,
-        hasTrack: false,
-        manual: true
-      })
-    );
+    await this.putManual({
+      id: e.id ?? crypto.randomUUID(),
+      sourceName: '',
+      pilot: e.pilot,
+      glider: e.glider,
+      site: e.site,
+      date: e.date,
+      notes: e.notes,
+      fixCount: 0,
+      startTime,
+      endTime: startTime + e.durationMin * 60_000,
+      hasTrack: false,
+      manual: true
+    });
     notifyLocalChange();
   }
 
   async updateMeta(id: string, patch: StoredMetaPatch): Promise<void> {
-    const changed = await this.write(async (tx) => {
-      const summaries = tx.objectStore('summaries');
-      const prev = await summaries.get(id);
-      if (!prev) return false;
+    const prev = await this.summary(id);
+    if (!prev) return;
 
-      const { club: clubPatch, ...fields } = patch;
-      const next: StoredSummary = { ...prev, ...fields };
-      if (clubPatch === null) delete next.club;
-      else if (clubPatch) next.club = clubPatch;
-      else if (prev.club) {
-        const { pilot, glider, site } = patch;
-        next.club = {
-          ...prev.club,
-          ...(pilot !== undefined && { pilot }),
-          ...(glider !== undefined && { glider }),
-          ...(site !== undefined && { site })
-        };
+    const { club: clubPatch, ...fields } = patch;
+    const next: StoredSummary = { ...prev, ...fields };
+    if (clubPatch === null) delete next.club;
+    else if (clubPatch) next.club = clubPatch;
+    else if (prev.club) {
+      const { pilot, glider, site } = patch;
+      next.club = {
+        ...prev.club,
+        ...(pilot !== undefined && { pilot }),
+        ...(glider !== undefined && { glider }),
+        ...(site !== undefined && { site })
+      };
+    }
+
+    await this.commit(
+      'flights',
+      id,
+      { prev: flightData(prev), next: flightData(next), hasTrack: next.hasTrack },
+      async (tx) => {
+        await tx.objectStore('summaries').put(next);
       }
-
-      await summaries.put(next);
-      await markDirty(tx, 'flights', id, { prev: flightData(prev), next: flightData(next), hasTrack: next.hasTrack });
-      return true;
-    });
-    if (changed) notifyLocalChange();
+    );
+    notifyLocalChange();
   }
 
   /** Flights with a local track, manual entries and camera paths. Prefs and token are added by the backup layer. */
@@ -369,48 +434,29 @@ export class IndexedDbFlightRepository {
     };
   }
 
+  /** One write per record, so with a server each one goes through the gate. A failure leaves the earlier ones in. */
   async importAll(backup: Backup, mode: 'merge' | 'replace'): Promise<void> {
-    await this.write(async (tx) => {
-      const kept = new Set([
-        ...backup.flights.map((f) => `flights:${f.id}`),
-        ...backup.manual.map((e) => `flights:${e.id}`),
-        ...backup.cameraPaths.map((c) => `camera-paths:${c.key}`),
-        ...(backup.routes ?? []).map((p) => `routes:${p.id}`)
-      ]);
-
+    try {
       if (mode === 'replace') {
-        // Whatever the import removes must reach the other devices as a delete.
-        for (const s of await tx.objectStore('summaries').getAll()) {
-          if (!kept.has(`flights:${s.id}`)) await markDirty(tx, 'flights', s.id, {});
-        }
-
-        for (const key of await tx.objectStore('cameraPaths').getAllKeys()) {
-          if (!kept.has(`camera-paths:${key}`)) await markDirty(tx, 'camera-paths', key, {});
-        }
-
-        for (const key of await tx.objectStore('routes').getAllKeys()) {
-          if (!kept.has(`routes:${key}`)) await markDirty(tx, 'routes', key, {});
-        }
-
-        for (const n of [
-          'summaries',
-          'tracks',
-          'originals',
-          'cameraPaths',
-          'xcScores',
-          'badgeStats',
-          'routes'
-        ] as const) {
-          await tx.objectStore(n).clear();
-        }
+        const keep = (ids: string[]) => new Set(ids);
+        const flights = keep([...backup.flights.map((f) => f.id), ...backup.manual.map((e) => e.id)]);
+        const paths = keep(backup.cameraPaths.map((c) => c.key));
+        const routes = keep((backup.routes ?? []).map((p) => p.id));
+        const db = await this.db;
+        for (const id of await db.getAllKeys('summaries')) if (!flights.has(id)) await this.deleteFlight(id);
+        for (const key of await db.getAllKeys('cameraPaths')) if (!paths.has(key)) await this.deleteCameraPath(key);
+        for (const key of await db.getAllKeys('routes')) if (!routes.has(key)) await this.deletePlanItem(key);
+        // Scores are derived, a replaced flight may have another track.
+        await Promise.all([db.clear('xcScores'), db.clear('badgeStats')]);
       }
 
-      for (const f of backup.flights) await putFlight(tx, f);
-      for (const e of backup.manual) await putManual(tx, { ...e, hasTrack: false, manual: true });
-      for (const c of backup.cameraPaths) await putCameraPath(tx, c);
-      for (const p of backup.routes ?? []) await putPlan(tx, p);
-    });
-    notifyLocalChange();
+      for (const f of backup.flights) await this.putFlight(f);
+      for (const e of backup.manual) await this.putManual({ ...e, hasTrack: false, manual: true });
+      for (const c of backup.cameraPaths) await this.putCameraPath(c);
+      for (const p of backup.routes ?? []) await this.putPlan(p);
+    } finally {
+      notifyLocalChange();
+    }
   }
 
   /** Saved planner routes, most recently changed first. Invalid records are skipped. */
@@ -427,18 +473,34 @@ export class IndexedDbFlightRepository {
   }
 
   async savePlan(plan: SavedPlan): Promise<void> {
-    await this.write((tx) => putPlan(tx, plan));
+    await this.putPlan(plan);
     notifyLocalChange();
   }
 
   async deletePlan(id: string): Promise<void> {
-    await this.write(async (tx) => {
-      if (!(await tx.objectStore('routes').get(id))) return;
-
-      await tx.objectStore('routes').delete(id);
-      await markDirty(tx, 'routes', id, {});
-    });
+    await this.deletePlanItem(id);
     notifyLocalChange();
+  }
+
+  /**
+   * Puts every local record on the server as a new item. A record that fails is listed and the others still go.
+   * Used on the first sign in to an account.
+   */
+  async uploadAll(): Promise<{ collection: SyncCollection; id: string; error: string }[]> {
+    const failures: { collection: SyncCollection; id: string; error: string }[] = [];
+    const db = await this.db;
+    const send = async (collection: SyncCollection, id: string, next: Data, hasTrack?: boolean) => {
+      try {
+        await this.commit(collection, id, { next, hasTrack }, async () => {}, true);
+      } catch (e) {
+        failures.push({ collection, id, error: e instanceof Error ? e.message : String(e) });
+      }
+    };
+
+    for (const s of await db.getAll('summaries')) await send('flights', s.id, flightData(s), s.hasTrack);
+    for (const c of await db.getAll('cameraPaths')) await send('camera-paths', c.key, { tracks: c.tracks });
+    for (const p of await this.listPlans()) await send('routes', p.id, planData(p));
+    return failures;
   }
 
   async getSyncState(): Promise<SyncState> {
@@ -451,14 +513,6 @@ export class IndexedDbFlightRepository {
 
   async getMeta(collection: SyncCollection, id: string): Promise<SyncMeta | undefined> {
     return (await this.db).get('sync', `${collection}:${id}`);
-  }
-
-  async putMeta(meta: SyncMeta): Promise<void> {
-    await (await this.db).put('sync', meta);
-  }
-
-  async deleteMeta(collection: SyncCollection, id: string): Promise<void> {
-    await (await this.db).delete('sync', `${collection}:${id}`);
   }
 
   async metas(collection: SyncCollection): Promise<SyncMeta[]> {
@@ -495,23 +549,7 @@ export class IndexedDbFlightRepository {
     if (meta?.tracksPushed) await db.put('sync', { ...meta, tracksPushed: { ...meta.tracksPushed, ...done } });
   }
 
-  /** Stores the version the server gave. The dirty flag stays when the item was written again during the push. */
-  async markPushed(collection: SyncCollection, id: string, rev: number, version: string): Promise<void> {
-    const db = await this.db;
-    const meta = await db.get('sync', `${collection}:${id}`);
-    if (meta) await db.put('sync', { ...meta, version, dirty: meta.dirty && meta.rev !== rev });
-  }
-
-  /** The delete reached the server. A record written again since keeps its meta and syncs as an update. */
-  async finishDelete(collection: SyncCollection, id: string, rev: number): Promise<void> {
-    const meta = await this.getMeta(collection, id);
-    if (meta?.rev === rev && meta.deleted) await this.deleteMeta(collection, id);
-  }
-
-  /**
-   * Applies an item from the server, from a feed or from a 412. A clean local item takes the remote one, a dirty
-   * one is merged field by field and stays dirty. Invalid data from the server is skipped.
-   */
+  /** Applies an item from the feed or from a lost race. The server copy replaces the cached one. Invalid data is skipped. */
   async applyRemote(collection: LocalCollection, item: Item): Promise<'applied' | 'skipped' | 'invalid'> {
     return this.write(async (tx) => {
       const key = `${collection}:${item.id}`;
@@ -521,12 +559,6 @@ export class IndexedDbFlightRepository {
       if (meta?.version === item.version) return 'skipped';
 
       if (item.deleted) {
-        // A local edit wins over a remote delete, the item is created again with the tombstone version.
-        if (meta?.dirty && !meta.deleted) {
-          await sync.put({ ...meta, version: item.version, rev: meta.rev + 1 });
-          return 'skipped';
-        }
-
         if (collection === 'flights') await removeFlightRecords(tx, item.id);
         else if (collection === 'routes') await tx.objectStore('routes').delete(item.id);
         else await tx.objectStore('cameraPaths').delete(item.id);
@@ -543,80 +575,25 @@ export class IndexedDbFlightRepository {
             : isCameraData(data);
       if (!valid) return 'invalid';
 
-      const remoteTimes = item.times ?? {};
-      if (meta?.dirty) {
-        // Delete wins over a remote edit, only the version moves on so the retry is accepted.
-        if (meta.deleted) {
-          await sync.put({ ...meta, version: item.version, rev: meta.rev + 1 });
-          return 'skipped';
-        }
-
-        const local = await this.readDataIn(tx, collection, item.id);
-        const merged = mergeItems({ data: local ?? {}, times: meta.times }, { data, times: remoteTimes });
-        await this.writeData(tx, collection, item.id, merged.data);
-        await sync.put({ ...meta, version: item.version, times: merged.times, rev: meta.rev + 1 });
-        return 'applied';
-      }
-
       await this.writeData(tx, collection, item.id, data);
       await sync.put({
         key,
         collection,
         id: item.id,
         version: item.version,
-        dirty: false,
-        deleted: false,
-        times: remoteTimes,
+        times: item.times ?? {},
         // Tracks of a remote flight are already there, this device never uploads them.
-        ...(collection === 'flights' ? { tracksPushed: meta?.tracksPushed ?? { original: true, json: true } } : {}),
-        rev: (meta?.rev ?? 0) + 1
+        ...(collection === 'flights' ? { tracksPushed: meta?.tracksPushed ?? { original: true, json: true } } : {})
       });
       return 'applied';
     });
-  }
-
-  /** Makes the next sync upload everything to a new account. Tombstones are dropped. */
-  async markAllDirty(): Promise<void> {
-    await this.write(async (tx) => {
-      const sync = tx.objectStore('sync');
-      for (const meta of await sync.getAll()) {
-        if (meta.deleted) {
-          await sync.delete(meta.key);
-          continue;
-        }
-
-        const hasTrack = !!meta.tracksPushed;
-        await sync.put({
-          ...meta,
-          version: null,
-          dirty: true,
-          rev: meta.rev + 1,
-          ...(hasTrack ? { tracksPushed: { original: false, json: false } } : {})
-        });
-      }
-    });
-  }
-
-  private async readDataIn(tx: Tx, collection: LocalCollection, id: string): Promise<Data | undefined> {
-    if (collection === 'flights') {
-      const s = await tx.objectStore('summaries').get(id);
-      return s && flightData(s);
-    }
-
-    if (collection === 'routes') {
-      const p = await tx.objectStore('routes').get(id);
-      return p && planData(p);
-    }
-
-    const c = await tx.objectStore('cameraPaths').get(id);
-    return c && { tracks: c.tracks };
   }
 
   private async writeData(tx: Tx, collection: LocalCollection, id: string, data: Data) {
     if (collection === 'flights') {
       await tx.objectStore('summaries').put(fromData(id, data));
     } else if (collection === 'routes') {
-      // Validated on the way in, a merge of two valid plans stays valid.
+      // Validated on the way in.
       await tx.objectStore('routes').put({ id, ...data } as SavedPlan);
     } else {
       await tx.objectStore('cameraPaths').put({ key: id, tracks: data.tracks as CameraTracks });

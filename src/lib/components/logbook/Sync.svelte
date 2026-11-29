@@ -90,6 +90,11 @@
       <div class="row">
         <button onclick={() => client.syncNow()} disabled={status === 'syncing'}>{m.sync_now()}</button>
       </div>
+      {#if client.uploadErrors.length}
+        <ul class="error">
+          {#each client.uploadErrors as e (e)}<li>{e}</li>{/each}
+        </ul>
+      {/if}
       <p class="muted">{m.sync_settings_note()}</p>
       <div class="row">
         <button onclick={() => client.signOut()}>{m.sync_sign_out()}</button>

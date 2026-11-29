@@ -5,6 +5,7 @@
   import { beforeNavigate, onNavigate } from '$app/navigation';
   import { navigating, updated } from '$app/state';
 
+  import Toasts from '#lib/components/Toasts.svelte';
   import { provideCoreServices } from '#lib/data';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
@@ -48,7 +49,10 @@
 
 {@render children()}
 
+<Toasts />
+
 <div role="status">
+  {#if syncClient.readOnly}<p class="offline">{m.sync_read_only_banner()}</p>{/if}
   {#if updated.current}
     <div class="update">
       <span>{m.update_available()}</span>
@@ -66,6 +70,18 @@
     height: 3px;
     background: var(--primary);
     animation: sweep 1s linear infinite;
+  }
+  .offline {
+    position: fixed;
+    left: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 1000;
+    max-width: min(24rem, calc(100vw - 2 * var(--space-3)));
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
   .update {
     position: fixed;

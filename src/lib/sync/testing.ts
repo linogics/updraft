@@ -1,5 +1,8 @@
 import { vi } from 'vitest';
 
+import type { IndexedDbFlightRepository } from '../storage/indexeddb';
+import { createRemote } from './remote';
+import { SyncApi } from './v2/http';
 import { createMemoryServer, type MemoryServerOptions } from './v2/memory-server';
 
 export const BASE = 'http://sync.test';
@@ -30,4 +33,11 @@ export function stubBrowser() {
     clear: () => store.clear()
   });
   vi.stubGlobal('window', { addEventListener: () => {}, removeEventListener: () => {} });
+}
+
+/** Points the repository at a server like a signed in client does. Returns the API for direct calls. */
+export function connect(repo: IndexedDbFlightRepository, handle: ReturnType<typeof newServer>, token = TOKEN_A) {
+  const api = new SyncApi({ url: BASE, token: () => token, fetch: serverFetch(handle) });
+  repo.setRemote(createRemote(api, repo));
+  return api;
 }

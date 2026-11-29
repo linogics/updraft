@@ -6,14 +6,21 @@
     onfiles,
     busy = false,
     compact = false,
-    hint = m.drop_hint()
-  }: { onfiles: (files: File[]) => void; busy?: boolean; compact?: boolean; hint?: string } = $props();
+    hint = m.drop_hint(),
+    disabled = false
+  }: {
+    onfiles: (files: File[]) => void;
+    busy?: boolean;
+    compact?: boolean;
+    hint?: string;
+    disabled?: boolean;
+  } = $props();
 
   let over = $state(false);
 
   function accept(list: FileList | null | undefined) {
     const files = trackFiles(list);
-    if (files.length) onfiles(files);
+    if (files.length && !disabled) onfiles(files);
   }
 </script>
 
@@ -21,6 +28,8 @@
   class="drop"
   class:over
   class:compact
+  class:disabled
+  title={disabled ? m.sync_read_only_hint() : undefined}
   ondragover={(e) => {
     e.preventDefault();
     over = true;
@@ -32,7 +41,13 @@
     accept(e.dataTransfer?.files);
   }}
 >
-  <input type="file" accept={trackAccept()} multiple disabled={busy} onchange={(e) => accept(e.currentTarget.files)} />
+  <input
+    type="file"
+    accept={trackAccept()}
+    multiple
+    disabled={busy || disabled}
+    onchange={(e) => accept(e.currentTarget.files)}
+  />
   <strong>{busy ? m.drop_processing() : m.drop_here()}</strong>
   <span>{hint}</span>
   <small>{m.drop_privacy()}</small>
@@ -52,8 +67,12 @@
       border-color 0.15s,
       background 0.15s;
   }
-  .drop.over,
-  .drop:hover {
+  .drop.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .drop:not(.disabled).over,
+  .drop:not(.disabled):hover {
     border-color: var(--primary-hi);
     background: var(--primary-dim);
   }

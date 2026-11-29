@@ -880,21 +880,25 @@ export interface FlightsService {
   /**
    * Stores a flight, or replaces the one with the same id. Resolves to the flight id.
    * Rejects when the flight has no fixes.
+   * With a server, the write goes to the server first. It rejects with "The server cannot be reached. Nothing was changed." while offline, and with "Changed on another device. The latest version is loaded, apply your change again." when another device changed the item first.
    * @write
    */
   save(flight: Flight): Promise<string>;
   /**
    * Stores a manual entry, or replaces the one with the same `id`. Resolves to the entry id.
+   * With a server, the write goes to the server first. It rejects with "The server cannot be reached. Nothing was changed." while offline, and with "Changed on another device. The latest version is loaded, apply your change again." when another device changed the item first.
    * @write
    */
   saveManual(entry: ManualEntry): Promise<string>;
   /**
    * Changes the pilot, glider, site or notes of an entry. An unknown id does nothing.
+   * With a server, the write goes to the server first. It rejects with "The server cannot be reached. Nothing was changed." while offline, and with "Changed on another device. The latest version is loaded, apply your change again." when another device changed the item first.
    * @write
    */
   updateMeta(id: string, patch: MetaPatch): Promise<void>;
   /**
    * Deletes a flight or manual entry with its cached scores. An unknown id does nothing.
+   * With a server, the write goes to the server first. It rejects with "The server cannot be reached. Nothing was changed." while offline, and with "Changed on another device. The latest version is loaded, apply your change again." when another device changed the item first.
    * @write
    */
   delete(id: string): Promise<void>;
@@ -990,7 +994,7 @@ export interface SyncService {
   /** The current sync state. A new object on every call. */
   status(): SyncInfo;
   /**
-   * Runs a sync now. It resolves when the sync ends. It also resolves when nothing ran, because the user is not signed in or a sync just ran.
+   * Pulls the changes of the server now. It resolves when the pull ends. It also resolves when nothing ran, because the user is not signed in or a sync just ran.
    * Failures show in the sync panel of the app. They never reject.
    * @write
    */

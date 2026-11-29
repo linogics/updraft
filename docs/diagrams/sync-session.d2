@@ -13,12 +13,10 @@ catchup: "Catch up per collection, repeat while more" {
   server -> app: "items, tombstones, more"
 }
 
-write: "Write an item" {
+write: "Write an item, the server first" {
   app -> server: "PUT /{collection}/{id}\nIf-None-Match: * or If-Match"
-  server -> app: "412 with the current item"
-  app -> app: "merge per field by times"
-  app -> server: "PUT again with If-Match"
   server -> app: "200 with the new version"
+  server -> app: "or 412 with the current item\n(app loads it, user applies the change again)"
 }
 
 tracks: "Tracks of a flight" {

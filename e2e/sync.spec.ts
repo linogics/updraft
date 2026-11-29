@@ -75,3 +75,24 @@ test('creates an account on a server that allows signup', async ({ page }) => {
 
   await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
 });
+
+test('is read-only while the server cannot be reached', async ({ page }) => {
+  await mockServer(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sync', exact: true }).click();
+  const sync = page.getByRole('region', { name: 'Sync' });
+  await sync.getByLabel('Server address').fill(SERVER);
+  await sync.getByRole('button', { name: 'Connect' }).click();
+  await sync.getByLabel('Email or username').fill(EMAIL);
+  await sync.getByLabel('Password').fill(PASSWORD);
+  await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+
+  await page.context().setOffline(true);
+
+  await expect(page.getByText('Offline. The logbook is read-only')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add flight without a track' })).toBeDisabled();
+
+  await page.context().setOffline(false);
+  await expect(page.getByRole('button', { name: 'Add flight without a track' })).toBeEnabled();
+});

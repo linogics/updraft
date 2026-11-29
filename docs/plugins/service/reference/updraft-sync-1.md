@@ -18,7 +18,7 @@ Methods marked `write` change state, the others only read.
 | Member | Access | Description |
 | --- | --- | --- |
 | `status(): SyncInfo` | read | The current sync state. A new object on every call. |
-| `syncNow(): Promise<void>` | write | Runs a sync now. It resolves when the sync ends. It also resolves when nothing ran, because the user is not signed in or a sync just ran. Failures show in the sync panel of the app. They never reject. |
+| `syncNow(): Promise<void>` | write | Pulls the changes of the server now. It resolves when the pull ends. It also resolves when nothing ran, because the user is not signed in or a sync just ran. Failures show in the sync panel of the app. They never reject. |
 
 ## Types
 

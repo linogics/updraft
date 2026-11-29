@@ -623,5 +623,10 @@
   "plugin_grants_label": "Autorisations de {name}",
   "club_none": "Vous n'êtes dans aucun club. Demandez à l'administrateur du serveur de vous en ajouter un.",
   "club_pick": "Club",
-  "club_share_with": "Partager avec {club}"
+  "club_share_with": "Partager avec {club}",
+  "sync_conflict": "Modifié sur un autre appareil. La dernière version est chargée, appliquez de nouveau votre modification.",
+  "sync_offline_error": "Le serveur est injoignable. Rien n’a été modifié.",
+  "sync_read_only_banner": "Hors ligne. Le carnet est en lecture seule jusqu’à ce que le serveur soit de nouveau joignable.",
+  "sync_read_only_hint": "Indisponible hors ligne.",
+  "sync_upload_failed": "Non envoyé : {id} ({error})"
 }

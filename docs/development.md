@@ -65,16 +65,18 @@ Do this setup one time:
 
 ## Sync
 
-The sync is local-first. IndexedDB stays the main copy. `SyncEngine` (`src/lib/sync/engine.svelte.ts`) mirrors it to a server that speaks the [server spec v2](server/README.md). The typed HTTP client is `src/lib/sync/v2/http.ts`. The app-wide `syncClient` (`src/lib/sync/client.svelte.ts`) holds the server address and the session. It also signs in and runs the engine.
+Without a server, IndexedDB is the main copy. With a server and a session, the server is the main copy and IndexedDB is a cache. The server speaks the [server spec v2](server/README.md). The typed HTTP client is `src/lib/sync/v2/http.ts`. The app-wide `syncClient` (`src/lib/sync/client.svelte.ts`) holds the server address and the session. It signs in, gives the repository its `RemoteWriter` (`src/lib/sync/remote.ts`) and runs the pull engine (`SyncEngine`, `src/lib/sync/engine.svelte.ts`).
 
 - The app stores a flight as three parts: the metadata (the summary, `hasTrack`, `clubs`, `club`), the track (`tracks`) and the imported file (`originals`). The synced item `data` is the metadata. A manual entry is a flight with `hasTrack: false`.
-- Every repository write marks the item dirty in the `sync` store (`collection:id`). It also sets `times[field]` for each changed field. XC scores are a cache. They never sync.
-- A run goes through `flights`, `camera-paths` and `routes`. For each collection, the engine pulls the changes from the stored cursor, page by page. Then it pushes the dirty items.
+- With a remote, every repository write goes to the server first. The cache changes only after the server accepted the write. The write sets `times[field]` for each changed field. The `sync` store (`collection:id`) keeps the server version of each item. Without a server, the repository writes no `sync` records. XC scores are a cache. They never sync.
 - A create sends `If-None-Match: *`. An update sends `If-Match` with the stored version.
-- On a 412, the engine merges the server item field by field (`src/lib/sync/merge.ts`). The newer time wins. A tie keeps the remote value. Then the engine tries the write again. A delete wins over a conflict.
-- After the engine stores a flight item, it uploads the original file and the parsed `track.json` one time. A pulled flight shows in the logbook from its metadata. The app fetches its fixes on first use.
+- If the server cannot be reached, the write throws an `OfflineError` and nothing changes. On a 412, the cache takes the server item and the write throws a `ConflictError`. The UI shows it as a toast. The user applies the change again. There is no merge.
+- After the server accepted a flight item, the app uploads the original file and the parsed `track.json` one time. A failed upload is retried by the next pull. A pulled flight shows in the logbook from its metadata. The app fetches its fixes on first use.
+- A run of the engine goes through `flights`, `camera-paths` and `routes`. For each collection, it pulls the changes from the stored cursor, page by page. A pulled item replaces the cached one. Then the run retries unfinished track uploads.
+- When the user signs in to an account for the first time, `uploadAll` sends all local records. A record that fails is listed in the sync panel.
+- While the user is signed in and the browser is offline, `syncClient.readOnly` is true. The app shows a banner and disables the write actions.
 - Preferences never sync. They stay in localStorage on each device. A backup includes them (`src/lib/storage/backup.ts`).
-- `start()` syncs on start, on `focus`, on `online` and 3 s after a local change. `stop()` removes the listeners.
+- `start()` pulls on start, on `focus` and on `online`. `stop()` removes the listeners.
 - The tests run the engine and the client against `createMemoryServer` (`src/lib/sync/v2/memory-server.ts`). The e2e tests serve it through `page.route`.
 
 The server contract is [server/openapi.yaml](server/openapi.yaml). The [server guide](server/README.md) explains it. The PocketBase reference server in `server/` is described in [self-hosting.md](self-hosting.md).
@@ -83,7 +85,7 @@ The server contract is [server/openapi.yaml](server/openapi.yaml). The [server g
 
 Each limit is acceptable for a club-sized server. The code marks each limit with a `shortcut:` comment.
 
-- The last write wins for each field. The client merges by `times`. Each device sets `times` with its own clock (`src/lib/sync/merge.ts`). A device with a wrong clock can win or lose against newer changes.
+- The client sends `times` with its own clock. The server stores them as they are. A device with a wrong clock sends wrong times.
 - After the server rejects the token, the panel shows the account until sign out. Sync reports the error.
 - When you sign in with another account on the same device, the app uploads all local records to that account. The app does not split the data of the device per account.
 - Club free distance uses the XC route only when the best scored route is a free route. When a triangle scores best, the app uses the furthest point from takeoff. Then the free distance can be too short.

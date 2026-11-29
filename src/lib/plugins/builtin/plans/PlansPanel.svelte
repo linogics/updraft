@@ -54,11 +54,16 @@
   <div class="row">
     <button
       onclick={() => run(() => savedPlans.save(plan))}
-      disabled={!plan.points.length || (plan.openId !== null && !plan.dirty)}
+      disabled={syncClient.readOnly || !plan.points.length || (plan.openId !== null && !plan.dirty)}
+      title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
     >
       {m.common_save()}
     </button>
-    <button onclick={() => run(() => savedPlans.saveAsNew(plan))} disabled={!plan.points.length}>
+    <button
+      onclick={() => run(() => savedPlans.saveAsNew(plan))}
+      disabled={syncClient.readOnly || !plan.points.length}
+      title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+    >
       {m.plans_save_as()}
     </button>
     <button onclick={() => savedPlans.newPlan(plan)}>{m.plans_new()}</button>
@@ -84,6 +89,8 @@
           </button>
           <button
             class="icon"
+            disabled={syncClient.readOnly}
+            title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
             aria-label={m.plans_delete_aria({ name: saved.name })}
             onclick={() => run(async () => void (await savedPlans.remove(plan, saved)))}
           >

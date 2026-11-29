@@ -150,7 +150,7 @@ Open "XC Planner" in the navigation.
 - Use Undo, Redo and Clear to fix mistakes. The Undo and Redo buttons are in the top bar. Ctrl+Z and Ctrl+Shift+Z do the same.
 - Set a speed in km/h to get a duration estimate.
 - The panels Saved plans, Thermal overlay, XC score, Airspace and Legs are in the sidebar. Drag a panel by its grip, fold it, or open its actions menu to move it or to reset the layout.
-- The Saved plans panel keeps your routes in this browser. They sync to your server when you sign in. Backups include them. Enter a name, a planned date and a note. Then use **Save**. **Save as new** makes a copy. **New plan** clears the route. Select a plan in the list to open it, or select the delete button to remove it. A dot next to the name shows unsaved changes. The planner asks before it discards them.
+- The Saved plans panel keeps your routes in this browser. They go to your server when you sign in. Backups include them. Enter a name, a planned date and a note. Then use **Save**. **Save as new** makes a copy. **New plan** clears the route. Select a plan in the list to open it, or select the delete button to remove it. A dot next to the name shows unsaved changes. The planner asks before it discards them.
 - The Glide panel shows where you can glide to. To set the start point, click the crosshair button, then click the map.
   1. Enter the start altitude (MSL). The height above ground follows.
   2. Enter the glide ratio, the trim airspeed, the wind speed and the direction that the wind comes from.
@@ -216,7 +216,9 @@ Sync keeps your logbook the same on several devices. It needs a server that you 
 1. Open the logbook and find the **Sync** section above Backup.
 2. Enter the server address and click **Connect**. Use `https`. Plain `http` works only for `localhost`. If the site that you use already has a server set up, the app fills in the address.
 3. Sign in with your email or username and password. Or use one of the providers that the server offers. If the server allows it, click **Create account** to sign up from the app.
-4. The status line shows the last sync. Changes upload a few seconds after you make them. Click **Sync now** to sync at once.
+4. The status line shows the last sync. With a server, every change goes to the server first. The app checks the server for new changes when it starts, when you return to the tab and when the network comes back. Click **Sync now** to check at once.
+
+With a server, the server holds the main copy. Your browser keeps a copy for reading. If the server cannot be reached, the logbook is read-only. A banner tells you. Import, add, edit, delete, restore and plan saving are off until the server is back. If another device changed an item first, the app loads the new version and shows a message. Make your change again.
 
 What syncs:
 
@@ -224,14 +226,14 @@ What syncs:
 
 What does not sync: your preferences stay on each device. This includes the settings for units, thermals, airspaces, XC league, altitude reference and glide inputs. It also includes your API keys, the layouts and the list of installed plugins. A backup includes them, so you can move them to another device.
 
-**Sign out** keeps your data on this device. **Disconnect** forgets the server as well. When you sign in with a different account, the app uploads everything on this device to that account. Then it downloads what the account has. If two devices change the same record, the newer change wins.
+**Sign out** keeps your data on this device. **Disconnect** forgets the server as well. When you sign in with a different account, the app uploads everything on this device to that account. Then it downloads what the account has. If another device changed a record first, the app loads that version and you apply your change again.
 
 ## Club
 
 A club is a group on your server. The server admin creates clubs and adds the members, see [Clubs](self-hosting.md#clubs). You can be in several clubs. The club page is empty until you are a member. It needs [Sync](#sync). The app shares nothing until you choose to share.
 
 - To share a flight, click **Share** on a flight with a track in the logbook.
-  - If you are in one club, the button changes to **Shared**. The flight goes to that club on the next sync. Click the button again to unshare.
+  - If you are in one club, the button changes to **Shared**. The flight goes to that club at once. Click the button again to unshare.
   - If you are in several clubs, **Share** opens a list. Tick **Share with** a club to share the flight with that club. Clear the tick to unshare. A flight can go to several clubs.
   - You cannot share flights that you logged by hand.
 - Other members of the club see the flight in the club list. They see your pilot name, date, site, glider and the figures that the app computed from the track. They can also open the full track in the studio, read-only. The app saves nothing from the club in their logbook.
@@ -273,7 +275,7 @@ Always check the official charts.
 ## Install and offline use
 
 - To install updraft, use the address bar or the menu of the browser ("Install app" or "Add to home screen").
-- After the app loads, the logbook, the converter and the stored flights work offline. Maps, terrain and the 3D view need the network.
+- After the app loads, the logbook, the converter and the stored flights work offline. With a server, the logbook is read-only while offline. Maps, terrain and the 3D view need the network.
 - When a new version is out, a banner offers to reload.
 - On Chromium, the installed app can open track files from the desktop.
 

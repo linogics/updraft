@@ -1,6 +1,6 @@
 # Self-hosting
 
-updraft is local-first. Your flights stay in your browser. Sync is optional. When you turn it on, the app copies your flights, manual entries, camera paths and saved plans to a server that you run yourself.
+Without a server, your flights stay in your browser. A server is optional. When you connect to a server and sign in, the server is the main copy of your flights, manual entries, camera paths and saved plans. The browser keeps a cache. Every change goes to the server first. If the server cannot be reached, the logbook is read-only.
 
 The app speaks the [server spec v2](server/README.md). The folder `server/` in this repository is a reference kit for this spec. It runs on [PocketBase](https://pocketbase.io), one small binary with SQLite inside. To write a server in another language, read the [server guide](server/README.md).
 
@@ -29,18 +29,18 @@ The browser app is a static site. It calls the sync API over HTTPS. A reverse pr
 
 ### A sync session
 
-The app asks the server what it can do. Then the user signs in and the app gets a session token. For each collection, the app downloads the changes since its last cursor. Then it uploads its own changes. If two devices changed the same item, the server answers 412 and the app merges the two copies field by field. Track files and club feeds have their own routes.
+The app asks the server what it can do. Then the user signs in and the app gets a session token. For each collection, the app downloads the changes since its last cursor. Every change of the user goes to the server first. If another device changed the same item, the server answers 412. The app then loads the server item and asks the user to apply the change again. Track files and club feeds have their own routes.
 
-![Sequence of a sync session between the app and the server: capabilities, sign in, catch up, write with merge on 412, track upload, clubs.](diagrams/sync-session.svg)
+![Sequence of a sync session between the app and the server: capabilities, sign in, catch up, write, 412 reloads the item, track upload, clubs.](diagrams/sync-session.svg)
 
 <details>
 <summary>Text version</summary>
 
 1. The app calls `GET /`. The server answers with its capabilities: sign in methods, clubs and limits.
 2. The user signs in with a password or with OAuth. The server answers with a session token.
-3. For `flights`, `camera-paths`, `prefs` and `routes`, the app calls `GET /{collection}?since=cursor`. It repeats the call while the answer says `more`.
+3. For `flights`, `camera-paths` and `routes`, the app calls `GET /{collection}?since=cursor`. It repeats the call while the answer says `more`.
 4. The app sends `PUT /{collection}/{id}` with `If-None-Match: *` to create an item, or with `If-Match` to change it.
-5. If the server answers 412, the app merges the current item with its own item. For each field, the newer `times` entry wins. Then the app sends the `PUT` again.
+5. If the server answers 412, the app puts the current item in its cache. It does not send the `PUT` again. The user applies the change again.
 6. For a flight with a track, the app sends `PUT /flights/{id}/track` and `PUT /flights/{id}/track.json`.
 7. With clubs on, the app calls `GET /clubs` and `GET /clubs/{clubId}/flights`.
 
@@ -158,7 +158,7 @@ The server announces these limits:
 
 A track is a file next to the database. It counts against the disk and the backup size.
 
-The server never merges. If two devices change the same item, the server answers 412 with the current item. The app then merges the two copies field by field.
+The server never merges. If two devices change the same item, the server answers 412 with the current item. The app shows that item and the user applies the change again.
 
 ## Backups
 

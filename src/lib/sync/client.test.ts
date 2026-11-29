@@ -25,7 +25,7 @@ const setup = (handle = newServer({ clubs: { c1: { name: 'One', members: ['acc-a
   const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
   const client = new SyncClient({
     repo,
-    engine: { cooldownMs: 0, debounceMs: 0 },
+    engine: { cooldownMs: 0 },
     api: { fetch: serverFetch(handle), sleep: async () => {} }
   });
   return { repo, client, handle };

@@ -1,10 +1,12 @@
 import { clubFlightOf, loadClubFeed, type ValidClubEntry } from '#lib/club';
 import type { Fix, Flight } from '#lib/domain/model';
+import { m } from '#lib/paraglide/messages';
 import { flightRepository } from '#lib/storage';
 import type { IndexedDbFlightRepository } from '#lib/storage/indexeddb';
 
 import { loadSyncConfig, parseSyncConfig, type SyncConfig, writeOverride } from './config';
 import { SyncEngine, type SyncOptions } from './engine.svelte';
+import { createRemote } from './remote';
 import type { AuthMethod } from './types';
 import { SessionStore, signInWithPopup, type StoredSession } from './v2/auth';
 import { type Capabilities, type Club, SyncApi } from './v2/http';
@@ -49,6 +51,10 @@ export class SyncClient {
   engine = $state.raw<SyncEngine | null>(null);
   error = $state<string | null>(null);
   busy = $state(false);
+  /** Records the first upload to an account could not put on the server. */
+  uploadErrors = $state.raw<string[]>([]);
+  /** The browser's idea of the connection, kept reactive. */
+  private online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
 
   private api: SyncApi | null = null;
   private store: SessionStore | null = null;
@@ -62,6 +68,15 @@ export class SyncClient {
     this.repo = deps.repo ?? flightRepository;
     this.engineOpts = deps.engine ?? {};
     this.apiOpts = deps.api;
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => (this.online = true));
+      window.addEventListener('offline', () => (this.online = false));
+    }
+  }
+
+  /** Signed in and offline: every write would be refused, so the UI disables them. */
+  get readOnly(): boolean {
+    return !!this.session && !this.online;
   }
 
   /** How a pilot can sign in, from the capabilities. Null until the server answered. */
@@ -225,8 +240,10 @@ export class SyncClient {
     const state = await this.repo.getSyncState();
     if (state.account === account) return;
 
-    await this.repo.markAllDirty();
     await this.repo.setSyncState({ cursors: {}, account });
+    this.repo.setRemote(createRemote(this.api!, this.repo));
+    const failed = await this.repo.uploadAll();
+    this.uploadErrors = failed.map((f) => m.sync_upload_failed({ id: f.id, error: f.error }));
   }
 
   private reset(config: SyncConfig | null) {
@@ -236,6 +253,7 @@ export class SyncClient {
     this.capabilities = null;
     this.clubs = [];
     this.error = null;
+    this.uploadErrors = [];
     if (!config) {
       this.api = null;
       this.store = null;
@@ -300,12 +318,14 @@ export class SyncClient {
       ...this.engineOpts,
       onApplied: (n) => this.listeners.forEach((fn) => fn(n))
     });
+    this.repo.setRemote(createRemote(this.api!, this.repo));
     this.engine.start();
   }
 
   private stopEngine() {
     this.engine?.stop();
     this.engine = null;
+    this.repo.setRemote(null);
   }
 }
 

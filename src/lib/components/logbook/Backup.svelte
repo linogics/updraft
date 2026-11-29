@@ -3,6 +3,7 @@
   import { m } from '#lib/paraglide/messages';
   import { addPlugin } from '#lib/plugins/actions';
   import { buildBackup, restoreBackup } from '#lib/storage/backup';
+  import { syncClient } from '#lib/sync/client.svelte';
 
   let { ondone }: { ondone: () => void } = $props();
 
@@ -104,8 +105,20 @@
   </div>
   {#if pending}
     <div class="row">
-      <button onclick={() => restore('merge')}>{m.backup_merge()}</button>
-      <button onclick={() => restore('replace')}>{m.backup_replace()}</button>
+      <button
+        onclick={() => restore('merge')}
+        disabled={syncClient.readOnly}
+        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+      >
+        {m.backup_merge()}
+      </button>
+      <button
+        onclick={() => restore('replace')}
+        disabled={syncClient.readOnly}
+        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+      >
+        {m.backup_replace()}
+      </button>
     </div>
   {/if}
   {#if offered.length}

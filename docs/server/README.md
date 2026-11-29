@@ -30,14 +30,14 @@ A server can offer these in its own admin UI or its own routes. The app never ca
 
 ## A sync session
 
-![Sequence of a sync session between the app and the server: capabilities, sign in, catch up, write with merge on 412, track upload, clubs.](../diagrams/sync-session.svg)
+![Sequence of a sync session between the app and the server: capabilities, sign in, catch up, write, 412 reloads the item, track upload, clubs.](../diagrams/sync-session.svg)
 
 The numbered list below is the text version of the diagram.
 
 1. **Discover.** The client calls [`GET /`](reference.md#getcapabilities). The client uses only what the server announces: password or OAuth sign in, signup, clubs and the size limits. See [Capabilities](reference.md#schema-capabilities) for what the client does with each field.
 2. **Sign in.** With a password, the client posts to [`/auth/password`](reference.md#signinwithpassword). It gets a [Session](reference.md#schema-session) with an opaque token. With OAuth, the client opens a popup at [`/auth/redirect/{provider}`](reference.md#oauthredirect). It gets the same session back through [`/auth/callback`](reference.md#oauthcallback). The client puts the token in `Authorization: Bearer` on every other call.
 3. **Catch up.** For each collection, the client calls [`GET /{collection}`](reference.md#listchanges) with the last cursor it stored. It repeats the call while `more` is true. It applies the items and tombstones to its local copy.
-4. **Write.** The client sends [`PUT /{collection}/{id}`](reference.md#putitem). It uses `If-None-Match: *` to create an item and `If-Match` to update an item. On a 412, the answer holds the current item. The client merges the two items and sends the request again.
+4. **Write.** The client sends [`PUT /{collection}/{id}`](reference.md#putitem). It uses `If-None-Match: *` to create an item and `If-Match` to update an item. On a 412, the answer holds the current item. The client puts that item in its cache and the user applies the change again.
 5. **Upload tracks.** For a flight with a file, the client sends the original file with [`PUT /flights/{id}/track`](reference.md#puttrack). It sends the parsed fixes with [`PUT /flights/{id}/track.json`](reference.md#puttrackjson). Another device gets them with the matching `GET`.
 6. **Read a club.** When the server announces `clubs: true`, [`GET /clubs`](reference.md#listclubs) lists the clubs. [`GET /clubs/{clubId}/flights`](reference.md#listclubflights) is a feed of the shared flights. The feed has its own track routes.
 
@@ -59,21 +59,15 @@ An item looks the same in every collection:
 
 ### Versions and preconditions
 
-Two devices of one pilot write the same item. Without a check, the later request wins and the other change is lost without a message. So every write is conditional on the item version. A server that checks the version and stores the write in one step cannot lose a change. A delete keeps a tombstone with a new version. A device that was offline then learns about the delete and cannot bring the item back by accident. See [`PUT /{collection}/{id}`](reference.md#putitem) and [`DELETE /{collection}/{id}`](reference.md#deleteitem).
+Two devices of one pilot write the same item. Without a check, the later request wins and the other change is lost without a message. So every write is conditional on the item version. A server that checks the version and stores the write in one step cannot lose a change. A delete keeps a tombstone with a new version. A device that was away then learns about the delete and cannot bring the item back by accident. See [`PUT /{collection}/{id}`](reference.md#putitem) and [`DELETE /{collection}/{id}`](reference.md#deleteitem).
 
-### Why the client merges
+### The server wins a conflict
 
-The server stores `data` and `times` as they are and never merges them. The server does not know what the fields mean, and it does not need to. On a 412, the client does a per field last write wins:
-
-1. Take the current item from the 412 body.
-2. For every field, keep the value whose `times` entry is newer. Without an entry the field counts as oldest.
-3. Retry the write with `If-Match` set to the current version.
-
-Two devices can change different fields of one flight. Both changes stay. Two devices can change the same field. The newer change stays, by the client clocks. Every server then behaves the same way. The merge rules can change without a server update.
+The server stores `data` and `times` as they are and never merges them. The server does not know what the fields mean, and it does not need to. A client writes only while it can reach the server. On a 412, the client takes the current item from the 412 body and shows it. The user then applies the change again. A client does not queue writes and does not merge, so two devices cannot silently overwrite each other.
 
 ### Cursors, not offsets
 
-An offset moves while items are written, so a feed would skip or repeat items. A cursor is a position that stays correct. A server can answer a cursor with an index seek and does not count rows. The cursor is opaque, so a server can change its format or lose its history. The client treats a 400 on a stored cursor as "start again from the beginning". Replaying is safe. A clean local item takes the server copy. An unsynced local edit merges field by field by `times`. A replay costs time, not edits. See [`GET /{collection}`](reference.md#listchanges).
+An offset moves while items are written, so a feed would skip or repeat items. A cursor is a position that stays correct. A server can answer a cursor with an index seek and does not count rows. The cursor is opaque, so a server can change its format or lose its history. The client treats a 400 on a stored cursor as "start again from the beginning". Replaying is safe. A replayed item replaces the cached copy. A replay costs time, not edits. See [`GET /{collection}`](reference.md#listchanges).
 
 ### Tracks are written once
 

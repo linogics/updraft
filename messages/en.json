@@ -623,5 +623,10 @@
   "plugin_grants_label": "Permissions of {name}",
   "club_none": "You are not in a club yet. Ask the server admin to add you to one.",
   "club_pick": "Club",
-  "club_share_with": "Share with {club}"
+  "club_share_with": "Share with {club}",
+  "sync_conflict": "Changed on another device. The latest version is loaded, apply your change again.",
+  "sync_offline_error": "The server cannot be reached. Nothing was changed.",
+  "sync_read_only_banner": "Offline. The logbook is read-only until the server is reachable again.",
+  "sync_read_only_hint": "Not available while offline.",
+  "sync_upload_failed": "Not uploaded: {id} ({error})"
 }

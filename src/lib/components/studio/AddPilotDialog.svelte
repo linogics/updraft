@@ -5,6 +5,7 @@
   import type { StudioState } from '#lib/state/studio.svelte';
   import { importFlights } from '#lib/storage/importFlights';
   import { addStored } from '#lib/studio/addPilots';
+  import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime } from '#lib/ui/format';
   import { trackAccept, trackFiles } from '#lib/ui/trackFiles';
 
@@ -127,7 +128,12 @@
         bind:this={fileInput}
         onchange={(e) => importFiles(e.currentTarget.files)}
       />
-      <button type="button" disabled={busy} onclick={() => fileInput.click()}>
+      <button
+        type="button"
+        disabled={busy || syncClient.readOnly}
+        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+        onclick={() => fileInput.click()}
+      >
         {busy ? m.drop_processing() : m.pilots_add_import()}
       </button>
       <span class="grow"></span>
