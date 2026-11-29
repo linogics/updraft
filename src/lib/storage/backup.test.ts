@@ -1,6 +1,8 @@
 import 'fake-indexeddb/auto';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import { PLUGIN_DOCKS } from '#lib/studio/plugins';
 
 import { restoreBackup } from './backup';
 
@@ -36,6 +38,46 @@ describe('restoreBackup validation', () => {
   });
 
   it('accepts an empty backup without localStorage', async () => {
-    expect(await restoreBackup(ok, 'merge')).toEqual({ flights: 0, manual: 0, cameraPaths: 0 });
+    expect(await restoreBackup(ok, 'merge')).toEqual({ flights: 0, manual: 0, cameraPaths: 0, plugins: [] });
+  });
+
+  it('rejects a broken plugin list and accepts old backups without it', async () => {
+    await expect(restoreBackup({ ...ok, plugins: 5 }, 'merge')).rejects.toThrow('plugin list');
+    await expect(restoreBackup(ok, 'merge')).resolves.toBeDefined();
+  });
+
+  it('returns valid plugin entries and skips broken ones', async () => {
+    const plugins = [
+      { id: 1 },
+      { id: 'a', name: 'A', url: 'ftp://x' },
+      { id: 'x/b', name: 'B', url: 'https://x.test/p.js' }
+    ];
+    const res = await restoreBackup({ ...ok, plugins }, 'merge');
+    expect(res.plugins).toEqual([{ id: 'x/b', name: 'B', url: 'https://x.test/p.js' }]);
+  });
+
+  it('filters plugins that are already installed', async () => {
+    const store = new Map<string, string>();
+    store.set(
+      'plugins',
+      JSON.stringify([{ id: 'x/b', name: 'B', url: 'https://x.test/p.js', kind: 'studio', dock: PLUGIN_DOCKS[0] }])
+    );
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k)
+    });
+
+    try {
+      const plugins = [
+        { id: 'x/b', name: 'B', url: 'https://x.test/p.js' },
+        { id: 'x/c', name: 'C', url: 'https://x.test/c.js' }
+      ];
+      const res = await restoreBackup({ ...ok, plugins }, 'replace');
+      expect(res.plugins.map((p) => p.id)).toEqual(['x/c']);
+      expect(store.get('plugins')).toContain('x/b');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

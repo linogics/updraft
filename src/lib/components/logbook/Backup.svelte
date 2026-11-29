@@ -1,6 +1,7 @@
 <script lang="ts">
   import { localDate } from '#lib/domain/formats/common';
   import { m } from '#lib/paraglide/messages';
+  import { addPlugin } from '#lib/plugins/actions';
   import { buildBackup, restoreBackup } from '#lib/storage/backup';
 
   let { ondone }: { ondone: () => void } = $props();
@@ -11,6 +12,9 @@
   let message = $state('');
   let failed = $state(false);
   let restored = $state(false);
+  let offered = $state<{ id: string; name: string; url: string }[]>([]);
+  let chosen = $state<string[]>([]);
+  let installing = $state(false);
 
   function say(text: string, error = false) {
     message = text;
@@ -56,10 +60,34 @@
       pending = null;
       say(m.backup_restored({ flights: n.flights, manual: n.manual, cameraPaths: n.cameraPaths }));
       restored = true;
+      offered = n.plugins;
+      chosen = [];
       ondone();
     } catch (err) {
       say(err instanceof Error ? err.message : String(err), true);
     }
+  }
+
+  async function installChosen() {
+    installing = true;
+    const errors: string[] = [];
+    const failedUrls: string[] = [];
+    let done = 0;
+    for (const p of offered.filter((e) => chosen.includes(e.url))) {
+      try {
+        await addPlugin(p.url);
+        done++;
+      } catch (err) {
+        failedUrls.push(p.url);
+        errors.push(m.backup_plugins_failed({ name: p.name, error: err instanceof Error ? err.message : String(err) }));
+      }
+    }
+
+    offered = offered.filter((e) => !chosen.includes(e.url) || failedUrls.includes(e.url));
+    chosen = [];
+    installing = false;
+    say([m.backup_plugins_done({ count: done }), ...errors].join(' '), errors.length > 0);
+    restored = true;
   }
 </script>
 
@@ -80,6 +108,17 @@
       <button onclick={() => restore('replace')}>{m.backup_replace()}</button>
     </div>
   {/if}
+  {#if offered.length}
+    <fieldset>
+      <legend>{m.backup_plugins_legend()}</legend>
+      {#each offered as p (p.url)}
+        <label class="check"><input type="checkbox" value={p.url} bind:group={chosen} /> {p.name} ({p.url})</label>
+      {/each}
+      <p class="muted">{m.plugin_trust_warning()}</p>
+      <p class="muted">{m.backup_plugins_grants()}</p>
+      <button onclick={installChosen} disabled={installing || !chosen.length}>{m.backup_plugins_install()}</button>
+    </fieldset>
+  {/if}
   {#if message}<p class:error={failed} role="status">{message}</p>{/if}
   {#if restored}<button onclick={() => location.reload()}>{m.backup_reload()}</button>{/if}
 </div>
@@ -94,6 +133,12 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     margin: var(--space-2) 0;
+  }
+  fieldset {
+    margin: var(--space-2) 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
   .error {
     color: var(--danger);
