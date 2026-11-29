@@ -5,39 +5,62 @@
 @import '@fontsource/geist-mono/400.css';
 @import '@fontsource/geist-mono/500.css';
 
-:root {
-  --bg: #0a090d;
-  --surface: #121117;
-  --surface-2: #1a1821;
-  --border: #25222e;
-  --border-hi: #3a3548;
-  --text: #e9e6f0;
-  --muted: #8b8599;
-  --danger: #e5484d;
-  --warn: #e5a500;
-  --ok: #30a46c;
-  /* Brand: cyan marks the primary action and selection, purple marks tabs. */
-  --primary: #00aed9;
-  --primary-hi: #6fd6ef;
-  --primary-dim: rgb(0 174 217 / 0.2);
-  --secondary: #8e2ab0;
-  /* Data colors. Needle is the chart cursor, climb and sink the vario scale. */
-  --needle: #f0b43c;
-  --climb: #e66767;
-  --sink: #3987e5;
-  /* Badge tiers, Bronze to Legend. */
-  --tier-none: var(--border);
-  --tier-bronze: #b87333;
-  --tier-silver: #9aa4ae;
-  --tier-gold: #e0a800;
-  --tier-platinum: #5fb3c9;
-  --tier-diamond: #3ea8f0;
-  --tier-cloudbase: #6f86ff;
-  --tier-stratos: #a46bf0;
-  --tier-legend: #f0506e;
-  --display: 'Sora', system-ui, sans-serif;
-  --mono: 'Geist Mono', ui-monospace, monospace;
-  color-scheme: dark;
+@layer tokens, base, ui;
+
+@layer tokens {
+  :root {
+    /* Neutral zinc surfaces. Cyan and purple are the only chromatic chrome colors. */
+    --bg: #09090b;
+    --surface: #111113;
+    --surface-2: #18181b;
+    --border: #27272a;
+    --border-hi: #3f3f46;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    /* Border of controls. At least 3:1 against surface and bg (WCAG 1.4.11). */
+    --input: #71717a;
+    --danger: #e5484d;
+    --warn: #e5a500;
+    --ok: #30a46c;
+    /* Brand: cyan marks the primary action and selection, purple marks tabs. */
+    --primary: #00aed9;
+    --primary-hi: #6fd6ef;
+    --primary-dim: rgb(0 174 217 / 0.2);
+    --primary-fg: #04161b;
+    --secondary: #8e2ab0;
+    --secondary-fg: #ffffff;
+    --ring: #00aed9;
+    /* Data colors. Needle is the chart cursor, climb and sink the vario scale. */
+    --needle: #f0b43c;
+    --climb: #e66767;
+    --sink: #3987e5;
+    /* Badge tiers, Bronze to Legend. */
+    --tier-none: var(--border);
+    --tier-bronze: #b87333;
+    --tier-silver: #9aa4ae;
+    --tier-gold: #e0a800;
+    --tier-platinum: #5fb3c9;
+    --tier-diamond: #3ea8f0;
+    --tier-cloudbase: #6f86ff;
+    --tier-stratos: #a46bf0;
+    --tier-legend: #f0506e;
+    --display: 'Sora', system-ui, sans-serif;
+    --mono: 'Geist Mono', ui-monospace, monospace;
+    --radius-sm: 4px;
+    --radius: 6px;
+    --radius-lg: 10px;
+    --control-h: 28px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --text-xs: 11px;
+    --text-sm: 12px;
+    --text-md: 13px;
+    --text-lg: 16px;
+    --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.3);
+    color-scheme: dark;
+  }
 }
 
 * {
@@ -52,41 +75,7 @@ body {
   color: var(--text);
   font: 14px/1.4 var(--display);
   font-variant-numeric: tabular-nums;
-}
-
-button,
-select {
-  font: inherit;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px 10px;
-  cursor: pointer;
-}
-
-button:hover,
-select:hover {
-  border-color: var(--border-hi);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-h3 {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-:focus-visible {
-  outline: 2px solid var(--primary-hi);
-  outline-offset: 2px;
+  accent-color: var(--primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -98,41 +87,283 @@ h3 {
   }
 }
 
-/* Boxed page section, same look as the logbook charts. */
-.card {
-  padding: 16px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
+/* Cesium draws its own widgets, so the base look stops at the viewer. */
+@layer base {
+  @scope (body) to (.cesium-viewer) {
+    button,
+    select,
+    textarea,
+    input:is(
+      :not([type]),
+      [type='text'],
+      [type='number'],
+      [type='date'],
+      [type='password'],
+      [type='search'],
+      [type='email'],
+      [type='url'],
+      [type='time'],
+      [type='datetime-local']
+    ) {
+      font: inherit;
+      font-size: var(--text-md);
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--input);
+      border-radius: var(--radius);
+      min-height: var(--control-h);
+    }
 
-@media (max-width: 600px) {
-  .card {
-    padding: 10px;
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: 0 var(--space-3);
+      cursor: pointer;
+    }
+
+    select,
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']) {
+      padding: 0 var(--space-2);
+    }
+
+    textarea {
+      padding: var(--space-1) var(--space-2);
+    }
+
+    button:hover:not(:disabled),
+    select:hover:not(:disabled) {
+      background: var(--border);
+    }
+
+    :is(button, select, textarea, input):disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    input:is([type='file'], [type='checkbox'], [type='radio'], [type='range']) {
+      cursor: pointer;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: var(--muted);
+    }
+
+    /* Customizable select where supported. Other browsers keep the native picker. */
+    @supports (appearance: base-select) {
+      select,
+      select::picker(select) {
+        appearance: base-select;
+      }
+
+      select {
+        align-items: center;
+      }
+
+      select::picker(select) {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border-hi);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-pop);
+        padding: var(--space-1);
+      }
+
+      select option {
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-sm);
+      }
+
+      select option:hover {
+        background: var(--surface-2);
+      }
+    }
+
+    progress {
+      accent-color: var(--primary);
+    }
   }
 }
 
-/* Master on/off switch of a feature. Its other controls sit in a fieldset that greys out while it is off. */
-.switch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
+@layer base {
+  h3 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  dialog,
+  [popover] {
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-hi);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-pop);
+  }
+
+  /* Fade in on open. Exit is instant, which also keeps popovers that CSS forces visible (the sidebar) intact. */
+  dialog[open],
+  [popover]:popover-open {
+    transition-property: opacity, transform;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+    }
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
 }
 
-.switch input {
-  accent-color: var(--primary);
-  margin: 0;
-  cursor: pointer;
+@layer ui {
+  /* Boxed page section, same look as the logbook charts. */
+  .card {
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  @media (max-width: 600px) {
+    .card {
+      padding: 10px;
+    }
+  }
+
+  /* Master on/off switch of a feature. Its other controls sit in a fieldset that greys out while it is off. */
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+  }
+
+  .switch input {
+    margin: 0;
+    cursor: pointer;
+  }
+
+  fieldset.feature {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+
+  fieldset.feature:disabled {
+    opacity: 0.5;
+  }
+
+  @scope (body) to (.cesium-viewer) {
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hi);
+      border-color: var(--primary-hi);
+    }
+
+    button.ghost {
+      background: transparent;
+      border-color: transparent;
+    }
+
+    button.ghost:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: transparent;
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--danger) 15%, transparent);
+      border-color: var(--danger);
+    }
+
+    button.icon {
+      justify-content: center;
+      width: var(--control-h);
+      padding: 0;
+    }
+
+    button.link {
+      background: none;
+      border-color: transparent;
+      color: var(--primary-hi);
+      min-height: 0;
+      padding: 0;
+      text-decoration: underline;
+    }
+
+    button.link:hover:not(:disabled) {
+      border-color: transparent;
+      color: var(--text);
+    }
+
+    button[aria-pressed='true'] {
+      background: var(--primary-dim);
+      border-color: var(--primary);
+      color: var(--primary-hi);
+    }
+
+    button[role='tab'] {
+      background: none;
+      border-color: transparent;
+      border-radius: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+    }
+
+    button[role='tab']:hover:not(:disabled) {
+      color: var(--text);
+      border-color: transparent;
+      border-bottom-color: var(--border-hi);
+    }
+
+    button[role='tab'][aria-selected='true'] {
+      color: var(--text);
+      border-bottom-color: var(--secondary);
+    }
+  }
 }
 
-fieldset.feature {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
+/* Keep control borders and the focus ring visible in Windows high contrast. */
+@media (forced-colors: active) {
+  @scope (body) to (.cesium-viewer) {
+    button,
+    select,
+    textarea,
+    input {
+      border-color: ButtonText;
+    }
+  }
 
-fieldset.feature:disabled {
-  opacity: 0.5;
+  :focus-visible {
+    outline-color: Highlight;
+  }
 }
