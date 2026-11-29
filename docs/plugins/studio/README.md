@@ -50,6 +50,46 @@ The dialog shows these validation messages when you add the plugin:
 
 Data comes from services and never from `ctx` itself. The studio offers `updraft/studio@1` and `updraft/flight-analysis@1`, see the [service reference](../service/reference/README.md).
 
+## Styling
+
+The panel `el` is in the page DOM, not in a shadow root. The app styles apply to it:
+
+- `button`, `select`, `textarea` and text inputs get the app look: height, border, radius, font and focus ring. Checkboxes, radios, range sliders and progress bars use the brand color.
+- Links get the brand color.
+- To get the same look, use these elements without your own colors or borders.
+
+Button variants. Add the class to a `button`:
+
+| Class      | Look                                       |
+| ---------- | ------------------------------------------ |
+| `primary`  | Cyan fill. Use it for the main action.     |
+| `ghost`    | No fill and no border until hover.         |
+| `danger`   | Red text and border.                       |
+| `icon`     | Square button for one icon.                |
+| `link`     | Looks like a link.                         |
+
+A `button` with `aria-pressed="true"` shows the selected look. A `button` with `role="tab"` and `aria-selected="true"` shows the tab look.
+
+Tokens. Use them as `var(--name)` in your styles:
+
+| Token                                                   | Use                                                  |
+| ------------------------------------------------------- | ---------------------------------------------------- |
+| `--bg`, `--surface`, `--surface-2`                      | Background of the page, of panels and of controls.   |
+| `--text`, `--muted`                                     | Main text and secondary text.                        |
+| `--border`, `--border-hi`, `--input`                    | Soft borders, strong borders and control borders.    |
+| `--primary`, `--primary-hi`, `--primary-dim`, `--primary-fg` | Cyan accent, light accent, accent tint, text on cyan. |
+| `--secondary`, `--secondary-fg`                         | Purple accent and text on purple.                    |
+| `--danger`, `--warn`, `--ok`                            | Status colors.                                       |
+| `--ring`                                                | Focus ring color.                                    |
+| `--radius-sm`, `--radius`, `--radius-lg`                | Corner radius 4, 6 and 10 px.                        |
+| `--control-h`                                           | Control height, 28 px.                               |
+| `--space-1` to `--space-4`                              | Spacing 4, 8, 12 and 16 px.                          |
+| `--text-xs`, `--text-sm`, `--text-md`, `--text-lg`      | Font size 11, 12, 13 and 16 px.                      |
+| `--shadow-pop`                                          | Shadow of menus, popovers and dialogs.               |
+| `--display`, `--mono`                                   | Text font and number font.                           |
+
+The data colors (`--climb`, `--sink`, `--needle` and the `--tier-*` colors) are for flight data and badges. Do not use them for buttons or borders.
+
 ## Lifecycle
 
 - The app knows a studio plugin only by its URL, id, name and dock. The app does not import the module until the panel is shown. The app imports installed service plugins first, because the panel can require one of their services.
