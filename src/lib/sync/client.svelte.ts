@@ -293,7 +293,12 @@ export class SyncClient {
         (n, c) => n + server.live[c].filter((id) => !local[c].includes(id)).length,
         0
       );
-      choice = await this.ask({ local: counts(local), server: counts(server.live), uploads: localTotal, deletes: extra });
+      choice = await this.ask({
+        local: counts(local),
+        server: counts(server.live),
+        uploads: localTotal,
+        deletes: extra
+      });
     }
 
     if (choice === 'cancel') return false;
@@ -308,7 +313,7 @@ export class SyncClient {
       for (const c of SYNC_COLLECTIONS) {
         for (const id of server.live[c].filter((id) => !local[c].includes(id))) {
           try {
-            const res = await remote.delete(c, id, server.versions[c]!.get(id)!);
+            const res = await remote.delete(c, id, server.versions[c].get(id)!);
             if (res !== 'gone' && !res.ok) throw new Error('The server copy changed.');
           } catch (e) {
             errors.push(m.sync_upload_failed({ id, error: message(e) }));
@@ -328,6 +333,7 @@ export class SyncClient {
     const live: Record<SyncCollection, string[]> = { flights: [], 'camera-paths': [], routes: [] };
     const versions: Partial<Record<SyncCollection, Map<string, string>>> = {};
     for (const c of SYNC_COLLECTIONS) {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain data for the repository, not UI state
       const seen = (versions[c] = new Map<string, string>());
       let cursor: string | null = null;
       for (;;) {

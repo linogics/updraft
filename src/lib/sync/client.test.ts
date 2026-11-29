@@ -58,7 +58,7 @@ describe('SyncClient', () => {
 
     expect(b.client.engine).not.toBeNull();
     expect(b.client.session).toEqual({ user: 'a@example.org' });
-    b.client.disconnect();
+    await b.client.disconnect();
   });
 
   it('refuses a server that does not speak v2', async () => {
@@ -87,14 +87,14 @@ describe('SyncClient', () => {
     expect(client.hasClub).toBe(true);
     expect(client.clubs).toEqual([{ id: 'c1', name: 'One' }]);
     expect(await client.clubEntries('c1')).toEqual([]);
-    client.disconnect();
+    void client.disconnect();
 
     const plain = setup(newServer());
     configure();
     await plain.client.init();
     await plain.client.signIn({ kind: 'password' }, LOGIN);
     expect(plain.client.hasClub).toBe(false);
-    plain.client.disconnect();
+    await plain.client.disconnect();
   });
 
   it('does nothing without a config', async () => {
@@ -132,7 +132,7 @@ describe('SyncClient', () => {
     const done = spy.signIn({ kind: 'password' }, LOGIN);
     expect(calls.some((c) => c.endsWith('/auth/password'))).toBe(true);
     await done;
-    spy.disconnect();
+    await spy.disconnect();
   });
 
   it('uploads everything on the first sign in and switches accounts', async () => {
@@ -351,7 +351,7 @@ describe('SyncClient', () => {
     configure();
     await other.client.init();
     await other.client.signIn({ kind: 'password' }, LOGIN);
-    other.client.disconnect();
+    await other.client.disconnect();
 
     const { client, repo } = setup(handle);
     configure();
@@ -366,7 +366,7 @@ describe('SyncClient', () => {
     expect((await client.fetchTrack('remote')).length).toBe(1);
     expect((await repo.get('remote'))?.fixes).toHaveLength(1);
     off();
-    client.disconnect();
+    void client.disconnect();
   });
 
   it('forgets the token when the server refuses it', async () => {
