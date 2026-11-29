@@ -128,9 +128,9 @@
   .side {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-4);
     min-height: 100%;
-    padding: 16px;
+    padding: var(--space-4);
   }
   ul {
     display: grid;
@@ -141,10 +141,10 @@
   }
   .entry {
     display: grid;
-    gap: 4px;
-    padding: 12px 14px;
+    gap: var(--space-1);
+    padding: var(--space-3) 14px;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--surface-2);
     /* Inner bezel, like the rim of an instrument face. */
     box-shadow:
@@ -159,7 +159,7 @@
   .entry span,
   .entry em {
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-style: normal;
   }
   .entry em {
@@ -187,7 +187,7 @@
   }
   .meta {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     margin-top: auto;
   }
   .meta :global(select) {
@@ -199,7 +199,7 @@
     place-items: center;
     width: 30px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--surface-2);
     color: var(--text);
     font-weight: 600;
@@ -215,7 +215,7 @@
       min-height: 0;
     }
     main {
-      padding: 20px 16px 40px;
+      padding: 20px var(--space-4) 40px;
     }
   }
 </style>

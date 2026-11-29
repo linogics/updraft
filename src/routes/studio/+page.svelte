@@ -353,7 +353,7 @@
   .panel {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     overflow: hidden;
   }
   header {
@@ -420,11 +420,11 @@
     display: grid;
     gap: 6px;
     max-width: min(420px, calc(100vw - 32px));
-    padding: 10px 12px;
-    font-size: 13px;
+    padding: 10px var(--space-3);
+    font-size: var(--text-md);
     background: var(--surface);
     border: 1px solid var(--border-hi);
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
   }
   .notice p {
     margin: 0;
@@ -438,8 +438,8 @@
     z-index: 20;
     display: grid;
     place-items: center;
-    padding: 4px;
-    font-size: 12px;
+    padding: var(--space-1);
+    font-size: var(--text-sm);
     font-weight: 500;
     text-align: center;
     color: var(--text);

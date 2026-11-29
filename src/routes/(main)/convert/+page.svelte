@@ -195,26 +195,29 @@
     gap: 20px;
   }
   h1 {
-    margin: 12px 0 0;
+    margin: var(--space-3) 0 0;
     font: 600 32px/1.1 var(--display);
   }
   header p {
-    margin: 4px 0 0;
+    margin: var(--space-1) 0 0;
     color: var(--muted);
   }
   .options {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: var(--space-4);
   }
   .options .check {
     flex: 1;
   }
+  select {
+    min-width: 120px;
+  }
   .note {
     margin: 0;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   table {
     width: 100%;
@@ -224,27 +227,27 @@
     text-align: left;
     font-weight: 500;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   th,
   td {
-    padding: 6px 8px;
+    padding: 6px var(--space-2);
     border-bottom: 1px solid var(--border);
   }
   .formats {
     display: grid;
     justify-items: start;
-    gap: 8px;
+    gap: var(--space-2);
   }
   h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
   /* Each row spans the list's 4 columns through subgrid, so the columns line up like a table. */
   ul {
     display: grid;
     grid-template-columns: repeat(4, auto);
-    gap: 4px 16px;
+    gap: var(--space-1) var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -259,9 +262,9 @@
   .badge {
     padding: 0 6px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .muted {
     color: var(--muted);

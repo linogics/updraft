@@ -75,12 +75,12 @@
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     max-width: calc(100vw - 32px);
-    padding: 8px 8px 8px 14px;
+    padding: var(--space-2) var(--space-2) var(--space-2) 14px;
     background: var(--surface-2);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
   }
   @keyframes sweep {

@@ -99,10 +99,10 @@
   }
   section {
     display: grid;
-    gap: 8px;
-    padding: 16px;
+    gap: var(--space-2);
+    padding: var(--space-4);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--surface-2);
   }
   h1,
@@ -116,39 +116,39 @@
     overflow-wrap: anywhere;
   }
   h3 {
-    margin-top: 8px;
-    font-size: 14px;
+    margin-top: var(--space-2);
+    font-size: var(--text-md);
   }
   .muted {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   .methods {
     display: grid;
-    gap: 12px;
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .methods li {
     display: grid;
-    gap: 4px;
-    padding-top: 12px;
+    gap: var(--space-1);
+    padding-top: var(--space-3);
     border-top: 1px solid var(--border);
   }
   .sig {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .name {
     font-weight: 600;
   }
   .badge {
-    padding: 1px 8px;
+    padding: 1px var(--space-2);
     border: 1px solid var(--border);
     border-radius: 999px;
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   /* The text says read or write, color only adds to it. */
   .badge.write {
@@ -158,14 +158,14 @@
   dl {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
-    gap: 2px 12px;
+    gap: 2px var(--space-3);
     margin: 0;
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   dd {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: var(--space-1) var(--space-3);
     margin: 0;
   }
   dt {
@@ -176,8 +176,8 @@
   }
   .block {
     display: block;
-    padding: 8px;
-    border-radius: 8px;
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
     background: var(--bg);
   }
   summary {
