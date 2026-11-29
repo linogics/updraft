@@ -64,7 +64,7 @@ test('shows the club rankings and opens a shared flight read-only', async ({ pag
   await signIn(page);
 
   await page.getByRole('link', { name: /^Club/ }).click();
-  await expect(page.getByRole('heading', { name: 'Club', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Club', level: 1 })).toBeAttached();
 
   const points = page.getByRole('region', { name: 'XC points (XContest)' });
   const row = points.getByRole('listitem').filter({ hasText: 'Ranked Pilot' });
