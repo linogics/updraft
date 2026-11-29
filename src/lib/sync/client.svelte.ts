@@ -7,7 +7,7 @@ import type { IndexedDbFlightRepository } from '#lib/storage/indexeddb';
 import { loadSyncConfig, parseSyncConfig, type SyncConfig, writeOverride } from './config';
 import { SyncEngine, type SyncOptions } from './engine.svelte';
 import { createRemote } from './remote';
-import type { AuthMethod } from './types';
+import { type AuthMethod, SYNC_COLLECTIONS, type SyncCollection } from './types';
 import { SessionStore, signInWithPopup, type StoredSession } from './v2/auth';
 import { type Capabilities, type Club, SyncApi } from './v2/http';
 
@@ -35,6 +35,31 @@ export function parseFixes(raw: unknown[]): Fix[] {
   return fixes.sort((a, b) => a.t - b.t);
 }
 
+export interface Counts {
+  flights: number;
+  cameraPaths: number;
+  routes: number;
+}
+
+export type LinkChoice = 'local' | 'server' | 'cancel';
+
+/** Data on both sides after a sign in. The pilot picks which copy stays. */
+export interface LinkQuestion {
+  local: Counts;
+  server: Counts;
+  /** What "keep this device" puts on the server and removes from it. */
+  uploads: number;
+  deletes: number;
+}
+
+const counts = (n: Record<SyncCollection, { length: number }>): Counts => ({
+  flights: n.flights.length,
+  cameraPaths: n['camera-paths'].length,
+  routes: n.routes.length
+});
+
+const total = (c: Counts) => c.flights + c.cameraPaths + c.routes;
+
 /** Owns the one server connection and the one engine of the app, and what the sync UI shows. */
 export class SyncClient {
   /** False until `init` has looked for a config. */
@@ -53,12 +78,15 @@ export class SyncClient {
   busy = $state(false);
   /** Records the first upload to an account could not put on the server. */
   uploadErrors = $state.raw<string[]>([]);
+  /** Set while a sign in waits for the pilot to pick a copy. Answer with `choose`. */
+  pending = $state.raw<LinkQuestion | null>(null);
   /** The browser's idea of the connection, kept reactive. */
   private online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
 
   private api: SyncApi | null = null;
   private store: SessionStore | null = null;
   private started: Promise<void> | undefined;
+  private answer: ((choice: LinkChoice) => void) | null = null;
   private listeners: ((count: number) => void)[] = [];
   private readonly repo: IndexedDbFlightRepository;
   private readonly engineOpts: SyncOptions;
@@ -127,12 +155,19 @@ export class SyncClient {
     await this.setup(config);
   }
 
-  /** Forgets the server. Local data stays. */
-  disconnect(): void {
+  /** Forgets the server. The records stay as plain local records. */
+  async disconnect(): Promise<void> {
+    this.cancelQuestion();
     this.stopEngine();
     this.store?.set(null);
     writeOverride(null);
     this.reset(null);
+    await this.repo.clearSync();
+  }
+
+  /** Answers the question of `pending`. */
+  choose(choice: LinkChoice) {
+    this.answer?.(choice);
   }
 
   /**
@@ -168,11 +203,11 @@ export class SyncClient {
     return this.finishSignIn(api.signUp(input.email, input.password).then(toStored));
   }
 
-  signOut(): void {
-    this.stopEngine();
-    this.store?.set(null);
-    this.session = null;
-    this.clubs = [];
+  /** The server keeps the data, so the cache of this device is wiped. */
+  async signOut(): Promise<void> {
+    this.cancelQuestion();
+    this.leave();
+    await this.repo.wipe();
   }
 
   syncNow(): Promise<void> {
@@ -220,7 +255,11 @@ export class SyncClient {
     try {
       const session = await signing;
       this.store?.set(session);
-      await this.switchAccount(session);
+      if (!(await this.link(session))) {
+        this.leave();
+        return;
+      }
+
       // Keeps a preset server after sign in, /config.json is not cached, so an offline start would lose it.
       writeOverride(this.config);
       this.session = { user: session.user };
@@ -228,22 +267,107 @@ export class SyncClient {
       this.startEngine();
       await this.engine?.syncNow();
     } catch (e) {
+      this.repo.setRemote(null);
       this.error = message(e);
     } finally {
       this.busy = false;
     }
   }
 
-  /** A different account must get everything from this device and start pulling from the beginning. */
-  private async switchAccount(session: StoredSession) {
+  /**
+   * Decides what happens to the data of this device and the server when a pilot signs in. Returns false when the
+   * pilot cancelled. The account is stored last, so an interrupted run asks again.
+   */
+  private async link(session: StoredSession): Promise<boolean> {
     const account = `${this.config!.url}|${session.user}`;
-    const state = await this.repo.getSyncState();
-    if (state.account === account) return;
+    if ((await this.repo.getSyncState()).account === account) return true;
+
+    const api = this.api!;
+    const local = await this.repo.localIds();
+    const server = await this.serverItems();
+    const localTotal = total(counts(local));
+    const serverTotal = total(counts(server.live));
+    let choice: LinkChoice = 'local';
+    if (localTotal && serverTotal) {
+      const extra = SYNC_COLLECTIONS.reduce(
+        (n, c) => n + server.live[c].filter((id) => !local[c].includes(id)).length,
+        0
+      );
+      choice = await this.ask({ local: counts(local), server: counts(server.live), uploads: localTotal, deletes: extra });
+    }
+
+    if (choice === 'cancel') return false;
+
+    if (choice === 'server') {
+      await this.repo.wipe();
+    } else if (localTotal) {
+      const remote = createRemote(api, this.repo);
+      this.repo.setRemote(remote);
+      const failed = await this.repo.uploadAll(server.versions);
+      const errors = failed.map((f) => m.sync_upload_failed({ id: f.id, error: f.error }));
+      for (const c of SYNC_COLLECTIONS) {
+        for (const id of server.live[c].filter((id) => !local[c].includes(id))) {
+          try {
+            const res = await remote.delete(c, id, server.versions[c]!.get(id)!);
+            if (res !== 'gone' && !res.ok) throw new Error('The server copy changed.');
+          } catch (e) {
+            errors.push(m.sync_upload_failed({ id, error: message(e) }));
+          }
+        }
+      }
+
+      this.uploadErrors = errors;
+    }
 
     await this.repo.setSyncState({ cursors: {}, account });
-    this.repo.setRemote(createRemote(this.api!, this.repo));
-    const failed = await this.repo.uploadAll();
-    this.uploadErrors = failed.map((f) => m.sync_upload_failed({ id: f.id, error: f.error }));
+    return true;
+  }
+
+  /** Every item the server holds. `live` skips deleted ones, `versions` keeps them, a new write needs their version. */
+  private async serverItems() {
+    const live: Record<SyncCollection, string[]> = { flights: [], 'camera-paths': [], routes: [] };
+    const versions: Partial<Record<SyncCollection, Map<string, string>>> = {};
+    for (const c of SYNC_COLLECTIONS) {
+      const seen = (versions[c] = new Map<string, string>());
+      let cursor: string | null = null;
+      for (;;) {
+        const page = await this.api!.listChanges(c, cursor, this.maxPage());
+        for (const i of page.items) {
+          seen.set(i.id, i.version);
+          if (i.deleted) live[c] = live[c].filter((id) => id !== i.id);
+          else if (!live[c].includes(i.id)) live[c].push(i.id);
+        }
+
+        cursor = page.cursor;
+        if (!page.more) break;
+      }
+    }
+
+    return { live, versions: versions as Record<SyncCollection, Map<string, string>> };
+  }
+
+  private ask(question: LinkQuestion): Promise<LinkChoice> {
+    return new Promise((resolve) => {
+      this.pending = question;
+      this.answer = (choice) => {
+        this.pending = null;
+        this.answer = null;
+        resolve(choice);
+      };
+    });
+  }
+
+  /** A disconnect or sign out while the question is open counts as cancel. */
+  private cancelQuestion() {
+    this.answer?.('cancel');
+  }
+
+  /** Back to the sign in form, the server stays configured. */
+  private leave() {
+    this.stopEngine();
+    this.store?.set(null);
+    this.session = null;
+    this.clubs = [];
   }
 
   private reset(config: SyncConfig | null) {
