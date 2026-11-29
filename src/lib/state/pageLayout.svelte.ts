@@ -44,6 +44,11 @@ export class PageLayout {
     this.save({ ...this.without(id), hidden: this.value.hidden.filter((x) => x !== id) });
   }
 
+  /** Puts a layout back from the undo history. */
+  restore(next: PageLayoutValue) {
+    this.save(next);
+  }
+
   reset() {
     this.save(parsePageLayout(null, this.known(), this.collapsed));
   }
