@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { m } from '#lib/paraglide/messages';
+  import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 
   /**
-   * Window splitter (WAI-ARIA pattern). Drag or arrow keys resize, Enter or the chevron collapses,
-   * double-click resets. `sign` is -1 when moving left/up makes the controlled panel bigger,
-   * `scale` converts pixels to the unit of `value`.
+   * Window splitter (WAI-ARIA pattern). Drag or arrow keys resize, Enter collapses,
+   * double-click resets. With `ontoggle`, dragging below half of `min` collapses the panel and
+   * dragging back reopens it, a click on the collapsed strip reopens it. `sign` is -1 when moving
+   * left/up makes the controlled panel bigger, `scale` converts pixels to the unit of `value`.
    */
   let {
     label,
@@ -33,19 +35,38 @@
   } = $props();
 
   const KEY_STEP_PX = 16;
-  let start: { pos: number; value: number } | null = $state(null);
+  const CLICK_SLOP_PX = 3;
+  let start: { pos: number; value: number; wasOpen: boolean; moved: boolean } | null = $state(null);
 
   const pos = (e: PointerEvent) => (axis === 'x' ? e.clientX : e.clientY);
 
   function down(e: PointerEvent) {
-    if (!open || e.button !== 0) return;
+    if (e.button !== 0) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    start = { pos: pos(e), value };
+    // A collapsed panel drags out from zero.
+    start = { pos: pos(e), value: open ? value : 0, wasOpen: open, moved: false };
   }
 
   function move(e: PointerEvent) {
-    if (start) onchange(start.value + sign * (pos(e) - start.pos) * scale);
+    if (!start) return;
+    const delta = pos(e) - start.pos;
+    if (Math.abs(delta) >= CLICK_SLOP_PX) start.moved = true;
+    const raw = start.value + sign * delta * scale;
+    if (!ontoggle) {
+      if (open) onchange(raw);
+    } else if (raw < min / 2) {
+      if (open) ontoggle();
+    } else {
+      if (!open) ontoggle();
+      onchange(open ? raw : Math.max(raw, min));
+    }
+  }
+
+  function up() {
+    // A plain click on the collapsed strip reopens at the stored size.
+    if (start && !start.wasOpen && !start.moved && !open) ontoggle?.();
+    start = null;
   }
 
   function key(e: KeyboardEvent) {
@@ -59,17 +80,9 @@
     else return;
     e.preventDefault();
   }
-
-  // Chevron points the way the panel moves when clicked.
-  const chevron = $derived.by(() => {
-    const towards = (sign === -1) === open; // true: panel grows towards the start (left/up) side
-    if (axis === 'x') return towards ? '›' : '‹';
-    return towards ? '⌄' : '⌃';
-  });
 </script>
 
-<!-- The button is a sibling of the separator, so assistive tech lists it. -->
-<div class="splitter {axis}" class:closed={!open} class:start={sign === 1}>
+<div class="splitter {axis}">
   <!-- A focusable separator is an interactive widget in ARIA, Svelte does not know that. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
@@ -84,48 +97,38 @@
     aria-valuemax={max}
     onpointerdown={down}
     onpointermove={move}
-    onpointerup={() => (start = null)}
+    onpointerup={up}
     onpointercancel={() => (start = null)}
     ondblclick={() => open && onreset()}
     onkeydown={key}
-  ></div>
-  {#if ontoggle}
-    <button
-      tabindex="-1"
-      aria-label={open
-        ? m.splitter_collapse({ label: label.toLowerCase() })
-        : m.splitter_expand({ label: label.toLowerCase() })}
-      aria-expanded={open}
-      onclick={ontoggle}
-    >
-      {chevron}
-    </button>
-  {/if}
+  >
+    {#if axis === 'x'}
+      <EllipsisVertical class="grip" size={14} aria-hidden="true" />
+    {:else}
+      <Ellipsis class="grip" size={14} aria-hidden="true" />
+    {/if}
+  </div>
 </div>
 
 <style>
   .splitter {
     position: relative;
     z-index: 3;
-    display: grid;
-    place-items: center;
   }
   .bar {
     position: absolute;
     inset: 0;
+    display: grid;
+    place-items: center;
     touch-action: none;
   }
   /* The gutter between panels is the handle. A thin line shows on hover, drag and focus. */
   .x .bar {
     inset: 0 2px;
-  }
-  .y .bar {
-    inset: 2px 0;
-  }
-  .x .bar {
     cursor: col-resize;
   }
   .y .bar {
+    inset: 2px 0;
     cursor: row-resize;
   }
   .splitter.x {
@@ -138,7 +141,6 @@
   .bar::before {
     content: '';
     position: absolute;
-    inset: -4px;
   }
   .x .bar::before {
     inset: 0 -4px;
@@ -152,30 +154,15 @@
     background: var(--primary-hi);
     outline: none;
   }
-  button {
-    position: relative;
-    min-height: 0;
-    padding: 0;
-    border-radius: var(--radius-sm);
-    line-height: 1;
+  .bar :global(.grip) {
     color: var(--muted);
+    opacity: 0.5;
+    pointer-events: none;
   }
-  .x button {
-    width: 14px;
-    height: 32px;
-  }
-  .y button {
-    width: 32px;
-    height: 14px;
-  }
-  /* A closed side panel leaves the line at the screen edge: keep the chevron inside. */
-  .x.closed button {
-    transform: translateX(-4px);
-  }
-  .x.closed.start button {
-    transform: translateX(4px);
-  }
-  button:hover {
+  .splitter:hover .bar :global(.grip),
+  .bar.dragging :global(.grip),
+  .bar:focus-visible :global(.grip) {
     color: var(--text);
+    opacity: 1;
   }
 </style>

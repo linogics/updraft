@@ -428,8 +428,6 @@
   "prop_heading": "Cap",
   "prop_pitch": "Tangage",
   "prop_range": "Distance",
-  "splitter_collapse": "Réduire {label}",
-  "splitter_expand": "Développer {label}",
   "stats_arrive_next": "Arrivée à la prochaine ⌀",
   "stats_arrive_next_agl": "Arrivée à la prochaine ⌀ (AGL)",
   "stats_flight": "Vol",

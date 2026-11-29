@@ -428,8 +428,6 @@
   "prop_heading": "Kurs",
   "prop_pitch": "Neigung",
   "prop_range": "Distanz",
-  "splitter_collapse": "{label} einklappen",
-  "splitter_expand": "{label} ausklappen",
   "stats_arrive_next": "Ankunft am nächsten ⌀",
   "stats_arrive_next_agl": "Ankunft am nächsten ⌀ (AGL)",
   "stats_flight": "Flug",
