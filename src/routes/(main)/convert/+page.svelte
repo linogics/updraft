@@ -107,7 +107,7 @@
 
 <div class="convert">
   <header>
-    <h1>{m.home_convert_title()}</h1>
+    <h1 class="sr">{m.home_convert_title()}</h1>
     <p>{m.convert_intro()}</p>
   </header>
 
@@ -194,12 +194,16 @@
     display: grid;
     gap: 20px;
   }
-  h1 {
-    margin: var(--space-3) 0 0;
-    font: 600 32px/1.1 var(--display);
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   header p {
-    margin: var(--space-1) 0 0;
+    margin: 0;
     color: var(--muted);
   }
   .options {
