@@ -69,13 +69,37 @@ test('removing the thermal overlay panel turns it off, adding it turns it on', a
 test('a collapsed outliner stays collapsed after reload', async ({ page }) => {
   await openDemoStudio(page);
   const outliner = page.getByRole('navigation', { name: 'Outliner' });
-  await page.getByRole('button', { name: 'Collapse outliner' }).click();
+  const splitter = page.getByRole('separator', { name: 'Outliner' });
+  await splitter.focus();
+  await page.keyboard.press('Enter');
   await expect(outliner).toBeHidden();
 
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Expand outliner' })).toBeVisible({ timeout: 30_000 });
+  await expect(splitter).toBeVisible({ timeout: 30_000 });
   await expect(outliner).toBeHidden();
-  await page.getByRole('button', { name: 'Expand outliner' }).click();
+  await splitter.click();
+  await expect(outliner).toBeVisible();
+});
+
+test('dragging the outliner splitter to the edge collapses it and dragging back reopens it', async ({ page }) => {
+  await openDemoStudio(page);
+  const outliner = page.getByRole('navigation', { name: 'Outliner' });
+  const splitter = page.getByRole('separator', { name: 'Outliner' });
+  const box = (await splitter.boundingBox())!;
+  const y = box.y + box.height / 2;
+
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 100, y, { steps: 5 });
+  await page.mouse.move(2, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(outliner).toBeHidden();
+
+  const strip = (await splitter.boundingBox())!;
+  await page.mouse.move(strip.x + strip.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(400, y, { steps: 10 });
+  await page.mouse.up();
   await expect(outliner).toBeVisible();
 });
 
