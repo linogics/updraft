@@ -150,7 +150,6 @@
   .export {
     display: grid;
     gap: 10px;
-    width: 260px;
   }
   fieldset {
     display: grid;
@@ -211,7 +210,11 @@
     font-size: var(--text-sm);
   }
   .download {
+    display: flex;
     justify-content: center;
-    justify-self: stretch;
+    width: 100%;
+    min-height: var(--control-h);
+    padding: 0 var(--space-3);
+    font-size: var(--text-md);
   }
 </style>

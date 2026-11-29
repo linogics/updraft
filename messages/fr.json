@@ -433,8 +433,6 @@
   "stats_flight": "Vol",
   "stats_glide_avg": "Finesse ⌀",
   "stats_glide_ratio": "Finesse",
-  "stats_glides_many": "{count} planés",
-  "stats_glides_one": "{count} plané",
   "stats_leave_climbs": "Sortie des montées à ⌀",
   "stats_leave_climbs_agl": "Sortie des montées à ⌀ (AGL)",
   "stats_lowest_arrival": "Arrivée la plus basse",

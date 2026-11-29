@@ -3,26 +3,26 @@
   import { altRefPrefs } from '#lib/state/altRefPrefs.svelte';
 </script>
 
-<span class="switch" role="group" aria-label={m.altref_label()}>
+<span class="group" role="group" aria-label={m.altref_label()}>
   <button aria-pressed={altRefPrefs.ref === 'msl'} onclick={() => altRefPrefs.set('msl')}>MSL</button>
   <button aria-pressed={altRefPrefs.ref === 'agl'} onclick={() => altRefPrefs.set('agl')}>AGL</button>
 </span>
 
 <style>
-  .switch {
-    display: inline-flex;
-    margin-left: 6px;
-    font-weight: 400;
+  /* Named group, not switch: app.css gives .switch a flex gap and margin. */
+  .group {
+    display: flex;
+    margin-bottom: var(--space-2);
   }
   button {
+    border-radius: 0;
     padding: 0 6px;
     font-size: var(--text-xs);
   }
   button:first-child {
-    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    border-radius: var(--radius) 0 0 var(--radius);
   }
   button:last-child {
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    margin-left: -1px;
+    border-radius: 0 var(--radius) var(--radius) 0;
   }
 </style>

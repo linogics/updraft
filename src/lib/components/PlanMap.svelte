@@ -257,10 +257,15 @@
     width: 100%;
     height: 100%;
   }
+  /* Base button styles add min-height and inline-flex, which push the number off center. */
   .map :global(.pt) {
+    display: grid;
+    place-items: center;
     width: 26px;
     height: 26px;
+    min-height: 0;
     padding: 0;
+    text-align: center;
     border-radius: 50%;
     border: 2px solid #0b0c0f;
     background: #ffd400;
@@ -284,6 +289,7 @@
   .map :global(.mid) {
     width: 12px;
     height: 12px;
+    min-height: 0;
     padding: 0;
     border-radius: 50%;
     border: 2px solid #ffd400;

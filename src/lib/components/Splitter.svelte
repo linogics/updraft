@@ -118,17 +118,15 @@
   .bar {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
     touch-action: none;
   }
   /* The gutter between panels is the handle. A thin line shows on hover, drag and focus. */
   .x .bar {
-    inset: 0 2px;
+    inset: 0 1px;
     cursor: col-resize;
   }
   .y .bar {
-    inset: 2px 0;
+    inset: 1px 0;
     cursor: row-resize;
   }
   .splitter.x {
@@ -155,6 +153,10 @@
     outline: none;
   }
   .bar :global(.grip) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
     color: var(--muted);
     opacity: 0.5;
     pointer-events: none;

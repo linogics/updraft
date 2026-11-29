@@ -392,9 +392,12 @@
   }
   .split-handle > :global(*),
   .outliner-handle > :global(*),
-  .side-handle > :global(*),
-  .footer-handle > :global(*) {
+  .side-handle > :global(*) {
     flex: 1;
+  }
+  /* flex: 1 would ignore the 6px height of the y splitter in this column, so keep its size. */
+  .footer-handle > :global(*) {
+    flex: none;
   }
   footer {
     grid-area: footer;
