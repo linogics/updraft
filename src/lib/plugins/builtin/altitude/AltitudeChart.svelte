@@ -272,7 +272,7 @@
     top: 4px;
     right: 8px;
     z-index: 1;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--muted);
     pointer-events: none;
   }
@@ -289,12 +289,12 @@
     position: absolute;
     top: 6px;
     z-index: 3;
-    padding: 6px 8px;
-    border-radius: 6px;
+    padding: 6px var(--space-2);
+    border-radius: var(--radius);
     background: var(--surface);
     border: 1px solid var(--border);
     color: var(--text);
-    font-size: 12px;
+    font-size: var(--text-sm);
     pointer-events: none;
     white-space: nowrap;
   }
@@ -309,7 +309,7 @@
   }
   .tip-row b {
     margin-left: auto;
-    padding-left: 12px;
+    padding-left: var(--space-3);
     font-weight: 600;
   }
   .dot {

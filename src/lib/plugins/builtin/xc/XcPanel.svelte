@@ -87,9 +87,9 @@
   dl {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 3px 12px;
+    gap: 3px var(--space-3);
     margin: 0 0 10px;
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   dt {
     color: var(--muted);
@@ -100,18 +100,19 @@
     font-variant-numeric: tabular-nums;
   }
   select {
-    margin-bottom: 8px;
+    min-width: 120px;
+    margin-bottom: var(--space-2);
   }
   .muted {
-    margin: 0 0 8px;
-    font-size: 13px;
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-md);
     color: var(--muted);
   }
   .xc-list {
     list-style: none;
     padding: 0;
     margin: 0;
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .xc-list li {
     display: flex;

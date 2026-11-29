@@ -183,7 +183,7 @@
     <div class="modes" role="group" aria-label={m.timeline_alignment()}>
       {#each MODES as entry (entry.mode)}
         <button
-          class:active={studio.syncMode === entry.mode}
+          aria-pressed={studio.syncMode === entry.mode}
           title={entry.title()}
           onclick={() => studio.setSyncMode(entry.mode)}
         >
@@ -285,7 +285,7 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    font-size: 12px;
+    font-size: var(--text-sm);
     user-select: none;
   }
   .timeline:focus-visible {
@@ -296,26 +296,24 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 2px 0 4px;
+    padding: 2px 0 var(--space-1);
+  }
+  .head button {
+    min-height: 0;
   }
   .modes {
     display: flex;
   }
   .modes button {
     border-radius: 0;
-    padding: 2px 8px;
-    font-size: 12px;
+    padding: 2px var(--space-2);
+    font-size: var(--text-sm);
   }
   .modes button:first-child {
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--radius) 0 0 var(--radius);
   }
   .modes button:last-child {
-    border-radius: 0 6px 6px 0;
-  }
-  .modes button.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--bg);
+    border-radius: 0 var(--radius) var(--radius) 0;
   }
   .hint {
     color: var(--muted);
@@ -363,11 +361,12 @@
   .name small {
     font-weight: 400;
     color: var(--muted);
-    margin-left: 4px;
+    margin-left: var(--space-1);
   }
   .nudge {
-    padding: 0 4px;
-    font-size: 11px;
+    min-height: 0;
+    padding: 0 var(--space-1);
+    font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
   }
   .tracks {
@@ -395,7 +394,7 @@
     position: absolute;
     top: 3px;
     bottom: 3px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--c) 30%, transparent);
     border: 1px solid var(--c);
     cursor: grab;

@@ -76,7 +76,7 @@
   .width {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .width input {
     flex: 1;
@@ -88,8 +88,8 @@
     font-variant-numeric: tabular-nums;
   }
   .hint {
-    margin: 8px 0 0;
+    margin: var(--space-2) 0 0;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
 </style>
