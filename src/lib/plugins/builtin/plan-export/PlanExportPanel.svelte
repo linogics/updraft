@@ -36,7 +36,7 @@
   .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .error {
     color: var(--danger);

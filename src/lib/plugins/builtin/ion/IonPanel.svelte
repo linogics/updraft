@@ -41,7 +41,7 @@
   .ion p {
     margin: 0;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .ion .error {
     color: var(--danger);

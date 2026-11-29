@@ -470,42 +470,35 @@
 
 <style>
   .open {
-    display: block;
+    display: flex;
+    justify-content: center;
     width: 100%;
     margin-top: 10px;
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   dialog {
     width: min(520px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
     margin: auto;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    font-size: 13px;
-  }
-  dialog::backdrop {
-    background: rgba(0, 0, 0, 0.5);
+    padding: var(--space-4);
+    font-size: var(--text-md);
   }
   h2 {
     margin: 0 0 10px;
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
   fieldset {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
     margin: 0 0 10px;
-    padding: 8px 10px;
+    padding: var(--space-2) 10px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
   }
   legend {
-    padding: 0 4px;
+    padding: 0 var(--space-1);
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .presets,
   .row {
@@ -520,6 +513,7 @@
   }
   .presets button {
     flex: 1;
+    justify-content: center;
   }
   .grid {
     display: grid;
@@ -534,7 +528,7 @@
   .check {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
   label {
     color: var(--muted);
@@ -549,7 +543,7 @@
   .warn {
     margin: 0;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .warn {
     color: var(--warn);
@@ -557,11 +551,6 @@
   .error {
     margin: 0;
     color: var(--danger);
-    font-size: 12px;
-  }
-  .primary {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--bg);
+    font-size: var(--text-sm);
   }
 </style>

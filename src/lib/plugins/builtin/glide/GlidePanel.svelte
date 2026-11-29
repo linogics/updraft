@@ -156,20 +156,20 @@
   }
   label {
     display: grid;
-    gap: 4px;
-    font-size: 13px;
+    gap: var(--space-1);
+    font-size: var(--text-md);
     color: var(--muted);
   }
   input {
     width: 100%;
     box-sizing: border-box;
   }
+  select {
+    min-width: 120px;
+  }
   .muted {
     margin: 0;
     color: var(--muted);
-    font-size: 13px;
-  }
-  button[aria-pressed='true'] {
-    border-color: var(--primary-hi);
+    font-size: var(--text-md);
   }
 </style>

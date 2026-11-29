@@ -169,9 +169,9 @@
     display: grid;
     grid-template-columns: auto 1fr 72px;
     align-items: center;
-    gap: 4px 8px;
-    margin-bottom: 8px;
-    font-size: 12px;
+    gap: var(--space-1) var(--space-2);
+    margin-bottom: var(--space-2);
+    font-size: var(--text-sm);
     color: var(--muted);
   }
   .filter input {
@@ -184,7 +184,7 @@
   }
   .empty {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   ol {
     list-style: none;
@@ -194,21 +194,13 @@
   .tabs {
     display: flex;
     gap: 2px;
-    margin-bottom: 4px;
+    margin-bottom: var(--space-1);
     border-bottom: 1px solid var(--border);
   }
   .tabs button {
-    border: 0;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
-    background: none;
-    padding: 2px 8px;
-    color: var(--muted);
-    font-size: 12px;
-  }
-  .tabs button[aria-selected='true'] {
-    color: var(--text);
-    border-bottom-color: var(--secondary);
+    min-height: 0;
+    padding: 2px var(--space-2);
+    font-size: var(--text-sm);
   }
   .row {
     all: unset;
@@ -216,11 +208,11 @@
     width: 100%;
     display: grid;
     grid-template-columns: 34px auto 1fr auto;
-    gap: 2px 8px;
+    gap: 2px var(--space-2);
     padding: 5px 6px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     cursor: pointer;
-    font-size: 13px;
+    font-size: var(--text-md);
     font-variant-numeric: tabular-nums;
   }
   .row:hover,
@@ -230,7 +222,7 @@
   .n {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     color: var(--muted);
   }
   .swatch {
@@ -251,7 +243,7 @@
   }
   .meta {
     grid-column: 2 / -1;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--muted);
   }
 </style>

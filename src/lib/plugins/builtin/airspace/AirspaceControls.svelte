@@ -84,7 +84,7 @@
 
 <style>
   .switch {
-    margin-top: 8px;
+    margin-top: var(--space-2);
   }
   .fields {
     display: grid;
@@ -103,7 +103,7 @@
   .classes {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 10px;
+    gap: var(--space-1) 10px;
   }
   .classes label {
     color: inherit;
@@ -111,7 +111,7 @@
   .range {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     justify-self: stretch;
   }
   .range input {
@@ -124,9 +124,9 @@
     font-variant-numeric: tabular-nums;
   }
   .hint {
-    margin: 8px 0 0;
+    margin: var(--space-2) 0 0;
     max-width: 260px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
 </style>

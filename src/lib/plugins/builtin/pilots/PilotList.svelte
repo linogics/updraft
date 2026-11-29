@@ -107,8 +107,8 @@
     grid-template-columns: auto auto 1fr auto;
     align-items: center;
     gap: 6px;
-    padding: 6px 4px;
-    border-radius: 6px;
+    padding: 6px var(--space-1);
+    border-radius: var(--radius);
   }
   li.selected {
     background: var(--surface-2);
@@ -120,7 +120,7 @@
     all: unset;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     cursor: pointer;
     min-width: 0;
   }
@@ -151,7 +151,7 @@
     position: absolute;
     top: -7px;
     right: -8px;
-    font-size: 9px;
+    font-size: var(--text-xs);
     color: var(--muted);
     cursor: pointer;
   }
@@ -161,29 +161,30 @@
   }
   .glider {
     display: block;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .add {
+    justify-content: center;
     margin-top: 6px;
     width: 100%;
   }
   .head {
     display: flex;
     justify-content: flex-end;
-    padding: 0 4px;
-    font-size: 11px;
+    padding: 0 var(--space-1);
+    font-size: var(--text-xs);
     color: var(--muted);
   }
   .live {
     display: grid;
     grid-template-columns: auto auto;
-    column-gap: 8px;
+    column-gap: var(--space-2);
     justify-items: end;
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
   }
   .live > span:nth-child(n + 3) {

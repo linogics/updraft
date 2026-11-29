@@ -39,7 +39,7 @@
 
 <div class="presets" role="group" aria-label={m.units_preset_group()}>
   {#each Object.keys(UNIT_PRESETS) as UnitPreset[] as p (p)}
-    <button class:active={preset === p} onclick={() => unitPrefs.set({ ...UNIT_PRESETS[p] })}>
+    <button aria-pressed={preset === p} onclick={() => unitPrefs.set({ ...UNIT_PRESETS[p] })}>
       {PRESET_LABELS[p]()}
     </button>
   {/each}
@@ -59,27 +59,22 @@
 <style>
   .presets {
     display: flex;
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   .presets button {
     flex: 1;
     border-radius: 0;
   }
   .presets button:first-child {
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--radius) 0 0 var(--radius);
   }
   .presets button:last-child {
-    border-radius: 0 6px 6px 0;
-  }
-  .presets button.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--bg);
+    border-radius: 0 var(--radius) var(--radius) 0;
   }
   .custom {
     margin: 0 0 6px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .fields {
     display: grid;

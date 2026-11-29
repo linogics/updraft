@@ -96,6 +96,9 @@
     justify-items: start;
     gap: 6px 10px;
   }
+  .fields > select {
+    min-width: 120px;
+  }
   .fields > :global(input) {
     max-width: 100%;
   }

@@ -118,7 +118,7 @@
       <div class="bar">
         <div class="seg" role="group" aria-label={m.club_views()}>
           {#each ['rankings', 'flights', 'badges'] as const as k (k)}
-            <button class:on={view === k} aria-pressed={view === k} onclick={() => (view = k)}>{VIEWS[k]()}</button>
+            <button aria-pressed={view === k} onclick={() => (view = k)}>{VIEWS[k]()}</button>
           {/each}
         </div>
         {#if clubs.length > 1}
@@ -236,32 +236,19 @@
 <style>
   .club {
     display: grid;
-    gap: 16px;
+    gap: var(--space-4);
   }
   header {
     display: flex;
     align-items: end;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 12px;
-  }
-  td a,
-  li a {
-    color: var(--text);
-  }
-  .link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
+    gap: var(--space-3);
   }
   .filter {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     margin: 0;
   }
   h1 {
@@ -269,13 +256,16 @@
     font: 600 32px/1.1 var(--display);
   }
   h2 {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-2);
     font: 600 18px/1.1 var(--display);
   }
   .bar {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
+  }
+  .clubs select {
+    min-width: 120px;
   }
   .clubs {
     display: flex;
@@ -289,14 +279,10 @@
     border-radius: 0;
   }
   .seg button:first-child {
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--radius) 0 0 var(--radius);
   }
   .seg button:last-child {
-    border-radius: 0 6px 6px 0;
-  }
-  .seg button.on {
-    border-color: var(--primary-hi);
-    color: var(--primary-hi);
+    border-radius: 0 var(--radius) var(--radius) 0;
   }
   [role='alert'] {
     color: var(--danger);
@@ -311,17 +297,17 @@
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    gap: 12px;
+    gap: var(--space-3);
   }
   section {
     padding: 14px;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--surface);
   }
   ol {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -339,7 +325,7 @@
     overflow-wrap: anywhere;
   }
   .who .muted {
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-weight: 400;
   }
   strong {
@@ -352,7 +338,7 @@
     border: 1px solid var(--primary-hi);
     border-radius: 999px;
     color: var(--primary-hi);
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-style: normal;
     font-weight: 500;
   }
@@ -375,13 +361,13 @@
   }
   .pilots li {
     grid-template-columns: minmax(0, 12rem) 1fr;
-    padding: 8px 0;
+    padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border);
   }
   .medals {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -399,11 +385,11 @@
     text-align: left;
     font-weight: 500;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   th,
   td {
-    padding: 6px 8px;
+    padding: 6px var(--space-2);
     border-bottom: 1px solid var(--border);
   }
   .num {

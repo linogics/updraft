@@ -154,34 +154,30 @@
   }
   fieldset {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
     margin: 0;
-    padding: 8px 10px;
+    padding: var(--space-2) 10px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
   }
   legend {
-    padding: 0 4px;
+    padding: 0 var(--space-1);
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .presets {
     display: flex;
   }
   .presets button {
     flex: 1;
+    justify-content: center;
     border-radius: 0;
   }
   .presets button:first-child {
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--radius) 0 0 var(--radius);
   }
   .presets button:last-child {
-    border-radius: 0 6px 6px 0;
-  }
-  .presets button[aria-pressed='true'] {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--bg);
+    border-radius: 0 var(--radius) var(--radius) 0;
   }
   .size {
     display: grid;
@@ -195,7 +191,7 @@
   .check {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
   label {
     color: var(--muted);
@@ -204,7 +200,7 @@
   .warn {
     margin: 0;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .warn {
     color: var(--warn);
@@ -212,9 +208,10 @@
   .error {
     margin: 0;
     color: var(--danger);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .download {
+    justify-content: center;
     justify-self: stretch;
   }
 </style>

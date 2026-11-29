@@ -109,16 +109,16 @@
   dl {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 3px 12px;
+    gap: 3px var(--space-3);
     margin: 0 0 10px;
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   dt {
     color: var(--muted);
   }
   h4 {
     margin: 14px 0 6px;
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   .count {
     color: var(--muted);
@@ -135,24 +135,24 @@
     height: 8px;
   }
   .phases span:first-child {
-    border-radius: 4px 0 0 4px;
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
   }
   .phases span:last-child {
-    border-radius: 0 4px 4px 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   }
   .legend {
     display: flex;
-    gap: 12px;
+    gap: var(--space-3);
     list-style: none;
     padding: 0;
     margin: 6px 0 0;
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--muted);
   }
   .legend li {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .dot {
     width: 8px;

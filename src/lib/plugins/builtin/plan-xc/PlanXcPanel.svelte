@@ -45,13 +45,16 @@
 <style>
   label:not(.switch) {
     display: grid;
-    gap: 4px;
-    font-size: 13px;
+    gap: var(--space-1);
+    font-size: var(--text-md);
     color: var(--muted);
+  }
+  select {
+    min-width: 120px;
   }
   .muted {
     margin: 0;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
 </style>
