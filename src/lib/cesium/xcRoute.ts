@@ -6,7 +6,7 @@ import type { XcScore } from '#lib/xc/score';
 
 const line = (pts: LatLon[]) => Cesium.Cartesian3.fromDegreesArray(pts.flatMap((p) => [p.lon, p.lat]));
 
-/** The scored XC route of one pilot, draped on the terrain: white line on a dark casing. */
+/** The scored XC route of one pilot, draped on the terrain: planner yellow line and points on a dark casing. */
 export class XcRoute {
   private entities: Cesium.Entity[] = [];
 
@@ -18,7 +18,7 @@ export class XcRoute {
     const paths = [score.turnpoints, ...(score.closing ? [ring(score.closing.center, score.closing.radius)] : [])];
     for (const [width, color] of [
       [7, Cesium.Color.fromCssColorString('#0b0c0f')],
-      [3, Cesium.Color.WHITE]
+      [3, Cesium.Color.fromCssColorString('#ffd400')]
     ] as const) {
       for (const pts of paths) {
         this.entities.push(
@@ -33,7 +33,7 @@ export class XcRoute {
           position: Cesium.Cartesian3.fromDegrees(p.lon, p.lat),
           point: {
             pixelSize: 8,
-            color: Cesium.Color.WHITE,
+            color: Cesium.Color.fromCssColorString('#ffd400'),
             outlineColor: Cesium.Color.fromCssColorString('#0b0c0f'),
             outlineWidth: 2,
             heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,

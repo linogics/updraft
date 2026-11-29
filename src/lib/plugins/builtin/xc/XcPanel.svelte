@@ -64,7 +64,7 @@
     {:else}
       <p class="muted">–</p>
     {/if}
-    <label>
+    <label class="turnpoints">
       {m.xc_turnpoints()}
       <input type="number" min="1" max="30" bind:value={turnpoints} />
     </label>
@@ -101,6 +101,10 @@
   }
   select {
     min-width: 120px;
+    margin-bottom: var(--space-2);
+  }
+  .turnpoints {
+    display: block;
     margin-bottom: var(--space-2);
   }
   .muted {
