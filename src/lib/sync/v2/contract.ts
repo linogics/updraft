@@ -26,7 +26,6 @@ interface Item {
   deleted: boolean;
   data?: Record<string, unknown>;
   times?: Record<string, number>;
-  secret?: boolean;
 }
 interface Page<T> {
   items: T[];
@@ -280,24 +279,13 @@ export function contractSuite(env: ContractEnv) {
       expect(revived.body).toMatchObject({ deleted: false, data: { a: 2 } });
     });
 
-    it('stores camera paths, routes and prefs, and the secret flag', async () => {
+    it('stores camera paths and routes', async () => {
       const path = await put('camera-paths', newId(), { points: [] }, { points: 1 });
       expect(path.status).toBe(200);
 
       const route = await put('routes', newId(), { name: 'Alps', points: [] }, { name: 1, points: 1 });
       expect(route.status).toBe(200);
       expect(route.body.data).toEqual({ name: 'Alps', points: [] });
-
-      const plain = await put('prefs', newId(), { value: 1 }, { value: 1 });
-      expect(plain.body.secret ?? false).toBe(false);
-
-      const secret = await put('prefs', newId(), { value: 'key' }, { value: 1 }, undefined, { secret: true });
-      expect(secret.body.secret).toBe(true);
-
-      const read = await call<Item>('GET', '/{collection}/{id}', {
-        params: { collection: 'prefs', id: secret.body.id }
-      });
-      expect(read.body.secret).toBe(true);
     });
 
     it('answers 413 for a body over the limit', async (ctx) => {

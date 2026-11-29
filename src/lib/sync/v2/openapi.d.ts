@@ -184,7 +184,7 @@ export interface paths {
             path: {
                 /** @description One of the collections the server stores per account. */
                 collection: components["parameters"]["Collection"];
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -205,10 +205,6 @@ export interface paths {
          *
          *     The server stores `data` and `times` as is. It reads only the known fields of `flights`, see `FlightData`.
          *     Manual logbook flights are in `flights` too.
-         *
-         *     `secret` is for `prefs`. The client sets it on `cesiumIonToken` and `openaipKey`. It does this only after the
-         *     pilot opted in to syncing them. A server must keep such items out of its logs. A server must never expose
-         *     them in another route, for example a club feed or an admin export.
          */
         put: operations["putItem"];
         post?: never;
@@ -229,7 +225,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -259,7 +255,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -499,7 +495,7 @@ export interface components {
          *     }
          */
         Item: {
-            /** @description Chosen by the client. 1 to 200 characters. For `prefs` it is the pref key. */
+            /** @description Chosen by the client. 1 to 200 characters. */
             id: string;
             /** @description Opaque. It changes on every write, also on a delete. It is the value of the `ETag` header without quotes. */
             version: string;
@@ -508,8 +504,6 @@ export interface components {
             /** @description The record. It is opaque to the server, so store it as is. A tombstone has no `data`. */
             data?: Record<string, never>;
             times?: components["schemas"]["Times"];
-            /** @description Only on `prefs`. True when the value is a secret, such as an API key. */
-            secret?: boolean;
         };
         /**
          * @description Maps each top level field of `data` to the client clock time, in milliseconds, of its last change. A tombstone has no `times`.
@@ -537,8 +531,6 @@ export interface components {
             /** @description The record. The server stores it as is. */
             data: Record<string, never>;
             times: components["schemas"]["Times"];
-            /** @description Only for `prefs`. Marks the item as a secret. */
-            secret?: boolean;
         };
         /**
          * @description One page of a collection feed.
@@ -771,8 +763,8 @@ export interface components {
     };
     parameters: {
         /** @description One of the collections the server stores per account. */
-        Collection: "flights" | "camera-paths" | "prefs" | "routes";
-        /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+        Collection: "flights" | "camera-paths" | "routes";
+        /** @description The item id, 1 to 200 characters. */
         Id: string;
         /** @description The id of a club from `GET /clubs`. */
         ClubId: string;
@@ -970,7 +962,7 @@ export interface operations {
             path: {
                 /** @description One of the collections the server stores per account. */
                 collection: components["parameters"]["Collection"];
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -1006,7 +998,7 @@ export interface operations {
             path: {
                 /** @description One of the collections the server stores per account. */
                 collection: components["parameters"]["Collection"];
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -1051,7 +1043,7 @@ export interface operations {
             path: {
                 /** @description One of the collections the server stores per account. */
                 collection: components["parameters"]["Collection"];
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -1080,7 +1072,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -1111,7 +1103,7 @@ export interface operations {
                 "If-None-Match": components["parameters"]["IfNoneMatchRequired"];
             };
             path: {
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -1147,7 +1139,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -1178,7 +1170,7 @@ export interface operations {
                 "If-None-Match": components["parameters"]["IfNoneMatchRequired"];
             };
             path: {
-                /** @description The item id, 1 to 200 characters. For `prefs` it is the pref key. */
+                /** @description The item id, 1 to 200 characters. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;

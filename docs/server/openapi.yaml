@@ -5,7 +5,7 @@ info:
   description: |
     The HTTP interface between the Updraft app and a server. Any server that implements it works as a backend.
 
-    The server stores four collections for each account: `flights`, `camera-paths`, `prefs` and `routes`. Every item has an
+    The server stores three collections for each account: `flights`, `camera-paths` and `routes`. Every item has an
     opaque `version`. The version changes on every write. Writes are conditional (`If-Match`, `If-None-Match`).
     Two devices can therefore never overwrite each other silently. The server never merges. On a conflict, the server
     answers 412 with the current item. The client then merges the two items field by field with the `times` map.
@@ -38,7 +38,7 @@ tags:
   - name: Auth
     description: Sign in with a password or through an OAuth popup, and create an account.
   - name: Items
-    description: The four collections of an account, with a catch-up feed and conditional writes.
+    description: The three collections of an account, with a catch-up feed and conditional writes.
   - name: Tracks
     description: Track files of a flight. Each file is written once.
   - name: Clubs
@@ -314,10 +314,6 @@ paths:
 
         The server stores `data` and `times` as is. It reads only the known fields of `flights`, see `FlightData`.
         Manual logbook flights are in `flights` too.
-
-        `secret` is for `prefs`. The client sets it on `cesiumIonToken` and `openaipKey`. It does this only after the
-        pilot opted in to syncing them. A server must keep such items out of its logs. A server must never expose
-        them in another route, for example a club feed or an admin export.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -636,12 +632,12 @@ components:
       required: true
       description: One of the collections the server stores per account.
       schema:
-        enum: [flights, camera-paths, prefs, routes]
+        enum: [flights, camera-paths, routes]
     Id:
       name: id
       in: path
       required: true
-      description: The item id, 1 to 200 characters. For `prefs` it is the pref key.
+      description: The item id, 1 to 200 characters.
       schema:
         type: string
         minLength: 1
@@ -876,7 +872,7 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          description: Chosen by the client. 1 to 200 characters. For `prefs` it is the pref key.
+          description: Chosen by the client. 1 to 200 characters.
         version:
           type: string
           description: Opaque. It changes on every write, also on a delete. It is the value of the `ETag` header without quotes.
@@ -888,9 +884,6 @@ components:
           description: The record. It is opaque to the server, so store it as is. A tombstone has no `data`.
         times:
           $ref: '#/components/schemas/Times'
-        secret:
-          type: boolean
-          description: Only on `prefs`. True when the value is a secret, such as an API key.
       example:
         id: 2026-07-14T10-02-11
         version: '42'
@@ -918,9 +911,6 @@ components:
           description: The record. The server stores it as is.
         times:
           $ref: '#/components/schemas/Times'
-        secret:
-          type: boolean
-          description: Only for `prefs`. Marks the item as a secret.
       example:
         data:
           name: Bassano

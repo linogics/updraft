@@ -19,7 +19,6 @@ interface Stored {
   deleted: boolean;
   data?: object;
   times?: Record<string, number>;
-  secret?: boolean;
 }
 
 interface Track {
@@ -39,7 +38,7 @@ interface ClubEntry {
 }
 
 const LIMITS = { maxPage: 100, maxItemBytes: 1_000_000, maxTrackBytes: 5_000_000 };
-const COLLECTIONS = ['flights', 'camera-paths', 'prefs', 'routes'];
+const COLLECTIONS = ['flights', 'camera-paths', 'routes'];
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
@@ -127,7 +126,7 @@ export function createMemoryServer(options: MemoryServerOptions): (req: Request)
     const text = await req.text();
     if (text.length > LIMITS.maxItemBytes) return fail(413, 'Too large');
 
-    let body: { data?: unknown; times?: unknown; secret?: unknown };
+    let body: { data?: unknown; times?: unknown };
     try {
       body = JSON.parse(text) as typeof body;
     } catch {
@@ -137,7 +136,6 @@ export function createMemoryServer(options: MemoryServerOptions): (req: Request)
     const objectLike = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
     const timesOk = objectLike(body.times) && Object.values(body.times as object).every((n) => typeof n === 'number');
     if (!objectLike(body.data) || !timesOk) return fail(400, 'Expected data and times');
-    if (body.secret !== undefined && typeof body.secret !== 'boolean') return fail(400, 'secret must be a boolean');
 
     const next = {
       id,
@@ -145,7 +143,6 @@ export function createMemoryServer(options: MemoryServerOptions): (req: Request)
       deleted: false,
       data: body.data as object,
       times: body.times as Record<string, number>,
-      ...(body.secret === true && collection === 'prefs' ? { secret: true } : {}),
       seq
     };
     items.set(key, next);

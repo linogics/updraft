@@ -1,6 +1,6 @@
 // Shared by the route files. Handlers run in isolated scopes, so they load this with require().
 const LIMITS = { maxPage: 200, maxItemBytes: 1000000, maxTrackBytes: 20000000 };
-const COLLECTIONS = ['flights', 'camera-paths', 'prefs', 'routes'];
+const COLLECTIONS = ['flights', 'camera-paths', 'routes'];
 const KINDS = ['track', 'track.json'];
 
 function fail(e, status, message) {
@@ -97,7 +97,6 @@ function itemOf(r) {
 
   item.data = jsonOf(r.getString('data'));
   item.times = jsonOf(r.getString('times'));
-  if (r.getBool('secret')) item.secret = true;
   return item;
 }
 
@@ -128,8 +127,6 @@ function parseWrite(e) {
 
   const timesOk = body && isObject(body.times) && Object.values(body.times).every((n) => typeof n === 'number');
   if (!body || !isObject(body.data) || !timesOk) return { status: 400, message: 'Expected data and times.' };
-  if (body.secret !== undefined && typeof body.secret !== 'boolean')
-    return { status: 400, message: 'secret must be a boolean.' };
 
   return { body };
 }
@@ -208,12 +205,10 @@ function writeItem(owner, coll, iid, ifMatch, ifNone, body) {
       record.set('deleted', true);
       record.set('data', null);
       record.set('times', null);
-      record.set('secret', false);
     } else {
       record.set('deleted', false);
       record.set('data', body.data);
       record.set('times', body.times);
-      record.set('secret', coll === 'prefs' && body.secret === true);
     }
 
     record.set('seq', nextSeq(txApp));
