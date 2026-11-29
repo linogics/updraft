@@ -623,5 +623,10 @@
   "plugin_grants_label": "Berechtigungen von {name}",
   "club_none": "Du bist noch in keinem Club. Bitte die Serveradministration, dich zu einem hinzuzufügen.",
   "club_pick": "Club",
-  "club_share_with": "Mit {club} teilen"
+  "club_share_with": "Mit {club} teilen",
+  "sync_conflict": "Auf einem anderen Gerät geändert. Die neueste Version ist geladen, wende deine Änderung erneut an.",
+  "sync_offline_error": "Der Server ist nicht erreichbar. Es wurde nichts geändert.",
+  "sync_read_only_banner": "Offline. Das Flugbuch ist schreibgeschützt, bis der Server wieder erreichbar ist.",
+  "sync_read_only_hint": "Offline nicht verfügbar.",
+  "sync_upload_failed": "Nicht hochgeladen: {id} ({error})"
 }

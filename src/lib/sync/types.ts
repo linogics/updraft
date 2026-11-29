@@ -2,24 +2,18 @@ export type SyncCollection = 'flights' | 'camera-paths' | 'routes';
 
 export const SYNC_COLLECTIONS: readonly SyncCollection[] = ['flights', 'camera-paths', 'routes'];
 
-/** Sync bookkeeping of one item. A dirty item still has to be pushed. */
+/** What this device knows about the server copy of one item. Only kept while a server is in use. */
 export interface SyncMeta {
   /** `${collection}:${id}`. */
   key: string;
   collection: SyncCollection;
   id: string;
-  /** The server version this device last saw. Null until the item exists on the server. */
-  version: string | null;
-  dirty: boolean;
-  deleted: boolean;
+  /** The server version this device last saw. */
+  version: string;
   /** Client clock in ms per changed top level field. */
   times: Record<string, number>;
   /** Flights with a track only. The files are uploaded once. */
   tracksPushed?: { original: boolean; json: boolean };
-  /** Prefs only: the raw localStorage value last pushed or applied. */
-  raw?: string;
-  /** Counts local writes, so a push that raced with an edit does not clear the dirty flag. */
-  rev: number;
 }
 
 export interface SyncState {
