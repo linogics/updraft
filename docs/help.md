@@ -93,6 +93,10 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 
 The studio URL holds the flights and most view settings. Bookmark it to come back to the same view in this browser.
 
+### Undo and redo
+
+The Undo and Redo buttons in the top bar undo and redo your changes. Ctrl+Z (Cmd+Z on a Mac) undoes. Ctrl+Shift+Z redoes. They cover the scene settings, camera keys, XC league, export range, panel layout and selected pilot. They do not cover playback. In a text field, the keys undo the typing instead.
+
 ## Camera
 
 Pick a camera mode in the toolbar (3D only):
@@ -113,8 +117,6 @@ The Camera row in the timeline has a lane for heading, pitch and range.
 - With the timeline in focus, use these shortcuts:
   - Ctrl+C and Ctrl+V copy and paste keys.
   - Delete removes the selected keys.
-  - Ctrl+Z undoes.
-  - Ctrl+Shift+Z redoes.
 - **Capture view** keys the current 3D camera at the playhead. First move the camera in Free mode.
 - **Auto** builds a full camera path from the flight phases of the selected pilot. The density setting decides how many keys it makes.
 - **Clear** deletes all keys.
@@ -145,7 +147,7 @@ Pick a league: XContest, FFVL, FAI, FAI with cylinders, FAI out-and-return or UK
 Open "XC Planner" in the navigation.
 
 - Click the map to add points. Drag a point to move it. Click a leg midpoint to insert a point.
-- Use Undo and Clear to fix mistakes.
+- Use Undo, Redo and Clear to fix mistakes. The Undo and Redo buttons are in the header. Ctrl+Z and Ctrl+Shift+Z do the same.
 - Set a speed in km/h to get a duration estimate.
 - The panels Saved plans, Thermal overlay, XC score, Airspace and Legs are below the route controls. Drag a panel by its grip, fold it, or open its actions menu to move it or to reset the layout.
 - The Saved plans panel keeps your routes in this browser. They sync to your server when you sign in. Backups include them. Enter a name, a planned date and a note. Then use **Save**. **Save as new** makes a copy. **New plan** clears the route. Select a plan in the list to open it, or select the delete button to remove it. A dot next to the name shows unsaved changes. The planner asks before it discards them.
