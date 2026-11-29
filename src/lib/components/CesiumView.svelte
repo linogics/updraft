@@ -266,11 +266,11 @@
     top: 8px;
     left: 50%;
     transform: translateX(-50%);
-    padding: 4px 10px;
-    border-radius: 4px;
+    padding: var(--space-1) 10px;
+    border-radius: var(--radius-sm);
     background: rgba(0, 0, 0, 0.7);
-    color: #eee;
-    font-size: 12px;
+    color: var(--text);
+    font-size: var(--text-sm);
     pointer-events: none;
     overflow: hidden;
   }

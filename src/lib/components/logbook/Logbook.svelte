@@ -260,7 +260,7 @@
     <div class="head">
       <div class="seg" role="group" aria-label={m.logbook_group_by()}>
         {#each ['year', 'site', 'glider'] as const as k (k)}
-          <button class:on={by === k} aria-pressed={by === k} onclick={() => (by = k)}>{BY_LABELS[k]()}</button>
+          <button aria-pressed={by === k} onclick={() => (by = k)}>{BY_LABELS[k]()}</button>
         {/each}
       </div>
     </div>
@@ -521,14 +521,14 @@
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
-    gap: 16px;
+    gap: var(--space-4);
     align-items: start;
   }
   header {
     display: flex;
     align-items: end;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-4);
     flex-wrap: wrap;
   }
   h1 {
@@ -548,7 +548,7 @@
   .readouts dt {
     order: 2;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   .readouts dd {
     margin: 0;
@@ -558,15 +558,15 @@
   .airtime {
     display: grid;
     grid-template-columns: 2fr 1fr;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
   }
   .actions {
     display: flex;
@@ -577,8 +577,11 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--muted);
+  }
+  .league select {
+    min-width: 12em;
   }
   .seg {
     display: flex;
@@ -587,14 +590,10 @@
     border-radius: 0;
   }
   .seg button:first-child {
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--radius) 0 0 var(--radius);
   }
   .seg button:last-child {
-    border-radius: 0 6px 6px 0;
-  }
-  .seg button.on {
-    border-color: var(--primary-hi);
-    color: var(--primary-hi);
+    border-radius: 0 var(--radius) var(--radius) 0;
   }
   table {
     width: 100%;
@@ -604,11 +603,11 @@
     text-align: left;
     font-weight: 500;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   th,
   td {
-    padding: 6px 8px;
+    padding: 6px var(--space-2);
     border-bottom: 1px solid var(--border);
   }
   /* The card edge already closes the table. */
@@ -630,7 +629,7 @@
   .empty-notice {
     margin: 0;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   .muted {
     color: var(--muted);
@@ -638,10 +637,6 @@
   .errors {
     margin: 0;
     color: var(--danger);
-  }
-  td.actions button[aria-pressed='true'] {
-    border-color: var(--primary-hi);
-    color: var(--primary-hi);
   }
   details.share summary {
     cursor: pointer;
@@ -662,17 +657,17 @@
   .form {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 8px;
+    gap: var(--space-2);
     padding: 10px;
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     background: var(--surface);
   }
   .form label {
     display: grid;
     gap: 2px;
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--muted);
   }
   .form .wide,
@@ -681,12 +676,6 @@
   }
   .form input,
   .form textarea {
-    font: inherit;
-    color: var(--text);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 4px 8px;
     width: 100%;
     min-width: 0;
   }
@@ -710,7 +699,7 @@
     .readouts {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px 12px;
+      gap: var(--space-4) var(--space-3);
       width: 100%;
     }
     .readouts div {

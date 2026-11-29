@@ -7,11 +7,11 @@
 <style>
   .error {
     margin: 0;
-    padding: 8px 10px;
+    padding: var(--space-2) 10px;
     border: 1px solid var(--danger);
-    border-radius: 6px;
+    border-radius: var(--radius);
     color: var(--danger);
-    font-size: 12px;
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
 </style>

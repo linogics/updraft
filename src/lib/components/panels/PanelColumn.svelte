@@ -123,7 +123,7 @@
       <header class:folded={collapsed}>
         <button
           type="button"
-          class="grip"
+          class="grip ghost"
           tabindex="-1"
           aria-label={m.panel_drag({ title: p.title() })}
           onpointerdown={(e) => grab(e, p)}
@@ -165,7 +165,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: 16px;
+    gap: var(--space-4);
     min-width: 0;
   }
   /* An empty column stays a drop target while a panel is dragged. */
@@ -173,13 +173,13 @@
     min-height: 80px;
     outline: 1px dashed var(--drop-slot-border, var(--border));
     outline-offset: 4px;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
   }
   header {
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin-bottom: 8px;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
   }
   header.folded {
     margin-bottom: 0;
@@ -193,7 +193,7 @@
   .fold {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     width: 100%;
     border: 0;
     background: none;
@@ -218,9 +218,7 @@
   /* Only the grip starts a drag, so text stays selectable and touch scrolling still works elsewhere. */
   .grip {
     display: flex;
-    border: 0;
-    background: none;
-    padding: 4px;
+    padding: var(--space-1);
     color: var(--muted);
     cursor: grab;
     touch-action: none;
@@ -248,7 +246,7 @@
   .slot {
     box-sizing: border-box;
     border: 1px dashed var(--drop-slot-border, var(--border));
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
   }
   /* Drop marker: a ring and a line in the gap, fixed so nothing shifts while dragging. */
   [data-drop]::before,

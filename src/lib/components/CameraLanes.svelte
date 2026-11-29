@@ -285,17 +285,18 @@
   .cam-head {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     height: 26px;
     padding: 0 6px;
     box-shadow: inset 0 1px 0 var(--border);
     overflow: hidden;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .cam-head button {
+    min-height: 0;
     padding: 0 6px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     line-height: 18px;
   }
   .msg {
@@ -340,6 +341,7 @@
     z-index: 2;
     width: 8px;
     height: 8px;
+    min-height: 0;
     margin: -4px 0 0 -4px;
     padding: 0;
     border: 1px solid var(--primary-hi);
@@ -368,8 +370,8 @@
     border-radius: 30%;
   }
   .key.sel {
-    background: #fff;
-    border-color: #fff;
+    background: var(--text);
+    border-color: var(--text);
     box-shadow: 0 0 0 1px var(--primary-hi);
   }
   .guide {
@@ -385,7 +387,7 @@
   .marquee {
     position: absolute;
     z-index: 4;
-    border: 1px dashed #fff;
+    border: 1px dashed var(--text);
     background: rgba(255, 255, 255, 0.08);
     pointer-events: none;
   }

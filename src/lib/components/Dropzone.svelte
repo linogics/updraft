@@ -45,7 +45,7 @@
     gap: 6px;
     padding: 40px 20px;
     border: 2px dashed var(--border-hi);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     text-align: center;
     cursor: pointer;
     transition:
@@ -72,10 +72,10 @@
   }
   span {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   small {
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
 </style>

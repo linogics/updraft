@@ -113,7 +113,7 @@
 <div class="bar" bind:this={bar}>
   <button
     bind:this={openBtn}
-    class="menu"
+    class="menu ghost"
     aria-label={m.drawer_menu()}
     aria-expanded={open}
     aria-controls="{id}-drawer"
@@ -141,7 +141,7 @@
       <div class="head">
         {@render header()}
         <!-- svelte-ignore a11y_autofocus -->
-        <button bind:this={closeBtn} class="close" aria-label={m.drawer_close()} autofocus onclick={closeDrawer}>
+        <button bind:this={closeBtn} class="close ghost" aria-label={m.drawer_close()} autofocus onclick={closeDrawer}>
           <X size={20} aria-hidden="true" />
         </button>
       </div>
@@ -214,7 +214,7 @@
       position: sticky;
       top: 0;
       z-index: 10;
-      padding: 6px 12px;
+      padding: 6px var(--space-3);
       border-bottom: 1px solid var(--border);
       background: var(--bg);
     }

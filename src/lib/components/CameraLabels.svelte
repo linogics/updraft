@@ -109,7 +109,7 @@
 
 <div class="cam-row head-row">
   <button
-    class="twirl"
+    class="twirl ghost"
     aria-expanded={editor.expanded}
     aria-label={editor.expanded ? m.camera_collapse_keys() : m.camera_expand_keys()}
     onclick={() => (editor.expanded = !editor.expanded)}
@@ -206,21 +206,26 @@
   .cam-row {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     height: 26px;
     padding-right: 6px;
     box-shadow: inset 0 1px 0 var(--border);
     overflow: hidden;
     white-space: nowrap;
   }
+  /* Compact timeline controls, so the base control height does not apply. */
+  .cam-row :is(select, button, input) {
+    min-height: 0;
+  }
   .cam-row select {
-    font-size: 11px;
+    min-width: 72px;
+    font-size: var(--text-xs);
     height: 18px;
     padding: 0 2px;
   }
   .cam-row button {
     padding: 0 5px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     line-height: 18px;
   }
   .title {
@@ -229,8 +234,6 @@
   }
   .twirl {
     padding: 0 3px !important;
-    border: 0;
-    background: none;
   }
   .bar {
     background: var(--surface-2);
@@ -246,8 +249,8 @@
   .lane input {
     width: 58px;
     min-width: 0;
-    padding: 0 4px;
-    font-size: 11px;
+    padding: 0 var(--space-1);
+    font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
   }
   .lane .nav {
@@ -278,7 +281,7 @@
   .diamond {
     width: 10px;
     height: 10px;
-    margin: 0 4px;
+    margin: 0 var(--space-1);
     padding: 0 !important;
     align-self: center;
     border: 1.5px solid var(--primary-hi);

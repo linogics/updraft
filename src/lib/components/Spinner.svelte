@@ -13,7 +13,7 @@
     display: block;
     width: var(--size);
     height: var(--size);
-    margin: 12px auto;
+    margin: var(--space-3) auto;
     appearance: none;
     border-radius: 50%;
     background: conic-gradient(from 90deg, var(--primary) 158deg, transparent 0) var(--border);

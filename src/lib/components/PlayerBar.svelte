@@ -34,16 +34,18 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 12px;
+    padding: 6px var(--space-3);
   }
   .play {
     width: 38px;
-    font-size: 14px;
+    font-size: var(--text-md);
+  }
+  select {
+    min-width: 64px;
   }
   input[type='range'] {
     flex: 1;
     min-width: 80px;
-    accent-color: var(--primary);
   }
   .clock {
     font-variant-numeric: tabular-nums;
@@ -52,6 +54,6 @@
   .elapsed {
     color: var(--muted);
     font-variant-numeric: tabular-nums;
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
 </style>
