@@ -1,4 +1,6 @@
 import { parseSavedPlan } from '../plan/saved';
+import { pluginUrl } from '../plugins/core';
+import { parsePlugins } from '../plugins/entries';
 import { read, SYNC_PREF_KEYS, write } from '../sync/prefs';
 import { flightRepository } from './index';
 import type { Backup } from './repository';
@@ -8,6 +10,14 @@ import { isCameraPath, isFlight, isManual, isObj } from './validate';
 const PREF_KEYS = [...SYNC_PREF_KEYS, 'studioLayout', 'logbookLayout', 'planLayout', 'updraft.planSidebar'];
 const TOKEN_KEY = 'cesiumIonToken';
 const OPENAIP_KEY = 'openaipKey';
+
+function installedPlugins() {
+  try {
+    return parsePlugins(JSON.parse(read('plugins') ?? 'null'));
+  } catch {
+    return [];
+  }
+}
 
 export async function buildBackup(includeToken: boolean): Promise<Backup> {
   const backup = await flightRepository.exportAll();
@@ -21,6 +31,8 @@ export async function buildBackup(includeToken: boolean): Promise<Backup> {
       // Broken value, skip.
     }
   }
+
+  backup.plugins = installedPlugins().map(({ id, name, url }) => ({ id, name, url }));
 
   const token = read(TOKEN_KEY);
   if (includeToken && token) backup.ionToken = token;
@@ -55,6 +67,8 @@ export async function restoreBackup(raw: unknown, mode: 'merge' | 'replace') {
     throw new Error(m.backup_bad_route());
   }
 
+  if (raw.plugins !== undefined && !Array.isArray(raw.plugins)) throw new Error(m.backup_bad_plugins());
+
   const backup = raw as unknown as Backup;
   await flightRepository.importAll(backup, mode);
 
@@ -64,5 +78,20 @@ export async function restoreBackup(raw: unknown, mode: 'merge' | 'replace') {
   if (typeof backup.ionToken === 'string') write(TOKEN_KEY, backup.ionToken);
   if (typeof backup.openaipKey === 'string') write(OPENAIP_KEY, backup.openaipKey);
 
-  return { flights: backup.flights.length, manual: backup.manual.length, cameraPaths: backup.cameraPaths.length };
+  // Plugins run with full trust, so restore only offers them and never installs or writes the list.
+  const installed = new Set(installedPlugins().map((e) => e.url));
+  const plugins: { id: string; name: string; url: string }[] = [];
+  for (const e of (backup.plugins ?? []) as unknown[]) {
+    const url = isObj(e) ? pluginUrl(e.url) : null;
+    if (!isObj(e) || !url || typeof e.id !== 'string' || typeof e.name !== 'string' || installed.has(url)) continue;
+    installed.add(url);
+    plugins.push({ id: e.id, name: e.name, url });
+  }
+
+  return {
+    flights: backup.flights.length,
+    manual: backup.manual.length,
+    cameraPaths: backup.cameraPaths.length,
+    plugins
+  };
 }
