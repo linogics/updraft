@@ -75,7 +75,7 @@ describe('updraft/plan@1', () => {
       return { plan, s: services.use<PlanService>(PLAN_SERVICE) };
     };
 
-    it('replaces the route as one undo step and copies points', () => {
+    it('replaces the route and copies points', () => {
       const { plan, s } = setup();
       const input = [
         { lat: 3, lon: 4 },
@@ -87,8 +87,6 @@ describe('updraft/plan@1', () => {
         { lat: 3, lon: 4 },
         { lat: 5, lon: 6 }
       ]);
-      plan.undo();
-      expect(plan.points).toEqual([{ lat: 1, lon: 2 }]);
     });
 
     it('clears with an empty array', () => {

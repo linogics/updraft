@@ -195,3 +195,23 @@ test.describe('plugins', () => {
     await expect(page.getByRole('list', { name: 'Tasks and leagues' })).toHaveCount(0);
   });
 });
+
+test('Ctrl+Z undoes a route point and Ctrl+Shift+Z redoes it', async ({ page }) => {
+  await page.goto('/plan');
+  const map = page.locator('.map');
+  await expect(map).toBeVisible();
+  const box = (await map.boundingBox())!;
+  const points = () => new URL(page.url()).searchParams.get('r')?.split('~').length ?? 0;
+
+  await page.mouse.click(box.x + box.width / 3, box.y + box.height / 2);
+  await expect.poll(points).toBe(1);
+  // Clicks within the settle window of the history count as one step.
+  await new Promise((r) => setTimeout(r, 500));
+  await page.mouse.click(box.x + (box.width * 2) / 3, box.y + box.height / 2);
+  await expect.poll(points).toBe(2);
+
+  await page.keyboard.press('Control+z');
+  await expect.poll(points).toBe(1);
+  await page.keyboard.press('Control+Shift+z');
+  await expect.poll(points).toBe(2);
+});

@@ -16,16 +16,12 @@ describe('PlanState', () => {
     expect(plan.total).toBeGreaterThan(10_000);
   });
 
-  it('undoes a commit and clears the selection', () => {
+  it('commit replaces the route and clears the selection', () => {
     const plan = new PlanState();
     plan.commit([{ lat: 1, lon: 1 }]);
     plan.selected = 0;
     plan.commit([]);
-    plan.undo();
-    expect(plan.points).toEqual([{ lat: 1, lon: 1 }]);
-    expect(plan.selected).toBeNull();
-    plan.undo();
-    plan.undo();
     expect(plan.points).toEqual([]);
+    expect(plan.selected).toBeNull();
   });
 });
