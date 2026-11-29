@@ -215,3 +215,17 @@ test('Ctrl+Z undoes a route point and Ctrl+Shift+Z redoes it', async ({ page }) 
   await page.keyboard.press('Control+Shift+z');
   await expect.poll(points).toBe(2);
 });
+
+test('the planner top bar shows the title, undo, the route actions and a language menu', async ({ page }) => {
+  await page.goto('/plan');
+  const bar = page.locator('header.top');
+  await expect(bar.getByText('XC planner')).toBeVisible();
+  await expect(bar.getByRole('button', { name: /^Undo/ })).toBeVisible();
+  for (const name of ['Remove point', 'Clear', 'Copy link']) {
+    await expect(bar.getByRole('button', { name })).toBeVisible();
+  }
+
+  await expect(bar.getByRole('link', { name: /^Help/ })).toBeVisible();
+  await bar.getByRole('button', { name: 'Language' }).click();
+  await expect(page.getByRole('button', { name: 'Deutsch' })).toBeVisible();
+});

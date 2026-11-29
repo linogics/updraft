@@ -6,12 +6,12 @@
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import PlanPanelsMenu from '#lib/components/plan/PlanPanelsMenu.svelte';
   import PlanMap from '#lib/components/PlanMap.svelte';
-  import SidebarHeader from '#lib/components/SidebarHeader.svelte';
   import SideDrawer from '#lib/components/SideDrawer.svelte';
   import Splitter from '#lib/components/Splitter.svelte';
   import AddPluginDialog from '#lib/components/studio/AddPluginDialog.svelte';
   import { announce, panelStatus } from '#lib/components/studio/panelActions.svelte';
   import PanelHost from '#lib/components/studio/PanelHost.svelte';
+  import TopBar from '#lib/components/TopBar.svelte';
   import { bearing, type LatLon } from '#lib/domain/geo';
   import { heightNeeded } from '#lib/domain/glide';
   import { decodeRoute, DEFAULT_SPEED, densify, encodeRoute, MAX_ROUTE_POINTS } from '#lib/domain/route';
@@ -228,26 +228,13 @@
 <svelte:window onkeydown={onkey} onbeforeunload={onunload} />
 
 <div class="page" style:--sidebar="{planSidebar.open ? planSidebar.width : 0}px">
+  <!-- Below 800px the drawer bar shows the same top bar next to its menu button. -->
+  <header class="top">{@render topbar()}</header>
+
   <div class="sidebar" class:closed={!planSidebar.open}>
-    <SideDrawer label={m.plan_title()}>
-      {#snippet header()}
-        <SidebarHeader title={m.home_planner_title()}>
-          {#snippet actions()}<HistoryButtons {history} /><PlanPanelsMenu
-              onadd={(el) => {
-                opener = el;
-                addPlugin.open();
-              }}
-            />{/snippet}
-        </SidebarHeader>
-      {/snippet}
+    <SideDrawer label={m.plan_title()} bar={topbar}>
       <div class="side">
         <p class="hint">{m.plan_hint()}</p>
-
-        <div class="row">
-          <button onclick={remove} disabled={plan.selected === null}>{m.plan_remove_point()}</button>
-          <button onclick={() => commit([])} disabled={!plan.points.length}>{m.common_clear()}</button>
-          <button onclick={copy} disabled={!plan.points.length}>{copied ? m.plan_copied() : m.plan_copy_link()}</button>
-        </div>
 
         <label>
           {m.plan_base_map()}
@@ -324,6 +311,27 @@
 
 <AddPluginDialog bind:this={addPlugin} kinds={['studio', 'xc-planner']} {onadded} />
 
+{#snippet topbar()}
+  <TopBar title={m.home_planner_title()}>
+    {#snippet center()}
+      <div class="row">
+        <button onclick={remove} disabled={plan.selected === null}>{m.plan_remove_point()}</button>
+        <button onclick={() => commit([])} disabled={!plan.points.length}>{m.common_clear()}</button>
+        <button onclick={copy} disabled={!plan.points.length}>{copied ? m.plan_copied() : m.plan_copy_link()}</button>
+      </div>
+    {/snippet}
+    {#snippet actions()}
+      <HistoryButtons {history} />
+      <PlanPanelsMenu
+        onadd={(el) => {
+          opener = el;
+          addPlugin.open();
+        }}
+      />
+    {/snippet}
+  </TopBar>
+{/snippet}
+
 {#snippet body(id: string)}
   {#if id === LEGS_PANEL}
     <ol>
@@ -349,7 +357,12 @@
   .page {
     display: grid;
     grid-template-columns: var(--sidebar) auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     height: 100dvh;
+  }
+  .top {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--border);
   }
   .sidebar {
     min-width: 0;
@@ -358,6 +371,12 @@
   /* A folded sidebar leaves the tab order and the accessibility tree. */
   .sidebar.closed {
     visibility: hidden;
+  }
+  /* The drawer is as tall as the viewport by default, here it only fills the row under the top bar. */
+  @media (min-width: 801px) {
+    .sidebar :global(.drawer) {
+      height: 100%;
+    }
   }
   .handle {
     display: flex;
@@ -394,7 +413,6 @@
   .row {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
     gap: var(--space-2);
   }
   label {
@@ -455,7 +473,8 @@
       display: contents;
       visibility: visible;
     }
-    .handle {
+    .handle,
+    .top {
       display: none;
     }
   }
