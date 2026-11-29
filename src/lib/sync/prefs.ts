@@ -13,7 +13,8 @@ export const SYNC_PREF_KEYS = [
   'thermalOverlayPrefs',
   'xcLeague',
   'xcEnabled',
-  'altRef'
+  'altRef',
+  'updraft.glide'
 ];
 /** Raw strings, synced only when the user opted in. */
 export const SYNC_SECRET_KEYS = ['cesiumIonToken', 'openaipKey'];
