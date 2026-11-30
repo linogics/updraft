@@ -29,7 +29,7 @@ The browser app is a static site. It calls the sync API over HTTPS. A reverse pr
 
 ### A sync session
 
-The app asks the server what it can do. Then the user signs in and the app gets a session token. For each collection, the app downloads the changes since its last cursor. Every change of the user goes to the server first. If another device changed the same item, the server answers 412. The app then loads the server item and asks the user to apply the change again. Track files and club feeds have their own routes.
+The app asks the server what it can do. Then the user signs in and the app gets a session token. If the device and the server both hold data, the app asks the user which copy to keep. For each collection, the app downloads the changes since its last cursor. Every change of the user goes to the server first. If another device changed the same item, the server answers 412. The app then loads the server item and asks the user to apply the change again. Track files and club feeds have their own routes.
 
 ![Sequence of a sync session between the app and the server: capabilities, sign in, catch up, write, 412 reloads the item, track upload, clubs.](diagrams/sync-session.svg)
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
+  import { downloadBackup } from '#lib/storage/backup';
   import { syncClient as client } from '#lib/sync/client.svelte';
   import { syncUrl } from '#lib/sync/config';
   import type { AuthMethod } from '#lib/sync/types';
@@ -11,6 +12,33 @@
   let identity = $state('');
   let password = $state('');
   let signingUp = $state(false);
+  let signOutDialog: HTMLDialogElement;
+  let linkDialog: HTMLDialogElement;
+  let exportNote = $state('');
+
+  // The client asks through `pending`, the dialog follows it.
+  $effect(() => {
+    if (client.pending && !linkDialog.open) linkDialog.showModal();
+    else if (!client.pending && linkDialog.open) linkDialog.close();
+  });
+
+  function askSignOut() {
+    exportNote = '';
+    signOutDialog.showModal();
+  }
+
+  async function exportBackup() {
+    try {
+      exportNote = m.backup_exported({ count: await downloadBackup(false) });
+    } catch (err) {
+      exportNote = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  function signOut() {
+    signOutDialog.close();
+    void client.signOut();
+  }
 
   const url = $derived(urlDraft ?? client.preset?.url ?? '');
   const passwordMethod = $derived(client.methods?.some((x) => x.kind === 'password') ?? false);
@@ -97,7 +125,7 @@
       {/if}
       <p class="muted">{m.sync_settings_note()}</p>
       <div class="row">
-        <button onclick={() => client.signOut()}>{m.sync_sign_out()}</button>
+        <button onclick={askSignOut}>{m.sync_sign_out()}</button>
         <button onclick={() => client.disconnect()}>{m.sync_disconnect()}</button>
       </div>
     {:else if !client.methods}
@@ -152,6 +180,41 @@
     {/if}
   {/if}
 
+  <dialog bind:this={signOutDialog} aria-labelledby="sync-signout-title" closedby="any">
+    <h1 id="sync-signout-title">{m.sync_signout_title()}</h1>
+    <p>{m.sync_signout_text()}</p>
+    {#if exportNote}<p class="muted" role="status">{exportNote}</p>{/if}
+    <div class="row">
+      <button type="button" onclick={exportBackup}>{m.sync_signout_export()}</button>
+      <button type="button" class="primary" onclick={signOut}>{m.sync_sign_out()}</button>
+      <button type="button" onclick={() => signOutDialog.close()}>{m.common_cancel()}</button>
+    </div>
+  </dialog>
+
+  <!-- Escape cancels, a click outside does not, the choice replaces data. -->
+  <dialog
+    bind:this={linkDialog}
+    aria-labelledby="sync-choose-title"
+    closedby="closerequest"
+    onclose={() => client.choose('cancel')}
+  >
+    <h1 id="sync-choose-title">{m.sync_choose_title()}</h1>
+    {#if client.pending}
+      {@const q = client.pending}
+      <p>{m.sync_choose_text()}</p>
+      <p>{m.sync_choose_device(q.local)}</p>
+      <p>{m.sync_choose_server(q.server)}</p>
+      <p class="muted">{m.sync_choose_keep_device_note({ uploads: q.uploads, deletes: q.deletes })}</p>
+      <p class="muted">{m.sync_choose_keep_server_note()}</p>
+      <p class="muted">{m.sync_choose_cancel_note()}</p>
+    {/if}
+    <div class="row">
+      <button type="button" onclick={() => client.choose('local')}>{m.sync_choose_keep_device()}</button>
+      <button type="button" onclick={() => client.choose('server')}>{m.sync_choose_keep_server()}</button>
+      <button type="button" onclick={() => client.choose('cancel')}>{m.common_cancel()}</button>
+    </div>
+  </dialog>
+
   <div role="alert">
     {#if client.error}<p class="error">{client.error}</p>{/if}
   </div>
@@ -179,5 +242,31 @@
   }
   .error {
     color: var(--danger);
+  }
+  dialog {
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    margin: auto;
+    padding: var(--space-4);
+    font-size: var(--text-md);
+  }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  dialog h1 {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+  dialog p {
+    margin: 0;
   }
 </style>

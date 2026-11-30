@@ -226,7 +226,9 @@ What syncs:
 
 What does not sync: your preferences stay on each device. This includes the settings for units, thermals, airspaces, XC league, altitude reference and glide inputs. It also includes your API keys, the layouts and the list of installed plugins. A backup includes them, so you can move them to another device.
 
-**Sign out** keeps your data on this device. **Disconnect** forgets the server as well. When you sign in with a different account, the app uploads everything on this device to that account. Then it downloads what the account has. If another device changed a record first, the app loads that version and you apply your change again.
+**Sign out** removes your flights, camera keys and plans from this device. They stay on the server. The app asks first. Click **Export backup** in the question if you want a copy. **Disconnect** forgets the server. Your data stays on this device as local data.
+
+When you sign in, the app compares this device with the server. If only one side has data, the app uploads or downloads it. If both sides have data, the app asks which copy to keep. **Keep this device** uploads your data and deletes the other items on the server. **Keep the server** removes the data on this device and downloads the server copy. There is no merge. **Cancel** signs you out and keeps the data on this device. If another device changed a record first, the app loads that version and you apply your change again.
 
 ## Club
 

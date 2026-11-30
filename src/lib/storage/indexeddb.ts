@@ -162,8 +162,8 @@ export class IndexedDbFlightRepository {
 
   /**
    * Without a server this is a plain local write. With one, the server gets the change first and the cache
-   * changes only after it accepted. `next` undefined means a delete. `fresh` ignores the known server version,
-   * for the first upload to an account. An IndexedDB transaction cannot stay open across a network call, so the
+   * changes only after it accepted. `next` undefined means a delete. `base` replaces the known server version
+   * (null creates the item), for the upload to an account. An IndexedDB transaction cannot stay open across a network call, so the
    * request sits between the read and the local transaction.
    */
   private async commit(
@@ -171,7 +171,7 @@ export class IndexedDbFlightRepository {
     id: string,
     change: { prev?: Data; next?: Data; hasTrack?: boolean },
     local: (tx: Tx) => Promise<void>,
-    fresh = false
+    base?: string | null
   ): Promise<void> {
     const remote = this.remote;
     if (!remote) {
@@ -180,7 +180,7 @@ export class IndexedDbFlightRepository {
     }
 
     const key = `${collection}:${id}`;
-    const meta = fresh ? undefined : await (await this.db).get('sync', key);
+    const meta = base !== undefined ? undefined : await (await this.db).get('sync', key);
     if (!change.next) {
       // An item the server never had has nothing to delete there.
       if (meta) {
@@ -196,7 +196,7 @@ export class IndexedDbFlightRepository {
     }
 
     const times = nextTimes(meta, meta ? change.prev : undefined, change.next);
-    const res = await remote.put(collection, id, { data: change.next, times }, meta?.version ?? null);
+    const res = await remote.put(collection, id, { data: change.next, times }, base ?? meta?.version ?? null);
     if (!res.ok) await this.lost(collection, res.item);
 
     const tracksPushed = meta?.tracksPushed ?? (change.hasTrack ? { original: false, json: false } : undefined);
@@ -482,16 +482,29 @@ export class IndexedDbFlightRepository {
     notifyLocalChange();
   }
 
+  /** The ids of every local record per collection. */
+  async localIds(): Promise<Record<SyncCollection, string[]>> {
+    const db = await this.db;
+    const [flights, cameraPaths, routes] = await Promise.all([
+      db.getAllKeys('summaries'),
+      db.getAllKeys('cameraPaths'),
+      db.getAllKeys('routes')
+    ]);
+    return { flights, 'camera-paths': cameraPaths, routes };
+  }
+
   /**
-   * Puts every local record on the server as a new item. A record that fails is listed and the others still go.
-   * Used on the first sign in to an account.
+   * Puts every local record on the server. `versions` holds the server version of the items it already has,
+   * a record without one is created. A record that fails is listed and the others still go.
    */
-  async uploadAll(): Promise<{ collection: SyncCollection; id: string; error: string }[]> {
+  async uploadAll(
+    versions: Partial<Record<SyncCollection, Map<string, string>>> = {}
+  ): Promise<{ collection: SyncCollection; id: string; error: string }[]> {
     const failures: { collection: SyncCollection; id: string; error: string }[] = [];
     const db = await this.db;
     const send = async (collection: SyncCollection, id: string, next: Data, hasTrack?: boolean) => {
       try {
-        await this.commit(collection, id, { next, hasTrack }, async () => {}, true);
+        await this.commit(collection, id, { next, hasTrack }, async () => {}, versions[collection]?.get(id) ?? null);
       } catch (e) {
         failures.push({ collection, id, error: e instanceof Error ? e.message : String(e) });
       }
@@ -501,6 +514,21 @@ export class IndexedDbFlightRepository {
     for (const c of await db.getAll('cameraPaths')) await send('camera-paths', c.key, { tracks: c.tracks });
     for (const p of await this.listPlans()) await send('routes', p.id, planData(p));
     return failures;
+  }
+
+  /** Removes every logbook record and all sync data. Settings and plugins live elsewhere and stay. */
+  async wipe(): Promise<void> {
+    await this.write(async (tx) => {
+      await Promise.all(STORES.map((n) => tx.objectStore(n).clear()));
+    });
+    notifyLocalChange();
+  }
+
+  /** Forgets the server. The records stay as plain local records. */
+  async clearSync(): Promise<void> {
+    await this.write(async (tx) => {
+      await Promise.all([tx.objectStore('sync').clear(), tx.objectStore('syncState').clear()]);
+    });
   }
 
   async getSyncState(): Promise<SyncState> {

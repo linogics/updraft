@@ -58,7 +58,7 @@ describe('SyncClient', () => {
 
     expect(b.client.engine).not.toBeNull();
     expect(b.client.session).toEqual({ user: 'a@example.org' });
-    b.client.disconnect();
+    await b.client.disconnect();
   });
 
   it('refuses a server that does not speak v2', async () => {
@@ -87,14 +87,14 @@ describe('SyncClient', () => {
     expect(client.hasClub).toBe(true);
     expect(client.clubs).toEqual([{ id: 'c1', name: 'One' }]);
     expect(await client.clubEntries('c1')).toEqual([]);
-    client.disconnect();
+    void client.disconnect();
 
     const plain = setup(newServer());
     configure();
     await plain.client.init();
     await plain.client.signIn({ kind: 'password' }, LOGIN);
     expect(plain.client.hasClub).toBe(false);
-    plain.client.disconnect();
+    await plain.client.disconnect();
   });
 
   it('does nothing without a config', async () => {
@@ -132,7 +132,7 @@ describe('SyncClient', () => {
     const done = spy.signIn({ kind: 'password' }, LOGIN);
     expect(calls.some((c) => c.endsWith('/auth/password'))).toBe(true);
     await done;
-    spy.disconnect();
+    await spy.disconnect();
   });
 
   it('uploads everything on the first sign in and switches accounts', async () => {
@@ -151,27 +151,197 @@ describe('SyncClient', () => {
     await client.syncNow();
     expect((await repo.getSyncState()).cursors.flights).toBeTruthy();
 
-    client.signOut();
-    // Same account again keeps the cursor.
+    // A token the server dropped keeps the data, the same account signs in again without a question.
+    client['signedOut']();
     const cursor = (await repo.getSyncState()).cursors.flights;
     await client.signIn({ kind: 'password' }, LOGIN);
     expect((await repo.getSyncState()).cursors.flights).toBe(cursor);
-    client.disconnect();
+    expect(client.pending).toBeNull();
+    await client.disconnect();
   });
 
-  it('signOut keeps local data and stops the engine', async () => {
+  it('signOut stops the engine and wipes the cache and the sync state', async () => {
     const { client, repo } = setup();
     await repo.save(flight('f'));
     configure();
     await client.init();
     await client.signIn({ kind: 'password' }, LOGIN);
 
-    client.signOut();
+    await client.signOut();
 
     expect(client.engine).toBeNull();
     expect(client.session).toBeNull();
     expect(localStorage.getItem(STORED)).toBeNull();
+    expect(await repo.list()).toEqual([]);
+    expect(await repo.metas('flights')).toEqual([]);
+    expect(await repo.getSyncState()).toEqual({ cursors: {} });
+  });
+
+  it('disconnect keeps the records and forgets the server versions', async () => {
+    const { client, repo } = setup();
+    await repo.save(flight('f'));
+    configure();
+    await client.init();
+    await client.signIn({ kind: 'password' }, LOGIN);
+    expect(await repo.metas('flights')).toHaveLength(1);
+
+    await client.disconnect();
+
     expect((await repo.list()).map((f) => f.id)).toEqual(['f']);
+    expect(await repo.metas('flights')).toEqual([]);
+    expect(await repo.getSyncState()).toEqual({ cursors: {} });
+    expect(client.config).toBeNull();
+  });
+
+  describe('connect prompt', () => {
+    const feed = async (handle: ReturnType<typeof newServer>) =>
+      (
+        (await (
+          await handle(
+            new Request('http://x/api/updraft/v2/flights', { headers: { authorization: `Bearer ${TOKEN_A}` } })
+          )
+        ).json()) as { items: { id: string; deleted: boolean }[] }
+      ).items
+        .filter((i) => !i.deleted)
+        .map((i) => i.id);
+
+    /** A server that already holds flight `s` of this account. */
+    const withServerFlight = async () => {
+      const handle = newServer();
+      const other = setup(handle);
+      await other.repo.save(flight('s'));
+      configure();
+      await other.client.init();
+      await other.client.signIn({ kind: 'password' }, LOGIN);
+      await other.client.disconnect();
+      return handle;
+    };
+
+    it('uploads local data without asking when the server is empty', async () => {
+      const { client, repo, handle } = setup();
+      await repo.save(flight('f'));
+      configure();
+      await client.init();
+
+      await client.signIn({ kind: 'password' }, LOGIN);
+
+      expect(client.pending).toBeNull();
+      expect(await feed(handle)).toEqual(['f']);
+      await client.disconnect();
+    });
+
+    it('downloads server data without asking when the device is empty', async () => {
+      const handle = await withServerFlight();
+      const { client, repo } = setup(handle);
+      configure();
+      await client.init();
+
+      await client.signIn({ kind: 'password' }, LOGIN);
+
+      expect(client.pending).toBeNull();
+      expect((await repo.list()).map((f) => f.id)).toEqual(['s']);
+      await client.disconnect();
+    });
+
+    it('keep this device uploads with the server versions and deletes the extras', async () => {
+      const handle = await withServerFlight();
+      const { client, repo } = setup(handle);
+      await repo.save(flight('l'));
+      configure();
+      await client.init();
+
+      const done = client.signIn({ kind: 'password' }, LOGIN);
+      await vi.waitFor(() => expect(client.pending).not.toBeNull());
+      expect(client.pending).toMatchObject({
+        local: { flights: 1 },
+        server: { flights: 1 },
+        uploads: 1,
+        deletes: 1
+      });
+      client.choose('local');
+      await done;
+
+      expect(client.pending).toBeNull();
+      expect(client.uploadErrors).toEqual([]);
+      expect(await feed(handle)).toEqual(['l']);
+      expect((await repo.list()).map((f) => f.id)).toEqual(['l']);
+      await client.disconnect();
+    });
+
+    it('keep this device overwrites an item the server has under the same id', async () => {
+      const handle = await withServerFlight();
+      const { client, repo } = setup(handle);
+      await repo.save(flight('s'));
+      configure();
+      await client.init();
+
+      const done = client.signIn({ kind: 'password' }, LOGIN);
+      await vi.waitFor(() => expect(client.pending).not.toBeNull());
+      client.choose('local');
+      await done;
+
+      expect(client.uploadErrors).toEqual([]);
+      expect(await feed(handle)).toEqual(['s']);
+      await client.disconnect();
+    });
+
+    it('keep the server replaces the local data', async () => {
+      const handle = await withServerFlight();
+      const { client, repo } = setup(handle);
+      await repo.save(flight('l'));
+      configure();
+      await client.init();
+
+      const done = client.signIn({ kind: 'password' }, LOGIN);
+      await vi.waitFor(() => expect(client.pending).not.toBeNull());
+      client.choose('server');
+      await done;
+
+      expect((await repo.list()).map((f) => f.id)).toEqual(['s']);
+      expect(await feed(handle)).toEqual(['s']);
+      expect((await repo.getSyncState()).account).toBe(`${CONFIG.url}|a@example.org`);
+      await client.disconnect();
+    });
+
+    it('cancel signs out and keeps the local data', async () => {
+      const handle = await withServerFlight();
+      const { client, repo } = setup(handle);
+      await repo.save(flight('l'));
+      configure();
+      await client.init();
+
+      const done = client.signIn({ kind: 'password' }, LOGIN);
+      await vi.waitFor(() => expect(client.pending).not.toBeNull());
+      client.choose('cancel');
+      await done;
+
+      expect(client.session).toBeNull();
+      expect(client.engine).toBeNull();
+      expect(localStorage.getItem(STORED)).toBeNull();
+      expect((await repo.list()).map((f) => f.id)).toEqual(['l']);
+      expect(await feed(handle)).toEqual(['s']);
+      expect((await repo.getSyncState()).account).toBeUndefined();
+    });
+
+    it('asks again after a disconnect when both sides hold data', async () => {
+      const { client, repo } = setup();
+      await repo.save(flight('f'));
+      configure();
+      await client.init();
+      await client.signIn({ kind: 'password' }, LOGIN);
+      await client.disconnect();
+      await repo.save(flight('g'));
+      await client.connect(CONFIG);
+
+      const done = client.signIn({ kind: 'password' }, LOGIN);
+      await vi.waitFor(() => expect(client.pending).not.toBeNull());
+      expect(client.pending).toMatchObject({ uploads: 2, deletes: 0 });
+      client.choose('local');
+      await done;
+
+      expect(client.uploadErrors).toEqual([]);
+      await client.disconnect();
+    });
   });
 
   it('tells subscribers when a pull applied records and loads a missing track on demand', async () => {
@@ -181,7 +351,7 @@ describe('SyncClient', () => {
     configure();
     await other.client.init();
     await other.client.signIn({ kind: 'password' }, LOGIN);
-    other.client.disconnect();
+    await other.client.disconnect();
 
     const { client, repo } = setup(handle);
     configure();
@@ -196,7 +366,7 @@ describe('SyncClient', () => {
     expect((await client.fetchTrack('remote')).length).toBe(1);
     expect((await repo.get('remote'))?.fixes).toHaveLength(1);
     off();
-    client.disconnect();
+    void client.disconnect();
   });
 
   it('forgets the token when the server refuses it', async () => {

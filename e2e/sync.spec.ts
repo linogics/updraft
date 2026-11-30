@@ -96,3 +96,60 @@ test('is read-only while the server cannot be reached', async ({ page }) => {
   await page.context().setOffline(false);
   await expect(page.getByRole('button', { name: 'Add flight without a track' })).toBeEnabled();
 });
+
+test('asks which copy stays when both sides hold data, and wipes on sign out', async ({ page }) => {
+  const server = await mockServer(page);
+  await server.handle(
+    new Request(`${SERVER}/api/updraft/v2/flights/server-flight`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json', 'if-none-match': '*' },
+      body: JSON.stringify({
+        data: {
+          date: '2026-07-01',
+          pilot: 'Server Pilot',
+          sourceName: 'manual',
+          hasTrack: false,
+          fixCount: 0,
+          startTime: 0,
+          endTime: 0
+        },
+        times: { pilot: 1 }
+      })
+    })
+  );
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add flight without a track' }).click();
+  await page.getByLabel('Pilot').fill('Local Pilot');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('cell', { name: 'Local Pilot', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sync', exact: true }).click();
+  const sync = page.getByRole('region', { name: 'Sync' });
+  await sync.getByLabel('Server address').fill(SERVER);
+  await sync.getByRole('button', { name: 'Connect' }).click();
+  await sync.getByLabel('Email or username').fill(EMAIL);
+  await sync.getByLabel('Password').fill(PASSWORD);
+  await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+  const choose = page.getByRole('dialog', { name: 'Data on both sides' });
+  await expect(choose).toContainText('This device: 1 flights');
+  await expect(choose).toContainText('Uploads 1, deletes 1 on the server.');
+  await choose.getByRole('button', { name: 'Keep the server' }).click();
+
+  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Server Pilot', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Local Pilot', exact: true })).toHaveCount(0);
+
+  await sync.getByRole('button', { name: 'Sign out' }).click();
+  const out = page.getByRole('dialog', { name: 'Sign out?' });
+  await out.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+
+  await sync.getByRole('button', { name: 'Sign out' }).click();
+  await out.getByRole('button', { name: 'Sign out' }).click();
+
+  await expect(sync.getByLabel('Email or username')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Server Pilot', exact: true })).toHaveCount(0);
+  expect((await server.feed('flights')).map((i) => i.id)).toEqual(['server-flight']);
+});
