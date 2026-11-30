@@ -46,3 +46,37 @@ test('a pilot who flies the task is scored in the results table', async ({ page 
   await row.getByRole('button', { name: /Task Pilot/ }).click();
   await expect(row).toHaveClass(/selected/);
 });
+
+test('the leaderboard shows the pilot on the task at the playback time', async ({ page }) => {
+  await openDemoStudio(page);
+  const region = page.getByRole('region', { name: 'Task', exact: true });
+  await region.getByRole('button', { name: 'Task', exact: true }).click();
+  await region.locator('input[accept=".xctsk"]').setInputFiles('e2e/data/task.xctsk');
+
+  await page.getByRole('button', { name: 'Add pilot' }).click();
+  const picker = page.getByRole('dialog', { name: 'Add pilots' });
+  await picker.locator('input[type=file]').setInputFiles('e2e/data/task-flight.igc');
+  await picker.getByRole('button', { name: 'Add (1)' }).click();
+  await expect(picker).toBeHidden();
+
+  const table = page.getByRole('table', { name: 'Leaderboard at the playback time' });
+  const row = table.getByRole('row', { name: /Task Pilot/ });
+  const slider = page.getByRole('slider', { name: 'Playback position' });
+  // The studio also spans the demo flights, days after this one, so seek by minutes from the start of the clock.
+  const seek = (minutes: number) =>
+    slider.evaluate((el, ms) => {
+      const input = el as HTMLInputElement;
+      input.value = String(Math.min(Number(input.max), Number(input.min) + ms));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, minutes * 60_000);
+
+  await seek(120);
+  await expect(row.getByRole('cell').nth(1)).toHaveText('Goal');
+  await expect(row.getByRole('cell').nth(4)).toHaveText(/^0 m$|^0\.0+ km$/);
+
+  await seek(35);
+  const status = row.getByRole('cell').nth(1);
+  await expect(status).toHaveText('Racing');
+  await expect(row.getByRole('cell').nth(2)).not.toHaveText('–');
+  await expect(row.getByRole('cell').nth(4)).toHaveText(/\d km$/);
+});

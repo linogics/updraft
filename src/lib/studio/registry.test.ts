@@ -20,6 +20,7 @@ describe('bundled plugin panels', () => {
       'airspace',
       'thermal-overlay',
       'studio-task',
+      'task-live',
       'export',
       'units',
       'ion'

@@ -10,10 +10,12 @@ import { destination } from '../domain/geo';
 import { breakdown, totals } from '../domain/logbook';
 import { routeFromFlight } from '../domain/routeFromFlight';
 import { smoothPath } from '../domain/smooth';
+import { optimiseTaskRoute } from '../domain/taskRoute';
 import { buildIgc } from '../domain/testing/igc-builder';
 import { chain, circle, straight } from '../domain/testing/tracks';
 import { positionAt, resampleAltitudes } from '../domain/timeline';
-import { scoreTaskFlight } from '../task/scoring';
+import { liveStanding } from '../task/live';
+import { newScan, scoreTaskFlight } from '../task/scoring';
 
 // 8 h at 1 Hz: 48 cycles of a 5 min thermal and a 5 min glide, about 28 800 fixes.
 const cycle = [
@@ -98,4 +100,38 @@ test('task scoring, 3 h flight, 5 point task', async ({ bench }) => {
   const result = await bench('scoreTaskFlight', () => void scoreTaskFlight(track, points, meta, day)).run();
   console.log(`scoreTaskFlight: ${result.latency.mean.toFixed(2)} ms (budget 20)`);
   expect(result.latency.mean).toBeLessThan(20);
+});
+
+// 100 pilots with a 3 h flight each, one update of the leaderboard for all of them at the middle of the day.
+test('live standings, 100 pilots, 3 h flights', async ({ bench }) => {
+  const start = { t: day + 10 * 3600_000, lat: 47.5, lon: 11.1, alt: 2000 };
+  const at = (km: number, radius = 400) => ({ ...destination(start, 60, km * 1000), radius });
+  const points = [
+    { ...at(0), type: 'takeoff' as const },
+    { ...at(0, 1000), type: 'sss' as const },
+    at(30),
+    { ...at(60), type: 'ess' as const },
+    at(130)
+  ];
+  const meta = {
+    sss: { type: 'race' as const, direction: 'exit' as const, gates: ['10:00:00'] },
+    goal: { type: 'cylinder' as const, deadline: null }
+  };
+  const route = optimiseTaskRoute(points, meta);
+  const pilots = Array.from({ length: 100 }, (_, i) => {
+    const track = straight(start, { headingDeg: 60, speed: 8 + i / 20, climb: 0, duration: 3 * 3600 });
+    return {
+      track,
+      result: scoreTaskFlight(track, points, meta, day),
+      memo: { at: -2, fromFix: -1, scan: newScan(0) }
+    };
+  });
+  let now = start.t + 3600_000;
+  // Each run moves time on by one second, like playing, so the memo of every pilot is used.
+  const result = await bench('liveStanding x100', () => {
+    now += 1000;
+    for (const p of pilots) liveStanding(p.track, p.result, route, points, now, p.memo);
+  }).run();
+  console.log(`liveStanding x100: ${result.latency.mean.toFixed(2)} ms (budget 8)`);
+  expect(result.latency.mean).toBeLessThan(8);
 });

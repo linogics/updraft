@@ -190,23 +190,46 @@ export function scoreTaskFlight(fixes: Fix[], points: TaskPoint[], task: TaskMet
   };
 }
 
-/** Task distance minus the least way left to the goal over the fixes after the last tag. `at` is the last reached point, -1 for none. */
-function flownDistance(fixes: Fix[], fromFix: number, at: number, route: { path: LatLon[]; distance: number }): number {
-  const { path } = route;
-  const legs = path.map((p, i) => (i ? distance(path[i - 1], p) : 0));
+/** Progress of a search for the fix closest to a target. Keep it to continue the search with later fixes. */
+export interface WayScan {
+  /** Next fix index to look at. */
+  next: number;
+  best: number;
+  lastT: number;
+}
+
+export const newScan = (from: number): WayScan => ({ next: from, best: Infinity, lastT: -Infinity });
+
+/** Lengths of the legs of an optimised path, the first is 0. */
+export const legsOf = (path: LatLon[]): number[] => path.map((p, i) => (i ? distance(path[i - 1], p) : 0));
+
+/** Advances `scan` over the fixes before index `to`, sampled every 10 s, towards the point `target`. */
+export function scanFixes(fixes: Fix[], to: number, target: LatLon, scan: WayScan): void {
+  for (; scan.next < to; scan.next++) {
+    const f = fixes[scan.next];
+    if (f.t - scan.lastT < SAMPLE_MS) continue;
+
+    scan.lastT = f.t;
+    scan.best = Math.min(scan.best, distance(f, target));
+  }
+}
+
+/**
+ * Task distance minus the least way left to the goal, given the closest approach `best` to the next optimised touch point.
+ * `at` is the last reached point, -1 for none.
+ */
+export function wayDone(route: { distance: number }, legs: number[], at: number, best: number): number {
   const behind = legs.slice(0, at + 1).reduce((s, d) => s + d, 0);
   // Way from the next optimised touch point on to the goal.
   const rest = legs.slice(at + 2).reduce((s, d) => s + d, 0);
-  const target = path[at + 1];
-
-  let best = Infinity;
-  let lastT = -Infinity;
-  for (let k = fromFix; k < fixes.length; k++) {
-    if (fixes[k].t - lastT < SAMPLE_MS) continue;
-
-    lastT = fixes[k].t;
-    best = Math.min(best, distance(fixes[k], target));
-  }
 
   return Math.min(route.distance, Math.max(behind, route.distance - rest - best));
+}
+
+/** Task distance flown over the fixes after the last tag. `at` is the last reached point, -1 for none. */
+function flownDistance(fixes: Fix[], fromFix: number, at: number, route: { path: LatLon[]; distance: number }): number {
+  const scan = newScan(fromFix);
+  scanFixes(fixes, fixes.length, route.path[at + 1], scan);
+
+  return wayDone(route, legsOf(route.path), at, scan.best);
 }
