@@ -133,7 +133,8 @@ const time = (v: unknown): string | null => {
 };
 
 const QR_PREFIX = 'XCTSK:';
-const QR_TYPES_OUT = { takeoff: 1, sss: 2, ess: 3 } as const;
+// The spec only defines 2 and 3. Takeoff is not written, but `1` is still read as takeoff.
+const QR_TYPES_OUT: Partial<Record<TurnpointType, number>> = { sss: 2, ess: 3 };
 const QR_TYPES_IN: Record<number, TurnpointType> = { 1: 'takeoff', 2: 'sss', 3: 'ess' };
 
 /** Route as the compact XCTrack task of the QR code, version 2, with the `XCTSK:` prefix. Altitudes are written as 0. */
@@ -141,7 +142,7 @@ export function writeTaskQr(points: TaskPoint[], task: TaskMeta = DEFAULT_TASK):
   const t = points.map((p, i) => ({
     z: encodePolyline([p.lon * 1e5, p.lat * 1e5, 0, radiusOf(p)]),
     n: nameOf(p, i),
-    ...(p.type && { t: QR_TYPES_OUT[p.type] })
+    ...(p.type && QR_TYPES_OUT[p.type] && { t: QR_TYPES_OUT[p.type] })
   }));
   const out: Record<string, unknown> = { taskType: 'CLASSIC', version: 2, t };
   if (task.sss) {

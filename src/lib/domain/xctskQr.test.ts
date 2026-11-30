@@ -4,7 +4,7 @@ import { readXctsk, type TaskMeta, type TaskPoint } from './task';
 import { decodeTaskQr, encodeTaskQr } from './xctskQr';
 
 const points: TaskPoint[] = [
-  { lat: 46.1, lon: 8.2, name: 'Launch', type: 'takeoff', radius: 1000 },
+  { lat: 46.1, lon: 8.2, name: 'Launch', radius: 1000 },
   { lat: 46.20001, lon: -8.3, type: 'sss', radius: 3000 },
   { lat: 46.25, lon: 8.4, name: 'Pass' },
   { lat: -46.3, lon: 8.5, type: 'ess', radius: 2000 },
@@ -32,6 +32,11 @@ describe('xctsk qr', () => {
 
   it('round trips points and settings', () => {
     expect(decodeTaskQr(encodeTaskQr(points, task))).toEqual({ points, task });
+  });
+
+  it('leaves out the takeoff type, which the spec does not define', () => {
+    const text = encodeTaskQr([{ ...points[0], type: 'takeoff' }, points[4]], task);
+    expect((JSON.parse(text.slice(6)) as { t: object[] }).t[0]).not.toHaveProperty('t');
   });
 
   it('accepts surrounding whitespace', () => {
