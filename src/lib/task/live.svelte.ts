@@ -56,6 +56,8 @@ export class TaskLive {
   setFollow(on: boolean) {
     this.follow = on;
     this.challenger = null;
+    this.lastTime = this.studio.time;
+    this.lastCall = performance.now();
     if (on) this.run(true);
   }
 

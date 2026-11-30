@@ -33,12 +33,22 @@
 
   onDestroy(() => live.dispose());
 
+  function toggleFollow(e: Event & { currentTarget: HTMLInputElement }) {
+    live.setFollow(e.currentTarget.checked);
+    // A free camera does not follow the selected pilot.
+    if (live.follow && studio.camera === 'free') studio.camera = 'follow';
+  }
+
   const nextName = (r: LiveRow) =>
     r.nextPoint === null || !value ? dash : nameOf(value.points[r.nextPoint], r.nextPoint);
   const dist = (v: number | null) => (v === null ? dash : formatDistance(v, unitPrefs.units));
 </script>
 
 {#if value}
+  <label class="follow">
+    <input type="checkbox" checked={live.follow} onchange={toggleFollow} />
+    {m.live_follow()}
+  </label>
   {#if live.rows.length}
     <!-- The scroll area must take focus, so a keyboard can scroll the table. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -142,6 +152,13 @@
     max-inline-size: 10ch;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .follow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+    font-size: var(--text-md);
   }
   .muted {
     margin: 0;
