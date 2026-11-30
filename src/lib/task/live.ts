@@ -86,7 +86,8 @@ export function liveStanding(
     }
 
     scanFixes(fixes, to, route.path[at + 1], memo.scan);
-    progress = wayDone(route, legs, at, memo.scan.best);
+    // The final distance stops at the goal deadline, the live value must not pass it.
+    progress = Math.min(wayDone(route, legs, at, memo.scan.best), result.distance);
   }
 
   return {
