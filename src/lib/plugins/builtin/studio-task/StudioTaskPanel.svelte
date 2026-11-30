@@ -6,9 +6,13 @@
   import { nameOf, radiusOf, readXctsk } from '#lib/domain/task';
   import { m } from '#lib/paraglide/messages';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
+  import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { studioTask } from '#lib/task/studioTask.svelte';
+  import { formatClock, formatDuration } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
+
+  let { studio }: { studio: StudioState } = $props();
 
   let error = $state('');
   let input: HTMLInputElement;
@@ -19,6 +23,13 @@
   const plans = $derived(savedPlans.list.filter((p) => p.points.length >= 2));
   const value = $derived(studioTask.value);
   const route = $derived(studioTask.route);
+  const rows = $derived(
+    studio.taskResults.ranking.flatMap((r) => {
+      const f = studio.flights.find((x) => x.flight.id === r.id);
+      return f ? [{ ...r, f }] : [];
+    })
+  );
+  const dash = '–';
 
   onMount(() => void savedPlans.load());
 
@@ -102,6 +113,42 @@
     {/if}
   </dl>
 
+  {#if rows.length}
+    <div class="results" role="region" aria-labelledby="task-results-title" tabindex="0">
+      <table>
+        <caption id="task-results-title">{m.task_results()}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{m.task_res_rank()}</th>
+            <th scope="col">{m.task_res_pilot()}</th>
+            <th scope="col">{m.task_res_start()}</th>
+            <th scope="col">{m.task_res_speed()}</th>
+            <th scope="col">{m.task_res_distance()}</th>
+            <th scope="col">{m.task_res_goal()}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each rows as r (r.id)}
+            <tr class:selected={r.id === studio.selected?.flight.id}>
+              <td>{r.rank ?? dash}</td>
+              <th scope="row">
+                <button type="button" onclick={() => (studio.selectedId = r.id)}>
+                  <span class="dot" style:background={r.f.color}></span>
+                  <span class="pilot">{r.f.source.pilot}</span>
+                </button>
+              </th>
+              <td>{r.result.startTime === null ? dash : formatClock(r.result.startTime, 'UTC')}</td>
+              <td>{r.result.speedTime === null ? dash : formatDuration(r.result.speedTime / 1000)}</td>
+              <td>{r.result.started ? formatDistance(r.result.distance, unitPrefs.units) : dash}</td>
+              <td>{r.result.inGoal ? m.task_res_yes() : m.task_res_no()}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">{m.task_res_unofficial()}</p>
+  {/if}
+
   <button type="button" onclick={() => studioTask.clear()}>{m.task_remove()}</button>
 {:else}
   <p class="muted">{m.task_studio_empty()}</p>
@@ -172,6 +219,71 @@
     margin: 0;
     text-align: end;
     font-variant-numeric: tabular-nums;
+  }
+  .results {
+    overflow: auto;
+    max-block-size: 40vh;
+    margin-bottom: var(--space-1);
+  }
+  table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  caption {
+    text-align: start;
+    font-size: var(--text-md);
+    padding-block-end: var(--space-1);
+  }
+  thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--surface);
+    color: var(--muted);
+    font-weight: normal;
+    text-align: start;
+    white-space: nowrap;
+  }
+  th,
+  td {
+    padding: 2px var(--space-2) 2px 0;
+    white-space: nowrap;
+  }
+  tbody th {
+    font-weight: normal;
+    text-align: start;
+  }
+  tr.selected {
+    background: color-mix(in srgb, var(--primary-hi) 18%, transparent);
+  }
+  .results button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+  .dot {
+    inline-size: 9px;
+    block-size: 9px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .pilot {
+    max-inline-size: 10ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .note {
+    margin: 0 0 var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-sm);
   }
   .plan {
     display: flex;
