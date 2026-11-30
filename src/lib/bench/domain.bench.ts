@@ -10,11 +10,11 @@ import { destination } from '../domain/geo';
 import { breakdown, totals } from '../domain/logbook';
 import { routeFromFlight } from '../domain/routeFromFlight';
 import { smoothPath } from '../domain/smooth';
+import { optimiseTaskRoute } from '../domain/taskRoute';
 import { buildIgc } from '../domain/testing/igc-builder';
 import { chain, circle, straight } from '../domain/testing/tracks';
 import { positionAt, resampleAltitudes } from '../domain/timeline';
-import { optimiseTaskRoute } from '../domain/taskRoute';
-import { liveStanding, type LiveMemo } from '../task/live';
+import { liveStanding } from '../task/live';
 import { newScan, scoreTaskFlight } from '../task/scoring';
 
 // 8 h at 1 Hz: 48 cycles of a 5 min thermal and a 5 min glide, about 28 800 fixes.
@@ -123,7 +123,7 @@ test('live standings, 100 pilots, 3 h flights', async ({ bench }) => {
     return {
       track,
       result: scoreTaskFlight(track, points, meta, day),
-      memo: { at: -2, fromFix: -1, scan: newScan(0) } as LiveMemo
+      memo: { at: -2, fromFix: -1, scan: newScan(0) }
     };
   });
   let now = start.t + 3600_000;

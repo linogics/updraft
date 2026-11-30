@@ -5,7 +5,7 @@
   import { m } from '#lib/paraglide/messages';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
-  import { TaskLive, type LiveRow } from '#lib/task/live.svelte';
+  import { type LiveRow, TaskLive } from '#lib/task/live.svelte';
   import { studioTask } from '#lib/task/studioTask.svelte';
   import { formatDuration } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';

@@ -5,7 +5,7 @@ import type { Fix } from '#lib/domain/model';
 import type { TaskMeta, TaskPoint } from '#lib/domain/task';
 import { optimiseTaskRoute } from '#lib/domain/taskRoute';
 
-import { liveRanking, liveStanding, type LiveMemo, type LiveStanding } from './live';
+import { type LiveMemo, liveRanking, type LiveStanding, liveStanding } from './live';
 import { newScan, scoreTaskFlight } from './scoring';
 
 const DAY = Date.UTC(2026, 6, 15);

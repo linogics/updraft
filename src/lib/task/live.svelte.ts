@@ -1,6 +1,6 @@
 import type { StudioState } from '#lib/state/studio.svelte';
 
-import { liveRanking, liveStanding, type LiveMemo, type LiveStanding } from './live';
+import { type LiveMemo, liveRanking, type LiveStanding, liveStanding } from './live';
 import { newScan } from './scoring';
 import { studioTask } from './studioTask.svelte';
 

@@ -3,7 +3,7 @@ import type { Fix } from '#lib/domain/model';
 import { radiusOf, type TaskPoint } from '#lib/domain/task';
 import { indexAt, positionAt } from '#lib/domain/timeline';
 
-import { legsOf, newScan, scanFixes, wayDone, type TaskFlightResult, type WayScan } from './scoring';
+import { legsOf, newScan, scanFixes, type TaskFlightResult, wayDone, type WayScan } from './scoring';
 
 export type LiveStatus = 'before-takeoff' | 'not-started' | 'racing' | 'ess' | 'goal' | 'landed';
 
@@ -55,6 +55,7 @@ export function liveStanding(
   const base = { nextPoint: null, toNext: null, toGoal: null, speedTime: null, essTime, goalTime };
 
   if (realTime < fixes[0].t) return { ...base, status: 'before-takeoff', progress: 0 };
+
   if (goalTime !== null) {
     return {
       ...base,
