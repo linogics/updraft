@@ -7,6 +7,7 @@
   import { m } from '#lib/paraglide/messages';
   import { CameraEditor } from '#lib/state/cameraEditor.svelte';
   import type { LoadedFlight, StudioState } from '#lib/state/studio.svelte';
+  import { deadlineTime, gateTimes, studioTask } from '#lib/task/studioTask.svelte';
   import { formatClock, formatDuration } from '#lib/ui/format';
   import { SNAP_PX } from '#lib/ui/keyLanes';
 
@@ -42,6 +43,35 @@
     const out: number[] = [];
     for (let t = Math.ceil(view.a / step) * step; t <= view.b; t += step) out.push(t);
     return out;
+  });
+
+  /** Start gates and deadline of the task on the playback clock, on the UTC day of the selected flight. */
+  const taskMarks = $derived.by(() => {
+    const sel = studio.selected;
+    const task = studioTask.value?.task;
+    if (!sel || !task) return [];
+
+    const day = sel.source.fixes[0].t;
+    const gates = gateTimes(task, day).map((t, i) => ({
+      kind: 'gate',
+      t: t + sel.timeOffset,
+      label: i === 0 ? m.task_marker_sss() : task.sss!.gates[i].slice(0, 5),
+      title: m.task_marker_gate({ time: task.sss!.gates[i] })
+    }));
+    const deadline = deadlineTime(task, day);
+    const end =
+      deadline === null
+        ? []
+        : [
+            {
+              kind: 'deadline',
+              t: deadline + sel.timeOffset,
+              label: task.goal.deadline!.slice(0, 5),
+              title: m.task_marker_deadline({ time: task.goal.deadline! })
+            }
+          ];
+
+    return [...gates, ...end].filter((k) => k.t >= view.a && k.t <= view.b);
   });
 
   const clipStart = (f: LoadedFlight) => (drag?.id === f.flight.id ? drag.start : f.flight.fixes[0].t);
@@ -263,6 +293,11 @@
       {#if drag?.guide != null}
         <div class="guide" style:left="{x(drag.guide)}px"></div>
       {/if}
+      {#each taskMarks as k (k.kind + k.t)}
+        <div class="task-mark {k.kind}" style:left="{x(k.t)}px" title={k.title}>
+          <span>{k.label}</span>
+        </div>
+      {/each}
       <div class="playhead" style:left="{x(studio.time)}px"></div>
       {#if studio.exportIn != null}<div class="mark" style:left="{x(studio.exportIn)}px"></div>{/if}
       {#if studio.exportOut != null}<div class="mark" style:left="{x(studio.exportOut)}px"></div>{/if}
@@ -364,6 +399,27 @@
     overflow: hidden;
     cursor: text;
     touch-action: none;
+  }
+  .task-mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid #2ecc71;
+    pointer-events: none;
+  }
+  .task-mark.deadline {
+    border-left-color: #ff4d4d;
+  }
+  .task-mark span {
+    position: absolute;
+    top: 0;
+    padding-left: 3px;
+    font-size: var(--text-xs);
+    color: #2ecc71;
+    white-space: nowrap;
+  }
+  .task-mark.deadline span {
+    color: #ff4d4d;
   }
   .ruler {
     position: relative;
