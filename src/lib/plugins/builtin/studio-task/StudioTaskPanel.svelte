@@ -114,6 +114,8 @@
   </dl>
 
   {#if rows.length}
+    <!-- The scroll area must take focus, so a keyboard can scroll the table. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="results" role="region" aria-labelledby="task-results-title" tabindex="0">
       <table>
         <caption id="task-results-title">{m.task_results()}</caption>

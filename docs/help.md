@@ -83,6 +83,12 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 - The 2D map and the 3D view show each point as a cylinder. Green is the start of the speed section, orange is its end, red is the goal. A dashed line shows the shortest route that touches every cylinder. The panel shows its length.
 - The timeline marks each start gate with a green line and the goal deadline with a red line. They show for the selected pilot, on the day of that flight.
 - **Remove task** clears it. The browser keeps the task until you remove it.
+- **Task results** list each pilot against the task. The results are unofficial and come only from the track. Click a pilot to select it. Flags on the 3D view, the map and the timeline mark where the pilot reached each point.
+  - Start: a start is a crossing of the start cylinder in the task direction, on or after the first start gate. A pilot can start again. The last start before the first turnpoint counts. In a race, the start time is the last gate before the crossing. With elapsed time, it is the crossing time. A task without a start uses the first fix.
+  - Points: the pilot must reach the points in order. A point is reached at the first entry into its cylinder. A cylinder counts 0.1% larger than its radius. The takeoff is not tagged.
+  - Goal: a cylinder goal is reached like a turnpoint. A line goal is reached when the track crosses the line. Nothing after the goal deadline counts.
+  - Time: the speed section time is the time from the start to the end of speed section.
+  - Distance: a pilot in goal gets the optimised task distance. Other pilots get the task distance minus the shortest way left to the goal. A pilot who did not start gets no distance.
 
 ### Several flights and the timeline
 
