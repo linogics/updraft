@@ -66,6 +66,13 @@ export const BUILTIN_PLUGINS: readonly BuiltinPlugin[] = [
     load: () => import('./builtin/studio-task')
   },
   {
+    id: 'updraft/task-live',
+    title: () => m.live_title(),
+    dock: 'right',
+    hosts: ['studio'],
+    load: () => import('./builtin/task-live')
+  },
+  {
     id: 'updraft/plans',
     title: () => m.plans_title(),
     dock: 'right',
