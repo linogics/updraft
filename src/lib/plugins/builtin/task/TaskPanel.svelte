@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PasteQrDialog from '#lib/components/task/PasteQrDialog.svelte';
+  import ScanQrDialog from '#lib/components/task/ScanQrDialog.svelte';
   import {
     DEFAULT_RADIUS,
     defaultName,
@@ -10,11 +12,8 @@
     type TurnpointType
   } from '#lib/domain/task';
   import { m } from '#lib/paraglide/messages';
-  import { importXctsk } from '#lib/plan/taskImport';
+  import { importTaskText, importXctsk } from '#lib/plan/taskImport';
   import type { PlanState } from '#lib/state/plan.svelte';
-
-  import PasteQrDialog from './PasteQrDialog.svelte';
-  import ScanQrDialog from './ScanQrDialog.svelte';
 
   let { plan }: { plan: PlanState } = $props();
   let error = $state('');
@@ -90,8 +89,8 @@
   <button type="button" onclick={() => paste.open()}>{m.task_paste()}</button>
   <button type="button" onclick={() => scan.open()}>{m.task_scan()}</button>
 </div>
-<PasteQrDialog bind:this={paste} {plan} />
-<ScanQrDialog bind:this={scan} {plan} />
+<PasteQrDialog bind:this={paste} onimport={(text) => importTaskText(plan, text)} />
+<ScanQrDialog bind:this={scan} onimport={(text) => importTaskText(plan, text)} />
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 {#if plan.points.length}
