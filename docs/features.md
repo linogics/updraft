@@ -81,9 +81,9 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - `/plan`: click the map to add points. Drag a point to move it. Click a leg midpoint to insert a point. Undo, redo and clear are available.
 - Total distance and distance per leg, XC score per league, and a duration estimate from a speed in km/h.
 - The URL holds the route, with the name, radius and type of each point, the task settings and the speed. "Copy link" shares the URL. Remove point, clear and copy link are in the top bar.
-- The Export panel downloads the route as an XCTrack task (`.xctsk`) with the names, radii, types and task settings or as a GPX route for other instruments.
+- The Export panel downloads the route as an XCTrack task (`.xctsk`) with the names, radii, types and task settings or as a GPX route for other instruments. It also shows the task as an XCTrack QR code (version 2) with a PNG download.
 - The Saved plans panel keeps routes in this browser. They go to your server when you sign in. Backups include them. A plan stores the route, speed, league, glide inputs, reach start point, a name, a note and a planned date. Save, save as new, open and delete are available. The URL holds `plan=<id>` while a plan is open. The planner warns before you leave with unsaved changes. Plugins can manage saved plans through `updraft/plans@1`.
-- Points are task turnpoints. The Task panel imports an `.xctsk` file (version 1), or you drop the file on the planner. It lists the points with name, type (takeoff, turnpoint, start of speed section, end of speed section) and radius in metres. The last point is the goal. It also sets the start (race or elapsed time, enter or exit, start times in UTC) and the goal (cylinder or line, deadline in UTC). The map shows a ring at the radius of each point, 400 m by default. Task edits can be undone. Saved plans keep them.
+- Points are task turnpoints. The Task panel imports an `.xctsk` file (version 1 or 2), or you drop the file on the planner. It also imports the XCTrack QR code (`XCTSK:` text) from pasted text, from a picture or from a live camera scan. The decoding happens on the device. It lists the points with name, type (takeoff, turnpoint, start of speed section, end of speed section) and radius in metres. The last point is the goal. It also sets the start (race or elapsed time, enter or exit, start times in UTC) and the goal (cylinder or line, deadline in UTC). The map shows a ring at the radius of each point, 400 m by default. Task edits can be undone. Saved plans keep them.
 - Thermal overlay and airspaces on the planner map.
 - The sidebar holds panels in one column in the sidebar: Saved plans, Thermal overlay, XC score, Task, Airspace and Legs (only while the route has legs).
   - Drag a panel by its grip, fold it, or use the actions menu (Move up, Move down, Reset layout).
@@ -146,8 +146,8 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ### Possible in the browser
 
-- Load tracks by URL and import XCTrack tasks in the QR format (`.xctsk` version 2).
-- More task and waypoint export: a QR code for `.xctsk`, SeeYou `.cup`, XCSoar `.tsk`, KML, FormatGEO.
+- Load tracks by URL.
+- More task and waypoint export: SeeYou `.cup`, XCSoar `.tsk`, KML, FormatGEO.
 - Exact airspace limits. Today the app treats flight levels and AGL ceilings as MSL. GND floors start at 0 m. The app skips FIR and UIR.
 - Airspaces in the altitude chart.
 - National topo maps such as IGN France (incl. the OACI chart) and IGN Spain.
