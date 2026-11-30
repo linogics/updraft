@@ -39,10 +39,16 @@ const hms = (n: number) => `${pad(Math.floor(n / 3600), 2)}:${pad(Math.floor((n 
 /**
  * SeeYou CUP file with the points as waypoints and the route as a task. The task lists takeoff, the points and landing.
  * Without a `takeoff` point the first point also serves as takeoff. The landing is the goal.
- * Waypoint names must be unique in a CUP file, the writer does not rename duplicates.
+ * Waypoint names must be unique in a CUP file, so a repeated name gets a number, for example `Pass 2`.
  */
 export function writeCup(points: TaskPoint[], task: TaskMeta, title: string): string {
-  const names = points.map(nameOf);
+  const seen = new Set<string>();
+  const names = points.map((p, i) => {
+    let name = nameOf(p, i);
+    for (let k = 2; seen.has(name); k++) name = `${nameOf(p, i)} ${k}`;
+    seen.add(name);
+    return name;
+  });
   const rows = points.map(
     (p, i) => `${csv(names[i])},,,${cupCoord(p.lat, true)},${cupCoord(p.lon, false)},0m,1,,,,,,,`
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { TaskMeta, TaskPoint } from './task';
+import { DEFAULT_TASK, type TaskMeta, type TaskPoint } from './task';
 import { writeCup, writeFormatGeo, writeKmlTask, writeXcsoarTask } from './taskFormats';
 
 const points: TaskPoint[] = [
@@ -15,6 +15,19 @@ const task: TaskMeta = {
 const plain: TaskMeta = { sss: null, goal: { type: 'cylinder', deadline: null } };
 
 describe('writeCup', () => {
+  it('numbers repeated names, CUP needs unique ones', () => {
+    const rows = writeCup(
+      [
+        { lat: 1, lon: 1, name: 'Pass' },
+        { lat: 2, lon: 2, name: 'Pass' }
+      ],
+      DEFAULT_TASK,
+      'T'
+    ).split('\r\n');
+    expect(rows[1]).toMatch(/^"Pass",/);
+    expect(rows[2]).toMatch(/^"Pass 2",/);
+  });
+
   it('writes waypoints, task, options and zones', () => {
     expect(writeCup(points, task, 'Day 1').split('\r\n')).toEqual([
       'name,code,country,lat,lon,elev,style,rwdir,rwlen,rwwidth,freq,desc,userdata,pics',
