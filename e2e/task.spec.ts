@@ -20,7 +20,7 @@ test('an xctsk file is imported, edited and exported without loss', async ({ pag
   await radii.nth(2).blur();
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'XCTrack task' }).click();
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
   const path = await (await download).path();
   const out = JSON.parse(readFileSync(path, 'utf8')) as {
     turnpoints: { type?: string; radius: number; waypoint: { name: string } }[];

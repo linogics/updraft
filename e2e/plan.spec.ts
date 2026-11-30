@@ -90,7 +90,7 @@ test('the route downloads as an XCTrack task', async ({ page }) => {
   await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2'));
   const [file] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'XCTrack task' }).click()
+    page.getByRole('button', { name: 'Download', exact: true }).click()
   ]);
   expect(file.suggestedFilename()).toMatch(/\.xctsk$/);
   const task = JSON.parse(await (await file.createReadStream()).toArray().then((c) => Buffer.concat(c).toString())) as {
@@ -190,7 +190,7 @@ test.describe('plugins', () => {
     await dialog.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(dialog).toBeHidden();
 
-    await expect(page.getByRole('button', { name: 'CSV test' })).toBeVisible();
+    await expect(page.getByLabel('Export format').getByRole('option', { name: 'CSV test (.csv)' })).toBeAttached();
     await page.getByRole('button', { name: 'Panels', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Tasks and leagues' })).toContainText('Exports: 1, Leagues: 1');
     await page.keyboard.press('Escape');
@@ -201,7 +201,7 @@ test.describe('plugins', () => {
 
     await page.getByRole('button', { name: 'Panels', exact: true }).click();
     await page.getByRole('button', { name: 'Uninstall plugin CSV Club' }).click();
-    await expect(page.getByRole('button', { name: 'CSV test' })).toHaveCount(0);
+    await expect(page.getByLabel('Export format').getByRole('option', { name: 'CSV test (.csv)' })).toHaveCount(0);
     await expect(page.getByRole('list', { name: 'Tasks and leagues' })).toHaveCount(0);
   });
 });
@@ -238,4 +238,25 @@ test('the planner top bar shows the title, undo, the route actions and a languag
   await expect(bar.getByRole('link', { name: /^Help/ })).toBeVisible();
   await bar.getByRole('button', { name: 'Language' }).click();
   await expect(page.getByRole('button', { name: 'Deutsch' })).toBeVisible();
+});
+
+test('the new task formats download with their header', async ({ page }) => {
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2'));
+  const heads: [string, string, string][] = [
+    ['SeeYou task (.cup)', '.cup', 'name,code,country'],
+    ['XCSoar task (.tsk)', '.tsk', '<?xml'],
+    ['Google Earth KML (.kml)', '.kml', '<?xml'],
+    ['FormatGEO waypoints (.wpt)', '.wpt', '$FormatGEO']
+  ];
+
+  for (const [label, ext, head] of heads) {
+    await page.getByLabel('Export format').selectOption({ label });
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download', exact: true }).click()
+    ]);
+    expect(file.suggestedFilename()).toMatch(new RegExp(`\\${ext}$`));
+    const text = Buffer.concat(await (await file.createReadStream()).toArray()).toString();
+    expect(text.startsWith(head)).toBe(true);
+  }
 });

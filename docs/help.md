@@ -163,7 +163,7 @@ Open "XC Planner" in the navigation.
 - The Panels menu in the top bar adds plugins. It also lists the plugins that you added.
 - **Remove point**, **Clear** and **Copy link** are in the middle of the top bar. **Copy link** copies a URL with the route. Use it to share the route.
 - **XCTrack QR code** shows the task as a QR code that XCTrack scans. **Download PNG** saves it as an image. It needs at least 2 points.
-- **XCTrack task** and **GPX route** download the route for your flight instrument. XCTrack gets a 400 m cylinder around each point.
+- Pick a format in the export list and press **Download**. The list has XCTrack task, GPX route, SeeYou task, XCSoar task, Google Earth KML and FormatGEO waypoints. The app remembers your choice on this device. XCTrack, SeeYou and XCSoar get the cylinder of each point, 400 m by default. FormatGEO has only the points.
 - The planner map has the same base maps, thermal overlay and airspaces as the studio.
 - On a phone, the panels are in a drawer. Tap the menu button or swipe to open it. The top bar stays at the top.
 
