@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { writeCup, writeFormatGeo, writeKmlTask, writeXcsoarTask } from './taskFormats';
 import type { TaskMeta, TaskPoint } from './task';
+import { writeCup, writeFormatGeo, writeKmlTask, writeXcsoarTask } from './taskFormats';
 
 const points: TaskPoint[] = [
   { lat: 46.1, lon: 8.2, name: 'Take "off"', type: 'takeoff' },

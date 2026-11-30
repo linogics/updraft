@@ -33,6 +33,7 @@ const secs = (t: string) => {
   const [h, m, s] = t.split(':').map(Number);
   return h * 3600 + m * 60 + s;
 };
+
 const hms = (n: number) => `${pad(Math.floor(n / 3600), 2)}:${pad(Math.floor((n % 3600) / 60), 2)}:${pad(n % 60, 2)}`;
 
 /**
@@ -60,6 +61,7 @@ export function writeCup(points: TaskPoint[], task: TaskMeta, title: string): st
   const options: string[] = [];
   const first = task.sss?.gates[0];
   if (first) options.push(`NoStart=${first}`);
+
   if (first && task.goal.deadline) {
     const t = secs(task.goal.deadline) - secs(first);
     if (t > 0) options.push(`TaskTime=${hms(t)}`);

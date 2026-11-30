@@ -248,6 +248,7 @@ test('the new task formats download with their header', async ({ page }) => {
     ['Google Earth KML (.kml)', '.kml', '<?xml'],
     ['FormatGEO waypoints (.wpt)', '.wpt', '$FormatGEO']
   ];
+
   for (const [label, ext, head] of heads) {
     await page.getByLabel('Export format').selectOption({ label });
     const [file] = await Promise.all([
