@@ -1,0 +1,23 @@
+import { expect, openDemoStudio, test } from './fixtures';
+
+test('a task file is loaded into the studio, listed and removed', async ({ page }) => {
+  await openDemoStudio(page);
+  const region = page.getByRole('region', { name: 'Task', exact: true });
+  await region.getByRole('button', { name: 'Task', exact: true }).click();
+  await region.locator('input[accept=".xctsk"]').setInputFiles('e2e/data/task.xctsk');
+
+  const points = region.getByRole('listitem');
+  await expect(points).toHaveCount(4);
+  await expect(points.nth(0)).toContainText('Launch');
+  await expect(points.nth(1)).toContainText('Start (SSS)');
+  await expect(points.nth(3)).toContainText('Goal');
+  await expect(region.getByText('Optimised distance').locator('+ dd')).toHaveText(/^40\.\d km$/);
+  await expect(region.getByText('11:00:00')).toBeVisible();
+  await expect(region.getByText('19:00:00')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Task', exact: true }).getByRole('listitem')).toHaveCount(4);
+
+  await region.getByRole('button', { name: 'Remove task' }).click();
+  await expect(region.getByRole('button', { name: 'Paste QR text' })).toBeVisible();
+});
