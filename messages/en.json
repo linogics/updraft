@@ -696,5 +696,17 @@
   "task_qr_points": "{n} turnpoints",
   "task_qr_download": "Download PNG",
   "task_qr_alt": "QR code of the task",
-  "task_qr_big": "The task is too large for a QR code."
+  "task_qr_big": "The task is too large for a QR code.",
+  "task_fly": "Fly in studio",
+  "task_fly_none": "Add a flight to the logbook first, the studio needs one to open.",
+  "task_from_plan": "From saved plan",
+  "task_plan_pick": "Saved plan",
+  "task_plan_load": "Load",
+  "task_plan_none": "No saved plan has two turnpoints yet.",
+  "task_remove": "Remove task",
+  "task_distance": "Optimised distance",
+  "task_studio_empty": "Load a task to draw it on the map, in 3D and on the timeline.",
+  "task_marker_gate": "Start gate {time} UTC",
+  "task_marker_deadline": "Goal deadline {time} UTC",
+  "task_marker_sss": "SSS"
 }
