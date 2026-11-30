@@ -8,6 +8,7 @@
   import { CameraController, viewFromCamera } from '#lib/cesium/cameraModes';
   import { beginCapture, captureFrame } from '#lib/cesium/capture';
   import { FlightLayer } from '#lib/cesium/flightLayer';
+  import { TagLayer } from '#lib/cesium/tagLayer';
   import { TaskLayer } from '#lib/cesium/taskLayer';
   import { ThermalLayer } from '#lib/cesium/thermalLayer';
   import { createViewer, sampleGroundHeight, setBasemap, setTerrain } from '#lib/cesium/viewer';
@@ -35,6 +36,7 @@
   const layers = new Map<string, FlightLayer>();
   let xcRoute: XcRoute | undefined = $state.raw();
   let taskLayer: TaskLayer | undefined = $state.raw();
+  let tagLayer: TagLayer | undefined = $state.raw();
   let airspaceLayer: AirspaceLayer | undefined = $state.raw();
   let airspaces: AirspaceFeature[] = $state.raw([]);
   let thermalLayer: ThermalLayer | undefined = $state.raw();
@@ -97,6 +99,7 @@
       camera = new CameraController(v);
       xcRoute = new XcRoute(v);
       taskLayer = new TaskLayer(v);
+      tagLayer = new TagLayer(v);
       airspaceLayer = new AirspaceLayer(v);
       thermalLayer = new ThermalLayer(v);
 
@@ -145,6 +148,7 @@
       camera?.destroy();
       xcRoute?.destroy();
       taskLayer?.destroy();
+      tagLayer?.destroy();
       airspaceLayer?.destroy();
       thermalLayer?.destroy();
       if (viewer && !viewer.isDestroyed()) viewer.destroy();
@@ -255,6 +259,11 @@
 
   $effect(() => {
     taskLayer?.set(studioTask.value, studioTask.route?.path);
+  });
+
+  $effect(() => {
+    const offsets = new Map(studio.flights.map((f) => [f.flight.id, f.altOffset]));
+    tagLayer?.set(studio.taskResults.flags, offsets, studio.exaggeration);
   });
 </script>
 

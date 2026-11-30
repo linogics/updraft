@@ -708,5 +708,16 @@
   "task_studio_empty": "Load a task to draw it on the map, in 3D and on the timeline.",
   "task_marker_gate": "Start gate {time} UTC",
   "task_marker_deadline": "Goal deadline {time} UTC",
+  "task_tag_title": "{name}, {time} UTC",
+  "task_results": "Task results",
+  "task_res_rank": "Rank",
+  "task_res_pilot": "Pilot",
+  "task_res_start": "Start (UTC)",
+  "task_res_speed": "Time",
+  "task_res_distance": "Distance",
+  "task_res_goal": "Goal",
+  "task_res_yes": "Yes",
+  "task_res_no": "No",
+  "task_res_unofficial": "Unofficial result from the track, see the help for the rules.",
   "task_marker_sss": "SSS"
 }

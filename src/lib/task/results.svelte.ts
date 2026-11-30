@@ -1,7 +1,24 @@
+import { nameOf } from '#lib/domain/task';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 
 import { scoreTaskFlight, type TaskFlightResult } from './scoring';
 import { studioTask, type StudioTaskValue } from './studioTask.svelte';
+
+/** A reached task point of a visible pilot, placed on the track. */
+export interface TagFlag {
+  id: string;
+  color: string;
+  /** Name of the task point. */
+  name: string;
+  lat: number;
+  lon: number;
+  /** Altitude of the fix, metres, without the 3D correction. */
+  alt: number;
+  /** Real time of the crossing. */
+  time: number;
+  /** Shift from real time to the playback clock. */
+  offset: number;
+}
 
 export interface RankedResult {
   /** Flight id. */
@@ -59,6 +76,28 @@ export class TaskResults {
     let place = 0;
 
     return sorted.map(([id, result]) => ({ id, result, rank: result.started ? ++place : null }));
+  });
+
+  /** Tags of the visible pilots, for the flags on the track. */
+  readonly flags = $derived.by((): TagFlag[] => {
+    const task = studioTask.value;
+    return this.flights()
+      .filter((f) => f.visible)
+      .flatMap((f) =>
+        (this.results.get(f.flight.id)?.tags ?? []).map((t) => {
+          const fix = f.source.fixes[t.fix];
+          return {
+            id: f.flight.id,
+            color: f.color,
+            name: nameOf(task!.points[t.point], t.point),
+            lat: fix.lat,
+            lon: fix.lon,
+            alt: fix.alt,
+            time: t.time,
+            offset: f.timeOffset
+          };
+        })
+      );
   });
 
   resultOf(id: string): TaskFlightResult | undefined {

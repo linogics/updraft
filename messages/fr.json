@@ -708,5 +708,16 @@
   "task_studio_empty": "Chargez une tâche pour la dessiner sur la carte, en 3D et sur la frise.",
   "task_marker_gate": "Heure de départ {time} UTC",
   "task_marker_deadline": "Fermeture du but {time} UTC",
+  "task_tag_title": "{name}, {time} UTC",
+  "task_results": "Résultats de la tâche",
+  "task_res_rank": "Rang",
+  "task_res_pilot": "Pilote",
+  "task_res_start": "Départ (UTC)",
+  "task_res_speed": "Temps",
+  "task_res_distance": "Distance",
+  "task_res_goal": "But",
+  "task_res_yes": "Oui",
+  "task_res_no": "Non",
+  "task_res_unofficial": "Résultat non officiel d'après la trace, règles dans l'aide.",
   "task_marker_sss": "SSS"
 }

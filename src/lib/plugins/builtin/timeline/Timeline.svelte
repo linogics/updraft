@@ -74,6 +74,18 @@
     return [...gates, ...end].filter((k) => k.t >= view.a && k.t <= view.b);
   });
 
+  /** Tag flags on the playback clock, per flight id. */
+  const tagTicks = $derived.by(() => {
+    const out = new Map<string, { t: number; name: string }[]>();
+    for (const f of studio.taskResults.flags) {
+      const list = out.get(f.id) ?? [];
+      list.push({ t: f.time + f.offset, name: f.name });
+      out.set(f.id, list);
+    }
+
+    return out;
+  });
+
   const clipStart = (f: LoadedFlight) => (drag?.id === f.flight.id ? drag.start : f.flight.fixes[0].t);
   const duration = (f: LoadedFlight) => f.flight.fixes.at(-1)!.t - f.flight.fixes[0].t;
 
@@ -284,6 +296,13 @@
               <path d={path} />
             </svg>
             {#each thermals as k, i (i)}<span class="thermal" style:left="{k * 100}%"></span>{/each}
+            {#each tagTicks.get(f.flight.id) ?? [] as k (k.t + k.name)}
+              <span
+                class="tag"
+                style:left="{((k.t - f.flight.fixes[0].t) / Math.max(1, duration(f))) * 100}%"
+                title={m.task_tag_title({ name: k.name, time: formatClock(k.t - f.timeOffset, 'UTC') })}
+              ></span>
+            {/each}
           </div>
         </div>
       {/each}
@@ -473,6 +492,14 @@
     stroke-opacity: 0.75;
     stroke-width: 1.5;
     vector-effect: non-scaling-stroke;
+  }
+  .tag {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: 10px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--c);
   }
   .thermal {
     position: absolute;

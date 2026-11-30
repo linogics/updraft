@@ -142,6 +142,18 @@
     };
   }
 
+  /** Task points the visible pilots reached. */
+  function tagData(): FeatureCollection {
+    return {
+      type: 'FeatureCollection',
+      features: studio.taskResults.flags.map((f) => ({
+        type: 'Feature',
+        properties: { color: f.color, name: f.name },
+        geometry: { type: 'Point', coordinates: [f.lon, f.lat] }
+      }))
+    };
+  }
+
   /** Cylinders, goal line and optimised route of the task. */
   function taskData(): { cylinders: FeatureCollection; lines: FeatureCollection } {
     const v = studioTask.value;
@@ -285,6 +297,18 @@
           'circle-stroke-width': 2
         }
       });
+      m.addSource('tags', { type: 'geojson', data: tagData() });
+      m.addLayer({
+        id: 'tags',
+        type: 'circle',
+        source: 'tags',
+        paint: {
+          'circle-radius': 5,
+          'circle-color': ['get', 'color'],
+          'circle-stroke-color': '#fff',
+          'circle-stroke-width': 2
+        }
+      });
       m.addLayer({
         id: 'pilots',
         type: 'circle',
@@ -375,6 +399,11 @@
     void xcPrefs.enabled;
     if (!ready || !map) return;
     void (map.getSource('xc') as GeoJSONSource).setData(xcData());
+  });
+  $effect(() => {
+    const data = tagData();
+    if (!ready || !map) return;
+    void (map.getSource('tags') as GeoJSONSource).setData(data);
   });
   $effect(() => {
     void studioTask.value;
