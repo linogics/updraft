@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Flight } from '../domain/model';
+import { DEFAULT_TASK } from '../domain/task';
 import type { SavedPlan } from '../plan/saved';
 import { connect, newServer } from '../sync/testing';
 import type { Item } from '../sync/v2/http';
@@ -33,6 +34,7 @@ const plan = (id = 'p1', name = 'Alps'): SavedPlan => ({
   id,
   name,
   points: [{ lat: 47, lon: 11 }],
+  task: DEFAULT_TASK,
   speed: 30,
   league: 'dhv',
   glide: { altitude: 2000, ld: 9, airspeed: 38, windSpeed: 0, windFrom: 0, margin: 100 },

@@ -13,8 +13,17 @@
   import PanelHost from '#lib/components/studio/PanelHost.svelte';
   import TopBar from '#lib/components/TopBar.svelte';
   import { bearing, type LatLon } from '#lib/domain/geo';
+  import type { TaskPoint } from '#lib/domain/task';
   import { heightNeeded } from '#lib/domain/glide';
-  import { decodeRoute, DEFAULT_SPEED, densify, encodeRoute, MAX_ROUTE_POINTS } from '#lib/domain/route';
+  import {
+    decodeRoute,
+    decodeTask,
+    DEFAULT_SPEED,
+    densify,
+    encodeRoute,
+    encodeTask,
+    MAX_ROUTE_POINTS
+  } from '#lib/domain/route';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { computeReach } from '#lib/map/reach';
@@ -44,11 +53,13 @@
     () =>
       $state.snapshot({
         points: plan.points,
+        task: plan.task,
         panels: planLayout.value,
         sidebar: { width: planSidebar.width, open: planSidebar.open }
       }),
     (s) => {
       plan.points = s.points;
+      plan.task = s.task;
       plan.selected = null;
       planLayout.restore(s.panels);
       planSidebar.restore(s.sidebar);
@@ -103,6 +114,7 @@
 
     // A route in the URL wins over the saved one, so unsaved edits survive a reload and stay dirty.
     if (q.has('r')) plan.points = decodeRoute(q.get('r'));
+    if (q.has('t')) plan.task = decodeTask(q.get('t'));
     const v = Number(q.get('v'));
     if (v > 0) plan.speed = v;
     history.reset();
@@ -111,7 +123,7 @@
 
   // Keeps the URL in step with the open plan and the route, also when a saved route replaces the current one.
   $effect(() => {
-    void [plan.openId, plan.points, plan.speed];
+    void [plan.openId, plan.points, plan.task, plan.speed];
     if (mounted) untrack(syncUrl);
   });
 
@@ -123,7 +135,7 @@
     if (!savedPlans.confirmDiscard(plan)) nav.cancel();
   });
 
-  function commit(next: LatLon[]) {
+  function commit(next: TaskPoint[]) {
     plan.commit(next);
     syncUrl();
   }
@@ -134,12 +146,14 @@
     const q = new URLSearchParams();
     if (plan.openId) q.set('plan', plan.openId);
     if (plan.points.length) q.set('r', encodeRoute(plan.points));
+    const t = encodeTask(plan.task);
+    if (t) q.set('t', t);
     if (plan.speed !== DEFAULT_SPEED) q.set('v', String(plan.speed));
     void replaceState(q.size ? `?${q}` : location.pathname, {});
   }
 
   const add = (p: LatLon) => plan.points.length < MAX_ROUTE_POINTS && commit([...plan.points, p]);
-  const move = (i: number, p: LatLon) => commit(plan.points.map((x, j) => (j === i ? p : x)));
+  const move = (i: number, p: LatLon) => commit(plan.points.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const insert = (i: number, p: LatLon) =>
     plan.points.length < MAX_ROUTE_POINTS && commit(plan.points.toSpliced(i, 0, p));
   const remove = () => plan.selected !== null && commit(plan.points.toSpliced(plan.selected, 1));
