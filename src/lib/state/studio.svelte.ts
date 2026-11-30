@@ -30,6 +30,7 @@ import { xcPrefs } from '#lib/state/xcPrefs.svelte';
 import { flightRepository } from '#lib/storage';
 import { OfflineError } from '#lib/sync/errors';
 import { pilotColor } from '#lib/ui/colors';
+import { TaskResults } from '#lib/task/results.svelte';
 import { yieldToMain } from '#lib/ui/yield';
 import { scoreFlight, type XcScore } from '#lib/xc/score';
 
@@ -130,6 +131,8 @@ export class StudioState {
   start = $derived(this.flights.length ? Math.min(...this.flights.map((f) => f.flight.fixes[0].t)) : 0);
   end = $derived(this.flights.length ? Math.max(...this.flights.map((f) => f.flight.fixes.at(-1)!.t)) : 0);
   selected = $derived(this.flights.find((f) => f.flight.id === this.selectedId) ?? this.flights[0]);
+  /** Results of the loaded flights against the studio task, scored when first read. */
+  readonly taskResults = new TaskResults(() => this.flights);
   /** True when flights start on different days, i.e. alignment matters. */
   multiDay = $derived(defaultSyncMode(this.flights.map((f) => f.source.fixes)) === 'timeOfDay');
 
