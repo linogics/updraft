@@ -708,5 +708,16 @@
   "task_studio_empty": "Lade eine Aufgabe, um sie auf der Karte, in 3D und auf der Zeitleiste zu zeichnen.",
   "task_marker_gate": "Startzeit {time} UTC",
   "task_marker_deadline": "Zielschluss {time} UTC",
+  "task_tag_title": "{name}, {time} UTC",
+  "task_results": "Aufgabenergebnisse",
+  "task_res_rank": "Platz",
+  "task_res_pilot": "Pilot",
+  "task_res_start": "Start (UTC)",
+  "task_res_speed": "Zeit",
+  "task_res_distance": "Distanz",
+  "task_res_goal": "Ziel",
+  "task_res_yes": "Ja",
+  "task_res_no": "Nein",
+  "task_res_unofficial": "Inoffizielles Ergebnis aus dem Track, Regeln siehe Hilfe.",
   "task_marker_sss": "SSS"
 }

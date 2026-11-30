@@ -1,0 +1,212 @@
+import { distance, type LatLon } from '#lib/domain/geo';
+import type { Fix } from '#lib/domain/model';
+import { radiusOf, type TaskMeta, type TaskPoint } from '#lib/domain/task';
+import { goalLine, optimiseTaskRoute } from '#lib/domain/taskRoute';
+
+import { deadlineTime, gateTimes } from './studioTask.svelte';
+
+/** Cylinder tolerance, a fraction of the radius. CIVL default for paragliding. */
+export const TOLERANCE = 0.001;
+/** Fixes closer together than this are skipped when measuring the distance of a land-out, ms. */
+const SAMPLE_MS = 10_000;
+const M_PER_DEG = 111_320;
+
+/** A reached task point. `fix` is the index of the first fix after the crossing, `time` is the interpolated crossing time. */
+export interface TaskTag {
+  point: number;
+  fix: number;
+  time: number;
+}
+
+/** Unofficial result of one flight against a task. Times are epoch ms, distances metres. */
+export interface TaskFlightResult {
+  started: boolean;
+  /** Official start of the speed section. The gate of a race start, else the crossing time. Null when not started. */
+  startTime: number | null;
+  /** The start gate used by a race start, else null. */
+  gate: number | null;
+  /** Reached points in task order, including the start point. The takeoff is never tagged. */
+  tags: TaskTag[];
+  essTime: number | null;
+  goalTime: number | null;
+  inGoal: boolean;
+  /** Time from start to ESS, ms. Null when the pilot did not reach ESS. */
+  speedTime: number | null;
+  distance: number;
+  /** Index of the last tagged point, -1 for none. */
+  lastTag: number;
+}
+
+const NONE: TaskFlightResult = {
+  started: false,
+  startTime: null,
+  gate: null,
+  tags: [],
+  essTime: null,
+  goalTime: null,
+  inGoal: false,
+  speedTime: null,
+  distance: 0,
+  lastTag: -1
+};
+
+/** Time at which the segment a-b passes the value `limit`, interpolated linearly in the distance to the centre. */
+function crossTime(a: Fix, b: Fix, da: number, db: number, limit: number): number {
+  return da === db ? b.t : a.t + ((da - limit) / (da - db)) * (b.t - a.t);
+}
+
+/** Where segment a-b meets segment c-d as a fraction of a-b, null when they do not meet. Flat projection around c. */
+function segmentHit(a: LatLon, b: LatLon, c: LatLon, d: LatLon): number | null {
+  const kx = M_PER_DEG * Math.max(Math.cos((c.lat * Math.PI) / 180), 0.01);
+  const xy = (p: LatLon) => ({ x: (p.lon - c.lon) * kx, y: (p.lat - c.lat) * M_PER_DEG });
+  const [p, q, r, s] = [xy(a), xy(b), xy(c), xy(d)];
+  const [rx, ry, sx, sy] = [q.x - p.x, q.y - p.y, s.x - r.x, s.y - r.y];
+  const den = rx * sy - ry * sx;
+  if (den === 0) return null;
+
+  const t = ((r.x - p.x) * sy - (r.y - p.y) * sx) / den;
+  const u = ((r.x - p.x) * ry - (r.y - p.y) * rx) / den;
+
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : null;
+}
+
+/** SSS crossings in the task direction at or after `earliest`, as tags with interpolated times. */
+function startCrossings(fixes: Fix[], p: TaskPoint, index: number, exit: boolean, earliest: number): TaskTag[] {
+  const r = radiusOf(p);
+  const out: TaskTag[] = [];
+  let prev = distance(p, fixes[0]);
+  for (let k = 1; k < fixes.length; k++) {
+    const d = distance(p, fixes[k]);
+    if (exit ? prev <= r && d > r : prev > r && d <= r) {
+      const time = crossTime(fixes[k - 1], fixes[k], prev, d, r);
+      if (time >= earliest) out.push({ point: index, fix: k, time });
+    }
+
+    prev = d;
+  }
+
+  return out;
+}
+
+/** First entry into the cylinder of `p` at or after fix `from`, null when there is none. */
+function tagCylinder(fixes: Fix[], p: TaskPoint, index: number, from: number, notBefore: number): TaskTag | null {
+  const r = radiusOf(p) * (1 + TOLERANCE);
+  let prev = distance(p, fixes[from]);
+  if (prev <= r) return { point: index, fix: from, time: Math.max(fixes[from].t, notBefore) };
+
+  for (let k = from + 1; k < fixes.length; k++) {
+    const d = distance(p, fixes[k]);
+    if (d <= r) {
+      return { point: index, fix: k, time: Math.max(crossTime(fixes[k - 1], fixes[k], prev, d, r), notBefore) };
+    }
+
+    prev = d;
+  }
+
+  return null;
+}
+
+/** First crossing of the goal line at or after fix `from`. */
+function tagLine(fixes: Fix[], line: [LatLon, LatLon], index: number, from: number, notBefore: number): TaskTag | null {
+  for (let k = from + 1; k < fixes.length; k++) {
+    const t = segmentHit(fixes[k - 1], fixes[k], line[0], line[1]);
+    if (t !== null) {
+      return { point: index, fix: k, time: Math.max(fixes[k - 1].t + t * (fixes[k].t - fixes[k - 1].t), notBefore) };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Unofficial score of one flight against a task, in the spirit of the CIVL GAP rules.
+ * Times are real fix times. Nothing after the goal deadline counts.
+ * The start crossing uses the exact radius, tags use the radius plus the tolerance.
+ * `dayMs` is any moment of the UTC day the gates and the deadline belong to.
+ */
+export function scoreTaskFlight(fixes: Fix[], points: TaskPoint[], task: TaskMeta, dayMs: number): TaskFlightResult {
+  const deadline = deadlineTime(task, dayMs);
+  const flown = deadline === null ? fixes : fixes.filter((f) => f.t <= deadline);
+  if (flown.length === 0 || points.length < 2) return { ...NONE, tags: [] };
+
+  const last = points.length - 1;
+  const take = points.findIndex((p) => p.type === 'takeoff');
+  const sss = task.sss ? points.findIndex((p) => p.type === 'sss') : -1;
+  const tags: TaskTag[] = [];
+  let startTime = flown[0].t;
+  let gate: number | null = null;
+  // First point still to tag and the fix to search from.
+  let next = take === 0 ? 1 : 0;
+  let from = 0;
+
+  if (task.sss && sss >= 0) {
+    const gates = gateTimes(task, dayMs).sort((a, b) => a - b);
+    const crossings = startCrossings(flown, points[sss], sss, task.sss.direction === 'exit', gates[0] ?? -Infinity);
+    if (crossings.length === 0) return { ...NONE, tags: [] };
+
+    // A restart counts until the pilot tags the next point.
+    const after =
+      sss + 1 > last ? null : tagCylinder(flown, points[sss + 1], sss + 1, crossings[0].fix, crossings[0].time);
+    const valid = crossings.filter((c) => after === null || c.time < after.time);
+    const start = valid.at(-1) ?? crossings[0];
+    gate = task.sss.type === 'race' ? (gates.findLast((g) => g <= start.time) ?? null) : null;
+    startTime = gate ?? start.time;
+    tags.push(start);
+    next = sss + 1;
+    from = start.fix;
+  }
+
+  const line = task.goal.type === 'line' ? goalLine(points, task) : null;
+  for (let i = next; i <= last; i++) {
+    if (i === take) continue;
+
+    const prev = tags.at(-1);
+    const tag =
+      i === last && line
+        ? tagLine(flown, line, i, prev?.fix ?? from, prev?.time ?? -Infinity)
+        : tagCylinder(flown, points[i], i, prev?.fix ?? from, prev?.time ?? -Infinity);
+    if (!tag) break;
+
+    tags.push(tag);
+  }
+
+  const lastTag = tags.at(-1)?.point ?? -1;
+  const ess = points.findIndex((p) => p.type === 'ess');
+  const essTag = tags.find((t) => t.point === ess);
+  const goalTag = tags.find((t) => t.point === last);
+  const route = optimiseTaskRoute(points, task);
+
+  return {
+    started: true,
+    startTime,
+    gate,
+    tags,
+    essTime: essTag?.time ?? null,
+    goalTime: goalTag?.time ?? null,
+    inGoal: Boolean(goalTag),
+    speedTime: essTag ? essTag.time - startTime : null,
+    distance: goalTag ? route.distance : flownDistance(flown, tags.at(-1)?.fix ?? 0, Math.max(lastTag, take), route),
+    lastTag
+  };
+}
+
+/** Task distance minus the least way left to the goal over the fixes after the last tag. `at` is the last reached point, -1 for none. */
+function flownDistance(fixes: Fix[], fromFix: number, at: number, route: { path: LatLon[]; distance: number }): number {
+  const { path } = route;
+  const legs = path.map((p, i) => (i ? distance(path[i - 1], p) : 0));
+  const behind = legs.slice(0, at + 1).reduce((s, d) => s + d, 0);
+  // Way from the next optimised touch point on to the goal.
+  const rest = legs.slice(at + 2).reduce((s, d) => s + d, 0);
+  const target = path[at + 1];
+
+  let best = Infinity;
+  let lastT = -Infinity;
+  for (let k = fromFix; k < fixes.length; k++) {
+    if (fixes[k].t - lastT < SAMPLE_MS) continue;
+
+    lastT = fixes[k].t;
+    best = Math.min(best, distance(fixes[k], target));
+  }
+
+  return Math.min(route.distance, Math.max(behind, route.distance - rest - best));
+}

@@ -21,3 +21,28 @@ test('a task file is loaded into the studio, listed and removed', async ({ page 
   await region.getByRole('button', { name: 'Remove task' }).click();
   await expect(region.getByRole('button', { name: 'Paste QR text' })).toBeVisible();
 });
+
+test('a pilot who flies the task is scored in the results table', async ({ page }) => {
+  await openDemoStudio(page);
+  const region = page.getByRole('region', { name: 'Task', exact: true });
+  await region.getByRole('button', { name: 'Task', exact: true }).click();
+  await region.locator('input[accept=".xctsk"]').setInputFiles('e2e/data/task.xctsk');
+
+  await page.getByRole('button', { name: 'Add pilot' }).click();
+  const picker = page.getByRole('dialog', { name: 'Add pilots' });
+  await picker.locator('input[type=file]').setInputFiles('e2e/data/task-flight.igc');
+  await picker.getByRole('button', { name: 'Add (1)' }).click();
+  await expect(picker).toBeHidden();
+
+  const table = region.getByRole('table', { name: 'Task results' });
+  const row = table.getByRole('row', { name: /Task Pilot/ });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole('cell').nth(0)).toHaveText('1');
+  // The start is entered after the 11:00 gate, the goal line is crossed.
+  await expect(row.getByRole('cell').nth(1)).toHaveText(/^11:0\d:\d\d$/);
+  await expect(row.getByRole('cell').nth(4)).toHaveText('Yes');
+  await expect(row.getByRole('cell').nth(3)).toHaveText(/^40\.\d km$/);
+
+  await row.getByRole('button', { name: /Task Pilot/ }).click();
+  await expect(row).toHaveClass(/selected/);
+});
