@@ -5,6 +5,7 @@ import type { Fix } from '#lib/domain/model';
 import { DEFAULT_TASK } from '#lib/domain/task';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 
+import { DEFAULT_GAP } from './gap';
 import { compareResults, TaskResults } from './results.svelte';
 import type { TaskFlightResult } from './scoring';
 import { studioTask } from './studioTask.svelte';
@@ -85,5 +86,28 @@ describe('TaskResults', () => {
     const r = new TaskResults(() => [f]);
     const first = r.resultOf('a');
     expect(r.resultOf('a')).toBe(first);
+  });
+
+  it('scores GAP points, ranks by them and does not score the flights again when only the parameters change', () => {
+    studioTask.set({
+      name: 't',
+      points: [
+        { ...ORIGIN, radius: 400 },
+        { ...destination(ORIGIN, 90, 4000), radius: 400 }
+      ],
+      task: DEFAULT_TASK,
+      gap: { ...DEFAULT_GAP, minDistance: 0.5, nominalDistance: 2 }
+    });
+    const flights = [flight('short', 2000), flight('goal', 5000)];
+    const r = new TaskResults(() => flights);
+    const first = r.resultOf('goal');
+    const before = r.gap!.pilots.find((p) => p.id === 'goal')!.total;
+    expect(before).toBeGreaterThan(r.gap!.pilots.find((p) => p.id === 'short')!.total);
+    expect(r.ranking.map((x) => x.id)).toEqual(['goal', 'short']);
+    expect(r.ranking[0].points).toBe(before);
+
+    studioTask.setGap({ ...studioTask.gap, nominalDistance: 3 });
+    expect(r.resultOf('goal')).toBe(first);
+    expect(r.gap!.nominalDistance).toBe(3000);
   });
 });

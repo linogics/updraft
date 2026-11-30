@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_TASK } from '#lib/domain/task';
 
+import { DEFAULT_GAP } from './gap';
 import { deadlineTime, gateTimes, parseStudioTask, timeOnDay } from './studioTask.svelte';
 
 const DAY = Date.UTC(2026, 5, 1, 13, 45);
@@ -31,6 +32,14 @@ describe('parseStudioTask', () => {
 
   it('accepts a valid value', () => {
     expect(parseStudioTask({ name: 'x', points, task })?.points).toHaveLength(2);
+  });
+
+  it('takes the GAP defaults when the parameters are missing and keeps valid ones', () => {
+    expect(parseStudioTask({ name: 'x', points, task })?.gap).toEqual(DEFAULT_GAP);
+    expect(parseStudioTask({ name: 'x', points, task, gap: { nominalTime: 60, minDistance: -3 } })?.gap).toEqual({
+      ...DEFAULT_GAP,
+      nominalTime: 60
+    });
   });
 
   it('rejects invalid values', () => {

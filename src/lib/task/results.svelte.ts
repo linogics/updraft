@@ -1,8 +1,10 @@
-import { nameOf } from '#lib/domain/task';
+import { nameOf, type TaskMeta, type TaskPoint } from '#lib/domain/task';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 
+import { type GapPilot, type GapResult, scoreGap } from './gap';
+import { gapPilot, gapTask } from './gapInput';
 import { scoreTaskFlight, type TaskFlightResult } from './scoring';
-import { studioTask, type StudioTaskValue } from './studioTask.svelte';
+import { studioTask } from './studioTask.svelte';
 
 /** A reached task point of a visible pilot, placed on the track. */
 export interface TagFlag {
@@ -26,6 +28,8 @@ export interface RankedResult {
   result: TaskFlightResult;
   /** 1-based place, null for a pilot who did not start. */
   rank: number | null;
+  /** GAP total points, null without a result. */
+  points: number | null;
 }
 
 /** Pilots in goal first by speed section time then goal time, then the others by distance. Pilots who did not start come last. */
@@ -47,7 +51,8 @@ export function compareResults(a: TaskFlightResult, b: TaskFlightResult): number
  * Nothing is scored until something reads `results` or `ranking`, and a flight is only scored again when the task changes.
  */
 export class TaskResults {
-  private cache = new WeakMap<object, { task: StudioTaskValue; result: TaskFlightResult }>();
+  private cache = new WeakMap<object, { points: TaskPoint[]; task: TaskMeta; result: TaskFlightResult }>();
+  private gapCache = new WeakMap<object, { points: TaskPoint[]; task: TaskMeta; pilot: GapPilot }>();
 
   constructor(private flights: () => LoadedFlight[]) {}
 
@@ -61,9 +66,14 @@ export class TaskResults {
 
     for (const f of this.flights()) {
       let hit = this.cache.get(f.source);
-      if (hit?.task !== task) {
+      // GAP parameters change the value but not the points and the task, so they do not score the flights again.
+      if (hit?.points !== task.points || hit.task !== task.task) {
         const { fixes } = f.source;
-        hit = { task, result: scoreTaskFlight(fixes, task.points, task.task, fixes[0].t) };
+        hit = {
+          points: task.points,
+          task: task.task,
+          result: scoreTaskFlight(fixes, task.points, task.task, fixes[0].t)
+        };
         this.cache.set(f.source, hit);
       }
 
@@ -73,12 +83,51 @@ export class TaskResults {
     return out;
   });
 
-  /** Best first. */
+  /** GAP points of the loaded flights, null without a task or flights. Scored when read, and again when the task, the parameters or the flights change. */
+  readonly gap = $derived.by((): GapResult | null => {
+    const task = studioTask.value;
+    const route = studioTask.route;
+    const flights = this.flights();
+    if (!task || !route || !flights.length) return null;
+
+    const pilots = flights.map((f) => {
+      let hit = this.gapCache.get(f.source);
+      if (hit?.points !== task.points || hit.task !== task.task) {
+        const result = this.results.get(f.flight.id)!;
+        hit = {
+          points: task.points,
+          task: task.task,
+          pilot: gapPilot(f.flight.id, f.source.fixes, result, route, task.points, task.task)
+        };
+        this.gapCache.set(f.source, hit);
+      }
+
+      return hit.pilot;
+    });
+    const day = Math.min(...flights.map((f) => f.source.fixes[0].t));
+
+    return scoreGap(pilots, gapTask(route, task.points, task.task, [...this.results.values()], day), studioTask.gap);
+  });
+
+  /** Best first. Pilots who started rank by GAP points, then the others. */
   readonly ranking = $derived.by((): RankedResult[] => {
-    const sorted = [...this.results].sort((a, b) => compareResults(a[1], b[1]));
+    // Built and read within one run, so it needs no reactivity.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const points = new Map(this.gap?.pilots.map((p) => [p.id, p.total]));
+    const sorted = [...this.results].sort(
+      (a, b) =>
+        Number(b[1].started) - Number(a[1].started) ||
+        (points.get(b[0]) ?? 0) - (points.get(a[0]) ?? 0) ||
+        compareResults(a[1], b[1])
+    );
     let place = 0;
 
-    return sorted.map(([id, result]) => ({ id, result, rank: result.started ? ++place : null }));
+    return sorted.map(([id, result]) => ({
+      id,
+      result,
+      rank: result.started ? ++place : null,
+      points: points.get(id) ?? null
+    }));
   });
 
   /** Tags of the visible pilots, for the flags on the track. */

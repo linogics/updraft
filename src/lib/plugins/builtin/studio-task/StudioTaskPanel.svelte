@@ -8,9 +8,12 @@
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
+  import { GAP_EDITION } from '#lib/task/gap';
   import { studioTask } from '#lib/task/studioTask.svelte';
   import { formatClock, formatDuration } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
+
+  import GapScoring from './GapScoring.svelte';
 
   let { studio }: { studio: StudioState } = $props();
 
@@ -30,6 +33,7 @@
     })
   );
   const dash = '–';
+  const scores = $derived(new Map(studio.taskResults.gap?.pilots.map((p) => [p.id, p])));
 
   onMount(() => void savedPlans.load());
 
@@ -113,6 +117,8 @@
     {/if}
   </dl>
 
+  <GapScoring {studio} />
+
   {#if rows.length}
     <!-- The scroll area must take focus, so a keyboard can scroll the table. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -127,6 +133,10 @@
             <th scope="col">{m.task_res_speed()}</th>
             <th scope="col">{m.task_res_distance()}</th>
             <th scope="col">{m.task_res_goal()}</th>
+            <th scope="col">{m.task_res_dist_pts()}</th>
+            <th scope="col">{m.task_res_time_pts()}</th>
+            <th scope="col">{m.task_res_lead_pts()}</th>
+            <th scope="col">{m.task_res_total()}</th>
           </tr>
         </thead>
         <tbody>
@@ -143,12 +153,16 @@
               <td>{r.result.speedTime === null ? dash : formatDuration(r.result.speedTime / 1000)}</td>
               <td>{r.result.started ? formatDistance(r.result.distance, unitPrefs.units) : dash}</td>
               <td>{r.result.inGoal ? m.task_res_yes() : m.task_res_no()}</td>
+              <td>{scores.get(r.id)?.distance.toFixed(1) ?? dash}</td>
+              <td>{scores.get(r.id)?.time.toFixed(1) ?? dash}</td>
+              <td>{scores.get(r.id)?.leading.toFixed(1) ?? dash}</td>
+              <td>{scores.get(r.id)?.total.toFixed(1) ?? dash}</td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
-    <p class="note">{m.task_res_unofficial()}</p>
+    <p class="note">{m.task_res_unofficial({ edition: GAP_EDITION })}</p>
   {/if}
 
   <button type="button" onclick={() => studioTask.clear()}>{m.task_remove()}</button>
