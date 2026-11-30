@@ -32,6 +32,7 @@ export interface RankedResult {
 export function compareResults(a: TaskFlightResult, b: TaskFlightResult): number {
   const group = (r: TaskFlightResult) => (r.inGoal ? 0 : r.started ? 1 : 2);
   if (group(a) !== group(b)) return group(a) - group(b);
+
   if (group(a) === 0) {
     const key = (r: TaskFlightResult) => [r.speedTime ?? Infinity, r.goalTime ?? Infinity];
     const [ka, kb] = [key(a), key(b)];
@@ -52,6 +53,8 @@ export class TaskResults {
 
   /** Result per flight id. Empty without a task. */
   readonly results = $derived.by(() => {
+    // Built and read within one run, so it needs no reactivity.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const out = new Map<string, TaskFlightResult>();
     const task = studioTask.value;
     if (!task) return out;

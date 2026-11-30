@@ -96,8 +96,9 @@ function tagCylinder(fixes: Fix[], p: TaskPoint, index: number, from: number, no
 
   for (let k = from + 1; k < fixes.length; k++) {
     const d = distance(p, fixes[k]);
-    if (d <= r)
+    if (d <= r) {
       return { point: index, fix: k, time: Math.max(crossTime(fixes[k - 1], fixes[k], prev, d, r), notBefore) };
+    }
 
     prev = d;
   }

@@ -29,8 +29,8 @@ import { toast } from '#lib/state/toast.svelte';
 import { xcPrefs } from '#lib/state/xcPrefs.svelte';
 import { flightRepository } from '#lib/storage';
 import { OfflineError } from '#lib/sync/errors';
-import { pilotColor } from '#lib/ui/colors';
 import { TaskResults } from '#lib/task/results.svelte';
+import { pilotColor } from '#lib/ui/colors';
 import { yieldToMain } from '#lib/ui/yield';
 import { scoreFlight, type XcScore } from '#lib/xc/score';
 

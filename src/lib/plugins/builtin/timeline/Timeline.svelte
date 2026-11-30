@@ -76,6 +76,8 @@
 
   /** Tag flags on the playback clock, per flight id. */
   const tagTicks = $derived.by(() => {
+    // Built and read within one run, so it needs no reactivity.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const out = new Map<string, { t: number; name: string }[]>();
     for (const f of studio.taskResults.flags) {
       const list = out.get(f.id) ?? [];
