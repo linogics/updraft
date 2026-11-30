@@ -207,14 +207,14 @@ export class SyncClient {
   async signOut(): Promise<void> {
     this.cancelQuestion();
     this.leave();
-    await this.repo.wipe();
+    await this.wipe();
   }
 
   syncNow(): Promise<void> {
     return this.engine?.syncNow() ?? Promise.resolve();
   }
 
-  /** Calls `fn` after a pull wrote records. Returns the unsubscribe function. */
+  /** Calls `fn` after a pull wrote records or a sign out emptied the cache. Returns the unsubscribe function. */
   onApplied(fn: (count: number) => void): () => void {
     this.listeners.push(fn);
     return () => void (this.listeners = this.listeners.filter((l) => l !== fn));
@@ -304,7 +304,7 @@ export class SyncClient {
     if (choice === 'cancel') return false;
 
     if (choice === 'server') {
-      await this.repo.wipe();
+      await this.wipe();
     } else if (localTotal) {
       const remote = createRemote(api, this.repo);
       this.repo.setRemote(remote);
@@ -439,6 +439,12 @@ export class SyncClient {
 
     // A server that fails here still syncs, the club just stays hidden.
     this.clubs = await this.api!.listClubs().catch(() => []);
+  }
+
+  /** Empties the cache. The listeners refresh like after a pull, so lists drop the records at once. */
+  private async wipe() {
+    await this.repo.wipe();
+    this.listeners.forEach((fn) => fn(0));
   }
 
   private startEngine() {

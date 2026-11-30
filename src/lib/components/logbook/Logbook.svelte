@@ -23,7 +23,6 @@
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
   import { flightRepository } from '#lib/storage';
   import { importFlights, studioHref } from '#lib/storage/importFlights';
-  import { onLocalChange } from '#lib/storage/localChange';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
   import { formatAlt, formatDistance } from '#lib/ui/units';
@@ -225,9 +224,8 @@
       void Promise.all(params.files.map((handle) => handle.getFile())).then(importFiles);
     });
     void refresh();
-    // Records pulled from the server and a wipe on sign out show up without a reload.
-    const offs = [syncClient.onApplied(() => void refresh()), onLocalChange(() => void refresh())];
-    return () => offs.forEach((off) => off());
+    // Records pulled from the server show up without a reload.
+    return syncClient.onApplied(() => void refresh());
   });
   onDestroy(() => xcRun++);
 </script>
