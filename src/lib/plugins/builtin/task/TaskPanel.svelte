@@ -13,10 +13,15 @@
   import { importXctsk } from '#lib/plan/taskImport';
   import type { PlanState } from '#lib/state/plan.svelte';
 
+  import PasteQrDialog from './PasteQrDialog.svelte';
+  import ScanQrDialog from './ScanQrDialog.svelte';
+
   let { plan }: { plan: PlanState } = $props();
   let error = $state('');
   let input: HTMLInputElement;
   let gate = $state('');
+  let paste: PasteQrDialog;
+  let scan: ScanQrDialog;
 
   async function pick(e: Event & { currentTarget: HTMLInputElement }) {
     const file = e.currentTarget.files?.[0];
@@ -82,7 +87,11 @@
 <div class="row">
   <button type="button" onclick={() => input.click()}>{m.task_import()}</button>
   <input bind:this={input} type="file" accept=".xctsk" hidden onchange={pick} />
+  <button type="button" onclick={() => paste.open()}>{m.task_paste()}</button>
+  <button type="button" onclick={() => scan.open()}>{m.task_scan()}</button>
 </div>
+<PasteQrDialog bind:this={paste} {plan} />
+<ScanQrDialog bind:this={scan} {plan} />
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 {#if plan.points.length}
@@ -234,6 +243,7 @@
 <style>
   .row {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
   .error {

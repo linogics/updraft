@@ -152,6 +152,7 @@ Open "XC Planner" in the navigation.
 - The panels Saved plans, Thermal overlay, XC score, Task, Airspace and Legs are in the sidebar. Drag a panel by its grip, fold it, or open its actions menu to move it or to reset the layout.
 - The Saved plans panel keeps your routes in this browser. They go to your server when you sign in. Backups include them. Enter a name, a planned date and a note. Then use **Save**. **Save as new** makes a copy. **New plan** clears the route. Select a plan in the list to open it, or select the delete button to remove it. A dot next to the name shows unsaved changes. The planner asks before it discards them.
 - The Task panel turns the route into a task. Use **Import task** or drop an `.xctsk` file on the planner to load a task. Each row is a point. Set its name, its type and its radius in metres. The last point is the goal. Below the table, set the start type, the direction and the start times in UTC, and the goal shape and its deadline. The map shows a ring at the radius of each point. Undo also reverts task edits. The Export panel writes everything to an `.xctsk` file.
+- The Task panel also reads the QR code of an XCTrack task. **Paste QR text** takes the text that starts with `XCTSK:`. **Scan QR code** uses the camera of your device, or an image of the code with **Pick image**. The task replaces the route, and Undo reverts it.
 - The Glide panel shows where you can glide to. To set the start point, click the crosshair button, then click the map.
   1. Enter the start altitude (MSL). The height above ground follows.
   2. Enter the glide ratio, the trim airspeed, the wind speed and the direction that the wind comes from.
@@ -161,6 +162,7 @@ Open "XC Planner" in the navigation.
 - The XC score panel starts switched off. Turn on "Score flights" to see the score for the chosen league.
 - The Panels menu in the top bar adds plugins. It also lists the plugins that you added.
 - **Remove point**, **Clear** and **Copy link** are in the middle of the top bar. **Copy link** copies a URL with the route. Use it to share the route.
+- **XCTrack QR code** shows the task as a QR code that XCTrack scans. **Download PNG** saves it as an image. It needs at least 2 points.
 - **XCTrack task** and **GPX route** download the route for your flight instrument. XCTrack gets a 400 m cylinder around each point.
 - The planner map has the same base maps, thermal overlay and airspaces as the studio.
 - On a phone, the panels are in a drawer. Tap the menu button or swipe to open it. The top bar stays at the top.
@@ -290,6 +292,7 @@ Always check the official charts.
 - With [Sync](#sync) on, the data in the picture below goes to the server that you connect to. This includes the original flight file. Flights that you share go to a club on that server.
 - There is no updraft account, no tracking and no analytics. The server has its own accounts. Its admin runs it.
 - Backups and exports are files that you save yourself.
+- The camera image of the QR scanner never leaves your device. The app reads the code on your device and keeps no picture.
 
 ![Data on the device and on the server.](diagrams/local-vs-server.svg)
 

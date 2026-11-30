@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages';
 
 import { xmlEscape } from './formats/common';
 import type { LatLon } from './geo';
+import { decodePolyline, encodePolyline } from './polyline';
 import { MAX_ROUTE_POINTS } from './route';
 
 /** Cylinder radius of a turnpoint without its own radius, metres. XCTrack's default. */
@@ -131,21 +132,40 @@ const time = (v: unknown): string | null => {
   return isTime(s) ? s : null;
 };
 
-/** Reads an XCTrack task file (version 1). Throws an error with a message for the user. */
-export function readXctsk(text: string): { points: TaskPoint[]; task: TaskMeta } {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    throw new Error(m.task_err_json());
+const QR_PREFIX = 'XCTSK:';
+// The spec only defines 2 and 3. Takeoff is not written, but `1` is still read as takeoff.
+const QR_TYPES_OUT: Partial<Record<TurnpointType, number>> = { sss: 2, ess: 3 };
+const QR_TYPES_IN: Record<number, TurnpointType> = { 1: 'takeoff', 2: 'sss', 3: 'ess' };
+
+/** Route as the compact XCTrack task of the QR code, version 2, with the `XCTSK:` prefix. Altitudes are written as 0. */
+export function writeTaskQr(points: TaskPoint[], task: TaskMeta = DEFAULT_TASK): string {
+  const t = points.map((p, i) => ({
+    z: encodePolyline([p.lon * 1e5, p.lat * 1e5, 0, radiusOf(p)]),
+    n: nameOf(p, i),
+    ...(p.type && QR_TYPES_OUT[p.type] && { t: QR_TYPES_OUT[p.type] })
+  }));
+  const out: Record<string, unknown> = { taskType: 'CLASSIC', version: 2, t };
+  if (task.sss) {
+    // `d` is obsolete in the spec, but older devices still read it.
+    out.s = {
+      g: task.sss.gates.map((g) => `${g}Z`),
+      d: task.sss.direction === 'enter' ? 1 : 2,
+      t: task.sss.type === 'race' ? 1 : 2
+    };
   }
 
-  if (!isObj(raw) || !Array.isArray(raw.turnpoints)) throw new Error(m.task_err_json());
-  if (raw.version !== 1) throw new Error(m.task_err_version({ version: String(raw.version) }));
-  if (raw.turnpoints.length < 2) throw new Error(m.task_err_few());
-  if (raw.turnpoints.length > MAX_ROUTE_POINTS) throw new Error(m.task_err_many({ max: MAX_ROUTE_POINTS }));
+  if (task.goal.type === 'line' || task.goal.deadline) {
+    out.g = { t: task.goal.type === 'line' ? 1 : 2, ...(task.goal.deadline && { d: `${task.goal.deadline}Z` }) };
+  }
 
-  const points = raw.turnpoints.map((t: unknown, i): TaskPoint => {
+  out.e = 0;
+
+  return QR_PREFIX + JSON.stringify(out);
+}
+
+/** Turnpoints of a version 1 file. */
+function pointsV1(turnpoints: unknown[]): TaskPoint[] {
+  return turnpoints.map((t: unknown, i): TaskPoint => {
     const wp = isObj(t) && isObj(t.waypoint) ? t.waypoint : null;
     const p = parseTaskPoint({ lat: wp?.lat, lon: wp?.lon });
     if (!p || !isObj(t)) throw new Error(m.task_err_point({ n: i + 1 }));
@@ -164,16 +184,59 @@ export function readXctsk(text: string): { points: TaskPoint[]; task: TaskMeta }
 
     return p;
   });
+}
+
+/** Turnpoints of a version 2 task. */
+function pointsV2(turnpoints: unknown[]): TaskPoint[] {
+  return turnpoints.map((t: unknown, i): TaskPoint => {
+    const z = isObj(t) && typeof t.z === 'string' ? decodePolyline(t.z) : null;
+    const p = z && z.length >= 4 ? parseTaskPoint({ lon: z[0] / 1e5, lat: z[1] / 1e5 }) : null;
+    if (!p || !isObj(t) || !z) throw new Error(m.task_err_point({ n: i + 1 }));
+
+    const name = typeof t.n === 'string' ? t.n.trim().slice(0, MAX_NAME) : '';
+    if (name && name !== defaultName(i)) p.name = name;
+
+    if (z[3] >= 1 && Math.min(z[3], MAX_RADIUS) !== DEFAULT_RADIUS) p.radius = Math.min(z[3], MAX_RADIUS);
+
+    const type = typeof t.t === 'number' ? QR_TYPES_IN[t.t] : undefined;
+    if (type) p.type = type;
+
+    return p;
+  });
+}
+
+/** Reads an XCTrack task, as a version 1 file or as a version 2 task with or without the `XCTSK:` prefix. Throws an error with a message for the user. */
+export function readXctsk(text: string): { points: TaskPoint[]; task: TaskMeta } {
+  let raw: unknown;
+  try {
+    const t = text.trim();
+    raw = JSON.parse(t.startsWith(QR_PREFIX) ? t.slice(QR_PREFIX.length) : t);
+  } catch {
+    throw new Error(m.task_err_json());
+  }
+
+  if (!isObj(raw)) throw new Error(m.task_err_json());
+
+  const v2 = raw.version === 2 || (raw.version === undefined && Array.isArray(raw.t));
+  const list = v2 ? raw.t : raw.turnpoints;
+  if (!Array.isArray(list)) throw new Error(m.task_err_json());
+  if (!v2 && raw.version !== 1) throw new Error(m.task_err_version({ version: String(raw.version) }));
+  if (list.length < 2) throw new Error(m.task_err_few());
+  if (list.length > MAX_ROUTE_POINTS) throw new Error(m.task_err_many({ max: MAX_ROUTE_POINTS }));
+
+  const points = v2 ? pointsV2(list) : pointsV1(list);
   if (hasDuplicateTypes(points)) throw new Error(m.task_err_types());
 
   const task: TaskMeta = { sss: null, goal: { type: 'cylinder', deadline: null } };
-  const { sss, goal } = raw;
+  const sss = v2 ? raw.s : raw.sss;
+  const goal = v2 ? raw.g : raw.goal;
+  const gates = v2 ? (isObj(sss) ? sss.g : undefined) : isObj(sss) ? sss.timeGates : undefined;
   if (isObj(sss)) {
     task.sss = {
-      type: sss.type === 'ELAPSED-TIME' ? 'elapsed' : 'race',
-      direction: sss.direction === 'EXIT' ? 'exit' : 'enter',
-      gates: Array.isArray(sss.timeGates)
-        ? sss.timeGates
+      type: (v2 ? sss.t === 2 : sss.type === 'ELAPSED-TIME') ? 'elapsed' : 'race',
+      direction: (v2 ? sss.d === 2 : sss.direction === 'EXIT') ? 'exit' : 'enter',
+      gates: Array.isArray(gates)
+        ? gates
             .map(time)
             .filter((g) => g !== null)
             .slice(0, MAX_GATES)
@@ -181,7 +244,12 @@ export function readXctsk(text: string): { points: TaskPoint[]; task: TaskMeta }
     };
   }
 
-  if (isObj(goal)) task.goal = { type: goal.type === 'LINE' ? 'line' : 'cylinder', deadline: time(goal.deadline) };
+  if (isObj(goal)) {
+    task.goal = {
+      type: (v2 ? goal.t === 1 : goal.type === 'LINE') ? 'line' : 'cylinder',
+      deadline: time(v2 ? goal.d : goal.deadline)
+    };
+  }
 
   return { points, task };
 }
