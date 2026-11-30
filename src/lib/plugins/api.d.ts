@@ -236,12 +236,48 @@ export interface ConverterPlugin extends PluginBase {
 
 // XC planner kind
 
+/** One turnpoint of a planned route. The last point of a route is always the goal. */
+export interface PlanTurnpoint {
+  /** Latitude in degrees. */
+  lat: number;
+  /** Longitude in degrees. */
+  lon: number;
+  /** Name of the turnpoint. Absent when the user did not name it, then use `TP01`, `TP02` and so on. */
+  name?: string;
+  /** Radius of the cylinder in metres. Absent means the default of 400 m. */
+  radius?: number;
+  /** `takeoff`, `sss` (start of speed section) or `ess` (end of speed section). Absent for a plain turnpoint. */
+  type?: 'takeoff' | 'sss' | 'ess';
+}
+
+/** The task settings of a planned route. Times are UTC as `HH:MM:SS`. */
+export interface PlanTask {
+  /** The start of the speed section. Null when the task has no start settings. */
+  sss: Readonly<{
+    /** `race`: the clock is the same for all pilots. `elapsed`: the time starts when the pilot crosses the start. */
+    type: 'race' | 'elapsed';
+    /** Whether the pilot enters or exits the start cylinder. */
+    direction: 'enter' | 'exit';
+    /** Start times, at most 10. */
+    gates: readonly string[];
+  }> | null;
+  /** The goal. */
+  goal: Readonly<{
+    /** `cylinder` or `line`. */
+    type: 'cylinder' | 'line';
+    /** Time when the goal closes. Null when there is none. */
+    deadline: string | null;
+  }>;
+}
+
 /** A planned route as export plugins receive it. */
 export interface PlanRoute {
   /** Turnpoints in order, at least 2. */
-  points: readonly Readonly<{ lat: number; lon: number }>[];
+  points: readonly Readonly<PlanTurnpoint>[];
   /** Planned speed in km/h. */
   speed: number;
+  /** The task settings. */
+  task: PlanTask;
 }
 
 /** One file format that can hold a saved planned route. */

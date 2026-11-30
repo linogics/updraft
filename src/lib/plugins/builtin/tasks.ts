@@ -1,4 +1,4 @@
-import { writeRouteGpx, writeXctsk } from '#lib/domain/task';
+import { type TaskMeta, writeRouteGpx, writeXctsk } from '#lib/domain/task';
 import { m } from '#lib/paraglide/messages';
 
 import type { XcPlannerPlugin } from '../xcPlannerKind';
@@ -13,7 +13,7 @@ export default {
       label: 'XCTrack task',
       extension: 'xctsk',
       mime: 'application/json',
-      write: (r) => writeXctsk([...r.points])
+      write: (r) => writeXctsk([...r.points], r.task as TaskMeta)
     },
     {
       label: 'GPX route',

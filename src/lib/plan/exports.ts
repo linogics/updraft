@@ -49,8 +49,12 @@ function build(
       const e = fromModule(id, metas, await load()).exports![i];
       // A copy, so a plugin cannot change the planned route.
       const copy: PlanRoute = {
-        points: route.points.map((p) => Object.freeze({ lat: p.lat, lon: p.lon })),
-        speed: Number(route.speed)
+        points: route.points.map((p) => Object.freeze({ ...p })),
+        speed: Number(route.speed),
+        task: Object.freeze({
+          sss: route.task.sss && Object.freeze({ ...route.task.sss, gates: Object.freeze([...route.task.sss.gates]) }),
+          goal: Object.freeze({ ...route.task.goal })
+        })
       };
       const out: unknown = e.write(copy);
       if (typeof out === 'string') return new TextEncoder().encode(out);

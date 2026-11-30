@@ -9,7 +9,7 @@
     error = '';
     let bytes: Uint8Array;
     try {
-      bytes = await e.write({ points: plan.points, speed: plan.speed });
+      bytes = await e.write({ points: plan.points, speed: plan.speed, task: plan.task });
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
       return;
