@@ -30,6 +30,7 @@
   import { m } from '#lib/paraglide/messages';
   import { providePlanService, providePlanState } from '#lib/plan/planService.svelte';
   import { providePlansService } from '#lib/plan/plansService.svelte';
+  import { importXctsk } from '#lib/plan/taskImport';
   import { planRegistry } from '#lib/plan/registry.svelte';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import type { PluginEntry } from '#lib/plugins/entries';
@@ -173,6 +174,21 @@
     }
   }
 
+  let dropError = $state('');
+
+  async function ondrop(e: DragEvent) {
+    const file = [...(e.dataTransfer?.files ?? [])].find((f) => f.name.toLowerCase().endsWith('.xctsk'));
+    if (!file) return;
+
+    e.preventDefault();
+    dropError = '';
+    try {
+      announce(m.task_drop({ n: await importXctsk(plan, file) }));
+    } catch (err) {
+      dropError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
   async function copy() {
     await navigator.clipboard.writeText(location.href);
     copied = true;
@@ -239,7 +255,12 @@
   <title>{m.plan_title()}</title>
 </svelte:head>
 
-<svelte:window onkeydown={onkey} onbeforeunload={onunload} />
+<svelte:window
+  onkeydown={onkey}
+  onbeforeunload={onunload}
+  ondragover={(e) => e.dataTransfer?.types.includes('Files') && e.preventDefault()}
+  {ondrop}
+/>
 
 <div class="page" style:--sidebar="{planSidebar.open ? planSidebar.width : 0}px">
   <!-- Below 800px the drawer bar shows the same top bar next to its menu button. -->
@@ -282,6 +303,7 @@
           {panels}
         />
         <p class="sr" role="status">{panelStatus.text}</p>
+        {#if dropError}<p class="drop-error" role="alert">{dropError}</p>{/if}
       </div>
     </SideDrawer>
   </div>
@@ -417,6 +439,11 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  .drop-error {
+    margin: 0;
+    color: var(--danger);
+    font-size: var(--text-md);
   }
   .hint,
   .unit {

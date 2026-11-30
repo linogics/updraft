@@ -8,6 +8,7 @@ const ORDER = [
   'updraft/plans',
   'updraft/thermal-overlay',
   'updraft/plan-xc',
+  'updraft/task',
   'updraft/glide',
   'updraft/airspace',
   'updraft/plan-export'

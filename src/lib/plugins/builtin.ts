@@ -73,6 +73,14 @@ export const BUILTIN_PLUGINS: readonly BuiltinPlugin[] = [
     load: () => import('./builtin/plan-xc')
   },
   {
+    id: 'updraft/task',
+    title: () => m.task_title(),
+    dock: 'right',
+    collapsed: true,
+    hosts: ['plan'],
+    load: () => import('./builtin/task')
+  },
+  {
     id: 'updraft/glide',
     title: () => m.glide_title(),
     dock: 'right',
