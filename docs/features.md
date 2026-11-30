@@ -36,6 +36,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
   - A plugin can also draw into image and video exports. Each plugin gets its own checkbox in the export dialogs.
   - Authors find the details in [plugins/README.md](plugins/README.md).
 - Task panel: load an XCTrack task from a saved plan, an `.xctsk` file or a QR code. The studio draws the cylinders in 2D and 3D, marks the start, end of speed section and goal, and shows the shortest route through the cylinders as a dashed line with its distance. The timeline marks the start gates and the goal deadline. The planner Task panel has a "Fly in studio" button. The browser keeps the task.
+- Leaderboard panel: ranks the pilots at the playback time with status, next point, way to the next cylinder, way to the goal and running speed section time. "Follow leader" selects the leader for the camera, with a 10 second hysteresis.
 - Several pilots share one clock, with live markers, trail and pilot names.
 - Player: play and pause, 1× to 200× speed, scrubbing, jump to the next thermal and keyboard control.
 - Timeline like a video editor: one clip per pilot. Drag clips to shift them in time with snapping. Use Ctrl+wheel to zoom. Quick alignment: real time, same day (keeps time of day) or aligned takeoffs. It works for flights from different days.
