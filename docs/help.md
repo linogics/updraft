@@ -91,6 +91,14 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
   - Goal: a cylinder goal is reached like a turnpoint. A line goal is reached when the track crosses the line. Nothing after the goal deadline counts.
   - Time: the speed section time is the time from the start to the end of speed section.
   - Distance: a pilot in goal gets the optimised task distance. Other pilots get the task distance minus the shortest way left to the goal. A pilot who did not start gets no distance.
+  - Points: the results also show GAP points for paragliding. The app follows FAI Sporting Code Section 7F, XC scoring, 2026 edition V1.0. The points are unofficial. The pilots are the loaded flights, and all of them count as launched. Open **Scoring (GAP)** in the Task panel to set the parameters and to see the numbers of the day.
+    - Parameters: nominal distance (0 takes 70% of the task distance), minimum distance (5 km), nominal time (90 minutes), leading time ratio (0 to 26%, default 26%), leading points on or off, and pilots present (0 takes the loaded flights). **Reset to defaults** restores them. The rules fix nominal launch at 96% and nominal goal at 30%. The browser keeps the parameters with the task.
+    - Day quality is launch validity times distance validity times time validity. The day offers 1000 times the day quality in points. A share of those points goes to distance, time and leading. The share depends on the part of the pilots in goal. Nobody in goal means no time points. Paragliding has no arrival points.
+    - Distance points: a pilot gets the share of the best distance of the day. A pilot who flew less than the minimum distance, or did not start, gets the minimum distance.
+    - Time points: only pilots in goal get time points. The fastest pilot gets all of them. A pilot who is slower by the square root of the best time, in hours, gets none.
+    - Leading points: the app builds the way left to the end of speed section along the shortest route for each pilot who started. It samples the track every 10 seconds and never lets the distance grow. The leading coefficient is the weighted area below that graph, counted from the first start gate. The pilot with the smallest coefficient gets all leading points. A pilot who lands before the end of speed section gets the area up to the end of the day as if the pilot stayed there.
+    - Total: the sum of the three kinds, rounded to 0.1. Pilots who started rank by total.
+    - Not implemented: stopped tasks, penalties, early start and jump the gun rules, elevated goal, and competition ranking over several tasks. The task distance comes from the app route, not from the geodesic algorithms of the rules.
 
 ### Several flights and the timeline
 
