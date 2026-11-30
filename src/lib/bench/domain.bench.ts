@@ -6,12 +6,14 @@ import { analyzeFlight } from '../domain/analysis/analyze';
 import { directCamera } from '../domain/director';
 import { writeGpx } from '../domain/formats/gpx';
 import { readIgc, writeIgc } from '../domain/formats/igc';
+import { destination } from '../domain/geo';
 import { breakdown, totals } from '../domain/logbook';
 import { routeFromFlight } from '../domain/routeFromFlight';
 import { smoothPath } from '../domain/smooth';
 import { buildIgc } from '../domain/testing/igc-builder';
 import { chain, circle, straight } from '../domain/testing/tracks';
 import { positionAt, resampleAltitudes } from '../domain/timeline';
+import { scoreTaskFlight } from '../task/scoring';
 
 // 8 h at 1 Hz: 48 cycles of a 5 min thermal and a 5 min glide, about 28 800 fixes.
 const cycle = [
@@ -75,4 +77,25 @@ test('logbook, 300 flights: totals + breakdown', async ({ bench }) => {
   }).run();
   console.log(`logbook: ${result.latency.mean.toFixed(2)} ms (budget 16)`);
   expect(result.latency.mean).toBeLessThan(16);
+});
+
+// A 3 h flight at 1 Hz on a straight line against a 5 point task whose goal is out of reach, so every fix is checked.
+test('task scoring, 3 h flight, 5 point task', async ({ bench }) => {
+  const start = { t: day + 10 * 3600_000, lat: 47.5, lon: 11.1, alt: 2000 };
+  const track = straight(start, { headingDeg: 60, speed: 11, climb: 0, duration: 3 * 3600 });
+  const at = (km: number, radius = 400) => ({ ...destination(start, 60, km * 1000), radius });
+  const points = [
+    { ...at(0), type: 'takeoff' as const },
+    { ...at(0, 1000), type: 'sss' as const },
+    at(30),
+    { ...at(60), type: 'ess' as const },
+    at(130)
+  ];
+  const meta = {
+    sss: { type: 'race' as const, direction: 'exit' as const, gates: ['10:00:00'] },
+    goal: { type: 'cylinder' as const, deadline: null }
+  };
+  const result = await bench('scoreTaskFlight', () => void scoreTaskFlight(track, points, meta, day)).run();
+  console.log(`scoreTaskFlight: ${result.latency.mean.toFixed(2)} ms (budget 20)`);
+  expect(result.latency.mean).toBeLessThan(20);
 });
