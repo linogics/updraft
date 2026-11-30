@@ -54,3 +54,20 @@ test('a pasted XCTrack QR text is imported', async ({ page }) => {
   await expect(names.nth(2)).toHaveValue('Landing');
   await expect(panel.getByRole('combobox', { name: 'Type' }).nth(1)).toHaveValue('sss');
 });
+
+test('the task is shown as a QR code', async ({ page }) => {
+  await page.goto('/plan');
+  await page.getByRole('button', { name: 'Task', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Task', exact: true });
+  await panel.locator('input[accept=".xctsk"]').setInputFiles('e2e/data/task.xctsk');
+  await expect(panel.getByRole('textbox', { name: 'Name' })).toHaveCount(4);
+
+  await page.getByRole('button', { name: 'XCTrack QR code' }).click();
+  const dialog = page.getByRole('dialog', { name: 'XCTrack QR code' });
+  await expect(dialog.locator('canvas')).toBeVisible();
+  await expect(dialog).toContainText('4 turnpoints');
+
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download PNG' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^updraft-task-\d{4}-\d{2}-\d{2}\.png$/);
+});
