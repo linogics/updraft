@@ -13,7 +13,6 @@
   import PanelHost from '#lib/components/studio/PanelHost.svelte';
   import TopBar from '#lib/components/TopBar.svelte';
   import { bearing, type LatLon } from '#lib/domain/geo';
-  import type { TaskPoint } from '#lib/domain/task';
   import { heightNeeded } from '#lib/domain/glide';
   import {
     decodeRoute,
@@ -25,14 +24,15 @@
     MAX_ROUTE_POINTS
   } from '#lib/domain/route';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
+  import type { TaskPoint } from '#lib/domain/task';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { computeReach } from '#lib/map/reach';
   import { m } from '#lib/paraglide/messages';
   import { providePlanService, providePlanState } from '#lib/plan/planService.svelte';
   import { providePlansService } from '#lib/plan/plansService.svelte';
-  import { importXctsk } from '#lib/plan/taskImport';
   import { planRegistry } from '#lib/plan/registry.svelte';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
+  import { importXctsk } from '#lib/plan/taskImport';
   import type { PluginEntry } from '#lib/plugins/entries';
   import { glide } from '#lib/state/glide.svelte';
   import { History, historyKey } from '#lib/state/history.svelte';

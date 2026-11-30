@@ -103,6 +103,7 @@ describe('stored task data', () => {
       radius: 5,
       type: 'ess'
     });
+
     for (const bad of [
       { radius: 0 },
       { radius: 1.5 },

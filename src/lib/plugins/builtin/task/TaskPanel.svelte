@@ -36,8 +36,10 @@
     plan.points = plan.points.map((p, j) => {
       if (j === i) {
         const next = { ...p, ...patch };
-        for (const k of ['name', 'radius', 'type'] as const)
+        for (const k of ['name', 'radius', 'type'] as const) {
           if (next[k] === undefined || next[k] === '') delete next[k];
+        }
+
         return next;
       }
 

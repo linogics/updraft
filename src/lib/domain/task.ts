@@ -81,7 +81,7 @@ export function parseTaskMeta(raw: unknown): TaskMeta | null {
   if (goal.deadline !== null && !isTime(goal.deadline)) return null;
   const out: TaskMeta = {
     sss: null,
-    goal: { type: goal.type as 'cylinder' | 'line', deadline: goal.deadline as string | null }
+    goal: { type: goal.type as 'cylinder' | 'line', deadline: goal.deadline }
   };
   if (sss === null) return out;
 
@@ -153,6 +153,7 @@ export function readXctsk(text: string): { points: TaskPoint[]; task: TaskMeta }
     const name = typeof wp?.name === 'string' ? wp.name.trim().slice(0, MAX_NAME) : '';
     // A default name and radius are not kept, so a plain route stays plain.
     if (name && name !== defaultName(i)) p.name = name;
+
     if (typeof t.radius === 'number' && t.radius >= 1) {
       const radius = Math.min(Math.round(t.radius), MAX_RADIUS);
       if (radius !== DEFAULT_RADIUS) p.radius = radius;

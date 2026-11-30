@@ -10,8 +10,8 @@
   import { syncAirspaces } from '#lib/airspace/layers';
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
   import type { LatLon } from '#lib/domain/geo';
-  import { radiusOf, type TaskPoint } from '#lib/domain/task';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
+  import { radiusOf, type TaskPoint } from '#lib/domain/task';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
   import { m } from '#lib/paraglide/messages';
   import { syncThermals } from '#lib/thermals/layers';

@@ -149,8 +149,9 @@ Open "XC Planner" in the navigation.
 - Click the map to add points. Drag a point to move it. Click a leg midpoint to insert a point.
 - Use Undo, Redo and Clear to fix mistakes. The Undo and Redo buttons are in the top bar. Ctrl+Z and Ctrl+Shift+Z do the same.
 - Set a speed in km/h to get a duration estimate.
-- The panels Saved plans, Thermal overlay, XC score, Airspace and Legs are in the sidebar. Drag a panel by its grip, fold it, or open its actions menu to move it or to reset the layout.
+- The panels Saved plans, Thermal overlay, XC score, Task, Airspace and Legs are in the sidebar. Drag a panel by its grip, fold it, or open its actions menu to move it or to reset the layout.
 - The Saved plans panel keeps your routes in this browser. They go to your server when you sign in. Backups include them. Enter a name, a planned date and a note. Then use **Save**. **Save as new** makes a copy. **New plan** clears the route. Select a plan in the list to open it, or select the delete button to remove it. A dot next to the name shows unsaved changes. The planner asks before it discards them.
+- The Task panel turns the route into a task. Use **Import task** or drop an `.xctsk` file on the planner to load a task. Each row is a point. Set its name, its type and its radius in metres. The last point is the goal. Below the table, set the start type, the direction and the start times in UTC, and the goal shape and its deadline. The map shows a ring at the radius of each point. Undo also reverts task edits. The Export panel writes everything to an `.xctsk` file.
 - The Glide panel shows where you can glide to. To set the start point, click the crosshair button, then click the map.
   1. Enter the start altitude (MSL). The height above ground follows.
   2. Enter the glide ratio, the trim airspeed, the wind speed and the direction that the wind comes from.
