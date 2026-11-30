@@ -32,19 +32,19 @@ export default {
       label: 'XCSoar task',
       extension: 'tsk',
       mime: 'application/xml',
-      write: (r) => writeXcsoarTask([...r.points], r.task as TaskMeta, m.home_planner_title())
+      write: (r) => writeXcsoarTask([...r.points], r.task as TaskMeta)
     },
     {
       label: 'Google Earth KML',
       extension: 'kml',
       mime: 'application/vnd.google-earth.kml+xml',
-      write: (r) => writeKmlTask([...r.points], r.task as TaskMeta, m.home_planner_title())
+      write: (r) => writeKmlTask([...r.points], m.home_planner_title())
     },
     {
       label: 'FormatGEO waypoints',
       extension: 'wpt',
       mime: 'text/plain',
-      write: (r) => writeFormatGeo([...r.points], r.task as TaskMeta, m.home_planner_title())
+      write: (r) => writeFormatGeo([...r.points])
     }
   ]
 } satisfies XcPlannerPlugin;

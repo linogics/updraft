@@ -80,7 +80,7 @@ export function writeCup(points: TaskPoint[], task: TaskMeta, title: string): st
  * XCSoar task file (`RT`, racing task). A `takeoff` point is left out because XCSoar tasks start at the start point.
  * The first remaining point is Start, the last is Finish. Altitudes are left out so XCSoar reads them from the terrain.
  */
-export function writeXcsoarTask(points: TaskPoint[], task: TaskMeta, _title: string): string {
+export function writeXcsoarTask(points: TaskPoint[], task: TaskMeta): string {
   const all = points.map((p, i) => ({ p, name: nameOf(p, i) }));
   const list = all[0]?.p.type === 'takeoff' && all.length > 2 ? all.slice(1) : all;
   const body = list.map(({ p, name }, i) => {
@@ -106,7 +106,7 @@ ${body.join('\n')}
 }
 
 /** KML for Google Earth: the route line, a placemark per point and a cylinder outline per point. */
-export function writeKmlTask(points: TaskPoint[], _task: TaskMeta, title: string): string {
+export function writeKmlTask(points: TaskPoint[], title: string): string {
   const ll = (p: { lat: number; lon: number }) => `${p.lon},${p.lat},0`;
   const marks = points.map(
     (p, i) =>
@@ -142,7 +142,7 @@ const geoName = (p: TaskPoint, i: number) => {
 };
 
 /** FormatGEO waypoint list (GpsDump) for older Flytec and Brauniger instruments. Altitudes are 0. */
-export function writeFormatGeo(points: TaskPoint[], _task: TaskMeta, _title: string): string {
+export function writeFormatGeo(points: TaskPoint[]): string {
   const rows = points.map(
     (p, i) =>
       `${geoName(p, i)}  ${geoCoord(p.lat, true)}    ${geoCoord(p.lon, false)}  ${String(0).padStart(5)}  ${nameOf(p, i)}`

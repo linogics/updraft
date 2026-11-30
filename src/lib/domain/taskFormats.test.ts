@@ -59,7 +59,7 @@ describe('writeCup', () => {
 
 describe('writeXcsoarTask', () => {
   it('skips takeoff and escapes names', () => {
-    const out = writeXcsoarTask([{ ...points[0], name: 'A&B' }, ...points.slice(1)], task, 'T');
+    const out = writeXcsoarTask([{ ...points[0], name: 'A&B' }, ...points.slice(1)], task);
     expect(out).toBe(`<?xml version="1.0" encoding="UTF-8"?>
 <Task type="RT">
   <Point type="Start">
@@ -84,8 +84,7 @@ describe('writeXcsoarTask', () => {
         { lat: 1, lon: 2, name: 'A&B', type: 'takeoff' },
         { lat: 3, lon: 4 }
       ],
-      plain,
-      'T'
+      plain
     );
     expect(out).toContain('<Point type="Start">\n    <Waypoint name="A&amp;B"');
   });
@@ -93,7 +92,7 @@ describe('writeXcsoarTask', () => {
 
 describe('writeKmlTask', () => {
   it('writes route, placemarks and closed 64 step zones', () => {
-    const out = writeKmlTask(points, task, 'A<B');
+    const out = writeKmlTask(points, 'A<B');
     expect(out).toContain('<name>A&lt;B</name>');
     expect(out).toContain('<coordinates>8.2,46.1,0 -8.25,-47.5,0 9,47,0</coordinates>');
     expect(out).toContain('<name>Take &quot;off&quot;</name>');
@@ -105,7 +104,7 @@ describe('writeKmlTask', () => {
 
 describe('writeFormatGeo', () => {
   it('writes fixed width rows', () => {
-    expect(writeFormatGeo(points, task, 'T')).toBe(
+    expect(writeFormatGeo(points)).toBe(
       [
         '$FormatGEO',
         'TAKEOF  N 46 06 00.00    E 008 12 00.00      0  Take "off"',
