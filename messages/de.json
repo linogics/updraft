@@ -389,6 +389,8 @@
   "plan_export_tsk": "XCSoar-Task",
   "plan_export_kml": "Google-Earth-KML",
   "plan_export_wpt": "FormatGEO-Wegpunkte",
+  "plan_export_format": "Exportformat",
+  "plan_export_download": "Herunterladen",
   "plan_export_xctsk": "XCTrack-Aufgabe",
   "plan_hint": "Klicke auf die Karte, um Punkte hinzuzufügen. Ziehe einen Punkt, um ihn zu verschieben, und klicke auf die Mitte eines Schenkels, um einen einzufügen.",
   "plan_insert_point": "Punkt vor {n} einfügen",

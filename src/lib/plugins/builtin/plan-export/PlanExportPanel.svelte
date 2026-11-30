@@ -9,6 +9,28 @@
   let error = $state('');
   let qr: QrExportDialog;
 
+  const KEY = 'updraft.planExport';
+  const exports = $derived(planExports());
+  let chosen = $state(read());
+  const current = $derived(exports.find((e) => e.id === chosen) ?? exports[0]);
+
+  function read(): string {
+    try {
+      return localStorage.getItem(KEY) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  function pick(id: string) {
+    chosen = id;
+    try {
+      localStorage.setItem(KEY, id);
+    } catch {
+      // Storage blocked: the choice only lasts for this visit.
+    }
+  }
+
   async function download(e: PlannerExport) {
     error = '';
     let bytes: Uint8Array;
@@ -30,9 +52,13 @@
 </script>
 
 <div class="row">
-  {#each planExports() as e (e.id)}
-    <button onclick={() => download(e)} disabled={plan.points.length < 2}>{e.title()}</button>
-  {/each}
+  <label for="plan-export-format">{m.plan_export_format()}</label>
+  <select id="plan-export-format" value={current.id} onchange={(ev) => pick(ev.currentTarget.value)}>
+    {#each exports as e (e.id)}<option value={e.id}>
+        {e.title()} (.{e.extension})
+      </option>{/each}
+  </select>
+  <button onclick={() => download(current)} disabled={plan.points.length < 2}>{m.plan_export_download()}</button>
   <button onclick={() => qr.open()} disabled={plan.points.length < 2}>{m.task_qr_export()}</button>
 </div>
 <QrExportDialog bind:this={qr} {plan} />
@@ -42,6 +68,7 @@
   .row {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
   }
   .error {
