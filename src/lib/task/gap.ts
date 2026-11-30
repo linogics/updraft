@@ -175,9 +175,7 @@ const HOUR = 3_600_000;
 const RISING = [1, -5, 10, -10, 5, -1];
 const FALLING = [1, -2, 1];
 
-/** Integral of the leading weight over the share `p` of the speed section left, from 0 to p. */
-export function leadingWeightIntegral(p: number): number {
-  const q = clamp01(p);
+function exactIntegral(q: number): number {
   let sum = 0;
   for (let j = 0; j < RISING.length; j++) {
     for (let k = 0; k < FALLING.length; k++) {
@@ -190,6 +188,19 @@ export function leadingWeightIntegral(p: number): number {
   return sum;
 }
 
+// A table with linear interpolation keeps the cost of a pilot with a thousand steps low, the curve is smooth.
+const TABLE = 2048;
+let table: Float64Array | null = null;
+
+/** Integral of the leading weight over the share `p` of the speed section left, from 0 to p. */
+export function leadingWeightIntegral(p: number): number {
+  table ??= Float64Array.from({ length: TABLE + 1 }, (_, i) => exactIntegral(i / TABLE));
+  const x = clamp01(p) * TABLE;
+  const i = Math.min(TABLE - 1, Math.floor(x));
+
+  return table[i] + (table[i + 1] - table[i]) * (x - i);
+}
+
 /** Leading coefficient of one pilot, S7F 2026 12.3.1 for paragliding. Infinity when the pilot did not start. */
 function leadingCoefficient(p: GapPilot, task: GapTask, maxTime: number): number {
   const len = task.speedDistance / 1000;
@@ -197,13 +208,16 @@ function leadingCoefficient(p: GapPilot, task: GapTask, maxTime: number): number
   const cap = (t: number) => Math.max(0, (Math.min(t, task.deadline ?? Infinity) - first) / 1000);
   let area = 0;
   let prev = 1;
+  let prevW = leadingWeightIntegral(1);
   for (const s of p.steps) {
     const share = Math.min(1, s.togo / task.speedDistance);
-    area += (s.togo / 1000) * cap(s.t) * (leadingWeightIntegral(prev) - leadingWeightIntegral(share));
+    const w = leadingWeightIntegral(share);
+    area += (s.togo / 1000) * cap(s.t) * (prevW - w);
     prev = share;
+    prevW = w;
   }
 
-  if (!p.reachedEss) area += prev * len * cap(maxTime) * leadingWeightIntegral(prev);
+  if (!p.reachedEss) area += prev * len * cap(maxTime) * prevW;
 
   return area / (1800 * len);
 }
