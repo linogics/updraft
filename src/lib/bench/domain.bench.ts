@@ -14,6 +14,8 @@ import { optimiseTaskRoute } from '../domain/taskRoute';
 import { buildIgc } from '../domain/testing/igc-builder';
 import { chain, circle, straight } from '../domain/testing/tracks';
 import { positionAt, resampleAltitudes } from '../domain/timeline';
+import { scoreGap } from '../task/gap';
+import { gapPilot, gapTask } from '../task/gapInput';
 import { liveStanding } from '../task/live';
 import { newScan, scoreTaskFlight } from '../task/scoring';
 
@@ -134,4 +136,41 @@ test('live standings, 100 pilots, 3 h flights', async ({ bench }) => {
   }).run();
   console.log(`liveStanding x100: ${result.latency.mean.toFixed(2)} ms (budget 8)`);
   expect(result.latency.mean).toBeLessThan(8);
+});
+
+// GAP for 100 pilots with a 3 h flight each: the leading graphs and the points of the day.
+test('GAP points, 100 pilots, 3 h flights', async ({ bench }) => {
+  const start = { t: day + 10 * 3600_000, lat: 47.5, lon: 11.1, alt: 2000 };
+  const at = (km: number, radius = 400) => ({ ...destination(start, 60, km * 1000), radius });
+  const points = [
+    { ...at(0), type: 'takeoff' as const },
+    { ...at(0, 1000), type: 'sss' as const },
+    at(30),
+    { ...at(60), type: 'ess' as const },
+    at(130)
+  ];
+  const meta = {
+    sss: { type: 'race' as const, direction: 'exit' as const, gates: ['10:00:00'] },
+    goal: { type: 'cylinder' as const, deadline: null }
+  };
+  const route = optimiseTaskRoute(points, meta);
+  const tracks = Array.from({ length: 100 }, (_, i) =>
+    straight(start, { headingDeg: 60, speed: 8 + i / 20, climb: 0, duration: 3 * 3600 })
+  );
+  const params = {
+    nominalDistance: 0,
+    minDistance: 5,
+    nominalTime: 90,
+    leadingRatio: 26,
+    useLeading: true,
+    pilotsPresent: 0
+  };
+  // The flights are scored once and cached, so only the leading graphs and the points of the day count here.
+  const results = tracks.map((t) => scoreTaskFlight(t, points, meta, day));
+  const result = await bench('scoreGap x100', () => {
+    const pilots = tracks.map((t, i) => gapPilot(String(i), t, results[i], route, points, meta));
+    scoreGap(pilots, gapTask(route, points, meta, results, day), params);
+  }).run();
+  console.log(`GAP x100 with leading graphs: ${result.latency.mean.toFixed(2)} ms (budget 200)`);
+  expect(result.latency.mean).toBeLessThan(200);
 });
