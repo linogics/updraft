@@ -76,6 +76,14 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 
   AGL shows a dash while the ground heights load, or when you are offline.
 
+### Task
+
+- The Task panel draws an XCTrack task. It starts collapsed in the right dock.
+- Load a task with **From saved plan**, **Import task** (an `.xctsk` file), **Paste QR text** or **Scan QR code**. The planner Task panel has **Fly in studio**, which opens the studio with the task and your latest flight.
+- The 2D map and the 3D view show each point as a cylinder. Green is the start of the speed section, orange is its end, red is the goal. A dashed line shows the shortest route that touches every cylinder. The panel shows its length.
+- The timeline marks each start gate with a green line and the goal deadline with a red line. They show for the selected pilot, on the day of that flight.
+- **Remove task** clears it. The browser keeps the task until you remove it.
+
 ### Several flights and the timeline
 
 - Each pilot has a clip in the timeline. Drag a clip to shift it in time. The clip snaps to other clips and to the playhead. Hold Alt to turn snapping off.

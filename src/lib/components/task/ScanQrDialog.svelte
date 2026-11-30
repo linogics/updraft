@@ -1,9 +1,8 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages';
-  import { importTaskText } from '#lib/plan/taskImport';
-  import type { PlanState } from '#lib/state/plan.svelte';
 
-  let { plan }: { plan: PlanState } = $props();
+  /** Called with the text of the task. Throws an error with a message for the user when the text is not a valid task. */
+  let { onimport }: { onimport: (text: string) => void } = $props();
 
   /** Time between two decode attempts on the camera image, milliseconds. */
   const SCAN_INTERVAL = 250;
@@ -63,7 +62,7 @@
     if (!text) return false;
 
     try {
-      importTaskText(plan, text);
+      onimport(text);
       dialog.close();
 
       return true;

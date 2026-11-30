@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+
+  import PasteQrDialog from '#lib/components/task/PasteQrDialog.svelte';
+  import ScanQrDialog from '#lib/components/task/ScanQrDialog.svelte';
   import {
     DEFAULT_RADIUS,
     defaultName,
@@ -10,11 +14,11 @@
     type TurnpointType
   } from '#lib/domain/task';
   import { m } from '#lib/paraglide/messages';
-  import { importXctsk } from '#lib/plan/taskImport';
+  import { importTaskText, importXctsk } from '#lib/plan/taskImport';
   import type { PlanState } from '#lib/state/plan.svelte';
-
-  import PasteQrDialog from './PasteQrDialog.svelte';
-  import ScanQrDialog from './ScanQrDialog.svelte';
+  import { flightRepository } from '#lib/storage';
+  import { studioHref } from '#lib/storage/importFlights';
+  import { studioTask } from '#lib/task/studioTask.svelte';
 
   let { plan }: { plan: PlanState } = $props();
   let error = $state('');
@@ -31,6 +35,24 @@
     error = '';
     try {
       await importXctsk(plan, file);
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  /** Opens the studio with this task and the latest flight of the logbook. The studio needs a flight to open. */
+  async function fly() {
+    error = '';
+
+    try {
+      const last = (await flightRepository.list()).find((f) => !f.manual);
+      if (!last) {
+        error = m.task_fly_none();
+        return;
+      }
+
+      studioTask.set({ name: plan.name.trim() || m.task_title(), points: plan.points, task: plan.task });
+      await goto(studioHref([last.id]));
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     }
@@ -89,9 +111,10 @@
   <input bind:this={input} type="file" accept=".xctsk" hidden onchange={pick} />
   <button type="button" onclick={() => paste.open()}>{m.task_paste()}</button>
   <button type="button" onclick={() => scan.open()}>{m.task_scan()}</button>
+  <button type="button" onclick={fly} disabled={plan.points.length < 2}>{m.task_fly()}</button>
 </div>
-<PasteQrDialog bind:this={paste} {plan} />
-<ScanQrDialog bind:this={scan} {plan} />
+<PasteQrDialog bind:this={paste} onimport={(text) => importTaskText(plan, text)} />
+<ScanQrDialog bind:this={scan} onimport={(text) => importTaskText(plan, text)} />
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 {#if plan.points.length}

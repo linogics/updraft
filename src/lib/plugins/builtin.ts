@@ -58,6 +58,14 @@ export const BUILTIN_PLUGINS: readonly BuiltinPlugin[] = [
     load: () => import('./builtin/thermal-overlay')
   },
   {
+    id: 'updraft/studio-task',
+    title: () => m.task_title(),
+    dock: 'right',
+    collapsed: true,
+    hosts: ['studio'],
+    load: () => import('./builtin/studio-task')
+  },
+  {
     id: 'updraft/plans',
     title: () => m.plans_title(),
     dock: 'right',

@@ -696,5 +696,17 @@
   "task_qr_points": "{n} Wendepunkte",
   "task_qr_download": "PNG herunterladen",
   "task_qr_alt": "QR-Code der Aufgabe",
-  "task_qr_big": "Die Aufgabe ist zu groß für einen QR-Code."
+  "task_qr_big": "Die Aufgabe ist zu groß für einen QR-Code.",
+  "task_fly": "Im Studio fliegen",
+  "task_fly_none": "Füge zuerst einen Flug zum Flugbuch hinzu, das Studio braucht einen.",
+  "task_from_plan": "Aus gespeicherter Planung",
+  "task_plan_pick": "Gespeicherte Planung",
+  "task_plan_load": "Laden",
+  "task_plan_none": "Noch keine gespeicherte Planung hat zwei Wendepunkte.",
+  "task_remove": "Aufgabe entfernen",
+  "task_distance": "Optimierte Distanz",
+  "task_studio_empty": "Lade eine Aufgabe, um sie auf der Karte, in 3D und auf der Zeitleiste zu zeichnen.",
+  "task_marker_gate": "Startzeit {time} UTC",
+  "task_marker_deadline": "Zielschluss {time} UTC",
+  "task_marker_sss": "SSS"
 }

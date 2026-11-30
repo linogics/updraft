@@ -8,6 +8,7 @@
   import { CameraController, viewFromCamera } from '#lib/cesium/cameraModes';
   import { beginCapture, captureFrame } from '#lib/cesium/capture';
   import { FlightLayer } from '#lib/cesium/flightLayer';
+  import { TaskLayer } from '#lib/cesium/taskLayer';
   import { ThermalLayer } from '#lib/cesium/thermalLayer';
   import { createViewer, sampleGroundHeight, setBasemap, setTerrain } from '#lib/cesium/viewer';
   import { XcRoute } from '#lib/cesium/xcRoute';
@@ -20,6 +21,7 @@
   import { thermalPrefs } from '#lib/state/thermalPrefs.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
+  import { studioTask } from '#lib/task/studioTask.svelte';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
 
   let { studio }: { studio: StudioState } = $props();
@@ -32,6 +34,7 @@
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const layers = new Map<string, FlightLayer>();
   let xcRoute: XcRoute | undefined = $state.raw();
+  let taskLayer: TaskLayer | undefined = $state.raw();
   let airspaceLayer: AirspaceLayer | undefined = $state.raw();
   let airspaces: AirspaceFeature[] = $state.raw([]);
   let thermalLayer: ThermalLayer | undefined = $state.raw();
@@ -93,6 +96,7 @@
 
       camera = new CameraController(v);
       xcRoute = new XcRoute(v);
+      taskLayer = new TaskLayer(v);
       airspaceLayer = new AirspaceLayer(v);
       thermalLayer = new ThermalLayer(v);
 
@@ -140,6 +144,7 @@
       layers.clear();
       camera?.destroy();
       xcRoute?.destroy();
+      taskLayer?.destroy();
       airspaceLayer?.destroy();
       thermalLayer?.destroy();
       if (viewer && !viewer.isDestroyed()) viewer.destroy();
@@ -246,6 +251,10 @@
 
   $effect(() => {
     xcRoute?.set(xcPrefs.enabled ? studio.selected?.xc : undefined);
+  });
+
+  $effect(() => {
+    taskLayer?.set(studioTask.value, studioTask.route?.path);
   });
 </script>
 

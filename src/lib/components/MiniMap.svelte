@@ -19,11 +19,15 @@
   import { distance } from '#lib/domain/geo';
   import { BASEMAP_IDS, type BasemapId, type TrackStyle } from '#lib/domain/scene';
   import { smoothPath } from '#lib/domain/smooth';
+  import { goalLine } from '#lib/domain/taskRoute';
   import { positionAt } from '#lib/domain/timeline';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
+  import { rings } from '#lib/map/rings';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
+  import { studioTask } from '#lib/task/studioTask.svelte';
+  import { pointColor } from '#lib/task/style';
   import { syncThermals } from '#lib/thermals/layers';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
   import { varioColor } from '#lib/ui/colors';
@@ -138,6 +142,27 @@
     };
   }
 
+  /** Cylinders, goal line and optimised route of the task. */
+  function taskData(): { cylinders: FeatureCollection; lines: FeatureCollection } {
+    const v = studioTask.value;
+    const line = v && goalLine(v.points, v.task);
+    const lines = [
+      ...(studioTask.route ? [{ kind: 'route', path: studioTask.route.path }] : []),
+      ...(line ? [{ kind: 'goal', path: line }] : [])
+    ];
+    return {
+      cylinders: v ? rings(v.points, (p, i) => ({ color: pointColor(p, i, v.points.length) })) : rings([]),
+      lines: {
+        type: 'FeatureCollection',
+        features: lines.map((l) => ({
+          type: 'Feature',
+          properties: { kind: l.kind },
+          geometry: { type: 'LineString', coordinates: l.path.map((p) => [p.lon, p.lat]) }
+        }))
+      }
+    };
+  }
+
   /** Width, outline and glow of the 2D tracks. Curtain has no 2D form and draws solid. */
   function applyTrackStyle(m: maplibregl.Map, style: TrackStyle, width: number) {
     const w = (extra: number, scale = 1): ExpressionSpecification => [
@@ -176,6 +201,35 @@
       m.addSource('pilots', { type: 'geojson', data: pilotData(studio.time) });
       m.addSource('thermals', { type: 'geojson', data: thermalData() });
       const round = { 'line-join': 'round', 'line-cap': 'round' } as const;
+      const task = taskData();
+      m.addSource('task-cylinders', { type: 'geojson', data: task.cylinders });
+      m.addSource('task-lines', { type: 'geojson', data: task.lines });
+      m.addLayer({
+        id: 'task-fill',
+        type: 'fill',
+        source: 'task-cylinders',
+        paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.12 }
+      });
+      m.addLayer({
+        id: 'task-outline',
+        type: 'line',
+        source: 'task-cylinders',
+        paint: { 'line-color': ['get', 'color'], 'line-width': 1.5 }
+      });
+      m.addLayer({
+        id: 'task-goal',
+        type: 'line',
+        source: 'task-lines',
+        filter: ['==', ['get', 'kind'], 'goal'],
+        paint: { 'line-color': '#ff4d4d', 'line-width': 3 }
+      });
+      m.addLayer({
+        id: 'task-route',
+        type: 'line',
+        source: 'task-lines',
+        filter: ['==', ['get', 'kind'], 'route'],
+        paint: { 'line-color': '#fff', 'line-width': 2, 'line-dasharray': [3, 2] }
+      });
       m.addLayer({
         id: 'tracks-casing',
         type: 'line',
@@ -321,6 +375,14 @@
     void xcPrefs.enabled;
     if (!ready || !map) return;
     void (map.getSource('xc') as GeoJSONSource).setData(xcData());
+  });
+  $effect(() => {
+    void studioTask.value;
+    void studioTask.route;
+    if (!ready || !map) return;
+    const task = taskData();
+    void (map.getSource('task-cylinders') as GeoJSONSource).setData(task.cylinders);
+    void (map.getSource('task-lines') as GeoJSONSource).setData(task.lines);
   });
 </script>
 

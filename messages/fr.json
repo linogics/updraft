@@ -696,5 +696,17 @@
   "task_qr_points": "{n} points de virage",
   "task_qr_download": "Télécharger le PNG",
   "task_qr_alt": "Code QR de la tâche",
-  "task_qr_big": "La tâche est trop grande pour un code QR."
+  "task_qr_big": "La tâche est trop grande pour un code QR.",
+  "task_fly": "Voler dans le studio",
+  "task_fly_none": "Ajoutez d'abord un vol au carnet, le studio en a besoin pour s'ouvrir.",
+  "task_from_plan": "Depuis un plan enregistré",
+  "task_plan_pick": "Plan enregistré",
+  "task_plan_load": "Charger",
+  "task_plan_none": "Aucun plan enregistré n'a encore deux points de virage.",
+  "task_remove": "Retirer la tâche",
+  "task_distance": "Distance optimisée",
+  "task_studio_empty": "Chargez une tâche pour la dessiner sur la carte, en 3D et sur la frise.",
+  "task_marker_gate": "Heure de départ {time} UTC",
+  "task_marker_deadline": "Fermeture du but {time} UTC",
+  "task_marker_sss": "SSS"
 }
