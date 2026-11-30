@@ -1,3 +1,4 @@
+import { DEFAULT_TASK } from '#lib/domain/task';
 import { m } from '#lib/paraglide/messages';
 import { glide } from '#lib/state/glide.svelte';
 import type { PlanState } from '#lib/state/plan.svelte';
@@ -28,7 +29,7 @@ class SavedPlans {
   open(plan: PlanState, saved: SavedPlan, { force = false } = {}): boolean {
     if (!force && !this.confirmDiscard(plan)) return false;
 
-    plan.commit(saved.points);
+    plan.commit(saved.points, saved.task);
     plan.speed = saved.speed;
     if (leagueOf(saved.league)) xcPrefs.set(saved.league);
     glide.set(saved.glide);
@@ -58,6 +59,7 @@ class SavedPlans {
       id,
       name: plan.name,
       points: plan.points,
+      task: plan.task,
       speed: plan.speed,
       league: xcPrefs.league,
       glide: { ...glide.inputs },
@@ -76,7 +78,7 @@ class SavedPlans {
   newPlan(plan: PlanState) {
     if (!this.confirmDiscard(plan)) return;
 
-    plan.commit([]);
+    plan.commit([], DEFAULT_TASK);
     plan.openId = null;
     plan.baseline = null;
     plan.name = '';

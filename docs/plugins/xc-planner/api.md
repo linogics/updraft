@@ -94,14 +94,36 @@ What a plugin offers under one service name.
 | `schema` | `ServiceSchema` | Describes the service, see `ServiceSchema`. |
 | `create` | `ServiceFactory` | Builds the service on its first use. |
 
+### PlanTurnpoint
+
+One turnpoint of a planned route. The last point of a route is always the goal.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `lat` | `number` | Latitude in degrees. |
+| `lon` | `number` | Longitude in degrees. |
+| `name?` | `string` | Name of the turnpoint. Absent when the user did not name it, then use `TP01`, `TP02` and so on. |
+| `radius?` | `number` | Radius of the cylinder in metres. Absent means the default of 400 m. |
+| `type?` | `'takeoff' \| 'sss' \| 'ess'` | `takeoff`, `sss` (start of speed section) or `ess` (end of speed section). Absent for a plain turnpoint. |
+
+### PlanTask
+
+The task settings of a planned route. Times are UTC as `HH:MM:SS`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `sss` | `Readonly<{ /** `race`: the clock is the same for all pilots. `elapsed`: the time starts when the pilot crosses the start. */ type: 'race' \| 'elapsed'; /** Whether the pilot enters or exits the start cylinder. */ direction: 'enter' \| 'exit'; /** Start times, at most 10. */ gates: readonly string[]; }> \| null` | The start of the speed section. Null when the task has no start settings. |
+| `goal` | `Readonly<{ /** `cylinder` or `line`. */ type: 'cylinder' \| 'line'; /** Time when the goal closes. Null when there is none. */ deadline: string \| null; }>` | The goal. |
+
 ### PlanRoute
 
 A planned route as export plugins receive it.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `points` | `readonly Readonly<{ lat: number; lon: number }>[]` | Turnpoints in order, at least 2. |
+| `points` | `readonly Readonly<PlanTurnpoint>[]` | Turnpoints in order, at least 2. |
 | `speed` | `number` | Planned speed in km/h. |
+| `task` | `PlanTask` | The task settings. |
 
 ### PlanExport
 

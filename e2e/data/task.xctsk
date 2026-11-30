@@ -1,0 +1,13 @@
+{
+  "taskType": "CLASSIC",
+  "version": 1,
+  "earthModel": "WGS84",
+  "turnpoints": [
+    { "type": "TAKEOFF", "radius": 1000, "waypoint": { "name": "Launch", "lat": 47.0, "lon": 8.0, "description": "", "altSmoothed": 900 } },
+    { "type": "SSS", "radius": 3000, "waypoint": { "name": "Start", "lat": 47.1, "lon": 8.1, "description": "", "altSmoothed": 0 } },
+    { "radius": 400, "waypoint": { "name": "Pass", "lat": 47.2, "lon": 8.2, "description": "", "altSmoothed": 0 } },
+    { "radius": 500, "waypoint": { "name": "Landing", "lat": 47.3, "lon": 8.3, "description": "", "altSmoothed": 0 } }
+  ],
+  "sss": { "type": "RACE", "direction": "ENTER", "timeGates": ["11:00:00Z"] },
+  "goal": { "type": "LINE", "deadline": "19:00:00Z" }
+}

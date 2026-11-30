@@ -1,5 +1,13 @@
 import { distance, type LatLon } from '#lib/domain/geo';
 import { MAX_ROUTE_POINTS } from '#lib/domain/route';
+import {
+  DEFAULT_TASK,
+  hasDuplicateTypes,
+  parseTaskMeta,
+  parseTaskPoint,
+  type TaskMeta,
+  type TaskPoint
+} from '#lib/domain/task';
 import { m } from '#lib/paraglide/messages';
 import type { GlideInputs } from '#lib/state/glide.svelte';
 
@@ -7,7 +15,8 @@ import type { GlideInputs } from '#lib/state/glide.svelte';
 export interface SavedPlan {
   id: string;
   name: string;
-  points: LatLon[];
+  points: TaskPoint[];
+  task: TaskMeta;
   /** km/h */
   speed: number;
   /** League id. */
@@ -40,8 +49,11 @@ export function parseSavedPlan(raw: unknown): SavedPlan | null {
     return null;
   }
 
-  const points = raw.points.map(parsePoint);
-  if (points.some((p) => !p)) return null;
+  const points = raw.points.map(parseTaskPoint);
+  if (points.some((p) => !p) || hasDuplicateTypes(points as TaskPoint[])) return null;
+
+  const task = raw.task === undefined ? DEFAULT_TASK : parseTaskMeta(raw.task);
+  if (!task) return null;
 
   const start = raw.start === null ? null : parsePoint(raw.start);
   if (raw.start !== null && !start) return null;
@@ -61,7 +73,20 @@ export function parseSavedPlan(raw: unknown): SavedPlan | null {
   }
 
   if (!isNum(speed) || speed <= 0 || !isNum(createdAt) || !isNum(updatedAt)) return null;
-  return { id, name, points: points as LatLon[], speed, league, glide, start, note, date, createdAt, updatedAt };
+  return {
+    id,
+    name,
+    points: points as TaskPoint[],
+    task,
+    speed,
+    league,
+    glide,
+    start,
+    note,
+    date,
+    createdAt,
+    updatedAt
+  };
 }
 
 /** Length of the route in metres. */

@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Flight } from '../domain/model';
+import { DEFAULT_TASK } from '../domain/task';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { SyncEngine } from './engine.svelte';
 import { ConflictError, OfflineError } from './errors';
@@ -202,6 +203,7 @@ describe('SyncEngine', () => {
       id: 'p1',
       name: 'Alps',
       points: [{ lat: 47, lon: 11 }],
+      task: DEFAULT_TASK,
       speed: 30,
       league: 'dhv',
       glide: { altitude: 2000, ld: 9, airspeed: 38, windSpeed: 0, windFrom: 0, margin: 100 },

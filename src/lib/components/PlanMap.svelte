@@ -11,6 +11,7 @@
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
   import type { LatLon } from '#lib/domain/geo';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
+  import { radiusOf, type TaskPoint } from '#lib/domain/task';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
   import { m } from '#lib/paraglide/messages';
   import { syncThermals } from '#lib/thermals/layers';
@@ -29,7 +30,7 @@
     armed,
     onstart
   }: {
-    points: LatLon[];
+    points: TaskPoint[];
     selected: number | null;
     basemap: BasemapId;
     onadd: (p: LatLon) => void;
@@ -95,6 +96,22 @@
     }
   });
 
+  const M_PER_DEG = 111_320;
+
+  /** Cylinder of each point as polygons. A flat earth approximation is exact enough at these radii. */
+  const rings = (pts: TaskPoint[]) => ({
+    type: 'FeatureCollection' as const,
+    features: pts.map((p) => {
+      const r = radiusOf(p);
+      const dLon = r / (M_PER_DEG * Math.max(Math.cos((p.lat * Math.PI) / 180), 0.01));
+      const ring = Array.from({ length: 65 }, (_, k) => {
+        const a = (k / 64) * 2 * Math.PI;
+        return [p.lon + dLon * Math.cos(a), p.lat + (r / M_PER_DEG) * Math.sin(a)];
+      });
+      return { type: 'Feature' as const, properties: {}, geometry: { type: 'Polygon' as const, coordinates: [ring] } };
+    })
+  });
+
   let startMarker: maplibregl.Marker | undefined;
 
   function marker(el: HTMLElement, p: LatLon, draggable: boolean) {
@@ -122,8 +139,9 @@
       // Update the line while dragging, commit only on drag end.
       mk.on('drag', () => {
         const next = points.slice();
-        next[i] = at();
+        next[i] = { ...points[i], ...at() };
         void (map!.getSource('route') as GeoJSONSource).setData(line(next));
+        void (map!.getSource('rings') as GeoJSONSource).setData(rings(next));
       });
       mk.on('dragend', () => onmove(i, at()));
       if (i === 0) return;
@@ -173,6 +191,19 @@
         source: 'reach',
         paint: { 'line-color': '#2ea8ff', 'line-width': 2 }
       });
+      m.addSource('rings', { type: 'geojson', data: rings(points) });
+      m.addLayer({
+        id: 'rings-fill',
+        type: 'fill',
+        source: 'rings',
+        paint: { 'fill-color': '#ffd400', 'fill-opacity': 0.1 }
+      });
+      m.addLayer({
+        id: 'rings-line',
+        type: 'line',
+        source: 'rings',
+        paint: { 'line-color': '#ffd400', 'line-width': 1 }
+      });
       m.addLayer({
         id: 'route-casing',
         type: 'line',
@@ -205,6 +236,7 @@
   $effect(() => {
     if (!ready || !map) return;
     void (map.getSource('route') as GeoJSONSource).setData(line(points));
+    void (map.getSource('rings') as GeoJSONSource).setData(rings(points));
     void selected;
     rebuild();
   });

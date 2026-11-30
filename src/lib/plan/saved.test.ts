@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MAX_ROUTE_POINTS } from '#lib/domain/route';
+import { DEFAULT_TASK } from '#lib/domain/task';
 
 import { parseSavedPlan, routeLength, type SavedPlan } from './saved';
 
@@ -11,6 +12,7 @@ const plan = (): SavedPlan => ({
     { lat: 47, lon: 8 },
     { lat: 47.1, lon: 8.2 }
   ],
+  task: DEFAULT_TASK,
   speed: 25,
   league: 'xcontest',
   glide: { altitude: 3000, ld: 30, airspeed: 10, windSpeed: 2, windFrom: 270, margin: 150 },
@@ -27,6 +29,23 @@ describe('parseSavedPlan', () => {
     expect(parseSavedPlan({ ...plan(), start: null, date: '' })).toMatchObject({ start: null, date: '' });
   });
 
+  it('keeps task fields and falls back to the default task', () => {
+    const rich = {
+      ...plan(),
+      points: [
+        { lat: 1, lon: 2, name: 'A', radius: 1000, type: 'sss' as const },
+        { lat: 1, lon: 3 }
+      ],
+      task: {
+        sss: { type: 'race' as const, direction: 'enter' as const, gates: ['11:00:00'] },
+        goal: { type: 'line' as const, deadline: '19:00:00' }
+      }
+    };
+    expect(parseSavedPlan(rich)).toEqual(rich);
+    const { task: _, ...old } = plan();
+    expect(parseSavedPlan(old)).toEqual(plan());
+  });
+
   it.each([
     ['not an object', 'x'],
     ['empty id', { ...plan(), id: '' }],
@@ -37,6 +56,37 @@ describe('parseSavedPlan', () => {
       { ...plan(), points: Array.from({ length: MAX_ROUTE_POINTS + 1 }, () => ({ lat: 0, lon: 0 })) }
     ],
     ['bad start', { ...plan(), start: { lat: 0 } }],
+    [
+      'bad radius',
+      {
+        ...plan(),
+        points: [
+          { lat: 1, lon: 2, radius: 0 },
+          { lat: 1, lon: 3 }
+        ]
+      }
+    ],
+    [
+      'bad type',
+      {
+        ...plan(),
+        points: [
+          { lat: 1, lon: 2, type: 'goal' },
+          { lat: 1, lon: 3 }
+        ]
+      }
+    ],
+    [
+      'two starts',
+      {
+        ...plan(),
+        points: [
+          { lat: 1, lon: 2, type: 'sss' },
+          { lat: 1, lon: 3, type: 'sss' }
+        ]
+      }
+    ],
+    ['bad task', { ...plan(), task: { sss: null, goal: { type: 'x', deadline: null } } }],
     ['zero speed', { ...plan(), speed: 0 }],
     ['missing glide field', { ...plan(), glide: { ...plan().glide, ld: undefined } }],
     ['infinite glide field', { ...plan(), glide: { ...plan().glide, margin: Infinity } }],

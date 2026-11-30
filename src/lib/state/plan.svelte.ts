@@ -1,5 +1,6 @@
-import { distance, type LatLon } from '#lib/domain/geo';
+import { distance } from '#lib/domain/geo';
 import { DEFAULT_SPEED } from '#lib/domain/route';
+import { DEFAULT_TASK, type TaskMeta, type TaskPoint } from '#lib/domain/task';
 import type { XcScore } from '#lib/xc/types';
 
 import { glide } from './glide.svelte';
@@ -7,7 +8,8 @@ import { xcPrefs } from './xcPrefs.svelte';
 
 /** Route state of the planner, shared by the page and its panels. Points are replaced, never changed in place. */
 export class PlanState {
-  points = $state.raw<LatLon[]>([]);
+  points = $state.raw<TaskPoint[]>([]);
+  task = $state.raw<TaskMeta>(DEFAULT_TASK);
   selected = $state<number | null>(null);
   /** km/h */
   speed = $state(DEFAULT_SPEED);
@@ -27,6 +29,7 @@ export class PlanState {
   snapshot = $derived(
     JSON.stringify([
       this.points,
+      this.task,
       this.speed,
       xcPrefs.league,
       glide.inputs,
@@ -43,8 +46,13 @@ export class PlanState {
   total = $derived(this.legs.reduce((a, b) => a + b, 0));
 
   /** Replaces the route. The page history makes it undoable. */
-  commit(next: LatLon[]) {
+  commit(next: TaskPoint[], task?: TaskMeta) {
     this.points = next;
+    if (task) this.task = task;
     this.selected = null;
+  }
+
+  setTask(next: TaskMeta) {
+    this.task = next;
   }
 }

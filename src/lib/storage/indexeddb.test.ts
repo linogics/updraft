@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type CameraTracks, DEFAULT_TRACKS } from '../domain/cameraPath';
 import type { Flight } from '../domain/model';
+import { DEFAULT_TASK } from '../domain/task';
 import type { SavedPlan } from '../plan/saved';
 import type { XcScore } from '../xc/types';
 import { IndexedDbFlightRepository } from './indexeddb';
@@ -272,6 +273,7 @@ describe('saved plans', () => {
     id,
     name: id,
     points: [{ lat: 47, lon: 8 }],
+    task: DEFAULT_TASK,
     speed: 20,
     league: 'xcontest',
     glide: { altitude: 3000, ld: 30, airspeed: 10, windSpeed: 0, windFrom: 270, margin: 150 },

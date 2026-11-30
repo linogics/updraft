@@ -1,5 +1,6 @@
 import type { LatLon } from '#lib/domain/geo';
 import { MAX_ROUTE_POINTS } from '#lib/domain/route';
+import { DEFAULT_TASK } from '#lib/domain/task';
 import type { PlanInput, PlansEvent, PlansService, SavedPlanInfo } from '#lib/plugins/api';
 import { plansSchema } from '#lib/plugins/coreSchemas';
 import { eventsOf } from '#lib/plugins/events.svelte';
@@ -130,6 +131,7 @@ export function providePlansService(plan: PlanState, { commit }: { commit: (next
             id,
             name: v.name || defaultPlanName(),
             points: v.points,
+            task: DEFAULT_TASK,
             speed: v.speed ?? plan.speed,
             league: xcPrefs.league,
             glide: { ...glide.inputs },

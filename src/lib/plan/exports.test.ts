@@ -16,7 +16,8 @@ const route = {
     { lat: 47, lon: 8 },
     { lat: 47.1, lon: 8.2 }
   ],
-  speed: 30
+  speed: 30,
+  task: { sss: null, goal: { type: 'cylinder' as const, deadline: null } }
 };
 
 const plugin = (write: (r: unknown) => unknown, extension = 'csv') => ({
@@ -51,6 +52,24 @@ describe('planner exports', () => {
     const t = JSON.parse(new TextDecoder().decode(await task.write(route))) as { turnpoints: unknown[] };
     expect(t.turnpoints).toHaveLength(2);
     expect(new TextDecoder().decode(await gpx.write(route))).toContain('<rte>');
+  });
+
+  it('passes point names, radii and task settings to the xctsk export', async () => {
+    const r = {
+      points: [
+        { lat: 47, lon: 8, name: 'Start', type: 'sss' as const, radius: 2000 },
+        { lat: 47.1, lon: 8.2 }
+      ],
+      speed: 30,
+      task: {
+        sss: { type: 'race' as const, direction: 'enter' as const, gates: ['11:00:00'] },
+        goal: { type: 'line' as const, deadline: null }
+      }
+    };
+    const t = JSON.parse(new TextDecoder().decode(await planExports()[0].write(r))) as Record<string, unknown>;
+    expect(t.turnpoints).toMatchObject([{ type: 'SSS', radius: 2000, waypoint: { name: 'Start' } }, {}]);
+    expect(t.sss).toMatchObject({ type: 'RACE', timeGates: ['11:00:00Z'] });
+    expect(t.goal).toEqual({ type: 'LINE' });
   });
 
   it('loads every bundled plugin, so drift from the metadata fails here', async () => {
