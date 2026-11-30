@@ -64,9 +64,11 @@
     "idb": "^8.0.4",
     "igc-parser": "^2.0.0",
     "igc-xc-score": "^1.8.0",
+    "jsqr": "1.4.0",
     "maplibre-gl": "^6.19.0",
     "mediabunny": "1.66.2",
     "pbf": "^5.2.0",
+    "qrcode-generator": "2.0.4",
     "uplot": "^1.6.32"
   },
   "overrides": {
