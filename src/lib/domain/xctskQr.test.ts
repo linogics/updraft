@@ -19,7 +19,7 @@ describe('xctsk qr', () => {
   it('writes the prefix and the spec fields', () => {
     const text = encodeTaskQr(points, task);
     expect(text.startsWith('XCTSK:')).toBe(true);
-    const raw = JSON.parse(text.slice(6));
+    const raw = JSON.parse(text.slice(6)) as { t: unknown[] };
     expect(raw).toMatchObject({
       taskType: 'CLASSIC',
       version: 2,
@@ -52,7 +52,7 @@ describe('xctsk qr', () => {
   it('reads version 2 without prefix and without version key', () => {
     const json = encodeTaskQr(points, task).slice(6);
     expect(readXctsk(json).points).toEqual(points);
-    const { version: _, ...rest } = JSON.parse(json);
+    const { version: _, ...rest } = JSON.parse(json) as Record<string, unknown>;
     expect(readXctsk(JSON.stringify(rest)).points).toEqual(points);
   });
 

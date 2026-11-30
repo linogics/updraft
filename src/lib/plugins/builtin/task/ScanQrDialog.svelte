@@ -114,8 +114,6 @@
   <h1 id="scan-qr-title">{m.task_scan_title()}</h1>
 
   <p class="hint">{m.task_scan_hint()}</p>
-  <!-- A live camera preview has no captions or transcript. -->
-  <!-- svelte-ignore a11y_media_has_caption -->
   <video bind:this={video} playsinline muted aria-hidden="true"></video>
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}

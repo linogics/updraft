@@ -49,7 +49,7 @@
       autofocus
       autocomplete="off"
       spellcheck="false"
-      placeholder="XCTSK:{'{'}...{'}'}"
+      placeholder="XCTSK:..."
       aria-describedby={error ? 'paste-qr-error' : undefined}
       aria-invalid={error ? 'true' : undefined}
       bind:value={text}></textarea>
