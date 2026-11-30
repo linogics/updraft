@@ -642,7 +642,7 @@
   "sync_read_only_hint": "Indisponible hors ligne.",
   "sync_upload_failed": "Non envoyé : {id} ({error})",
   "task_err_json": "Ce n'est pas un fichier de tâche XCTrack.",
-  "task_err_version": "La version {version} du fichier de tâche n'est pas encore prise en charge. Utilisez la version 1.",
+  "task_err_version": "La version {version} du fichier de tâche n'est pas encore prise en charge. Utilisez la version 1 ou 2.",
   "task_err_few": "La tâche doit avoir au moins 2 points de virage.",
   "task_err_many": "La tâche a plus de {max} points de virage.",
   "task_err_point": "Le point de virage {n} n'a pas de position valide.",

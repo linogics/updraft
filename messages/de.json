@@ -642,7 +642,7 @@
   "sync_read_only_hint": "Offline nicht verfügbar.",
   "sync_upload_failed": "Nicht hochgeladen: {id} ({error})",
   "task_err_json": "Das ist keine XCTrack-Aufgabendatei.",
-  "task_err_version": "Die Version {version} der Aufgabendatei wird noch nicht unterstützt. Verwende Version 1.",
+  "task_err_version": "Die Version {version} der Aufgabendatei wird noch nicht unterstützt. Verwende Version 1 oder 2.",
   "task_err_few": "Die Aufgabe braucht mindestens 2 Wendepunkte.",
   "task_err_many": "Die Aufgabe hat mehr als {max} Wendepunkte.",
   "task_err_point": "Wendepunkt {n} hat keine gültige Position.",

@@ -642,7 +642,7 @@
   "sync_read_only_hint": "Not available while offline.",
   "sync_upload_failed": "Not uploaded: {id} ({error})",
   "task_err_json": "This is not an XCTrack task file.",
-  "task_err_version": "Task file version {version} is not supported yet. Use version 1.",
+  "task_err_version": "Task file version {version} is not supported yet. Use version 1 or 2.",
   "task_err_few": "The task needs at least 2 turnpoints.",
   "task_err_many": "The task has more than {max} turnpoints.",
   "task_err_point": "Turnpoint {n} has no valid position.",

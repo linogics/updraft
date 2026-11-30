@@ -81,7 +81,7 @@ describe('xctsk round trip', () => {
 
   it.each([
     ['not json', 'x'],
-    ['version 2', '{"version":2,"turnpoints":[]}'],
+    ['version 3', '{"version":3,"turnpoints":[]}'],
     ['one point', '{"version":1,"turnpoints":[{"waypoint":{"lat":1,"lon":2}}]}'],
     ['bad position', '{"version":1,"turnpoints":[{"waypoint":{"lat":1,"lon":2}},{"waypoint":{"lat":91,"lon":2}}]}'],
     [
