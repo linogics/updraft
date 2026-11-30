@@ -228,7 +228,11 @@ export const BUILTIN_XC_PLANNERS: readonly BuiltinXcPlanner[] = [
     id: 'updraft/tasks',
     exports: [
       { label: () => m.plan_export_xctsk(), extension: 'xctsk', mime: 'application/json' },
-      { label: () => m.plan_export_gpx(), extension: 'gpx', mime: 'application/gpx+xml' }
+      { label: () => m.plan_export_gpx(), extension: 'gpx', mime: 'application/gpx+xml' },
+      { label: () => m.plan_export_cup(), extension: 'cup', mime: 'text/plain' },
+      { label: () => m.plan_export_tsk(), extension: 'tsk', mime: 'application/xml' },
+      { label: () => m.plan_export_kml(), extension: 'kml', mime: 'application/vnd.google-earth.kml+xml' },
+      { label: () => m.plan_export_wpt(), extension: 'wpt', mime: 'text/plain' }
     ],
     load: () => import('./builtin/tasks')
   },

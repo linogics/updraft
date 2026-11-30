@@ -43,7 +43,11 @@ describe('planner exports', () => {
   it('lists the bundled task formats in order', () => {
     expect(planExports().map((e) => [e.id, e.title(), e.extension])).toEqual([
       ['updraft/tasks#0', 'XCTrack task', 'xctsk'],
-      ['updraft/tasks#1', 'GPX route', 'gpx']
+      ['updraft/tasks#1', 'GPX route', 'gpx'],
+      ['updraft/tasks#2', 'SeeYou task', 'cup'],
+      ['updraft/tasks#3', 'XCSoar task', 'tsk'],
+      ['updraft/tasks#4', 'Google Earth KML', 'kml'],
+      ['updraft/tasks#5', 'FormatGEO waypoints', 'wpt']
     ]);
   });
 
