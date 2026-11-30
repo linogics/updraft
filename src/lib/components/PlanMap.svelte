@@ -11,8 +11,9 @@
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
   import type { LatLon } from '#lib/domain/geo';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
-  import { radiusOf, type TaskPoint } from '#lib/domain/task';
+  import type { TaskPoint } from '#lib/domain/task';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
+  import { rings } from '#lib/map/rings';
   import { m } from '#lib/paraglide/messages';
   import { syncThermals } from '#lib/thermals/layers';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
@@ -94,22 +95,6 @@
       type: 'Polygon' as const,
       coordinates: ring ? [[...ring, ring[0]].map((p) => [p.lon, p.lat])] : []
     }
-  });
-
-  const M_PER_DEG = 111_320;
-
-  /** Cylinder of each point as polygons. A flat earth approximation is exact enough at these radii. */
-  const rings = (pts: TaskPoint[]) => ({
-    type: 'FeatureCollection' as const,
-    features: pts.map((p) => {
-      const r = radiusOf(p);
-      const dLon = r / (M_PER_DEG * Math.max(Math.cos((p.lat * Math.PI) / 180), 0.01));
-      const ring = Array.from({ length: 65 }, (_, k) => {
-        const a = (k / 64) * 2 * Math.PI;
-        return [p.lon + dLon * Math.cos(a), p.lat + (r / M_PER_DEG) * Math.sin(a)];
-      });
-      return { type: 'Feature' as const, properties: {}, geometry: { type: 'Polygon' as const, coordinates: [ring] } };
-    })
   });
 
   let startMarker: maplibregl.Marker | undefined;
