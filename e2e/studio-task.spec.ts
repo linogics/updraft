@@ -45,6 +45,22 @@ test('a pilot who flies the task is scored in the results table', async ({ page 
 
   await row.getByRole('button', { name: /Task Pilot/ }).click();
   await expect(row).toHaveClass(/selected/);
+
+  // GAP points: the total is shown, and a longer nominal distance devalues the day.
+  const total = row.getByRole('cell').nth(8);
+  await expect(total).toHaveText(/^\d+\.\d$/);
+  const before = Number((await total.textContent()) ?? 0);
+  expect(before).toBeGreaterThan(0);
+
+  await region.getByText('Scoring (GAP)').click();
+  const nominal = region.getByLabel('Nominal distance (km)');
+  await nominal.fill('400');
+  await nominal.press('Tab');
+  await expect(total).not.toHaveText(String(before.toFixed(1)));
+  expect(Number((await total.textContent()) ?? 0)).toBeLessThan(before);
+
+  await region.getByRole('button', { name: 'Reset to defaults' }).click();
+  await expect(total).toHaveText(before.toFixed(1));
 });
 
 test('the leaderboard shows the pilot on the task at the playback time', async ({ page }) => {
