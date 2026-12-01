@@ -20,6 +20,26 @@ describe('sampleBilinear', () => {
   });
 });
 
+describe('sampleBilinear across tile seams', () => {
+  const map = Float32Array.from([0, 10, 20, 30]);
+  const right = Float32Array.from([100, 0, 120, 0]);
+  const below = Float32Array.from([200, 210, 0, 0]);
+  const corner = Float32Array.from([300, 0, 0, 0]);
+
+  it('blends with the right neighbour instead of clamping', () => {
+    expect(sampleBilinear(map, 2, 1.5, 0, { right })).toBe(55);
+  });
+
+  it('blends with the bottom and corner neighbours', () => {
+    expect(sampleBilinear(map, 2, 0.5, 1.5, { below })).toBe(115);
+    expect(sampleBilinear(map, 2, 1.5, 1.5, { right, below, corner })).toBe(165);
+  });
+
+  it('clamps when a neighbour is missing', () => {
+    expect(sampleBilinear(map, 2, 1.5, 0)).toBe(10);
+  });
+});
+
 describe('locate', () => {
   it('maps the origin to the top-left corner of tile 0', () => {
     expect(locate(0, -180, 1)).toEqual({ x: 0, y: 1, px: 0, py: 0 });

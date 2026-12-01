@@ -17,17 +17,29 @@ export function locate(lat: number, lon: number, z: number): { x: number; y: num
   return { x, y, px: (fx - x) * TILE, py: (fy - y) * TILE };
 }
 
-// shortcut: samples stay inside one tile, so edge pixels clamp (about 1 px error at tile seams), upgrade if seams show.
+/** Neighbour tiles for samples in the last pixel column or row. Missing ones fall back to clamping. */
+export interface Neighbours {
+  right?: Float32Array;
+  below?: Float32Array;
+  corner?: Float32Array;
+}
+
 /** Bilinear sample of a row-major size x size heightmap at pixel (x, y), x and y in [0, size). */
-export function sampleBilinear(map: Float32Array, size: number, x: number, y: number): number {
+export function sampleBilinear(map: Float32Array, size: number, x: number, y: number, next: Neighbours = {}): number {
   const x0 = Math.floor(x);
   const y0 = Math.floor(y);
-  const x1 = Math.min(x0 + 1, size - 1);
-  const y1 = Math.min(y0 + 1, size - 1);
   const fx = x - x0;
   const fy = y - y0;
-  const top = map[y0 * size + x0] * (1 - fx) + map[y0 * size + x1] * fx;
-  const bottom = map[y1 * size + x0] * (1 - fx) + map[y1 * size + x1] * fx;
+  // Pixel (x0 + dx, y0 + dy), read from the neighbour tile when it crosses the edge.
+  const at = (dx: number, dy: number) => {
+    const ox = x0 + dx;
+    const oy = y0 + dy;
+    const tile = ox < size ? (oy < size ? map : next.below) : oy < size ? next.right : next.corner;
+    if (!tile) return map[Math.min(oy, size - 1) * size + Math.min(ox, size - 1)];
+    return tile[(oy % size) * size + (ox % size)];
+  };
+  const top = at(0, 0) * (1 - fx) + at(1, 0) * fx;
+  const bottom = at(0, 1) * (1 - fx) + at(1, 1) * fx;
   return top * (1 - fy) + bottom * fy;
 }
 
@@ -49,10 +61,35 @@ async function fetchTile(x: number, y: number, z: number): Promise<Float32Array>
  * Tiles are not kept after the call (256 KB each), the browser HTTP cache covers repeat loads.
  */
 export async function groundSeries(fixes: LatLon[], zoom = GROUND_ZOOM): Promise<Float32Array> {
+  const n = 2 ** zoom;
   const at = fixes.map((f) => locate(f.lat, f.lon, zoom));
-  const unique = new Map(at.map((p) => [`${p.x}/${p.y}`, p]));
+  const own = new Set(at.map((p) => `${p.x}/${p.y}`));
+  // Neighbours are only wanted for fixes in the last pixel column or row. Tile x wraps at the antimeridian.
+  const needed = new Map<string, { x: number; y: number }>(at.map((p) => [`${p.x}/${p.y}`, p]));
+  const want = (x: number, y: number) => needed.set(`${x % n}/${y}`, { x: x % n, y });
+  for (const p of at) {
+    const r = p.px >= TILE - 1;
+    const b = p.py >= TILE - 1;
+    if (r) want(p.x + 1, p.y);
+    if (b) want(p.x, p.y + 1);
+    if (r && b) want(p.x + 1, p.y + 1);
+  }
   const loaded = new Map(
-    await Promise.all([...unique].map(async ([key, p]) => [key, await fetchTile(p.x, p.y, zoom)] as const))
+    await Promise.all(
+      [...needed].map(async ([key, p]) => {
+        // Own tiles must load, a failed neighbour only falls back to clamping.
+        const tile = own.has(key)
+          ? await fetchTile(p.x, p.y, zoom)
+          : await fetchTile(p.x, p.y, zoom).catch(() => undefined);
+        return [key, tile] as const;
+      })
+    )
   );
-  return Float32Array.from(at, (p) => sampleBilinear(loaded.get(`${p.x}/${p.y}`)!, TILE, p.px, p.py));
+  return Float32Array.from(at, (p) =>
+    sampleBilinear(loaded.get(`${p.x}/${p.y}`)!, TILE, p.px, p.py, {
+      right: loaded.get(`${(p.x + 1) % n}/${p.y}`),
+      below: loaded.get(`${p.x}/${p.y + 1}`),
+      corner: loaded.get(`${(p.x + 1) % n}/${p.y + 1}`)
+    })
+  );
 }
