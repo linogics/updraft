@@ -1,3 +1,4 @@
+import { fetchTrackFile } from '../convert/fetchTrack';
 import { readTrack } from '../convert/registry';
 import { DEFAULT_SCENE, encodeScene } from '../domain/scene';
 import type { Original } from '../sync/types';
@@ -62,3 +63,19 @@ export async function importFlights(files: File[]): Promise<{ ids: string[]; err
 
 /** Studio URL for a set of flights with the default scene. */
 export const studioHref = (ids: string[]) => `/studio?${encodeScene({ ...DEFAULT_SCENE, flightIds: ids })}`;
+
+/** Downloads each link and imports it like a dropped file. A failed link is reported, the rest are still imported. */
+export async function importFromUrls(links: string[]): Promise<{ ids: string[]; errors: string[] }> {
+  const files: File[] = [];
+  const errors: string[] = [];
+  for (const link of links) {
+    try {
+      files.push(await fetchTrackFile(link));
+    } catch (err) {
+      errors.push(`${link}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  const result = await importFlights(files);
+  return { ids: result.ids, errors: [...errors, ...result.errors] };
+}

@@ -778,5 +778,10 @@
   "live_status_ess": "Speed section done",
   "live_status_goal": "Goal",
   "live_status_landed": "Landed",
-  "task_marker_sss": "SSS"
+  "task_marker_sss": "SSS",
+  "track_url_label": "Open from URL",
+  "track_url_open": "Open",
+  "track_url_invalid": "Only http and https links work.",
+  "track_url_blocked": "Could not load the link. The host may block direct loading. Download the file and drop it here instead.",
+  "track_url_status": "The host answered with status {status}."
 }
