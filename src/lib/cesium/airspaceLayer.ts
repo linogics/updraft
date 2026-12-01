@@ -1,6 +1,14 @@
 import * as Cesium from 'cesium';
 
-import { CLASS_COLORS, classOf, isVisible, type Limit, limitHeight, limitsOf, SKIPPED_TYPES } from '#lib/airspace/model';
+import {
+  CLASS_COLORS,
+  classOf,
+  isVisible,
+  type Limit,
+  limitHeight,
+  limitsOf,
+  SKIPPED_TYPES
+} from '#lib/airspace/model';
 import type { AirspacePrefsValue } from '#lib/airspace/prefs';
 import type { AirspaceFeature } from '#lib/airspace/tiles';
 import { groundSeries } from '#lib/map/groundHeights';

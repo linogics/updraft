@@ -32,8 +32,13 @@ export function findCrossings(
 ): Crossing[] {
   const out: Crossing[] = [];
   for (const feature of features) {
-    if (SKIPPED_TYPES.includes(String(feature.properties.type).toLowerCase()) || !isVisible(feature.properties, prefs))
+    if (
+      SKIPPED_TYPES.includes(String(feature.properties.type).toLowerCase()) ||
+      !isVisible(feature.properties, prefs)
+    ) {
       continue;
+    }
+
     const g = feature.geometry;
     const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
     let w = Infinity,
