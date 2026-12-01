@@ -111,14 +111,24 @@
     justify-self: end;
     gap: var(--space-2);
   }
-  /* Narrow screens stack the three parts. */
+  /* Narrow screens stack the three parts. Flex wrapping moves a wide button row below the title instead of over it. */
   @media (max-width: 1099px) {
     .topbar {
-      grid-template-columns: 1fr auto;
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .start {
+      flex: 1 1 7rem;
+    }
+    .end {
+      flex: 0 0 auto;
+      flex-wrap: wrap;
+      max-width: 100%;
+      margin-inline-start: auto;
     }
     .center {
-      grid-column: 1 / -1;
-      grid-row: 2;
+      flex-basis: 100%;
+      order: 3;
     }
   }
   /* A link that looks like the neighbouring icon buttons. */
