@@ -145,6 +145,14 @@ body {
       cursor: pointer;
     }
 
+    /* Native boxes are 13px, too small for a finger. */
+    @media (pointer: coarse) {
+      input:is([type='checkbox'], [type='radio']) {
+        width: 24px;
+        height: 24px;
+      }
+    }
+
     input::placeholder,
     textarea::placeholder {
       color: var(--muted);
