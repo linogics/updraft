@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Flight } from '../domain/model';
 import { chain, circle, straight } from '../domain/testing/tracks';
 import { isClubStats } from '../storage/validate';
 import type { XcScore } from '../xc/types';
 import { computeClubStats } from './stats';
+
+const { scoreFlight } = vi.hoisted(() => ({ scoreFlight: vi.fn() }));
+vi.mock('../xc/score', () => ({ scoreFlight }));
 
 const fixes = chain(
   (f) => straight(f, { headingDeg: 90, speed: 10, climb: -1, duration: 120 }),
@@ -51,6 +54,19 @@ describe('computeClubStats', () => {
     expect(plain.freeDistanceKm).toBeGreaterThan(2);
     expect(plain.freeDistanceKm).toBeLessThan(3);
     expect(scored.freeDistanceKm).toBe(3);
+  });
+
+  it('scores free distance separately when a triangle wins', async () => {
+    const triangle: XcScore = { ...score([at(0), at(100), at(fixes.length - 1), at(0)]), type: 'fai', distance: 9000 };
+    scoreFlight.mockResolvedValueOnce({ ...score([]), distance: 5000 });
+    const s = await computeClubStats(flight, { league: 'XContest', xc: triangle });
+
+    expect(scoreFlight).toHaveBeenCalledWith(fixes, 'XContest', true);
+    expect(s.freeDistanceKm).toBe(5);
+    expect(s.xc).toMatchObject({ kind: 'fai', distanceKm: 9 });
+    scoreFlight.mockClear();
+    await computeClubStats(flight, { league: 'XContest', xc: score([at(0)]) });
+    expect(scoreFlight).not.toHaveBeenCalled();
   });
 
   it('adds the XC result with a speed from the route times', async () => {
