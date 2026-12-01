@@ -2,6 +2,7 @@
   import { AIRSPACE_CLASSES } from '#lib/airspace/model';
   import { MAX_FLOOR_LIMIT } from '#lib/airspace/prefs';
   import { airspacePrefs as prefs } from '#lib/airspace/prefs.svelte';
+  import { qnhState } from '#lib/airspace/qnh.svelte';
   import { m } from '#lib/paraglide/messages';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { fromAlt, toAlt, UNIT_LABELS } from '#lib/ui/units';
@@ -80,6 +81,13 @@
       oninput={(e) => prefs.set({ opacity: e.currentTarget.valueAsNumber })}
     />
   </div>
+  {#if qnhState.source}
+    <p class="hint">
+      {qnhState.source === 'flight'
+        ? m.airspace_qnh_flight({ hpa: Math.round(qnhState.hpa) })
+        : m.airspace_qnh_standard({ hpa: Math.round(qnhState.hpa) })}
+    </p>
+  {/if}
 </fieldset>
 
 <style>

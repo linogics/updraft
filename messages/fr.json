@@ -8,6 +8,8 @@
   "airspace_key": "Clé openAIP",
   "airspace_key_hint": "Ajoutez une clé openAIP gratuite ci-dessus. Obtenez-en une sur {link}.",
   "airspace_no_class": "sans classe",
+  "airspace_qnh_flight": "QNH {hpa} hPa (jour du vol)",
+  "airspace_qnh_standard": "QNH {hpa} hPa (standard)",
   "airspace_show": "Espaces aériens",
   "airspace_summary": "{name}, {cls}, {lower} à {upper}",
   "airtime_hours": "{h} h {min}",

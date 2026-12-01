@@ -303,10 +303,10 @@ To add a token, open the **Settings** panel, paste the token and click "Save and
 
 Airspaces need a free key from [openaip.net](https://www.openaip.net). Enter the key under Airspaces in the Scene panel or in the planner. Then pick the classes, hide airspaces with high floors and set the opacity. Airspaces start hidden in every new session. The other settings stay.
 
-Airspace limits are approximate:
+Airspace limits in 3D follow the data:
 
-- Flight levels and AGL ceilings are treated as MSL.
-- GND floors start at 0 m.
+- AGL limits follow the terrain. The terrain comes from coarse height tiles, so the volume edge can differ from the real ground by some metres.
+- Flight levels use the air pressure (QNH) of the selected flight at the time of the flight. The Airspace panel shows the QNH. If the pressure cannot be loaded, the standard pressure of 1013 hPa applies. The planner always uses the standard pressure.
 - FIR and UIR are not shown.
 
 Always check the official charts.
@@ -332,12 +332,13 @@ Always check the official charts.
 
 A text version is in [What stays on the device](self-hosting.md#what-stays-on-the-device).
 
-The map needs tiles from public servers. These servers see your IP address and the map area that you look at. They never see your flight track:
+The map needs tiles from public servers. These servers see your IP address and the map area that you look at. They never see your flight track, except Open-Meteo, which gets one position and date:
 
 - Satellite imagery: Esri (ArcGIS Online)
 - Street map: OpenStreetMap
 - Terrain heights: AWS open data (Terrarium tiles)
 - Airspaces: OpenAIP
+- Air pressure for flight levels: Open-Meteo, only while airspaces are shown in the studio. It sees the rough position and the date of the selected flight.
 - Thermals and skyways: thermal.kk7.ch
 - 3D terrain and imagery: Cesium ion, only if you add an ion token
 
