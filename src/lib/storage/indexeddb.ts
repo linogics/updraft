@@ -397,6 +397,7 @@ export class IndexedDbFlightRepository {
       next.endTime = startTime + (prev.endTime - prev.startTime);
       next.startTime = startTime;
     }
+
     if (clubPatch === null) delete next.club;
     else if (clubPatch) next.club = clubPatch;
     else if (prev.club) {
