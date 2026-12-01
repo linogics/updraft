@@ -32,6 +32,7 @@
 <style>
   .player {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     padding: 6px var(--space-3);
