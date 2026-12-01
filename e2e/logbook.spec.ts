@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, test } from './fixtures';
 
 test('panels move between columns, persist and reset', async ({ page }) => {
@@ -50,4 +52,36 @@ test('edit track saves the trimmed track as a new flight', async ({ page }) => {
 
   await expect(dialog).toBeHidden();
   await expect(edits).toHaveCount(2);
+});
+
+test('edit track merges two flights and saves a new one', async ({ page }) => {
+  await page.goto('/');
+  const input = page.locator('input[type=file]').first();
+  await input.setInputFiles('e2e/data/task-flight.igc');
+  await page.waitForURL(/\/studio\?/);
+  await page.goto('/');
+  // A second flight with the first 200 fixes only, so the import does not skip it as a duplicate.
+  const igc = await readFile('e2e/data/task-flight.igc', 'utf8');
+  let fixes = 0;
+  const short = igc
+    .split('\n')
+    .filter((l) => !l.startsWith('B') || ++fixes <= 200)
+    .join('\n')
+    .replace('Task Pilot', 'Other Pilot');
+  await input.setInputFiles({ name: 'second.igc', mimeType: 'text/plain', buffer: Buffer.from(short) });
+  await page.waitForURL(/\/studio\?/);
+  await page.goto('/');
+  const edits = page.getByRole('button', { name: /^Edit track of/ });
+  await expect(edits).toHaveCount(2);
+
+  await edits.first().click();
+  const dialog = page.getByRole('dialog', { name: 'Edit track' });
+  await dialog.getByRole('combobox', { name: 'Merge with…' }).selectOption({ index: 1 });
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dialog.getByRole('list', { name: 'Merged flights' })).toBeVisible();
+  await expect(dialog.getByText('A merged flight has another pilot.')).toBeVisible();
+
+  await dialog.getByRole('button', { name: /^Save as new flights/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(edits).toHaveCount(3);
 });

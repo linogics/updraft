@@ -1,8 +1,9 @@
 <script lang="ts">
   import { localDate } from '#lib/domain/formats/common';
   import type { Fix, Flight } from '#lib/domain/model';
-  import { cutTrack, detectTakeoffLanding, removeSpikes } from '#lib/domain/trackEdit';
+  import { cutTrack, detectTakeoffLanding, mergeTracks, removeSpikes } from '#lib/domain/trackEdit';
   import { m } from '#lib/paraglide/messages';
+  import type { FlightSummary } from '#lib/plugins/api';
   import { flightRepository } from '#lib/storage';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatClock } from '#lib/ui/format';
@@ -12,6 +13,7 @@
 
   const W = 600;
   const H = 140;
+  const GAP_WARN_MS = 3_600_000;
 
   let dialog: HTMLDialogElement;
   let flight = $state.raw<Flight | null>(null);
@@ -22,9 +24,33 @@
   let cursor = $state(0);
   let error = $state('');
   let busy = $state(false);
+  let summaries = $state.raw<FlightSummary[]>([]);
+  let added = $state.raw<{ summary: FlightSummary; fixes: Fix[] }[]>([]);
+  let pick = $state('');
 
-  const cleaned = $derived(flight ? removeSpikes(flight.fixes) : { fixes: [] as Fix[], removed: 0 });
-  const fixes = $derived(spikesOn ? cleaned.fixes : (flight?.fixes ?? []));
+  const merged = $derived(mergeTracks([flight?.fixes ?? [], ...added.map((a) => a.fixes)]));
+  // Without merged flights the stored track stays as it is.
+  const base = $derived(added.length ? merged.fixes : (flight?.fixes ?? []));
+  const cleaned = $derived(removeSpikes(base));
+  const fixes = $derived(spikesOn ? cleaned.fixes : base);
+  const choices = $derived(
+    summaries
+      .filter((s) => s.hasTrack && s.id !== flight?.id && !added.some((a) => a.summary.id === s.id))
+      .sort(
+        (a, b) =>
+          Number(b.date === flight?.date) - Number(a.date === flight?.date) ||
+          b.date.localeCompare(a.date) ||
+          b.startTime - a.startTime
+      )
+  );
+  const warnings = $derived.by(() => {
+    const w: string[] = [];
+    if (added.some((a) => a.summary.pilot !== flight?.pilot)) w.push(m.edit_track_warn_pilot());
+    if (added.some((a) => a.summary.date !== flight?.date)) w.push(m.edit_track_warn_date());
+    if (added.length && merged.overlap) w.push(m.edit_track_warn_overlap());
+    if (merged.maxGapMs > GAP_WARN_MS) w.push(m.edit_track_warn_gap());
+    return w;
+  });
   const last = $derived(Math.max(fixes.length - 1, 1));
   const parts = $derived(fixes.length > 1 ? cutTrack(fixes, start, end, splits) : []);
   const shortPart = $derived(parts.some((p) => p.length < 2));
@@ -50,16 +76,41 @@
     error = '';
     spikesOn = false;
     flight = null;
+    added = [];
+    pick = '';
     dialog.showModal();
 
     try {
       flight = (await flightRepository.get(id)) ?? null;
+      summaries = await flightRepository.list();
     } catch (err) {
       console.error('Could not load flight', err);
     }
 
     if (flight) reset();
     else error = m.edit_track_load_failed();
+  }
+
+  async function addMerge() {
+    const summary = choices.find((s) => s.id === pick);
+    if (!summary) return;
+    error = '';
+
+    try {
+      const other = await flightRepository.get(summary.id);
+      if (!other?.fixes.length) throw new Error('No track');
+      added = [...added, { summary, fixes: other.fixes }];
+      pick = '';
+      reset();
+    } catch (err) {
+      console.error('Could not load flight to merge', err);
+      error = m.edit_track_load_failed();
+    }
+  }
+
+  function removeMerge(id: string) {
+    added = added.filter((a) => a.summary.id !== id);
+    reset();
   }
 
   function toggleSpikes(on: boolean) {
@@ -213,6 +264,35 @@
       </ul>
     {/if}
 
+    <div class="row">
+      <select bind:value={pick} aria-label={m.edit_track_merge()}>
+        <option value="">{m.edit_track_merge()}</option>
+        {#each choices as s (s.id)}
+          <option value={s.id}>{s.date} · {s.pilot}</option>
+        {/each}
+      </select>
+      <button type="button" disabled={!pick} onclick={addMerge}>{m.edit_track_merge_add()}</button>
+    </div>
+
+    {#if added.length}
+      <ul class="splits" aria-label={m.edit_track_merge_added()}>
+        {#each added as a (a.summary.id)}
+          <li>
+            {a.summary.date} · {a.summary.pilot}
+            <button
+              type="button"
+              aria-label={m.edit_track_merge_remove({ name: `${a.summary.date} ${a.summary.pilot}` })}
+              onclick={() => removeMerge(a.summary.id)}
+            >
+              ✕
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    {#each warnings as w (w)}<p class="warn" role="status">{w}</p>{/each}
+
     <p class="note">{m.edit_track_unsigned()}</p>
     {#if shortPart}<p class="error" role="alert">{m.edit_track_too_short()}</p>{/if}
   {/if}
@@ -333,6 +413,10 @@
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
+    font-size: var(--text-sm);
+  }
+  .warn {
+    font-weight: 600;
     font-size: var(--text-sm);
   }
   .error {

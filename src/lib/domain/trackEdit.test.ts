@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Fix } from './model';
-import { cutTrack, detectTakeoffLanding, removeSpikes } from './trackEdit';
+import { cutTrack, detectTakeoffLanding, mergeTracks, removeSpikes } from './trackEdit';
 
 const rep = (v: boolean, n: number) => Array<boolean>(n).fill(v);
 
@@ -61,5 +61,33 @@ describe('cutTrack', () => {
   });
   it('ignores splits outside the range', () => {
     expect(cutTrack(f, 2, 7, [0, 2, 7, 9])).toHaveLength(1);
+  });
+});
+
+describe('mergeTracks', () => {
+  const at = (...ts: number[]): Fix[] => ts.map((t) => ({ t: t * 1000, lat: 47, lon: 8, alt: 1000 }));
+
+  it('sorts tracks by time and reports the gap', () => {
+    const r = mergeTracks([at(100, 101), at(0, 1)]);
+    expect(r.fixes.map((f) => f.t / 1000)).toEqual([0, 1, 100, 101]);
+    expect(r.overlap).toBe(false);
+    expect(r.maxGapMs).toBe(99_000);
+  });
+  it('keeps the earlier track in an overlap', () => {
+    const early = at(0, 10, 20).map((f) => ({ ...f, alt: 1 }));
+    const late = at(15, 25, 30).map((f) => ({ ...f, alt: 2 }));
+    const r = mergeTracks([late, early]);
+    expect(r.overlap).toBe(true);
+    expect(r.fixes.map((f) => [f.t / 1000, f.alt])).toEqual([
+      [0, 1],
+      [10, 1],
+      [20, 1],
+      [25, 2],
+      [30, 2]
+    ]);
+  });
+  it('handles a single track and no tracks', () => {
+    expect(mergeTracks([at(0, 1)])).toMatchObject({ overlap: false, maxGapMs: 0 });
+    expect(mergeTracks([]).fixes).toEqual([]);
   });
 });
