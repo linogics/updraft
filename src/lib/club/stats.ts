@@ -53,6 +53,9 @@ export async function computeClubStats(flight: Flight, opts: ClubStatsOptions): 
   const { stats, thermals } = analyzeFlight(flight);
   const xc = opts.xc === undefined ? await scoreFlight(flight.fixes, opts.league) : opts.xc;
 
+  // A triangle perimeter is not a free distance, so a triangle win needs a second, free-only solve.
+  const free = xc && xc.type !== 'free' ? await scoreFlight(flight.fixes, opts.league, true) : xc;
+
   const out: ClubStats = {
     v: 1,
     pilot: flight.pilot,
@@ -60,9 +63,7 @@ export async function computeClubStats(flight: Flight, opts: ClubStatsOptions): 
     site: flight.site,
     glider: flight.glider,
     durationS: stats.duration,
-    // A triangle perimeter is not a free distance, so only a free route counts besides the furthest point.
-    // shortcut: when a triangle scores best the free route is unknown, score free distance separately if pilots notice.
-    freeDistanceKm: Math.max(xc?.type === 'free' ? xc.distance : 0, stats.maxDistanceFromTakeoff) / 1000,
+    freeDistanceKm: Math.max(free?.distance ?? 0, stats.maxDistanceFromTakeoff) / 1000,
     maxAltMsl: stats.maxAlt,
     maxGain: stats.maxAlt - stats.takeoffAlt,
     bestClimb: thermals.reduce((m, t) => Math.max(m, t.avgClimb), 0),
