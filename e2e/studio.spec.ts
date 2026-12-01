@@ -255,6 +255,17 @@ const newFlight = () => ({
 const pilotRows = (page: Page) => page.getByRole('checkbox', { name: /^Show / });
 const flightIds = (page: Page) => new URL(page.url()).searchParams.getAll('f');
 
+test('?track=<url> loads a track and the URL then holds the flight', async ({ page }) => {
+  await page.route('https://tracks.test/a.igc', (route) =>
+    route.fulfill({ body: newFlight().buffer, headers: { 'access-control-allow-origin': '*' } })
+  );
+  await page.goto('/studio?track=' + encodeURIComponent('https://tracks.test/a.igc'));
+  await expect(page.getByRole('navigation', { name: 'Outliner' })).toBeVisible({ timeout: 30_000 });
+  await expect(pilotRows(page)).toHaveCount(1);
+  await expect.poll(() => new URL(page.url()).search).not.toContain('track=');
+  expect(flightIds(page)).toHaveLength(1);
+});
+
 test('the picker imports a flight and adds it to the studio', async ({ page }) => {
   await openDemoStudio(page);
   const before = await pilotRows(page).count();
