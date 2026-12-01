@@ -68,6 +68,7 @@
     "maplibre-gl": "^6.19.0",
     "mediabunny": "1.66.2",
     "pbf": "^5.2.0",
+    "polyclip-ts": "^0.16.8",
     "qrcode-generator": "2.0.4",
     "uplot": "^1.6.32"
   },
