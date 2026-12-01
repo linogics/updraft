@@ -23,6 +23,7 @@
   import { studioLayout } from '#lib/state/studioLayout.svelte';
   import { useNeed } from '#lib/state/useNeed.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
+  import { importFromUrls } from '#lib/storage/importFlights';
   import { importAndAdd } from '#lib/studio/addPilots';
   import { provideAnalysisService } from '#lib/studio/analysisService.svelte';
   import { DOCK_LABELS, DOCKS } from '#lib/studio/panels';
@@ -147,11 +148,14 @@
         return;
       }
     } else {
-      flights = await loadFlights(scene.flightIds);
+      // Shared links carry ?track=<url>. The scene URL written below replaces them, so a reload does not fetch again.
+      const fetched = await importFromUrls(page.url.searchParams.getAll('track'));
+      dropErrors = fetched.errors;
+      flights = await loadFlights([...new Set([...scene.flightIds, ...fetched.ids])]);
     }
 
     if (!flights.length) {
-      error = m.studio_none_found();
+      error = dropErrors.length ? dropErrors.join(' ') : m.studio_none_found();
       return;
     }
 
