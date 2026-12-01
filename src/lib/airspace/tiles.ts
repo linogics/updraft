@@ -1,6 +1,7 @@
 import { VectorTile } from '@mapbox/vector-tile';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import { PbfReader } from 'pbf';
+import { union } from 'polyclip-ts';
 
 import type { AirspaceProps } from './model';
 
@@ -27,9 +28,28 @@ const tileY = (lat: number, z: number) => {
   return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z);
 };
 
+/** Unions the tile pieces of each airspace (same source_id) into one feature, keeping the first piece's properties. */
+export function mergePieces(features: AirspaceFeature[]): AirspaceFeature[] {
+  const groups = new Map<string, AirspaceFeature[]>();
+  for (const f of features) {
+    const g = groups.get(String(f.properties.source_id));
+    if (g) g.push(f);
+    else groups.set(String(f.properties.source_id), [f]);
+  }
+
+  return [...groups.values()].map((g) => {
+    if (g.length === 1) return g[0];
+    const [first, ...rest] = g.map((f) =>
+      f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates
+    );
+    const merged = union(first as Parameters<typeof union>[0], ...(rest as Parameters<typeof union>[0][]));
+
+    return { ...g[0], geometry: { type: 'MultiPolygon', coordinates: merged } as MultiPolygon };
+  });
+}
+
 /**
  * Airspaces of the tiles covering bbox [west, south, east, north].
- * shortcut: polygons stay clipped at tile edges and are not merged per source_id, merge when 3D needs whole shapes.
  */
 export async function loadAirspaces(
   bbox: [number, number, number, number],
@@ -52,5 +72,5 @@ export async function loadAirspaces(
     }
   }
 
-  return (await Promise.all(jobs)).flat();
+  return mergePieces((await Promise.all(jobs)).flat());
 }
