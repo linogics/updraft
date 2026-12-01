@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Fix } from './model';
 import { cutTrack, detectTakeoffLanding, removeSpikes } from './trackEdit';
 
+const rep = (v: boolean, n: number) => Array<boolean>(n).fill(v);
+
 // 1 s steps, 10 m/s north when moving, standing otherwise.
 const track = (moves: boolean[]): Fix[] => {
   let lat = 47;
@@ -32,7 +34,7 @@ describe('removeSpikes', () => {
 
 describe('detectTakeoffLanding', () => {
   it('finds the moving part', () => {
-    const f = track([...Array(40).fill(false), ...Array(100).fill(true), ...Array(40).fill(false)]);
+    const f = track([...rep(false, 40), ...rep(true, 100), ...rep(false, 40)]);
     const { start, end } = detectTakeoffLanding(f);
     expect(start).toBeGreaterThanOrEqual(38);
     expect(start).toBeLessThanOrEqual(41);
@@ -40,12 +42,12 @@ describe('detectTakeoffLanding', () => {
     expect(end).toBeLessThanOrEqual(140);
   });
   it('falls back to the whole track', () => {
-    expect(detectTakeoffLanding(track(Array(50).fill(false)))).toEqual({ start: 0, end: 49 });
+    expect(detectTakeoffLanding(track(rep(false, 50)))).toEqual({ start: 0, end: 49 });
   });
 });
 
 describe('cutTrack', () => {
-  const f = track(Array(10).fill(true));
+  const f = track(rep(true, 10));
   it('trims', () => {
     expect(cutTrack(f, 2, 7, [])).toEqual([f.slice(2, 8)]);
   });

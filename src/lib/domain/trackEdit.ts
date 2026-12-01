@@ -13,6 +13,7 @@ export function removeSpikes(fixes: readonly Fix[]): { fixes: Fix[]; removed: nu
     if (prev && dt > 0 && (distance(prev, f) / dt > MAX_SPEED || Math.abs(f.alt - prev.alt) / dt > MAX_CLIMB)) continue;
     kept.push(f);
   }
+
   return { fixes: kept, removed: fixes.length - kept.length };
 }
 
@@ -30,14 +31,17 @@ export function detectTakeoffLanding(fixes: readonly Fix[]): { start: number; en
       dt > 0 && (distance(fixes[i - 1], f) / dt > MOVE_SPEED || Math.abs(f.alt - fixes[i - 1].alt) / dt > MOVE_VARIO)
     );
   });
+
   // A fix starts the flight when movement holds for HOLD_S after it, or until the track ends.
   const holds = (i: number) => {
     for (let j = i + 1; j <= last; j++) {
       if (!moving[j]) return false;
       if (fixes[j].t - fixes[i].t >= HOLD_S * 1000) return true;
     }
+
     return i < last;
   };
+
   let start = 0;
   while (start < last && !holds(start)) start++;
   let end = last;
