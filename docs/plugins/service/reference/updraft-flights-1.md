@@ -96,6 +96,7 @@ The fields of a logbook entry that can be changed. A field that is left out stay
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `date?` | `string` | Flight date, ISO 8601 (YYYY-MM-DD). A value that is not a date is ignored. |
 | `pilot?` | `string` | Pilot name. |
 | `glider?` | `string \| null` | Glider, null clears it. |
 | `site?` | `string \| null` | Launch site, null clears it. |

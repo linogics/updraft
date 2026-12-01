@@ -99,7 +99,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 ## Logbook
 
 - `/`: every saved flight with totals, hours per month and per year, and a breakdown by year, site or glider.
-- You can edit pilot, site, glider and notes. You can enter flights by hand without a track.
+- You can edit date, pilot, site, glider and notes. The **Edit track** dialog trims a track to takeoff and landing, splits it at markers and removes GPS spikes. It saves the result as new flights and keeps the original. The studio pilot list opens the same dialog. You can enter flights by hand without a track.
 - XC type and points for each flight and in total. The app scores them in the background for the chosen league.
 - Pick flights and open them together in the studio.
 - Achievements panel: 15 tiered badges (Bronze to Legend), for example free distance, XC speed, longest flight, total airtime, max altitude and gain, sites and triangles.

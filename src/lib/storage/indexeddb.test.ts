@@ -183,6 +183,23 @@ describe('manual entries, meta and backup', () => {
     expect(list.find((s) => s.id === 'm')?.pilot).toBe('Bob');
   });
 
+  it('changes the date, also in club stats and manual times, and ignores a bad one', async () => {
+    const repo = fresh();
+    await repo.save(flight('a'));
+    await repo.saveManual({ ...entry, id: 'm' });
+    const before = (await repo.list()).find((x) => x.id === 'm');
+
+    await repo.updateMeta('a', { date: '2026-08-01' });
+    await repo.updateMeta('m', { date: '2026-08-02' });
+    await repo.updateMeta('a', { date: 'nope' });
+
+    expect((await repo.get('a'))?.date).toBe('2026-08-01');
+    const m = (await repo.list()).find((x) => x.id === 'm');
+    expect(m?.date).toBe('2026-08-02');
+    expect(m!.endTime - m!.startTime).toBe(before!.endTime - before!.startTime);
+    expect(m!.startTime).toBe(new Date('2026-08-02T12:00:00').getTime());
+  });
+
   it('computes maxAlt and trackKm', async () => {
     const repo = fresh();
     await repo.save({

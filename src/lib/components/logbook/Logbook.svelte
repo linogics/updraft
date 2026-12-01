@@ -8,6 +8,7 @@
   import Achievements from '#lib/components/logbook/Achievements.svelte';
   import Backup from '#lib/components/logbook/Backup.svelte';
   import BarChart from '#lib/components/logbook/BarChart.svelte';
+  import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
   import Sync from '#lib/components/logbook/Sync.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import { panelStatus } from '#lib/components/studio/panelActions.svelte';
@@ -44,8 +45,9 @@
   let sharing = $state<string | null>(null);
   let shareError = $state('');
 
+  let editTrack: EditTrackDialog;
   let editing = $state<string | null>(null);
-  let draft = $state({ pilot: '', site: '', glider: '', notes: '' });
+  let draft = $state({ date: '', pilot: '', site: '', glider: '', notes: '' });
   let adding = $state(false);
   const manual = $state({
     date: localDate(Date.now()),
@@ -189,12 +191,13 @@
 
   function edit(f: FlightSummary) {
     editing = f.id;
-    draft = { pilot: f.pilot, site: f.site ?? '', glider: f.glider ?? '', notes: f.notes ?? '' };
+    draft = { date: f.date, pilot: f.pilot, site: f.site ?? '', glider: f.glider ?? '', notes: f.notes ?? '' };
   }
 
   async function saveEdit() {
     if (!editing) return;
     await store.updateMeta(editing, {
+      date: draft.date || undefined,
       pilot: draft.pilot.trim() || 'Unknown',
       site: draft.site.trim() || null,
       glider: draft.glider.trim() || null,
@@ -450,6 +453,16 @@
                 >
                   {m.common_edit()}
                 </button>
+                {#if !f.manual}
+                  <button
+                    onclick={() => editTrack.open(f.id)}
+                    disabled={syncClient.readOnly}
+                    title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+                    aria-label={m.edit_track_open_aria({ pilot: f.pilot, date: f.date })}
+                  >
+                    {m.edit_track_open()}
+                  </button>
+                {/if}
                 <button
                   onclick={() => remove(f)}
                   disabled={syncClient.readOnly}
@@ -470,6 +483,7 @@
                       void saveEdit();
                     }}
                   >
+                    <label>{m.export_row_date()} <input type="date" required bind:value={draft.date} /></label>
                     <label>{m.export_row_pilot()} <input bind:value={draft.pilot} /></label>
                     <label>{m.export_row_site()} <input bind:value={draft.site} /></label>
                     <label>{m.export_row_glider()} <input bind:value={draft.glider} /></label>
@@ -502,6 +516,8 @@
 {#snippet backupBody()}
   <Backup ondone={refresh} />
 {/snippet}
+
+<EditTrackDialog bind:this={editTrack} onsaved={refresh} />
 
 <div class="logbook">
   <header>

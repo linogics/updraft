@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Pencil from '@lucide/svelte/icons/pencil';
+
+  import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
   import AddPilotDialog from '#lib/components/studio/AddPilotDialog.svelte';
   import { distance } from '#lib/domain/geo';
   import { indexAt, positionAt } from '#lib/domain/timeline';
@@ -12,6 +15,7 @@
   let { studio }: { studio: StudioState } = $props();
 
   let picker: AddPilotDialog;
+  let trackEditor: EditTrackDialog;
 
   // The AGL column needs ground heights.
   useNeed(() => studio, 'ground');
@@ -81,6 +85,15 @@
             <span class="glider">{r.f.flight.glider ?? r.f.flight.sourceName}</span>
           </span>
         </button>
+        <button
+          type="button"
+          class="edit"
+          onclick={() => trackEditor.open(r.f.source.id)}
+          title={m.edit_track_open()}
+          aria-label={m.edit_track_open_aria({ pilot: r.f.flight.pilot, date: r.f.source.date })}
+        >
+          <Pencil size={16} aria-hidden="true" />
+        </button>
         <span class="live">
           <span>{r.alt}</span>
           <span title={m.pilots_agl_title()}>{r.agl}</span>
@@ -94,6 +107,7 @@
   </ul>
   <button type="button" class="add" onclick={() => picker.open()}>{m.pilots_add()}</button>
   <AddPilotDialog {studio} bind:this={picker} />
+  <EditTrackDialog bind:this={trackEditor} />
 </section>
 
 <style>
@@ -104,7 +118,7 @@
   }
   li {
     display: grid;
-    grid-template-columns: auto auto 1fr auto;
+    grid-template-columns: auto auto 1fr auto auto;
     align-items: center;
     gap: 6px;
     padding: 6px var(--space-1);
@@ -123,6 +137,12 @@
     gap: var(--space-2);
     cursor: pointer;
     min-width: 0;
+  }
+  .edit {
+    all: unset;
+    cursor: pointer;
+    color: var(--muted);
+    padding: 0 var(--space-1);
   }
   .color {
     position: relative;
