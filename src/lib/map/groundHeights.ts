@@ -38,6 +38,7 @@ export function sampleBilinear(map: Float32Array, size: number, x: number, y: nu
     if (!tile) return map[Math.min(oy, size - 1) * size + Math.min(ox, size - 1)];
     return tile[(oy % size) * size + (ox % size)];
   };
+
   const top = at(0, 0) * (1 - fx) + at(1, 0) * fx;
   const bottom = at(0, 1) * (1 - fx) + at(1, 1) * fx;
   return top * (1 - fy) + bottom * fy;
@@ -74,6 +75,7 @@ export async function groundSeries(fixes: LatLon[], zoom = GROUND_ZOOM): Promise
     if (b) want(p.x, p.y + 1);
     if (r && b) want(p.x + 1, p.y + 1);
   }
+
   const loaded = new Map(
     await Promise.all(
       [...needed].map(async ([key, p]) => {
