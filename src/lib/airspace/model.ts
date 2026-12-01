@@ -74,19 +74,22 @@ export function isVisible(p: AirspaceProps, prefs: { classes: AirspaceClass[]; m
   return prefs.classes.includes(classOf(p.icao_class)) && (lower.ref === 'GND' ? 0 : lower.value) <= prefs.maxFloor;
 }
 
-/**
- * Floor and ceiling in metres, scaled like the tracks.
- * shortcut: FL (STD) and AGL ceilings are treated as MSL, GND floors start at 0 m. Upgrade with terrain sampling.
- */
-export function volumeHeights(p: AirspaceProps, exaggeration: number): { floor: number; ceiling: number } {
-  const h = (side: 'lower' | 'upper') => {
-    const l = limitOf(
-      Number(p[`${side}_limit_value`]) || 0,
-      String(p[`${side}_limit_unit`]),
-      String(p[`${side}_limit_reference_datum`])
-    );
-    return (l.ref === 'GND' && side === 'lower' ? 0 : l.value) * exaggeration;
-  };
+export const ISA_QNH = 1013.25;
+const ISA_K = 2.25577e-5;
+const ISA_EXP = 5.25588;
 
-  return { floor: h('lower'), ceiling: h('upper') };
+/** Lower and upper limit of an openAIP feature. */
+export function limitsOf(p: AirspaceProps): { lower: Limit; upper: Limit } {
+  const side = (s: 'lower' | 'upper') =>
+    limitOf(Number(p[`${s}_limit_value`]) || 0, String(p[`${s}_limit_unit`]), String(p[`${s}_limit_reference_datum`]));
+  return { lower: side('lower'), upper: side('upper') };
+}
+
+/** Height of a limit in metres MSL. Ground is MSL under the point, QNH is sea level pressure in hPa. */
+export function limitHeight(limit: Limit, ctx: { qnh: number; ground: number }): number {
+  if (limit.ref === 'MSL') return limit.value;
+  if (limit.ref === 'GND') return ctx.ground + limit.value;
+  // A flight level is pressure altitude. Find the pressure there, then the height of that pressure under QNH.
+  const p = ISA_QNH * (1 - ISA_K * limit.value) ** ISA_EXP;
+  return (1 - (p / ctx.qnh) ** (1 / ISA_EXP)) / ISA_K;
 }

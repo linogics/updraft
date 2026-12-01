@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { UNIT_PRESETS } from '../ui/units';
-import { airspaceLabel, classOf, formatLimit, isVisible, limitOf, volumeHeights } from './model';
+import { airspaceLabel, classOf, formatLimit, ISA_QNH, isVisible, limitHeight, limitOf } from './model';
 
 const tma = {
   source_id: '69bb951a51e402d2a077d772',
@@ -43,10 +43,21 @@ describe('isVisible', () => {
   });
 });
 
-describe('volumeHeights', () => {
-  it('scales metres and starts GND floors at zero', () => {
-    expect(volumeHeights(tma, 2)).toEqual({ floor: 2133.6, ceiling: 6096 });
-    expect(volumeHeights({ ...tma, lower_limit_value: 50, lower_limit_reference_datum: 'GND' }, 1).floor).toBe(0);
+describe('limitHeight', () => {
+  const ctx = { qnh: ISA_QNH, ground: 1200 };
+  it('keeps MSL and adds ground to GND', () => {
+    expect(limitHeight(limitOf(3000, 'M', 'MSL'), ctx)).toBe(3000);
+    expect(limitHeight(limitOf(0, 'FT', 'GND'), ctx)).toBe(1200);
+    expect(limitHeight(limitOf(300, 'M', 'GND'), ctx)).toBe(1500);
+  });
+
+  it('converts flight levels with QNH', () => {
+    const fl95 = limitOf(95, 'FL', 'STD');
+    expect(limitHeight(fl95, ctx)).toBeCloseTo(2895.6, 1);
+    const high = limitHeight(fl95, { ...ctx, qnh: ISA_QNH + 10 });
+    expect(high - 2895.6).toBeGreaterThan(70);
+    expect(high - 2895.6).toBeLessThan(90);
+    expect(limitHeight(fl95, { ...ctx, qnh: ISA_QNH - 10 })).toBeLessThan(2895.6);
   });
 });
 

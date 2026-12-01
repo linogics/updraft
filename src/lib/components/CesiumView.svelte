@@ -3,6 +3,8 @@
   import { onMount, untrack } from 'svelte';
 
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
+  import { fetchQnh } from '#lib/airspace/qnh';
+  import { qnhState } from '#lib/airspace/qnh.svelte';
   import { type AirspaceFeature, loadAirspaces } from '#lib/airspace/tiles';
   import { AirspaceLayer } from '#lib/cesium/airspaceLayer';
   import { CameraController, viewFromCamera } from '#lib/cesium/cameraModes';
@@ -150,6 +152,7 @@
       taskLayer?.destroy();
       tagLayer?.destroy();
       airspaceLayer?.destroy();
+      qnhState.reset();
       thermalLayer?.destroy();
       if (viewer && !viewer.isDestroyed()) viewer.destroy();
     };
@@ -188,7 +191,19 @@
   $effect(() => {
     if (!ready || !airspaceLayer) return;
     const { show, classes, maxFloor, opacity, key } = airspacePrefs;
-    airspaceLayer.set(show && key ? airspaces : [], { show, classes, maxFloor, opacity }, studio.exaggeration);
+    airspaceLayer
+      .set(show && key ? airspaces : [], { show, classes, maxFloor, opacity }, studio.exaggeration, qnhState.hpa)
+      .catch((err) => console.error(err));
+  });
+
+  // Day QNH of the selected flight for flight levels, only while airspaces are shown.
+  $effect(() => {
+    const fixes = studio.selected?.source.fixes;
+    if (!ready || !airspacePrefs.show || !airspacePrefs.key || !fixes?.length) return;
+    const mid = fixes[fixes.length >> 1];
+    let alive = true;
+    void fetchQnh(mid.lat, mid.lon, mid.t).then((hpa) => alive && qnhState.set(hpa));
+    return () => (alive = false);
   });
 
   $effect(() => {
