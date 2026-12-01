@@ -33,6 +33,9 @@ test('the logbook top bar shows the title and a language menu', async ({ page })
 test('edit track saves the trimmed track as a new flight', async ({ page }) => {
   await page.goto('/');
   await page.locator('input[type=file]').first().setInputFiles('e2e/data/task-flight.igc');
+  // An import opens the studio. The flight stays in the logbook.
+  await page.waitForURL(/\/studio\?/);
+  await page.goto('/');
   const edits = page.getByRole('button', { name: /^Edit track of/ });
   await expect(edits).toHaveCount(1);
 

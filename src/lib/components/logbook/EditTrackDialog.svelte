@@ -14,7 +14,7 @@
   const H = 140;
 
   let dialog: HTMLDialogElement;
-  let flight = $state<Flight | null>(null);
+  let flight = $state.raw<Flight | null>(null);
   let spikesOn = $state(false);
   let start = $state(0);
   let end = $state(0);
