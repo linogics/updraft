@@ -24,7 +24,7 @@ describe('decodeTile', () => {
 describe('mergePieces', () => {
   const piece = (id: string, x0: number, x1: number): AirspaceFeature => ({
     type: 'Feature',
-    properties: { source_id: id, name: id } as AirspaceFeature['properties'],
+    properties: { source_id: id, name: id },
     geometry: {
       type: 'Polygon',
       coordinates: [

@@ -44,7 +44,7 @@ export function mergePieces(features: AirspaceFeature[]): AirspaceFeature[] {
     );
     const merged = union(first as Parameters<typeof union>[0], ...(rest as Parameters<typeof union>[0][]));
 
-    return { ...g[0], geometry: { type: 'MultiPolygon', coordinates: merged } as MultiPolygon };
+    return { ...g[0], geometry: { type: 'MultiPolygon', coordinates: merged } };
   });
 }
 
