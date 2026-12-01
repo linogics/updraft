@@ -69,6 +69,31 @@ describe('ServiceRegistry', () => {
     expect(r.missing(['a/x@1', 'a/y@1', 'b/z@1'])).toEqual(['a/x@1', 'a/y@1']);
   });
 
+  it('drops only the removed service and its dependents, transitively', () => {
+    const r = new ServiceRegistry();
+    const off = r.provide('a/base@1', () => ({}), 'a/p');
+    r.provide('a/mid@1', (ctx) => ({ base: ctx.use('a/base@1') }), 'a/q');
+    r.provide('a/top@1', (ctx) => ({ mid: ctx.use('a/mid@1') }), 'a/r');
+    r.provide('a/other@1', () => ({}), 'a/s');
+    const before = ['a/mid@1', 'a/top@1', 'a/other@1'].map((n) => r.use(n));
+    off();
+    r.provide('a/base@1', () => ({}), 'a/p');
+    expect(r.use('a/other@1')).toBe(before[2]);
+    expect(r.use('a/mid@1')).not.toBe(before[0]);
+    expect(r.use('a/top@1')).not.toBe(before[1]);
+  });
+
+  it('tracks a service used lazily after the build', () => {
+    const r = new ServiceRegistry();
+    const off = r.provide('a/base@1', () => ({}), 'a/p');
+    r.provide('a/lazy@1', (ctx) => ({ get: () => ctx.use('a/base@1') }), 'a/q');
+    const lazy = r.use<{ get(): unknown }>('a/lazy@1');
+    lazy.get();
+    off();
+    r.provide('a/base@1', () => ({}), 'a/p');
+    expect(r.use('a/lazy@1')).not.toBe(lazy);
+  });
+
   it('rebuilds a dependent when its dependency is provided again', () => {
     const r = new ServiceRegistry();
     const off = r.provide('a/base@1', () => ({ v: 1 }), 'a/p');
