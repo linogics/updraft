@@ -4,32 +4,42 @@
   import { onMount, untrack } from 'svelte';
   import uPlot from 'uplot';
 
-  import { resampleAltitudes } from '#lib/domain/timeline';
+  import { resampleSeries } from '#lib/domain/timeline';
   import { m } from '#lib/paraglide/messages';
   import { altRefPrefs } from '#lib/state/altRefPrefs.svelte';
+  import { CHART_MODES, type ChartMode } from '#lib/state/chartModePrefs';
+  import { chartModePrefs } from '#lib/state/chartModePrefs.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { useNeed } from '#lib/state/useNeed.svelte';
   import { phaseColor } from '#lib/ui/colors';
   import { formatClock } from '#lib/ui/format';
-  import { formatAlt, toAlt, UNIT_LABELS } from '#lib/ui/units';
+  import { formatAlt, formatSpeed, formatVario, toAlt, toSpeed, toVario, UNIT_LABELS } from '#lib/ui/units';
 
   let { studio }: { studio: StudioState } = $props();
 
-  // The AGL chart needs ground heights.
+  // The AGL chart and the MSL ground fill need ground heights.
   useNeed(
     () => studio,
     'ground',
-    () => altRefPrefs.ref === 'agl'
+    () => altRefPrefs.ref === 'agl' || chartModePrefs.mode === 'alt'
   );
+
+  const MIN_WINDOW = 60;
 
   let container: HTMLDivElement;
   let plot: uPlot | undefined = $state.raw();
+  /** Bumped when the x scale changes, so the playhead marker follows zoom and pan. */
+  let scaleVersion = $state(0);
+  let zoomed = $state(false);
+  // Full data range in seconds, set by build().
+  let full: [number, number] = [0, 0];
   let cursorX = $state<number | null>(null);
   /** AGL was chosen but a visible flight has no ground heights yet, so the chart stays MSL. */
   let needsGround = $state(false);
   // Set by build(), read by the draw hooks.
   let agl = false;
+  let mode: ChartMode = 'alt';
   let tooltip = $state<{ left: number; time: string; rows: { name: string; color: string; alt: string }[] } | null>(
     null
   );
@@ -60,6 +70,7 @@
    * and departure height of glides, with direct labels in text ink.
    */
   function drawWorkingBand(u: uPlot) {
+    if (mode !== 'alt') return;
     const sel = studio.selected;
     const s = sel && studio.transitionSummary(sel, agl);
     if (!s || s.avgStartAlt == null || s.avgEndAlt == null) return;
@@ -94,7 +105,7 @@
   /** Where each glide left a climb and reached the next one, on top of the series. */
   function drawTransitionMarks(u: uPlot) {
     const sel = studio.selected;
-    if (!sel?.visible) return;
+    if (mode !== 'alt' || !sel?.visible) return;
     const { ctx } = u;
     const { fixes } = sel.flight;
     const px = uPlot.pxRatio;
@@ -122,19 +133,79 @@
     ctx.restore();
   }
 
+  function drawZeroLine(u: uPlot) {
+    if (mode !== 'vario') return;
+    const { ctx, bbox } = u;
+    const y = u.valToPos(0, 'y', true);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = uPlot.pxRatio;
+    ctx.beginPath();
+    ctx.moveTo(bbox.left, y);
+    ctx.lineTo(bbox.left + bbox.width, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Sets the visible time window in seconds, clamped to the data. */
+  function setWindow(lo: number, width: number) {
+    const w = Math.min(full[1] - full[0], width);
+    const min = Math.min(Math.max(lo, full[0]), full[1] - w);
+    plot?.setScale('x', { min, max: min + w });
+  }
+
+  function fmtValue(v: number): string {
+    return mode === 'speed'
+      ? formatSpeed(v, unitPrefs.units)
+      : mode === 'vario'
+        ? formatVario(v, unitPrefs.units)
+        : formatAlt(v, unitPrefs.units);
+  }
+
+  function axisLabel(v: number): string {
+    const u = unitPrefs.units;
+    if (mode === 'speed') return `${Math.round(toSpeed(v, u.speed))} ${UNIT_LABELS.speed[u.speed]}`;
+
+    if (mode === 'vario') {
+      const val = toVario(v, u.vario);
+      return `${u.vario === 'fpm' ? Math.round(val) : Math.round(val * 10) / 10} ${UNIT_LABELS.vario[u.vario]}`;
+    }
+
+    return `${Math.round(toAlt(v, u.alt))} ${UNIT_LABELS.alt[u.alt]}`;
+  }
+
   function build() {
     plot?.destroy();
     const flights = studio.flights.filter((f) => f.visible);
     if (!flights.length || !container) return;
-    agl = altRefPrefs.ref === 'agl' && flights.every((f) => f.ground);
-    needsGround = altRefPrefs.ref === 'agl' && !agl;
-    const { x, series } = resampleAltitudes(
-      flights.map((f) =>
-        agl ? f.flight.fixes.map((fix, i) => ({ ...fix, alt: studio.aglAt(f, i)! })) : f.flight.fixes
-      ),
-      2
+    mode = chartModePrefs.mode;
+    const alt = mode === 'alt';
+    agl = alt && altRefPrefs.ref === 'agl' && flights.every((f) => f.ground);
+    needsGround = alt && altRefPrefs.ref === 'agl' && !agl;
+    const sel = studio.selected;
+    // Ground heights of the selected flight, drawn as a fill under the curves (MSL only).
+    const groundFlight = alt && !agl && sel?.visible && sel.ground ? sel : undefined;
+    const tracks = flights.map((f) => f.flight.fixes);
+    const values: ArrayLike<number>[] = flights.map((f) =>
+      mode === 'speed'
+        ? f.analysis.speed
+        : mode === 'vario'
+          ? f.analysis.vario
+          : agl
+            ? f.flight.fixes.map((_, i) => studio.aglAt(f, i)!)
+            : f.flight.fixes.map((fix) => fix.alt)
     );
-    const selectedId = studio.selected?.flight.id;
+
+    if (groundFlight) {
+      tracks.push(groundFlight.flight.fixes);
+      values.push(groundFlight.ground!);
+    }
+
+    const { x, series: all } = resampleSeries(tracks, values, 2);
+    const series = all.slice(0, flights.length);
+    full = [x[0], x[x.length - 1]];
+    zoomed = false;
+    const selectedId = sel?.flight.id;
 
     plot = new uPlot(
       {
@@ -145,6 +216,9 @@
         cursor: { drag: { x: false, y: false }, points: { size: 8 } },
         series: [
           {},
+          ...(groundFlight
+            ? [{ label: 'ground', stroke: 'rgba(160,130,90,0.5)', width: 1, fill: 'rgba(160,130,90,0.18)' }]
+            : []),
           ...flights.map((f) => ({
             label: f.flight.pilot,
             stroke: f.color,
@@ -164,16 +238,20 @@
             grid: { stroke: GRID },
             ticks: { stroke: GRID },
             size: 64,
-            // Data stays in metres; only the labels follow the unit preference.
-            values: (_u, vals) => {
-              const alt = unitPrefs.units.alt;
-              return vals.map((v) => `${Math.round(toAlt(v, alt))} ${UNIT_LABELS.alt[alt]}`);
-            }
+            // Data stays in SI units, only the labels follow the unit preferences.
+            values: (_u, vals) => vals.map(axisLabel)
           }
         ],
         hooks: {
           drawClear: [drawPhases, drawWorkingBand],
-          draw: [drawTransitionMarks],
+          draw: [drawZeroLine, drawTransitionMarks],
+          setScale: [
+            (u, key) => {
+              if (key !== 'x') return;
+              zoomed = u.scales.x.min! > full[0] + 0.5 || u.scales.x.max! < full[1] - 0.5;
+              scaleVersion++;
+            }
+          ],
           setCursor: [
             (u) => {
               const idx = u.cursor.idx;
@@ -184,7 +262,7 @@
                 rows: flights
                   .map((f, i) => ({ name: f.flight.pilot, color: f.color, v: series[i][idx] }))
                   .filter((r) => r.v != null)
-                  .map((r) => ({ name: r.name, color: r.color, alt: formatAlt(r.v!, unitPrefs.units) }))
+                  .map((r) => ({ name: r.name, color: r.color, alt: fmtValue(r.v!) }))
               };
             }
           ]
@@ -205,6 +283,27 @@
     over.addEventListener('mousemove', (e) => dragging && seekTo(e));
     over.addEventListener('mouseup', () => (dragging = false));
     over.addEventListener('mouseleave', () => (dragging = false));
+    over.addEventListener('dblclick', resetZoom);
+    // Non-passive so the page does not scroll while zooming. Zooming out at full range lets the wheel through.
+    over.addEventListener(
+      'wheel',
+      (e) => {
+        if (!plot) return;
+        const { min, max } = plot.scales.x;
+        const width = max! - min!;
+        const zoomOut = e.deltaY > 0;
+        if (zoomOut && !zoomed) return;
+        e.preventDefault();
+        const next = Math.max(Math.min(MIN_WINDOW, full[1] - full[0]), width * Math.exp(e.deltaY * 0.002));
+        const at = plot.posToVal(e.offsetX, 'x');
+        setWindow(at - ((at - min!) / width) * next, next);
+      },
+      { passive: false }
+    );
+  }
+
+  function resetZoom() {
+    plot?.setScale('x', { min: full[0], max: full[1] });
   }
 
   onMount(() => {
@@ -223,49 +322,104 @@
     void studio.flights;
     void studio.selected;
     void altRefPrefs.ref;
+    void chartModePrefs.mode;
     // build() reads and replaces `plot`; untrack it so the effect does not re-trigger itself.
     untrack(build);
   });
 
-  // Relabel the axis when the altitude unit changes.
+  // Relabel the axis when a unit changes.
   $effect(() => {
-    void unitPrefs.units.alt;
+    void unitPrefs.units;
     untrack(() => plot?.redraw(false, true));
   });
 
   // Current-time marker, positioned in plot (CSS px) coordinates.
   $effect(() => {
     const t = studio.time;
+    void scaleVersion;
     cursorX = plot ? plot.valToPos(t / 1000, 'x') : null;
+  });
+
+  // While zoomed, keep the playhead in view by panning the window.
+  $effect(() => {
+    const t = studio.time / 1000;
+    untrack(() => {
+      if (!plot || !zoomed) return;
+      const { min, max } = plot.scales.x;
+      if (t < min! || t > max!) setWindow(t - (max! - min!) / 2, max! - min!);
+    });
   });
 </script>
 
-<div class="chart" bind:this={container}>
-  {#if needsGround}<div class="note">{m.chart_agl_needs_ground()}</div>{/if}
-  {#if plot && cursorX !== null}
-    <div
-      class="now"
-      style:left="{plot.over.offsetLeft + cursorX}px"
-      style:top="{plot.over.offsetTop}px"
-      style:height="{plot.over.clientHeight}px"
-    ></div>
-  {/if}
-  {#if plot && tooltip}
-    <div class="tip" style:left="{plot.over.offsetLeft + tooltip.left + 12}px">
-      <div class="tip-time">{tooltip.time}</div>
-      {#each tooltip.rows as r (r.name)}
-        <div class="tip-row"><span class="dot" style:background={r.color}></span>{r.name}<b>{r.alt}</b></div>
+<div class="chart">
+  <div class="head">
+    <span class="group" role="group" aria-label={m.chart_mode_label()}>
+      {#each CHART_MODES as c (c)}
+        <button aria-pressed={chartModePrefs.mode === c} onclick={() => chartModePrefs.set(c)}>
+          {c === 'alt' ? m.chart_mode_alt() : c === 'speed' ? m.chart_mode_speed() : m.chart_mode_vario()}
+        </button>
       {/each}
-    </div>
-  {/if}
+    </span>
+    {#if zoomed}<button class="reset" onclick={resetZoom}>{m.chart_zoom_reset()}</button>{/if}
+  </div>
+  <div class="plot" bind:this={container}>
+    {#if needsGround}<div class="note">{m.chart_agl_needs_ground()}</div>{/if}
+    {#if plot && cursorX !== null}
+      <div
+        class="now"
+        style:left="{plot.over.offsetLeft + cursorX}px"
+        style:top="{plot.over.offsetTop}px"
+        style:height="{plot.over.clientHeight}px"
+      ></div>
+    {/if}
+    {#if plot && tooltip}
+      <div class="tip" style:left="{plot.over.offsetLeft + tooltip.left + 12}px">
+        <div class="tip-time">{tooltip.time}</div>
+        {#each tooltip.rows as r (r.name)}
+          <div class="tip-row"><span class="dot" style:background={r.color}></span>{r.name}<b>{r.alt}</b></div>
+        {/each}
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
   .chart {
-    position: relative;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     height: 100%;
     overflow: hidden;
+  }
+  .plot {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 2px var(--space-2);
+  }
+  /* Named group, not switch: app.css gives .switch a flex gap and margin. */
+  .group {
+    display: flex;
+  }
+  .group button {
+    border-radius: 0;
+    padding: 0 6px;
+    font-size: var(--text-xs);
+  }
+  .group button:first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  .group button:last-child {
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .reset {
+    padding: 0 6px;
+    font-size: var(--text-xs);
   }
   .note {
     position: absolute;

@@ -42,10 +42,15 @@ export interface ResampledAltitudes {
 }
 
 /**
- * Samples every track's altitude on one shared time grid so several flights fit a
- * single chart. Values outside a flight's time range are null.
+ * Samples one value per fix (aligned with each track) on one shared time grid so several
+ * flights fit a single chart. Values outside a flight's time range are null.
  */
-export function resampleAltitudes(tracks: Fix[][], stepSeconds: number, maxSamples = 5000): ResampledAltitudes {
+export function resampleSeries(
+  tracks: Fix[][],
+  values: ArrayLike<number>[],
+  stepSeconds: number,
+  maxSamples = 5000
+): ResampledAltitudes {
   const start = Math.min(...tracks.map((f) => f[0].t));
   const end = Math.max(...tracks.map((f) => f[f.length - 1].t));
   const step = Math.max(stepSeconds * 1000, (end - start) / maxSamples);
@@ -53,13 +58,28 @@ export function resampleAltitudes(tracks: Fix[][], stepSeconds: number, maxSampl
   const x: number[] = [];
   for (let t = start; t <= end + 1e-6; t += step) x.push(t / 1000);
 
-  const series = tracks.map((fixes) => {
+  const series = tracks.map((fixes, n) => {
     const first = fixes[0].t;
     const last = fixes[fixes.length - 1].t;
+    const v = values[n];
     return x.map((s) => {
       const t = s * 1000;
-      return t < first || t > last ? null : positionAt(fixes, t).alt;
+      if (t < first || t > last) return null;
+      const i = indexAt(fixes, t);
+      const j = Math.min(i + 1, fixes.length - 1);
+      const k = fixes[j].t > fixes[i].t ? Math.min(1, Math.max(0, (t - fixes[i].t) / (fixes[j].t - fixes[i].t))) : 0;
+      return v[i] + (v[j] - v[i]) * k;
     });
   });
   return { x, series };
+}
+
+/** Samples every track's altitude on one shared time grid. */
+export function resampleAltitudes(tracks: Fix[][], stepSeconds: number, maxSamples = 5000): ResampledAltitudes {
+  return resampleSeries(
+    tracks,
+    tracks.map((f) => f.map((fix) => fix.alt)),
+    stepSeconds,
+    maxSamples
+  );
 }

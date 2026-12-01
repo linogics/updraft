@@ -62,3 +62,18 @@ describe('resampleAltitudes', () => {
     expect(x.length).toBeLessThanOrEqual(101);
   });
 });
+
+describe('resampleSeries', () => {
+  it('interpolates a per-fix value series on the shared grid', async () => {
+    const { resampleSeries } = await import('./timeline');
+    const a: Fix[] = [
+      { t: 0, lat: 0, lon: 0, alt: 0 },
+      { t: 10_000, lat: 0, lon: 0, alt: 0 }
+    ];
+
+    const { x, series } = resampleSeries([a], [Float32Array.from([2, 4])], 5);
+
+    expect(x).toEqual([0, 5, 10]);
+    expect(series[0]).toEqual([2, 3, 4]);
+  });
+});
