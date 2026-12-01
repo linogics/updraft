@@ -247,6 +247,7 @@
   "format_no_fixes": "{name} : aucun point valide trouvé",
   "format_no_usable": "{name} : aucun point exploitable trouvé",
   "format_trk_no_points": "{name} : aucun point de trace trouvé",
+  "format_flysight_no_points": "{name} : aucun point de trace FlySight trouvé",
   "format_unsupported": "{name} : type de fichier non pris en charge",
   "glide_agl": "{agl} au-dessus du sol",
   "glide_airspeed": "Vitesse de trim ({unit})",

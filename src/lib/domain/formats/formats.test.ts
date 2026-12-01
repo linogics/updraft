@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Flight } from '../model';
 import { buildIgc } from '../testing/igc-builder';
 import { readFit } from './fit';
+import { readFlySight } from './flysight';
 import { readGeoJson, writeGeoJson } from './geojson';
 import { readGpx, writeGpx } from './gpx';
 import { readIgc, writeIgc } from './igc';
@@ -139,5 +140,45 @@ describe('readers', () => {
     expect(f.fixes[1].lat).toBeCloseTo(47.101, 5);
     expect(f.fixes[1].alt).toBeCloseTo(1501, 0);
     expect(f.date).toBe('2026-07-15');
+  });
+});
+
+describe('FlySight', () => {
+  const fs1 = [
+    'time,lat,lon,hMSL,velN,velE,velD,hAcc,vAcc,sAcc,heading,cAcc,gpsFix,numSV',
+    '(UTC),(deg),(deg),(m),(m/s),(m/s),(m/s),(m),(m),(m/s),(deg),(deg),,',
+    '2019-06-01T12:34:56.40Z,47.2,11.3,1501.5,0,0,0,1,1,1,0,1,3,9',
+    '2019-06-01T12:34:56.20Z,47.1,11.2,1500.3,0,0,0,1,1,1,0,1,3,9',
+    '2019-06-01T12:34:56.60Z,47.3,11.4,1502.0,0,0,0,1,1,1,0,1,2,3'
+  ].join('\n');
+  const fs2 = [
+    '$FLYS,1',
+    '$VAR,FIRMWARE_VER,v2022.01',
+    '$COL,GNSS,time,lat,lon,hMSL,velN,velE,velD,hAcc,vAcc,sAcc,numSV',
+    '$UNIT,GNSS,,deg,deg,m,m/s,m/s,m/s,m,m,m/s,',
+    '$COL,BARO,time,pressure,temperature',
+    '$DATA',
+    '$BARO,2023-05-01T10:00:00.000Z,101325,20',
+    '$GNSS,2023-05-01T10:00:00.000Z,47.1,11.2,1500,0,0,0,1,1,1,9',
+    '$GNSS,2023-05-01T10:00:00.200Z,47.2,11.3,1501,0,0,0,1,1,1,9'
+  ].join('\n');
+
+  it('reads FlySight 1, skips units row and bad fixes, sorts by time', () => {
+    const f = readFlySight(fs1, 'a.csv');
+    expect(f.fixes.map((x) => [x.lat, x.lon, x.alt])).toEqual([
+      [47.1, 11.2, 1500.3],
+      [47.2, 11.3, 1501.5]
+    ]);
+    expect(f.fixes[0].t).toBe(Date.UTC(2019, 5, 1, 12, 34, 56, 200));
+  });
+
+  it('reads FlySight 2 and ignores other row types', () => {
+    const f = readFlySight(fs2, 'TRACK.CSV');
+    expect(f.fixes).toHaveLength(2);
+    expect(f.fixes[1]).toMatchObject({ lat: 47.2, lon: 11.3, alt: 1501, t: Date.UTC(2023, 4, 1, 10, 0, 0, 200) });
+  });
+
+  it('throws when there are no points', () => {
+    expect(() => readFlySight('time,lat,lon,hMSL\n(UTC),(deg),(deg),(m)', 'e.csv')).toThrow('no FlySight track points');
   });
 });

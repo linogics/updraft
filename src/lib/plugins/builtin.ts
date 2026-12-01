@@ -207,6 +207,15 @@ export const BUILTIN_CONVERTERS: readonly BuiltinConverter[] = [
     canRead: true,
     canWrite: false,
     load: () => import('./builtin/formats/fit')
+  },
+  {
+    id: 'updraft/flysight',
+    label: 'FlySight',
+    extensions: ['csv'],
+    canRead: true,
+    canWrite: false,
+    mime: 'text/csv',
+    load: () => import('./builtin/formats/flysight')
   }
 ];
 
