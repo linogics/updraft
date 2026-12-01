@@ -4,6 +4,11 @@
   import { onMount, untrack } from 'svelte';
   import uPlot from 'uplot';
 
+  import { findCrossings } from '#lib/airspace/crossings';
+  import { airspaceLabel, CLASS_COLORS, classOf, type Limit, limitHeight, limitsOf } from '#lib/airspace/model';
+  import { airspacePrefs } from '#lib/airspace/prefs.svelte';
+  import { qnhState } from '#lib/airspace/qnh.svelte';
+  import { studioAirspaces, useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
   import { resampleSeries } from '#lib/domain/timeline';
   import { m } from '#lib/paraglide/messages';
   import { altRefPrefs } from '#lib/state/altRefPrefs.svelte';
@@ -25,6 +30,19 @@
     () => altRefPrefs.ref === 'agl' || chartModePrefs.mode === 'alt'
   );
 
+  useAirspaces(
+    () => studio,
+    () => chartModePrefs.mode === 'alt'
+  );
+
+  // Once per flight, feature set and prefs, not per redraw.
+  const crossings = $derived.by(() => {
+    const sel = studio.selected;
+    const { show, key, classes, maxFloor } = airspacePrefs;
+    if (!sel || !show || !key) return [];
+    return findCrossings(sel.flight.fixes, studioAirspaces.features, { classes, maxFloor });
+  });
+
   const MIN_WINDOW = 60;
 
   let container: HTMLDivElement;
@@ -40,9 +58,12 @@
   // Set by build(), read by the draw hooks.
   let agl = false;
   let mode: ChartMode = 'alt';
-  let tooltip = $state<{ left: number; time: string; rows: { name: string; color: string; alt: string }[] } | null>(
-    null
-  );
+  let tooltip = $state<{
+    left: number;
+    time: string;
+    rows: { name: string; color: string; alt: string }[];
+    airspaces: { label: string; color: string }[];
+  } | null>(null);
 
   const INK = '#8b8599';
   const GRID = 'rgba(255,255,255,0.06)';
@@ -63,6 +84,100 @@
     }
 
     ctx.restore();
+  }
+
+  /** Plot value of a limit at fix i, or null when it needs ground heights that are not loaded yet. */
+  function limitValue(limit: Limit, ground: Float32Array | undefined, i: number): number | null {
+    if (!ground) {
+      return limit.ref !== 'GND'
+        ? limitHeight(limit, { qnh: qnhState.hpa, ground: 0 })
+        : limit.value === 0
+          ? -Infinity
+          : null;
+    }
+
+    const g = ground[i];
+    return limitHeight(limit, { qnh: qnhState.hpa, ground: g }) - (agl ? g : 0);
+  }
+
+  /** Airspaces the selected track is inside, as class coloured boxes from floor to ceiling, behind the series. */
+  function drawAirspaces(u: uPlot) {
+    const sel = studio.selected;
+    if (mode !== 'alt' || !sel?.visible || !crossings.length) return;
+    const { ctx, bbox } = u;
+    const { fixes } = sel.flight;
+    const lo = u.scales.x.min!;
+    const hi = u.scales.x.max!;
+    const yMin = bbox.top - 10;
+    const yMax = bbox.top + bbox.height + 10;
+    // -Infinity is a GND floor without ground heights, it starts at the plot bottom.
+    const px = (v: number) => (v === -Infinity ? yMax : Math.min(yMax, Math.max(yMin, u.valToPos(v, 'y', true))));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
+    ctx.clip();
+    ctx.lineWidth = uPlot.pxRatio;
+    for (const { feature, ranges } of crossings) {
+      const { lower, upper } = limitsOf(feature.properties);
+      const color = CLASS_COLORS[classOf(feature.properties.icao_class)];
+      for (const [a, b] of ranges) {
+        if (fixes[b].t / 1000 < lo || fixes[a].t / 1000 > hi) continue;
+        const width = u.valToPos(fixes[b].t / 1000, 'x', true) - u.valToPos(fixes[a].t / 1000, 'x', true);
+        const step = Math.max(1, Math.floor((b - a + 1) / Math.max(1, width)));
+        const idx: number[] = [];
+        for (let i = a; i < b; i += step) idx.push(i);
+        idx.push(b);
+        const top: [number, number][] = [];
+        const bottom: [number, number][] = [];
+        for (const i of idx) {
+          const f = limitValue(lower, sel.ground, i);
+          const c = limitValue(upper, sel.ground, i);
+          if (f === null || c === null) break;
+          const x = u.valToPos(fixes[i].t / 1000, 'x', true);
+          bottom.push([x, px(f)]);
+          top.push([x, px(c)]);
+        }
+
+        if (top.length !== idx.length) continue;
+        ctx.beginPath();
+        [...top, ...bottom.reverse()].forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        ctx.fillStyle = color + '2e';
+        ctx.strokeStyle = color + '99';
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  /** Index of the last fix at or before t seconds. */
+  function fixAt(fixes: { t: number }[], t: number): number {
+    let lo = 0;
+    let hi = fixes.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (fixes[mid].t / 1000 <= t) lo = mid;
+      else hi = mid - 1;
+    }
+
+    return lo;
+  }
+
+  /** Airspaces the selected track is inside at t seconds. */
+  function airspacesAt(t: number): { label: string; color: string }[] {
+    const sel = studio.selected;
+    if (mode !== 'alt' || !sel?.visible) return [];
+    const { fixes } = sel.flight;
+    if (t < fixes[0].t / 1000 || t > fixes[fixes.length - 1].t / 1000) return [];
+    const i = fixAt(fixes, t);
+    return crossings
+      .filter((c) => c.ranges.some(([a, b]) => i >= a && i <= b))
+      .map((c) => ({
+        label: airspaceLabel(c.feature.properties, unitPrefs.units),
+        color: CLASS_COLORS[classOf(c.feature.properties.icao_class)]
+      }));
   }
 
   /**
@@ -243,7 +358,7 @@
           }
         ],
         hooks: {
-          drawClear: [drawPhases, drawWorkingBand],
+          drawClear: [drawPhases, drawAirspaces, drawWorkingBand],
           draw: [drawZeroLine, drawTransitionMarks],
           setScale: [
             (u, key) => {
@@ -262,7 +377,8 @@
                 rows: flights
                   .map((f, i) => ({ name: f.flight.pilot, color: f.color, v: series[i][idx] }))
                   .filter((r) => r.v != null)
-                  .map((r) => ({ name: r.name, color: r.color, alt: fmtValue(r.v!) }))
+                  .map((r) => ({ name: r.name, color: r.color, alt: fmtValue(r.v!) })),
+                airspaces: airspacesAt(x[idx])
               };
             }
           ]
@@ -327,6 +443,14 @@
     untrack(build);
   });
 
+  // Redraw the boxes when features, prefs, QNH or ground heights change.
+  $effect(() => {
+    void crossings;
+    void qnhState.hpa;
+    void studio.selected?.ground;
+    untrack(() => plot?.redraw(false));
+  });
+
   // Relabel the axis when a unit changes.
   $effect(() => {
     void unitPrefs.units;
@@ -377,6 +501,9 @@
         <div class="tip-time">{tooltip.time}</div>
         {#each tooltip.rows as r (r.name)}
           <div class="tip-row"><span class="dot" style:background={r.color}></span>{r.name}<b>{r.alt}</b></div>
+        {/each}
+        {#each tooltip.airspaces as a (a.label)}
+          <div class="tip-row"><span class="dot" style:background={a.color}></span>{a.label}</div>
         {/each}
       </div>
     {/if}
