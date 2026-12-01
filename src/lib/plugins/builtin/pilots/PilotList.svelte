@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Pencil from '@lucide/svelte/icons/pencil';
+
   import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
   import AddPilotDialog from '#lib/components/studio/AddPilotDialog.svelte';
   import { distance } from '#lib/domain/geo';
@@ -84,12 +86,13 @@
           </span>
         </button>
         <button
+          type="button"
           class="edit"
           onclick={() => trackEditor.open(r.f.source.id)}
           title={m.edit_track_open()}
           aria-label={m.edit_track_open_aria({ pilot: r.f.flight.pilot, date: r.f.source.date })}
         >
-          ✎
+          <Pencil size={16} aria-hidden="true" />
         </button>
         <span class="live">
           <span>{r.alt}</span>
