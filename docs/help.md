@@ -10,6 +10,13 @@ updraft runs fully in your browser. Without sync, there is no account. Your flig
 2. Drop one or more flight files on the drop zone (IGC, GPX, KML, FIT, TRK, FlySight CSV or GeoJSON). If you have no file, click "load demo flights".
 3. The app saves the flights in the logbook. Files from the same day open together in the studio.
 
+## Open from URL
+
+- You can also load a track from a link. Type the link in the "Open from URL" field on the start page or in the Add pilot picker. Press Open.
+- Only `http` and `https` links work. The app saves the track in the logbook like a dropped file. A track that is already stored is not added again.
+- You can share a link to the studio with the track address in it. Add `?track=` and the address of the file. Repeat `track=` for more files. Example: `https://updraft.linogics.io/studio?track=https://example.com/flight.igc`. The app loads the files. It then replaces the address bar with the normal studio link, so a reload does not download them again.
+- The host of the file must allow it. The browser blocks the download if the host does not send the `Access-Control-Allow-Origin` header. The app then shows a message. Download the file and drop it on the page instead.
+
 The logo in the top left always takes you back to the start page. On a phone, the navigation is behind the menu button in the top bar.
 
 ## Studio
@@ -68,6 +75,7 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
   2. Tick the flights.
   3. Press Add.
 - "Import files" in the picker stores new track files and ticks them for you. The picker ticks and locks the flights that are already in the studio.
+- "Open from URL" in the picker loads a track from a link and ticks it for you. See "Open from URL" below.
 - Drop track files anywhere on the studio page to import them and add them as pilots. The URL then holds the new pilots. A reload keeps them.
 - The list shows the current altitude and the height above ground. The app loads ground heights only in these cases:
   - The pilot list is shown.

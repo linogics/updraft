@@ -1,9 +1,10 @@
 <script lang="ts">
+  import UrlOpen from '#lib/components/UrlOpen.svelte';
   import { m } from '#lib/paraglide/messages';
   import type { FlightsService, FlightSummary } from '#lib/plugins/api';
   import { services } from '#lib/plugins/services';
   import type { StudioState } from '#lib/state/studio.svelte';
-  import { importFlights } from '#lib/storage/importFlights';
+  import { importFlights, importFromUrls } from '#lib/storage/importFlights';
   import { addStored } from '#lib/studio/addPilots';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime } from '#lib/ui/format';
@@ -51,9 +52,13 @@
     const files = trackFiles(list);
     fileInput.value = '';
     if (!files.length) return;
+    await runImport(() => importFlights(files));
+  }
+
+  async function runImport(run: () => Promise<{ ids: string[]; errors: string[] }>) {
     busy = true;
     try {
-      const result = await importFlights(files);
+      const result = await run();
       errors = result.errors;
       await refresh();
       selected = [...new Set([...selected, ...result.ids.filter((id) => !loaded.has(id))])];
@@ -143,6 +148,8 @@
       </button>
     </div>
   </form>
+
+  <UrlOpen onurl={(u) => void runImport(() => importFromUrls([u]))} {busy} disabled={syncClient.readOnly} />
 </dialog>
 
 <style>

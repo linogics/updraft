@@ -778,5 +778,10 @@
   "live_status_ess": "Section de vitesse finie",
   "live_status_goal": "But",
   "live_status_landed": "Atterri",
-  "task_marker_sss": "SSS"
+  "task_marker_sss": "SSS",
+  "track_url_label": "Ouvrir depuis une URL",
+  "track_url_open": "Ouvrir",
+  "track_url_invalid": "Seuls les liens http et https fonctionnent.",
+  "track_url_blocked": "Impossible de charger le lien. L'hôte bloque peut-être le chargement direct. Télécharge le fichier et dépose-le ici à la place.",
+  "track_url_status": "L'hôte a répondu avec le statut {status}."
 }
