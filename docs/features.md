@@ -42,7 +42,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Several pilots share one clock, with live markers, trail and pilot names.
 - Player: play and pause, 1× to 200× speed, scrubbing, jump to the next thermal and keyboard control.
 - Timeline like a video editor: one clip per pilot. Drag clips to shift them in time with snapping. Use Ctrl+wheel to zoom. Quick alignment: real time, same day (keeps time of day) or aligned takeoffs. It works for flights from different days.
-- Altitude chart for all pilots, with phase bands of the selected pilot. Click or drag to seek.
+- Altitude chart for all pilots, with phase bands of the selected pilot. Click or drag to seek. A switch shows altitude, ground speed or vario, and the choice stays in this browser. In altitude (MSL) the chart fills the ground under the selected pilot. The mouse wheel zooms the time axis, double-click resets it, and the window follows the playhead.
 - Pilot list with altitude and height above ground (AGL).
 - Add pilots without a switch of page. The "Add pilot" button opens a picker over the logbook (filter, multi-select, import files). You can also drop track files anywhere on the page.
 - Track colour by vario, flight phase, climb and transition, or pilot. You can pick any pilot colour.
@@ -155,7 +155,6 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Exact airspace limits. Today the app treats flight levels and AGL ceilings as MSL. GND floors start at 0 m. The app skips FIR and UIR.
 - Airspaces in the altitude chart.
 - National topo maps such as IGN France (incl. the OACI chart) and IGN Spain.
-- Altitude chart switch to speed or vario, ground elevation fill, wheel zoom.
 - Place search and "my location".
 
 ### Needs a backend
