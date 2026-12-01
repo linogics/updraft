@@ -8,6 +8,7 @@
   import Achievements from '#lib/components/logbook/Achievements.svelte';
   import Backup from '#lib/components/logbook/Backup.svelte';
   import BarChart from '#lib/components/logbook/BarChart.svelte';
+  import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
   import Sync from '#lib/components/logbook/Sync.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import { panelStatus } from '#lib/components/studio/panelActions.svelte';
@@ -44,6 +45,7 @@
   let sharing = $state<string | null>(null);
   let shareError = $state('');
 
+  let editTrack: EditTrackDialog;
   let editing = $state<string | null>(null);
   let draft = $state({ date: '', pilot: '', site: '', glider: '', notes: '' });
   let adding = $state(false);
@@ -451,6 +453,16 @@
                 >
                   {m.common_edit()}
                 </button>
+                {#if !f.manual}
+                  <button
+                    onclick={() => editTrack.open(f.id)}
+                    disabled={syncClient.readOnly}
+                    title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+                    aria-label={m.edit_track_open_aria({ pilot: f.pilot, date: f.date })}
+                  >
+                    {m.edit_track_open()}
+                  </button>
+                {/if}
                 <button
                   onclick={() => remove(f)}
                   disabled={syncClient.readOnly}
@@ -504,6 +516,8 @@
 {#snippet backupBody()}
   <Backup ondone={refresh} />
 {/snippet}
+
+<EditTrackDialog bind:this={editTrack} onsaved={refresh} />
 
 <div class="logbook">
   <header>
