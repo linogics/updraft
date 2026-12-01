@@ -88,7 +88,6 @@ Each limit is acceptable for a club-sized server. The code marks each limit with
 - The client sends `times` with its own clock. The server stores them as they are. A device with a wrong clock sends wrong times.
 - After the server rejects the token, the panel shows the account until sign out. Sync reports the error.
 - The app does not split the data of the device per account. Each sign in compares the whole cache with the server and asks which copy to keep.
-- Club free distance uses the XC route only when the best scored route is a free route. When a triangle scores best, the app uses the furthest point from takeoff. Then the free distance can be too short.
 - The club pilot filter is page state. A reload clears it.
 
 These items are not tested end to end yet:
