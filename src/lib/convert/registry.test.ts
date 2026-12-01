@@ -5,7 +5,7 @@ import { readIgc } from '#lib/domain/formats/igc';
 import { buildIgc } from '#lib/domain/testing/igc-builder';
 import { pluginPrefs } from '#lib/plugins/pluginPrefs.svelte';
 
-import { clashOf, converters, formatOf, readers, readTrack, writers, writeTrack } from './registry';
+import { clashOf, converters, formatOf, readers, readTrack, sniffFormat, writers, writeTrack } from './registry';
 
 vi.mock('#lib/plugins/core', async (orig) => ({
   ...(await orig<typeof import('#lib/plugins/core')>()),
@@ -30,16 +30,17 @@ const flight = readIgc(
 );
 
 describe('converter registry', () => {
-  it('bundles the six formats', () => {
+  it('bundles the seven formats', () => {
     expect(converters().map((c) => [c.label, ...c.extensions])).toEqual([
       ['IGC', 'igc'],
       ['GPX', 'gpx'],
       ['KML', 'kml'],
       ['GeoJSON', 'geojson', 'json'],
       ['TRK', 'trk'],
-      ['FIT', 'fit']
+      ['FIT', 'fit'],
+      ['FlySight', 'csv']
     ]);
-    expect(readers()).toHaveLength(6);
+    expect(readers()).toHaveLength(7);
     expect(writers().map((c) => c.label)).toEqual(['IGC', 'GPX', 'KML', 'GeoJSON']);
   });
 
@@ -57,6 +58,27 @@ describe('converter registry', () => {
 
   it('rejects unsupported extensions', async () => {
     await expect(readTrack(new File(['x'], 'a.txt'))).rejects.toThrow('Unsupported file type');
+  });
+
+  it('sniffs formats from the first bytes', () => {
+    const enc = (t: string) => new TextEncoder().encode(t);
+    const fit = new Uint8Array(14);
+    fit.set(enc('.FIT'), 8);
+    expect(sniffFormat(enc(writeGpx(flight)))).toBe('updraft/gpx');
+    expect(sniffFormat(enc('<?xml?><kml xmlns="x">'))).toBe('updraft/kml');
+    expect(sniffFormat(enc('\n{ "type": "FeatureCollection" }'))).toBe('updraft/geojson');
+    expect(sniffFormat(enc('$FLYS,1\n'))).toBe('updraft/flysight');
+    expect(sniffFormat(enc('time,lat,lon,hMSL\n'))).toBe('updraft/flysight');
+    expect(sniffFormat(enc('AXXX123\nHFDTE010619\n'))).toBe('updraft/igc');
+    expect(sniffFormat(enc('HFDTE010619\n'))).toBe('updraft/igc');
+    expect(sniffFormat(fit)).toBe('updraft/fit');
+    expect(sniffFormat(enc('hello'))).toBeUndefined();
+  });
+
+  it('detects the format of a file without extension by content', async () => {
+    const f = await readTrack(new File([writeGpx(flight)], 'Flight'));
+    expect(f.fixes).toHaveLength(2);
+    await expect(readTrack(new File(['hello'], 'Flight'))).rejects.toThrow('Unsupported file type');
   });
 
   it('writes bytes', async () => {
