@@ -37,14 +37,20 @@ export function mergePieces(features: AirspaceFeature[]): AirspaceFeature[] {
     else groups.set(String(f.properties.source_id), [f]);
   }
 
-  return [...groups.values()].map((g) => {
-    if (g.length === 1) return g[0];
+  return [...groups.values()].flatMap((g) => {
+    if (g.length === 1) return g;
     const [first, ...rest] = g.map((f) =>
       f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates
     );
-    const merged = union(first as Parameters<typeof union>[0], ...(rest as Parameters<typeof union>[0][]));
 
-    return { ...g[0], geometry: { type: 'MultiPolygon', coordinates: merged } };
+    try {
+      const merged = union(first as Parameters<typeof union>[0], ...(rest as Parameters<typeof union>[0][]));
+
+      return [{ ...g[0], geometry: { type: 'MultiPolygon', coordinates: merged } }];
+    } catch {
+      // A degenerate ring can make the union throw. Seams beat losing the airspace.
+      return g;
+    }
   });
 }
 
