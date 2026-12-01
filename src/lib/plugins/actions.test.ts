@@ -17,36 +17,36 @@ vi.mock('#lib/state/studioLayout.svelte', () => ({ studioLayout: { move, forget:
 
 describe('addPlugin', () => {
   const conv = (extensions: string[]) => ({
-    id: 'acme/csv',
-    name: 'CSV',
+    id: 'acme/tab',
+    name: 'TAB',
     kind: 'converter',
     apiVersion: 1,
-    label: 'CSV',
+    label: 'TAB',
     extensions,
     read: () => ({})
   });
 
   it('refuses a converter whose extension is already handled', async () => {
-    loaded.current = conv(['csv', 'igc']);
-    await expect(addPlugin('https://a.test/csv.js')).rejects.toThrow('The extension ".igc" is already handled by IGC.');
+    loaded.current = conv(['tab', 'igc']);
+    await expect(addPlugin('https://a.test/tab.js')).rejects.toThrow('The extension ".igc" is already handled by IGC.');
     expect(pluginPrefs.list.some((e) => e.kind === 'converter')).toBe(false);
   });
 
   it('stores a converter with what the app needs without importing it', async () => {
-    loaded.current = conv(['csv']);
-    await addPlugin('https://a.test/csv.js');
+    loaded.current = conv(['tab']);
+    await addPlugin('https://a.test/tab.js');
     expect(pluginPrefs.list.at(-1)).toEqual({
-      url: 'https://a.test/csv.js',
-      id: 'acme/csv',
-      name: 'CSV',
+      url: 'https://a.test/tab.js',
+      id: 'acme/tab',
+      name: 'TAB',
       kind: 'converter',
-      label: 'CSV',
-      extensions: ['csv'],
+      label: 'TAB',
+      extensions: ['tab'],
       canRead: true,
       canWrite: false
     });
-    loaded.current = { ...conv(['csv']), id: 'acme/csv2' };
-    await expect(addPlugin('https://a.test/csv2.js')).rejects.toThrow('already handled by CSV');
+    loaded.current = { ...conv(['tab']), id: 'acme/tab2' };
+    await expect(addPlugin('https://a.test/tab2.js')).rejects.toThrow('already handled by TAB');
   });
 
   it('stores an xc-planner plugin with its export metadata', async () => {
