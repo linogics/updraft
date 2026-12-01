@@ -12,6 +12,7 @@
   import Sync from '#lib/components/logbook/Sync.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import { panelStatus } from '#lib/components/studio/panelActions.svelte';
+  import UrlOpen from '#lib/components/UrlOpen.svelte';
   import { buildDemoFlights } from '#lib/demo/demoFlights';
   import { localDate } from '#lib/domain/formats/common';
   import { breakdown, monthlyHours, totals, totalXcPoints, yearlyHours } from '#lib/domain/logbook';
@@ -23,7 +24,7 @@
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
   import { flightRepository } from '#lib/storage';
-  import { importFlights, studioHref } from '#lib/storage/importFlights';
+  import { importFlights, importFromUrls, studioHref } from '#lib/storage/importFlights';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
   import { formatAlt, formatDistance } from '#lib/ui/units';
@@ -156,8 +157,12 @@
   const openStudio = (ids: string[]) => goto(studioHref(ids));
 
   async function importFiles(files: File[]) {
+    await runImport(() => importFlights(files));
+  }
+
+  async function runImport(run: () => Promise<{ ids: string[]; errors: string[] }>) {
     busy = true;
-    const result = await importFlights(files);
+    const result = await run();
     errors = result.errors;
     busy = false;
     await refresh();
@@ -297,6 +302,7 @@
 
 {#snippet uploadBody()}
   <Dropzone onfiles={importFiles} {busy} disabled={syncClient.readOnly} />
+  <UrlOpen onurl={(u) => void runImport(() => importFromUrls([u]))} {busy} disabled={syncClient.readOnly} />
   {#if errors.length}
     <ul class="errors">
       {#each errors as e (e)}<li>{e}</li>{/each}
