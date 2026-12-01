@@ -517,3 +517,24 @@ test('Ctrl+Z undoes a layout change and the toolbar button follows', async ({ pa
   await page.keyboard.press('Control+Shift+z');
   await expect(layout('2D')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('chart mode switch persists and the wheel zooms the time axis', async ({ page }) => {
+  await openDemoStudio(page);
+  const modes = page.getByRole('group', { name: 'Chart view' });
+  await expect(modes.getByRole('button', { name: 'Altitude' })).toHaveAttribute('aria-pressed', 'true');
+  await modes.getByRole('button', { name: 'Speed' }).click();
+  await expect(modes.getByRole('button', { name: 'Speed' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'Chart view' }).getByRole('button', { name: 'Speed' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+
+  await expect(page.getByRole('button', { name: 'Reset zoom' })).toHaveCount(0);
+  await page.locator('.u-over').hover();
+  await page.mouse.wheel(0, -300);
+  await expect(page.getByRole('button', { name: 'Reset zoom' })).toBeVisible();
+  await page.locator('.u-over').dblclick();
+  await expect(page.getByRole('button', { name: 'Reset zoom' })).toHaveCount(0);
+});

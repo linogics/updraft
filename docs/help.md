@@ -63,6 +63,7 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 | Play or pause | Play button or Space |
 | Jump 30 s | ← and → |
 | Seek | Drag the position slider, or click or drag in the altitude chart |
+| Zoom the chart | Scroll the mouse wheel over the altitude chart. Double-click to reset |
 | Speed | Playback speed menu, 1× to 200× |
 | Next thermal | "Next thermal ⏭" jumps to the next climb of the selected pilot |
 
@@ -164,7 +165,7 @@ The "Climbs & glides" panel has two tabs:
 
 The **Min gain** and **Min climb** sliders hide weak thermals. The filter applies to the list, the map, the timeline and "Next thermal".
 
-The stats switch the transition altitudes between MSL and AGL. With AGL, the altitude chart plots the height above ground.
+The stats switch the transition altitudes between MSL and AGL. With AGL, the altitude chart plots the height above ground. The chart header switches the chart between altitude, speed and vario. With MSL, the altitude view fills the ground under the selected pilot.
 
 ## XC score
 
