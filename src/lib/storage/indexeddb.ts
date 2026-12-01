@@ -388,13 +388,22 @@ export class IndexedDbFlightRepository {
     if (!prev) return;
 
     const { club: clubPatch, ...fields } = patch;
+    // A bad date would break sorting and grouping, so keep the old one.
+    if (fields.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fields.date)) delete fields.date;
     const next: StoredSummary = { ...prev, ...fields };
+    if (fields.date !== undefined && !prev.hasTrack) {
+      // A manual entry sits at noon of its date, so its times follow the date.
+      const startTime = new Date(`${fields.date}T12:00:00`).getTime();
+      next.endTime = startTime + (prev.endTime - prev.startTime);
+      next.startTime = startTime;
+    }
     if (clubPatch === null) delete next.club;
     else if (clubPatch) next.club = clubPatch;
     else if (prev.club) {
       const { pilot, glider, site } = patch;
       next.club = {
         ...prev.club,
+        ...(fields.date !== undefined && { date: fields.date }),
         ...(pilot !== undefined && { pilot }),
         ...(glider !== undefined && { glider }),
         ...(site !== undefined && { site })

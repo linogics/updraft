@@ -45,7 +45,7 @@
   let shareError = $state('');
 
   let editing = $state<string | null>(null);
-  let draft = $state({ pilot: '', site: '', glider: '', notes: '' });
+  let draft = $state({ date: '', pilot: '', site: '', glider: '', notes: '' });
   let adding = $state(false);
   const manual = $state({
     date: localDate(Date.now()),
@@ -189,12 +189,13 @@
 
   function edit(f: FlightSummary) {
     editing = f.id;
-    draft = { pilot: f.pilot, site: f.site ?? '', glider: f.glider ?? '', notes: f.notes ?? '' };
+    draft = { date: f.date, pilot: f.pilot, site: f.site ?? '', glider: f.glider ?? '', notes: f.notes ?? '' };
   }
 
   async function saveEdit() {
     if (!editing) return;
     await store.updateMeta(editing, {
+      date: draft.date || undefined,
       pilot: draft.pilot.trim() || 'Unknown',
       site: draft.site.trim() || null,
       glider: draft.glider.trim() || null,
@@ -470,6 +471,7 @@
                       void saveEdit();
                     }}
                   >
+                    <label>{m.export_row_date()} <input type="date" required bind:value={draft.date} /></label>
                     <label>{m.export_row_pilot()} <input bind:value={draft.pilot} /></label>
                     <label>{m.export_row_site()} <input bind:value={draft.site} /></label>
                     <label>{m.export_row_glider()} <input bind:value={draft.glider} /></label>

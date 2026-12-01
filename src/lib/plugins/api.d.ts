@@ -878,6 +878,8 @@ export interface ManualEntry {
 
 /** The fields of a logbook entry that can be changed. A field that is left out stays as it is. */
 export interface MetaPatch {
+  /** Flight date, ISO 8601 (YYYY-MM-DD). A value that is not a date is ignored. */
+  date?: string;
   /** Pilot name. */
   pilot?: string;
   /** Glider, null clears it. */

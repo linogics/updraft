@@ -408,6 +408,10 @@
       "description": "The fields of a logbook entry that can be changed. A field that is left out stays as it is.",
       "type": "object",
       "properties": {
+        "date": {
+          "type": "string",
+          "description": "Flight date, ISO 8601 (YYYY-MM-DD). A value that is not a date is ignored."
+        },
         "pilot": {
           "type": "string",
           "description": "Pilot name."
