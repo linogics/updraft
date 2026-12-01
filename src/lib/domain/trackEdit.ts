@@ -55,3 +55,20 @@ export function cutTrack(fixes: readonly Fix[], start: number, end: number, spli
   const edges = [start, ...cuts, end];
   return edges.slice(1).map((e, i) => fixes.slice(edges[i], e + 1));
 }
+
+/** Joins tracks by time. In an overlap the track that starts earlier wins. maxGapMs is the longest pause between two tracks. */
+export function mergeTracks(tracks: readonly (readonly Fix[])[]): { fixes: Fix[]; overlap: boolean; maxGapMs: number } {
+  const sorted = tracks.filter((t) => t.length).sort((a, b) => a[0].t - b[0].t);
+  const fixes: Fix[] = [];
+  let overlap = false;
+  let maxGapMs = 0;
+  for (const track of sorted) {
+    const lastT = fixes.length ? fixes[fixes.length - 1].t : -Infinity;
+    const rest = track.filter((f) => f.t > lastT);
+    if (rest.length < track.length) overlap = true;
+    if (fixes.length && rest.length) maxGapMs = Math.max(maxGapMs, rest[0].t - lastT);
+    fixes.push(...rest);
+  }
+
+  return { fixes, overlap, maxGapMs };
+}
