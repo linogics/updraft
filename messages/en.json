@@ -247,6 +247,7 @@
   "format_no_fixes": "{name}: no valid fixes found",
   "format_no_usable": "{name}: no usable fixes found",
   "format_trk_no_points": "{name}: no track points found",
+  "format_flysight_no_points": "{name}: no FlySight track points found",
   "format_unsupported": "{name}: Unsupported file type",
   "glide_agl": "{agl} above ground",
   "glide_airspeed": "Trim airspeed ({unit})",

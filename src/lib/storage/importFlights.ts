@@ -6,7 +6,8 @@ import { flightRepository } from './index';
 const TYPES: Record<string, string> = {
   igc: 'application/vnd.fai.igc',
   gpx: 'application/gpx+xml',
-  kml: 'application/vnd.google-earth.kml+xml'
+  kml: 'application/vnd.google-earth.kml+xml',
+  csv: 'text/csv'
 };
 
 /** The file as it was imported, so another device can parse it again. */

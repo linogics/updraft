@@ -37,7 +37,8 @@ Validation messages:
 - The app checks every reader result. `date` must be `YYYY-MM-DD`. There must be at least one fix. All numbers must be finite. `lat` and `lon` must be in range. `t` must never decrease. The app copies the fields that it knows. It assigns `id` and the file name itself. A bad result becomes an error for that file.
 - `write` returns a string (stored as UTF-8) or a `Uint8Array`.
 - Times are Unix ms, altitude is in metres and positions are in degrees.
-- The bundled formats (IGC, GPX, KML, GeoJSON, TRK, FIT) are converters too. They cannot be removed.
+- The bundled formats (IGC, GPX, KML, GeoJSON, TRK, FIT, FlySight) are converters too. They cannot be removed.
+- If a file has no known extension, the app reads its first 1 KB to find a bundled format. Installed converters match by extension only.
 - Users remove converters on the converter page.
 
 ## Example

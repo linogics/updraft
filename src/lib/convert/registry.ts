@@ -62,8 +62,27 @@ export const clashOf = (extensions: readonly string[]) =>
     .map((c) => ({ c, ext: extensions.find((e) => c.extensions.includes(e)) }))
     .find((x) => x.ext);
 
+const ascii = (b: Uint8Array) => new TextDecoder('latin1').decode(b);
+
+/** Converter id of a bundled format, guessed from the first bytes of a file. */
+export function sniffFormat(head: Uint8Array): string | undefined {
+  const text = ascii(head);
+  if (ascii(head.subarray(8, 12)) === '.FIT') return 'updraft/fit';
+  if (/<gpx/i.test(text)) return 'updraft/gpx';
+  if (/<kml/i.test(text)) return 'updraft/kml';
+  if (/^\s*\{/.test(text) && text.includes('"type"')) return 'updraft/geojson';
+  if (/^\s*(\$FLYS|time,lat,lon)/.test(text)) return 'updraft/flysight';
+  if (/^\s*A[A-Z0-9]{3}/.test(text) || /^(HFDTE|B\d{6}\d{7}[NS]\d{8}[EW])/m.test(text)) return 'updraft/igc';
+}
+
 export async function readTrack(file: File): Promise<Flight> {
-  const c = readerOf(file.name);
+  let c = readerOf(file.name);
+  if (!c) {
+    const id = sniffFormat(new Uint8Array(await file.slice(0, 1024).arrayBuffer()));
+    // Installed plugins stay extension-only.
+    c = BUILTIN_CONVERTERS.some((b) => b.id === id) ? readers().find((r) => r.id === id) : undefined;
+  }
+
   if (!c) throw new Error(m.format_unsupported({ name: file.name }));
   const plugin = await c.load();
   return toFlightChecked(await plugin.read!(file), file.name);

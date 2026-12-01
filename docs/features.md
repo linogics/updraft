@@ -12,7 +12,8 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ## Import and formats
 
-- Drag and drop one or more files: IGC, GPX, KML (`gx:Track`), FIT, CompeGPS TRK or GeoJSON.
+- Drag and drop one or more files: IGC, GPX, KML (`gx:Track`), FIT, CompeGPS TRK, FlySight CSV or GeoJSON.
+- If a file has no known extension, the app reads its first bytes to find the format. This works for bundled formats only.
 - The app stores flights in the browser (IndexedDB). It opens several files from the same day together.
 - Converter (`/convert`): write any imported track as IGC (unsigned), GPX, KML or GeoJSON. Write one file or all files at once. You can also save the tracks to the logbook.
 
