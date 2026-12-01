@@ -64,6 +64,9 @@ export function airspaceLabel(p: AirspaceProps, units: Units): string {
   });
 }
 
+/** Flight information regions are huge and not drawn. */
+export const SKIPPED_TYPES = ['fir', 'uir'];
+
 /** Same rule as the 2D filter: class shown and floor not above the limit. GND floors count as 0. */
 export function isVisible(p: AirspaceProps, prefs: { classes: AirspaceClass[]; maxFloor: number }): boolean {
   const lower = limitOf(
