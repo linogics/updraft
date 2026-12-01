@@ -27,6 +27,8 @@ const CHECK_ALWAYS = import.meta.env.DEV || import.meta.env.MODE === 'test';
 export class ServiceRegistry {
   private factories = new Map<string, { factory: ServiceFactory; owner: string; schema?: ServiceSchema }>();
   private instances = new Map<string, object>();
+  // Per built instance, the services it asked for through its context, at build time or later.
+  private uses = new Map<string, Set<string>>();
   private building: string[] = [];
   // Checked wrappers are keyed by the instance, a rebuilt service gets a new one.
   private checked = new WeakMap<object, object>();
@@ -52,20 +54,40 @@ export class ServiceRegistry {
       // A newer provider of the same name must stay.
       if (this.factories.get(name) !== entry) return;
       this.factories.delete(name);
-      this.dropInstances();
+      this.dropInstances([name]);
     };
   }
 
   /** Drops everything `owner` provides, including built instances. */
   unregisterOwner(owner: string) {
-    for (const [name, e] of [...this.factories]) if (e.owner === owner) this.factories.delete(name);
-    this.dropInstances();
+    const gone: string[] = [];
+    for (const [name, e] of [...this.factories]) {
+      if (e.owner !== owner) continue;
+      this.factories.delete(name);
+      gone.push(name);
+    }
+
+    this.dropInstances(gone);
   }
 
-  // A built service may hold another one it used, so every instance is dropped and rebuilt lazily on next use.
-  // shortcut: drops more than needed, track dependents if rebuilds ever get costly.
-  private dropInstances() {
-    this.instances.clear();
+  // A built service may hold another one it used, so the removed names and their dependents, transitively, are
+  // dropped. Everything else stays, the dropped ones are rebuilt lazily on next use.
+  private dropInstances(removed: string[]) {
+    const dropped = new Set(removed);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const [name, used] of this.uses) {
+        if (!dropped.has(name) && [...used].some((n) => dropped.has(n))) {
+          dropped.add(name);
+          grew = true;
+        }
+      }
+    }
+
+    for (const name of dropped) {
+      this.instances.delete(name);
+      this.uses.delete(name);
+    }
   }
 
   has(name: string) {
@@ -145,8 +167,15 @@ export class ServiceRegistry {
     this.building.push(name);
     try {
       // A service sees other services as its provider does.
-      const instance = entry.factory({ use: (n) => this.use(n, entry.owner) });
+      const used = new Set<string>();
+      const instance = entry.factory({
+        use: (n) => {
+          used.add(n);
+          return this.use(n, entry.owner);
+        }
+      });
       this.instances.set(name, instance);
+      this.uses.set(name, used);
       return instance;
     } finally {
       this.building.pop();
