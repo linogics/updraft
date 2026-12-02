@@ -10,6 +10,7 @@
   import { syncAirspaces, syncOpenAir } from '#lib/airspace/layers';
   import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
+  import PlaceSearch from '#lib/components/PlaceSearch.svelte';
   import type { LatLon } from '#lib/domain/geo';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import type { TaskPoint } from '#lib/domain/task';
@@ -79,7 +80,8 @@
   }
 
   let container: HTMLDivElement;
-  let map: maplibregl.Map | undefined;
+  let map = $state<maplibregl.Map>();
+  const VIEW_KEY = 'planView';
   let ready = $state(false);
   let markers: maplibregl.Marker[] = [];
 
@@ -146,22 +148,50 @@
     });
   }
 
+  function loadView(): { lng: number; lat: number; zoom: number } | null {
+    try {
+      const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null');
+      return [v?.lng, v?.lat, v?.zoom].every((n) => Number.isFinite(n)) ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
   onMount(() => {
     maplibregl.setWorkerUrl(maplibreWorkerUrl);
     const bounds = new maplibregl.LngLatBounds();
     for (const p of points) bounds.extend([p.lon, p.lat]);
     // A single point has empty extent, so center on it instead of fitting.
     const fit = points.length > 1;
+    const saved = points.length ? null : loadView();
     map = new maplibregl.Map({
       container,
       style: baseStyle(basemap),
       bounds: fit ? bounds : undefined,
       fitBoundsOptions: { padding: 60 },
-      center: fit ? undefined : points.length ? [points[0].lon, points[0].lat] : [8.0, 46.5],
-      zoom: fit ? undefined : points.length ? 10 : 7,
+      center: fit
+        ? undefined
+        : points.length
+          ? [points[0].lon, points[0].lat]
+          : saved
+            ? [saved.lng, saved.lat]
+            : [8.0, 46.5],
+      zoom: fit ? undefined : points.length ? 10 : (saved?.zoom ?? 7),
       attributionControl: { compact: true }
     });
     const m = map;
+    m.addControl(
+      new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }),
+      'top-right'
+    );
+    m.on('moveend', () => {
+      const { lng, lat } = m.getCenter();
+      try {
+        localStorage.setItem(VIEW_KEY, JSON.stringify({ lng, lat, zoom: m.getZoom() }));
+      } catch {
+        // Storage blocked: the view is not kept.
+      }
+    });
     m.on('load', () => {
       m.addSource('route', { type: 'geojson', data: line(points) });
       m.addSource('reach', { type: 'geojson', data: polygon(reach) });
@@ -275,9 +305,17 @@
   });
 </script>
 
-<div class="map" bind:this={container}></div>
+<div class="wrap">
+  <div class="map" bind:this={container}></div>
+  {#if map}<PlaceSearch {map} />{/if}
+</div>
 
 <style>
+  .wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
   .map {
     width: 100%;
     height: 100%;

@@ -813,5 +813,11 @@
   "track_url_open": "Open",
   "track_url_invalid": "Only http and https links work.",
   "track_url_blocked": "Could not load the link. The host may block direct loading. Download the file and drop it here instead.",
-  "track_url_status": "The host answered with status {status}."
+  "track_url_status": "The host answered with status {status}.",
+  "place_search_label": "Search places",
+  "place_search_placeholder": "Search a place",
+  "place_search_sites": "Your sites",
+  "place_search_places": "Places",
+  "place_search_count": "{count} results",
+  "place_search_none": "No results"
 }

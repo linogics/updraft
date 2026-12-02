@@ -813,5 +813,11 @@
   "track_url_open": "Ouvrir",
   "track_url_invalid": "Seuls les liens http et https fonctionnent.",
   "track_url_blocked": "Impossible de charger le lien. L'hôte bloque peut-être le chargement direct. Télécharge le fichier et dépose-le ici à la place.",
-  "track_url_status": "L'hôte a répondu avec le statut {status}."
+  "track_url_status": "L'hôte a répondu avec le statut {status}.",
+  "place_search_label": "Rechercher un lieu",
+  "place_search_placeholder": "Rechercher un lieu",
+  "place_search_sites": "Vos sites",
+  "place_search_places": "Lieux",
+  "place_search_count": "{count} résultats",
+  "place_search_none": "Aucun résultat"
 }
