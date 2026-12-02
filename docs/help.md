@@ -348,6 +348,7 @@ Always check the official charts.
 - There is no updraft account, no tracking and no analytics. The server has its own accounts. Its admin runs it.
 - Backups and exports are files that you save yourself.
 - The camera image of the QR scanner never leaves your device. The app reads the code on your device and keeps no picture.
+- The position from the my-location button of the planner map stays on your device.
 
 ![Data on the device and on the server.](diagrams/local-vs-server.svg)
 
@@ -362,6 +363,7 @@ The map needs tiles from public servers. These servers see your IP address and t
 - Air pressure for flight levels: Open-Meteo, only while airspaces are shown in the studio. It sees the rough position and the date of the selected flight.
 - Thermals and skyways: thermal.kk7.ch
 - 3D terrain and imagery: Cesium ion, only if you add an ion token
+- Place search: Photon (photon.komoot.io), only while you type in the planner search box. It sees what you type.
 
 ## Troubleshooting
 
