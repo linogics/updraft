@@ -21,9 +21,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npx buf lint
       - run: npm run lint
       - run: npm run check
-      - run: npm run docs:api && test -z "$(git status --porcelain docs/plugins src/lib/plugins/schemas docs/server src/lib/sync/v2/openapi.d.ts)"
+      - run: npm run docs:api && test -z "$(git status --porcelain docs/plugins src/lib/plugins/schemas src/lib/sync/gen)"
       - run: npm run docs:diagrams && test -z "$(git status --porcelain docs/diagrams)"
 
   unit:
