@@ -21,11 +21,11 @@
     filterFromQuery,
     filterToQuery,
     type LogFilter,
-    monthlyHours,
+    monthly,
     NO_FILTER,
     totals,
     totalXcPoints,
-    yearlyHours
+    yearly
   } from '#lib/domain/logbook';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
@@ -77,6 +77,7 @@
   const sum = $derived(totals(shown));
   const km = $derived(shown.reduce((acc, f) => acc + (f.trackKm ?? 0), 0));
   const longest = $derived(Math.max(0, ...shown.map((f) => f.endTime - f.startTime)));
+  const longestKm = $derived(Math.max(0, ...shown.map((f) => f.trackKm ?? 0)));
   const highest = $derived(Math.max(0, ...shown.map((f) => f.maxAlt ?? 0)));
   const sites = $derived([...new Set(flights.flatMap((f) => (f.site ? [f.site] : [])))].sort());
   const gliders = $derived([...new Set(flights.flatMap((f) => (f.glider ? [f.glider] : [])))].sort());
@@ -97,13 +98,38 @@
   const active = $derived(chips.length > 0);
   const extra = $derived(chips.filter((c) => c[0] !== 'q').length);
   const monthFmt = new Intl.DateTimeFormat(getLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  type Metric = 'airtime' | 'distance' | 'average';
+  let metric = $state<Metric>('airtime');
+  // Values stay in hours or km, the average divides the bucket sum by its flight count.
+  const METRICS = {
+    airtime: {
+      label: () => m.logbook_metric_airtime(),
+      value: (f: FlightSummary) => (f.endTime - f.startTime) / 3_600_000,
+      average: false,
+      format: (h: number) => formatAirtime(h * 3_600_000)
+    },
+    distance: {
+      label: () => m.logbook_metric_distance(),
+      value: (f: FlightSummary) => f.trackKm ?? 0,
+      average: false,
+      format: (km: number) => formatDistance(km * 1000, u)
+    },
+    average: {
+      label: () => m.logbook_metric_average(),
+      value: (f: FlightSummary) => (f.endTime - f.startTime) / 3_600_000,
+      average: true,
+      format: (h: number) => formatAirtime(h * 3_600_000)
+    }
+  };
+  const cfg = $derived(METRICS[metric]);
+  const bucket = (b: { value: number; count: number }) => (cfg.average ? (b.count ? b.value / b.count : 0) : b.value);
   const months = $derived(
-    monthlyHours(shown, 12, new Date()).map((m) => ({
-      label: monthFmt.format(new Date(m.month + '-01')),
-      hours: m.hours
+    monthly(shown, 12, new Date(), cfg.value).map((b) => ({
+      label: monthFmt.format(new Date(b.month + '-01')),
+      value: bucket(b)
     }))
   );
-  const years = $derived(yearlyHours(shown).map((y) => ({ label: y.year, hours: y.hours })));
+  const years = $derived(yearly(shown, cfg.value).map((b) => ({ label: b.year, value: bucket(b) })));
   const points = $derived(Object.fromEntries(Object.entries(xc).flatMap(([id, s]) => (s ? [[id, s.points]] : []))));
   const rows = $derived(breakdown(shown, by));
   const xcTotal = $derived(totalXcPoints(shown, points));
@@ -133,7 +159,7 @@
     { id: 'breakdown', title: () => m.logbook_breakdown(), body: breakdownBody, empty: noFlights },
     { id: 'sync', title: () => m.sync_heading(), body: syncBody },
     { id: 'backup', title: () => m.backup_heading(), body: backupBody },
-    { id: 'airtime', title: () => m.logbook_airtime(), body: airtimeBody, empty: noFlights },
+    { id: 'trends', title: () => m.logbook_trends(), body: trendsBody, empty: noFlights },
     { id: 'achievements', title: () => m.achievements_title(), body: achievementsBody, empty: noBadges },
     { id: 'xc', title: () => m.logbook_xc_panel(), body: xcBody, empty: noFlights }
   ]);
@@ -290,13 +316,22 @@
   <p class="empty-notice">{m.logbook_empty_notice()}</p>
 {/snippet}
 
-{#snippet airtimeBody()}
+{#snippet trendsBody()}
   {#if noFlights}
     {@render emptyNotice()}
   {:else}
-    <div class="airtime">
-      <BarChart bars={months} label={m.home_bars_label()} />
-      <BarChart bars={years} label={m.logbook_hours_per_year()} />
+    <div class="head">
+      <div class="seg" role="group" aria-label={m.logbook_metric()}>
+        {#each Object.keys(METRICS) as k (k)}
+          <button aria-pressed={metric === k} onclick={() => (metric = k as Metric)}>
+            {METRICS[k as Metric].label()}
+          </button>
+        {/each}
+      </div>
+    </div>
+    <div class="trends">
+      <BarChart bars={months} label={m.logbook_trend_months({ metric: cfg.label() })} format={cfg.format} />
+      <BarChart bars={years} label={m.logbook_trend_years({ metric: cfg.label() })} format={cfg.format} />
     </div>
   {/if}
 {/snippet}
@@ -620,6 +655,10 @@
         <dd>{ready && longest ? formatAirtime(longest) : '–'}</dd>
       </div>
       <div>
+        <dt>{m.logbook_longest_track()}</dt>
+        <dd>{ready && longestKm ? formatDistance(longestKm * 1000, u) : '–'}</dd>
+      </div>
+      <div>
         <dt>{m.logbook_highest()}</dt>
         <dd>{ready && highest ? formatAlt(highest, u) : '–'}</dd>
       </div>
@@ -771,7 +810,7 @@
     border-radius: 999px;
     font-size: var(--text-sm);
   }
-  .airtime {
+  .trends {
     display: grid;
     grid-template-columns: 2fr 1fr;
     gap: var(--space-3);
@@ -905,7 +944,7 @@
     }
   }
   @media (max-width: 700px) {
-    .airtime {
+    .trends {
       grid-template-columns: 1fr;
     }
     .hide {
