@@ -2,6 +2,7 @@
   import * as Cesium from 'cesium';
   import { onMount, untrack } from 'svelte';
 
+  import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
   import { qnhState } from '#lib/airspace/qnh.svelte';
   import { studioAirspaces, useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
@@ -164,7 +165,7 @@
     const { show, classes, maxFloor, opacity, key } = airspacePrefs;
     airspaceLayer
       .set(
-        show && key ? studioAirspaces.features : [],
+        [...(show && key ? studioAirspaces.features : []), ...openAirFiles.visibleFeatures],
         { show, classes, maxFloor, opacity },
         studio.exaggeration,
         qnhState.hpa

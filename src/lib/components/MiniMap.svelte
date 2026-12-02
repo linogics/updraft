@@ -14,7 +14,8 @@
   import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
   import { onMount } from 'svelte';
 
-  import { bindAirspacePopup, syncAirspaces } from '#lib/airspace/layers';
+  import { bindAirspacePopup, syncAirspaces, syncOpenAir } from '#lib/airspace/layers';
+  import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
   import { distance } from '#lib/domain/geo';
   import { BASEMAP_IDS, type BasemapId, type TrackStyle } from '#lib/domain/scene';
@@ -369,6 +370,13 @@
     const { show, classes, maxFloor, opacity, key } = airspacePrefs;
     if (!ready || !map) return;
     syncAirspaces(map, { show, classes, maxFloor, opacity }, key, 'tracks-casing');
+  });
+
+  $effect(() => {
+    const features = openAirFiles.visibleFeatures;
+    const opacity = airspacePrefs.opacity;
+    if (!ready || !map) return;
+    syncOpenAir(map, features, opacity, 'tracks-casing');
   });
 
   $effect(() => {
