@@ -145,11 +145,15 @@ body {
       cursor: pointer;
     }
 
-    /* Native boxes are 13px, too small for a finger. */
+    /* Native boxes are 13px and sliders 16px, too small for a finger. */
     @media (pointer: coarse) {
       input:is([type='checkbox'], [type='radio']) {
         width: 24px;
         height: 24px;
+      }
+
+      input[type='range'] {
+        min-block-size: 24px;
       }
     }
 

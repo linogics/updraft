@@ -202,6 +202,11 @@
     padding: 2px var(--space-2);
     font-size: var(--text-sm);
   }
+  @media (pointer: coarse) {
+    .tabs button {
+      min-block-size: 44px;
+    }
+  }
   .row {
     all: unset;
     box-sizing: border-box;
