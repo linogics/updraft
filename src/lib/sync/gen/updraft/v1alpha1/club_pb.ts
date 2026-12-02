@@ -1039,6 +1039,7 @@ export const ClubService: GenService<{
   },
   /**
    * Joins with an invite. When the club asks questions (FEATURE_CLUB_APPLICATIONS), this files an application.
+   * A server without FEATURE_CLUB_APPLICATIONS stores no questions and joins at once.
    *
    * @generated from rpc updraft.v1alpha1.ClubService.JoinClub
    */

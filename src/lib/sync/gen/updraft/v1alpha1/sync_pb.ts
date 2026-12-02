@@ -54,6 +54,7 @@ export type Item = Message<"updraft.v1alpha1.Item"> & {
 
   /**
    * Each top level field of `data` mapped to the client clock time of its last change, in milliseconds.
+   * The server stores it as is and does not check the keys.
    *
    * @generated from field: map<string, double> times = 5;
    */
@@ -316,14 +317,14 @@ export type PutOriginalRequest = Message<"updraft.v1alpha1.PutOriginalRequest"> 
   content: Uint8Array;
 
   /**
-   * The media type of the file.
+   * The media type of the file, at most 200 characters.
    *
    * @generated from field: string content_type = 3;
    */
   contentType: string;
 
   /**
-   * The file name, used for downloads.
+   * The file name, used for downloads, at most 200 characters.
    *
    * @generated from field: string name = 4;
    */
@@ -626,7 +627,8 @@ export const SyncService: GenService<{
     output: typeof GetItemResponseSchema;
   },
   /**
-   * Creates or changes an item. See Precondition for the errors.
+   * Creates or changes an item. See Precondition for the errors. A missing precondition or `data` over
+   * Limits.max_item_bytes answers INVALID_ARGUMENT. A version precondition on a missing item answers NOT_FOUND.
    *
    * @generated from rpc updraft.v1alpha1.SyncService.PutItem
    */

@@ -230,7 +230,8 @@ export const AuthService: GenService<{
     output: typeof SignInResponseSchema;
   },
   /**
-   * No token needed. Only when AuthMethods.signup is true. A taken email answers ALREADY_EXISTS.
+   * No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
+   * PERMISSION_DENIED.
    *
    * @generated from rpc updraft.v1alpha1.AuthService.SignUp
    */

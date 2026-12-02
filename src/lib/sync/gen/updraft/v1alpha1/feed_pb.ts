@@ -49,7 +49,8 @@ export type ClubFlight = Message<"updraft.v1alpha1.ClubFlight"> & {
   version: string;
 
   /**
-   * True after an unshare, a delete, or when the owner left the club. A deleted entry has no other fields.
+   * True after an unshare, a delete, or when the owner left the club. A deleted entry carries only key,
+   * owner_id, mine, version and deleted.
    *
    * @generated from field: bool deleted = 5;
    */
