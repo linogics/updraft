@@ -1,15 +1,18 @@
-import type { ExpressionSpecification, FilterSpecification, VectorTileSource } from 'maplibre-gl';
+import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, VectorTileSource } from 'maplibre-gl';
 import * as maplibregl from 'maplibre-gl';
 
 import type { Units } from '#lib/ui/units';
 
 import { AIRSPACE_CLASSES, airspaceLabel, type AirspaceProps, CLASS_COLORS } from './model';
 import type { AirspacePrefsValue } from './prefs';
-import { TILE_URL } from './tiles';
+import { type AirspaceFeature, TILE_URL } from './tiles';
 
 const SOURCE = 'airspaces';
 export const FILL = 'airspaces-fill';
 const LINE = 'airspaces-line';
+const OWN_SOURCE = 'openair';
+const OWN_FILL = 'openair-fill';
+const OWN_LINE = 'openair-line';
 
 const cls: ExpressionSpecification = ['get', 'icao_class'];
 const letters = AIRSPACE_CLASSES.filter((c) => c !== 'other').map((c) => c.toLowerCase());
@@ -75,10 +78,11 @@ export function syncAirspaces(map: maplibregl.Map, p: AirspacePrefsValue, key: s
 /** Click shows every airspace under the point. Pieces cut by tile edges share a source_id and appear once. */
 export function bindAirspacePopup(map: maplibregl.Map, units: () => Units) {
   map.on('click', (e) => {
-    if (!map.getLayer(FILL)) return;
+    const layers = [FILL, OWN_FILL].filter((id) => map.getLayer(id));
+    if (!layers.length) return;
     const seen = new Set<unknown>();
     const lines: string[] = [];
-    for (const f of map.queryRenderedFeatures(e.point, { layers: [FILL] })) {
+    for (const f of map.queryRenderedFeatures(e.point, { layers })) {
       const props: AirspaceProps = f.properties;
       const id = props.source_id ?? props.name;
       if (seen.has(id)) continue;
@@ -91,4 +95,27 @@ export function bindAirspacePopup(map: maplibregl.Map, units: () => Units) {
     for (const l of lines) el.append(Object.assign(document.createElement('div'), { textContent: l }));
     new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(e.lngLat).setDOMContent(el).addTo(map);
   });
+}
+
+/** Draws the own OpenAir features (each with a `color` property) below `before`. An empty list removes the layers. */
+export function syncOpenAir(map: maplibregl.Map, features: AirspaceFeature[], opacity: number, before: string) {
+  if (!features.length) {
+    for (const id of [OWN_LINE, OWN_FILL]) if (map.getLayer(id)) map.removeLayer(id);
+    if (map.getSource(OWN_SOURCE)) map.removeSource(OWN_SOURCE);
+    return;
+  }
+
+  const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features };
+  const src = map.getSource<GeoJSONSource>(OWN_SOURCE);
+  if (src) void src.setData(data);
+  else {
+    map.addSource(OWN_SOURCE, { type: 'geojson', data });
+    map.addLayer({ id: OWN_FILL, type: 'fill', source: OWN_SOURCE, paint: {} }, before);
+    map.addLayer({ id: OWN_LINE, type: 'line', source: OWN_SOURCE, paint: { 'line-width': 1 } }, before);
+  }
+
+  map.setPaintProperty(OWN_FILL, 'fill-color', ['get', 'color']);
+  map.setPaintProperty(OWN_FILL, 'fill-opacity', opacity);
+  map.setPaintProperty(OWN_LINE, 'line-color', ['get', 'color']);
+  map.setPaintProperty(OWN_LINE, 'line-opacity', Math.min(1, opacity * 3));
 }

@@ -7,7 +7,8 @@
   import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
   import { onMount } from 'svelte';
 
-  import { syncAirspaces } from '#lib/airspace/layers';
+  import { syncAirspaces, syncOpenAir } from '#lib/airspace/layers';
+  import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
   import type { LatLon } from '#lib/domain/geo';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
@@ -251,6 +252,13 @@
     const { show, classes, maxFloor, opacity, key } = airspacePrefs;
     if (!ready || !map) return;
     syncAirspaces(map, { show, classes, maxFloor, opacity }, key, 'route-casing');
+  });
+
+  $effect(() => {
+    const features = openAirFiles.visibleFeatures;
+    const opacity = airspacePrefs.opacity;
+    if (!ready || !map) return;
+    syncOpenAir(map, features, opacity, 'route-casing');
   });
 
   $effect(() => {

@@ -48,7 +48,12 @@ export class AirspaceLayer {
     const gen = ++this.generation;
     this.clear();
     const items = features
-      .filter((f) => !SKIPPED_TYPES.includes(String(f.properties.type).toLowerCase()) && isVisible(f.properties, prefs))
+      // Own OpenAir features carry their file colour and skip the openAIP class and floor filters.
+      .filter(
+        (f) =>
+          !SKIPPED_TYPES.includes(String(f.properties.type).toLowerCase()) &&
+          (typeof f.properties.color === 'string' || isVisible(f.properties, prefs))
+      )
       .map((f) => {
         const { lower, upper } = limitsOf(f.properties);
         const agl = isAgl(lower) || isAgl(upper);
@@ -84,7 +89,9 @@ export class AirspaceLayer {
       const floor = height(lower);
       const ceiling = height(upper);
       if (ceiling <= floor) continue;
-      const color = Cesium.Color.fromCssColorString(CLASS_COLORS[classOf(p.icao_class)]).withAlpha(prefs.opacity * 0.6);
+      const color = Cesium.Color.fromCssColorString(
+        typeof p.color === 'string' ? p.color : CLASS_COLORS[classOf(p.icao_class)]
+      ).withAlpha(prefs.opacity * 0.6);
       // The AGL side follows the ground, the other side stays flat. An AGL ceiling carries the per-point heights.
       const follows = ground && agl ? (isAgl(upper) ? upper : lower) : undefined;
       const flat = follows === upper ? floor : ceiling;

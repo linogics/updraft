@@ -240,7 +240,7 @@ Export works in the 3D and Split layout. Open the **Export** panel in the right 
 
 The Backup section is at the bottom of the logbook.
 
-- **Export backup** saves flights, manual entries, camera keys, settings and the list of installed plugins to one JSON file. To also save your Cesium ion and openAIP keys, tick "Include API keys". Do not share such a file.
+- **Export backup** saves flights, manual entries, camera keys, own airspace files, settings and the list of installed plugins to one JSON file. To also save your Cesium ion and openAIP keys, tick "Include API keys". Do not share such a file.
 - **Import backup** reads a file. Choose **Merge with this browser** to add the data to what is there. Choose **Replace everything** to start fresh. Reload the page to apply the restored settings.
 - After an import, the logbook lists the plugins that are not installed yet. Tick the ones to install and click **Install selected**. A plugin runs with full access, so nothing installs without your tick. Grant write permissions again in the plugin settings.
 
@@ -311,6 +311,16 @@ Airspace limits in 3D follow the data:
 
 The altitude chart shows the airspaces that the selected pilot flies through, only in the altitude view. Each box spans the floor to the ceiling over the time inside the airspace. In the AGL view, the limits are drawn as height above ground. The hover lists the airspaces at the cursor time. The chart uses the same classes, floor filter and key as the 3D view.
 
+### Own airspace files
+
+Use the **Own airspace files** section in the Airspace panel to add airspaces from OpenAir files (`.txt` or `.air`). Select the file button or drop one or more files on the section. No openAIP key is needed.
+
+- Each file has a checkbox to show or hide it, a colour, the number of airspaces and a delete button.
+- The files show in the studio map, in 3D and on the planner map. The class filter and the floor filter of openAIP do not apply to them. The opacity does.
+- Click the map to see the name, class and limits.
+- Lines that cannot be read are listed under the file name, for example "2 lines skipped: line 14: bad coordinate". An airspace with such a line is left out. The other airspaces of the file stay.
+- The files stay in this browser and never leave it. A backup includes them.
+
 Always check the official charts.
 
 ## Install and offline use
@@ -324,7 +334,7 @@ Always check the official charts.
 
 - Without sync, updraft runs fully in your browser on your device. No server stores your data.
 - Without sync, the app reads and analyses flight files on your device. It never uploads them.
-- The browser keeps flights, settings and API keys (IndexedDB and local storage).
+- The browser keeps flights, settings, API keys and your own airspace files (IndexedDB and local storage).
 - With [Sync](#sync) on, the data in the picture below goes to the server that you connect to. This includes the original flight file. Flights that you share go to a club on that server.
 - There is no updraft account, no tracking and no analytics. The server has its own accounts. Its admin runs it.
 - Backups and exports are files that you save yourself.

@@ -1,5 +1,8 @@
 <script lang="ts">
+  import Trash2 from '@lucide/svelte/icons/trash-2';
+
   import { AIRSPACE_CLASSES } from '#lib/airspace/model';
+  import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
   import { MAX_FLOOR_LIMIT } from '#lib/airspace/prefs';
   import { airspacePrefs as prefs } from '#lib/airspace/prefs.svelte';
   import { qnhState } from '#lib/airspace/qnh.svelte';
@@ -8,6 +11,11 @@
   import { fromAlt, toAlt, UNIT_LABELS } from '#lib/ui/units';
 
   const alt = $derived(unitPrefs.units.alt);
+  let dragging = $state(false);
+
+  function addFiles(list: FileList | null) {
+    for (const f of list ?? []) void openAirFiles.add(f);
+  }
 </script>
 
 <div class="fields">
@@ -90,7 +98,116 @@
   {/if}
 </fieldset>
 
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+  class="own"
+  class:dragging
+  ondragover={(e) => {
+    e.preventDefault();
+    dragging = true;
+  }}
+  ondragleave={() => (dragging = false)}
+  ondrop={(e) => {
+    e.preventDefault();
+    dragging = false;
+    addFiles(e.dataTransfer?.files ?? null);
+  }}
+>
+  <h4>{m.airspace_own_title()}</h4>
+  <input
+    type="file"
+    accept=".txt,.air,text/plain"
+    multiple
+    aria-label={m.airspace_own_add()}
+    onchange={(e) => {
+      addFiles(e.currentTarget.files);
+      e.currentTarget.value = '';
+    }}
+  />
+  <p class="hint">{dragging ? m.airspace_own_drop() : m.airspace_own_hint()}</p>
+  {#if openAirFiles.files.length}
+    <ul>
+      {#each openAirFiles.files as f (f.id)}
+        <li>
+          <input
+            type="checkbox"
+            checked={f.visible}
+            aria-label={m.airspace_own_visible({ name: f.name })}
+            onchange={(e) => void openAirFiles.setVisible(f.id, e.currentTarget.checked)}
+          />
+          <input
+            type="color"
+            value={f.color}
+            aria-label={m.airspace_own_color({ name: f.name })}
+            onchange={(e) => void openAirFiles.setColor(f.id, e.currentTarget.value)}
+          />
+          <span class="name" title={f.name}>{f.name}</span>
+          <span class="count">{m.airspace_own_count({ count: f.features.length })}</span>
+          <button
+            type="button"
+            aria-label={m.airspace_own_delete({ name: f.name })}
+            onclick={() => void openAirFiles.remove(f.id)}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+          </button>
+          {#if f.errors.length}
+            <p class="warn">
+              {m.airspace_own_warnings({
+                count: f.errors.length,
+                line: f.errors[0].line,
+                message: f.errors[0].message
+              })}
+            </p>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</div>
+
 <style>
+  .own {
+    margin-top: var(--space-3);
+    padding: var(--space-2);
+    border: 1px dashed transparent;
+    border-radius: var(--radius);
+  }
+  .own.dragging {
+    border-color: var(--primary);
+  }
+  .own h4 {
+    margin: 0 0 var(--space-1);
+  }
+  .own ul {
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--space-1);
+  }
+  .own li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .count {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  .warn {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
   .switch {
     margin-top: var(--space-2);
   }
