@@ -14,6 +14,7 @@ describe('bundled plugin panels', () => {
     expect(ids('left')).toEqual(['pilots', 'climbs']);
     expect(ids('right')).toEqual([
       'stats',
+      'efficiency',
       'track',
       'scene',
       'xc',

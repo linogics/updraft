@@ -597,6 +597,24 @@ export interface TransitionSummary {
   avgSpeed: number | null;
 }
 
+/** How efficiently one flight used its time and the thermals of the day. All values are SI. */
+export interface FlightEfficiency {
+  /** Seconds per phase. */
+  phaseTime: Record<'thermalling' | 'gliding' | 'searching', number>;
+  /** Average climb in m/s over the thermals, weighted by time. Null without thermal time. */
+  avgClimb: number | null;
+  /** The best average climb in m/s of any thermal of the loaded flights. Null if there is none. */
+  bestClimb: number | null;
+  /** `avgClimb` as a share of `bestClimb`, 0..1. Null if either is missing. */
+  climbEfficiency: number | null;
+  /** Ground speed in m/s over the gliding phases. Null if there are none. */
+  glideSpeed: number | null;
+  /** Track length divided by duration in m/s. Null for a zero duration. */
+  overallSpeed: number | null;
+  /** Seconds spent thermalling and searching. */
+  timeLost: number;
+}
+
 /** Events of `AnalysisService.on`. */
 export type AnalysisEvent =
   /** Flights changed or ground heights arrived. Stats and transitions may therefore differ. */
@@ -617,6 +635,12 @@ export interface AnalysisService {
   on(event: AnalysisEvent, fn: () => void): () => void;
   /** Duration, distances, altitudes, max climb and sink, glide ratio and phase shares of the flight. */
   stats(id: string): FlightStats | null;
+  /**
+   * Time per phase, average climb against the best climb, and glide against overall speed.
+   * The best climb is the best average climb of any thermal of all loaded flights.
+   * Thermals are the ones that pass the thermal filter.
+   */
+  efficiency(id: string): FlightEfficiency | null;
   /**
    * Summary of the glides between climbs, with altitudes in `'msl'` or `'agl'`.
    * AGL values are null until the ground heights load. Hold `ctx.need('ground')` while you ask for them.

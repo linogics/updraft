@@ -148,7 +148,13 @@
               </span>
               <span class="time">{formatClock(sel.flight.fixes[t.start].t)}</span>
               <span class="gain">+{formatAlt(t.gain, u)}</span>
-              <span class="climb">{formatVario(t.avgClimb, u)}</span>
+              <span class="climb">
+                {formatVario(t.avgClimb, u)}
+                {#if studio.bestClimb}
+                  {@const pct = Math.round((t.avgClimb / studio.bestClimb) * 100)}
+                  <span class="pct" title={m.climbs_percent_of_best({ percent: pct })}>{pct}%</span>
+                {/if}
+              </span>
               <span class="meta">
                 {m.climbs_thermal_meta({ duration: formatDuration(t.duration), alt: formatAlt(t.exitAlt, u) })}
               </span>
@@ -245,6 +251,10 @@
   }
   .climb {
     text-align: right;
+  }
+  .pct {
+    color: var(--muted);
+    font-size: var(--text-xs);
   }
   .meta {
     grid-column: 2 / -1;
