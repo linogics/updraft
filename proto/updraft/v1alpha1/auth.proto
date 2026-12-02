@@ -8,7 +8,8 @@ import "updraft/v1alpha1/meta.proto";
 service AuthService {
   // No token needed. Wrong email or password answers UNAUTHENTICATED.
   rpc SignIn(SignInRequest) returns (SignInResponse);
-  // No token needed. Only when AuthMethods.signup is true. A taken email answers ALREADY_EXISTS.
+  // No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
+  // PERMISSION_DENIED.
   rpc SignUp(SignUpRequest) returns (SignUpResponse);
   // Ends the session of the token.
   rpc SignOut(SignOutRequest) returns (SignOutResponse);

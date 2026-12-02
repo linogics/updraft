@@ -34,6 +34,7 @@ service ClubService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Joins with an invite. When the club asks questions (FEATURE_CLUB_APPLICATIONS), this files an application.
+  // A server without FEATURE_CLUB_APPLICATIONS stores no questions and joins at once.
   rpc JoinClub(JoinClubRequest) returns (JoinClubResponse);
 
   // FEATURE_CLUB_APPLICATIONS. Admins and the owner. Answers are never shown to members.
