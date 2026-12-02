@@ -20,11 +20,16 @@ class OpenAirFiles {
   #loading?: Promise<void>;
 
   /** Visible features carry the file colour in `color`, which also marks them as exempt from the openAIP filters. */
-  visibleFeatures: AirspaceFeature[] = $derived(
+  #visible: AirspaceFeature[] = $derived(
     this.#files
       .filter((f) => f.visible)
       .flatMap((f) => f.features.map((x) => ({ ...x, properties: { ...x.properties, color: f.color } })))
   );
+
+  get visibleFeatures() {
+    void this.#load();
+    return this.#visible;
+  }
 
   get files() {
     void this.#load();
@@ -38,6 +43,13 @@ class OpenAirFiles {
       this.#files = [...list.filter((r) => !known.has(r.id)).map(withParsed), ...this.#files];
     });
     return this.#loading;
+  }
+
+  /** Rereads the stored files, after a backup restore. */
+  reload() {
+    this.#files = [];
+    this.#loading = undefined;
+    return this.#load();
   }
 
   async add(file: File) {

@@ -1,4 +1,5 @@
 import { importOpenAir, isOpenAirRecord, listOpenAir } from '../airspace/openairDb';
+import { openAirFiles } from '../airspace/openairFiles.svelte';
 import { localDate } from '../domain/formats/common';
 import { parseSavedPlan } from '../plan/saved';
 import { pluginUrl } from '../plugins/core';
@@ -124,7 +125,10 @@ export async function restoreBackup(raw: unknown, mode: 'merge' | 'replace') {
 
   const backup = raw as unknown as Backup;
   await flightRepository.importAll(backup, mode);
-  if (backup.airspaceFiles) await importOpenAir(backup.airspaceFiles, mode);
+  if (backup.airspaceFiles) {
+    await importOpenAir(backup.airspaceFiles, mode);
+    await openAirFiles.reload();
+  }
 
   const prefs = isObj(backup.prefs) ? backup.prefs : {};
   if (mode === 'replace') for (const key of PREF_KEYS) write(key, null);
