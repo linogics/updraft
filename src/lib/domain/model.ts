@@ -57,6 +57,24 @@ export interface FlightStats {
   glideRatio: number | null;
 }
 
+/** How efficiently one flight used its time and the thermals of the day. */
+export interface FlightEfficiency {
+  /** Seconds per phase. */
+  phaseTime: Record<PhaseKind, number>;
+  /** m/s, time weighted over the thermals, null without thermal time. */
+  avgClimb: number | null;
+  /** m/s, best average climb of any thermal of the loaded flights, null if there is none. */
+  bestClimb: number | null;
+  /** avgClimb as a share of bestClimb, 0..1, null if either is missing. */
+  climbEfficiency: number | null;
+  /** m/s, ground speed over the gliding phases, null if none. */
+  glideSpeed: number | null;
+  /** m/s, track length over duration, null for a zero duration. */
+  overallSpeed: number | null;
+  /** Seconds spent thermalling and searching. */
+  timeLost: number;
+}
+
 /** Per-fix derived series plus segment analysis. Arrays align with Flight.fixes. */
 export interface FlightAnalysis {
   vario: number[];
