@@ -37,7 +37,10 @@ async function call(method, body, token) {
 
 const tokens = [];
 for (const n of [1, 2]) {
-  const { session } = await call('AuthService/SignUp', { email: `contract${n}@example.org`, password: 'contract-pass-1' });
+  const { session } = await call('AuthService/SignUp', {
+    email: `contract${n}@example.org`,
+    password: 'contract-pass-1'
+  });
   tokens.push(session.token);
 }
 
