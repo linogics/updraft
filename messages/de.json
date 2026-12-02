@@ -389,6 +389,7 @@
   "logbook_select_aria": "{pilot}, {date} auswählen",
   "logbook_studio_selected": "Auswahl im Studio öffnen ({count})",
   "logbook_upload": "Hochladen",
+  "logbook_xc_panel": "XC",
   "logbook_xc_points": "XC-Punkte",
   "logbook_xc_short_fai": "FAI",
   "logbook_xc_short_flat": "Flach",
