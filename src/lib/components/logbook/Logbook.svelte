@@ -139,7 +139,9 @@
   );
   const years = $derived(yearly(shown, cfg.value).map((b) => ({ label: b.year, value: bucket(b) })));
   const points = $derived(Object.fromEntries(Object.entries(xc).flatMap(([id, s]) => (s ? [[id, s.points]] : []))));
-  const rows = $derived(breakdown(shown, by));
+  // The Tags view falls back to years once the last tag is gone.
+  const view = $derived(by === 'tag' && !allTags.length ? 'year' : by);
+  const rows = $derived(breakdown(shown, view));
   const xcTotal = $derived(totalXcPoints(shown, points));
   const xcRows = $derived(
     shown.flatMap((f) => (xc[f.id] ? [{ f, s: xc[f.id]! }] : [])).sort((a, b) => b.s.points - a.s.points)
@@ -368,7 +370,9 @@
     <div class="head">
       <div class="seg" role="group" aria-label={m.logbook_group_by()}>
         {#each byKeys as k (k)}
-          <button aria-pressed={by === k} onclick={() => (by = k)}>{BY_LABELS[k]()}</button>
+          <button aria-pressed={view === k} onclick={() => (by = k)}>
+            {BY_LABELS[k]()}
+          </button>
         {/each}
       </div>
     </div>

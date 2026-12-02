@@ -118,11 +118,10 @@ describe('logbook tags', () => {
     expect(filterFromQuery(filterToQuery(f))).toEqual(f);
   });
 
-  it('breaks down by tag, a flight counts in each tag and untagged ones go under none', () => {
+  it('breaks down by tag ignoring case, a flight counts in each tag and untagged ones go under none', () => {
     const rows = breakdown(fs, 'tag');
     expect(rows.map((r) => [r.label, r.flights])).toEqual([
-      ['thermik', 1],
-      ['Thermik', 1],
+      ['Thermik', 2],
       ['Soaring', 1],
       ['No tag', 1]
     ]);

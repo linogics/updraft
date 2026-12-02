@@ -141,12 +141,14 @@ export function breakdown(flights: Logged[], key: 'year' | 'site' | 'glider' | '
           : [(f[key] ?? '') || m.common_unknown()];
     const min = (f.endTime - f.startTime) / 60_000;
     for (const label of labels) {
-      const row = rows.get(label) ?? { label, flights: 0, hours: 0, longestMin: 0 };
+      // Tags group without case, the first spelling seen is the label.
+      const id = key === 'tag' ? label.toLowerCase() : label;
+      const row = rows.get(id) ?? { label, flights: 0, hours: 0, longestMin: 0 };
       row.flights++;
       row.hours += min / 60;
       row.longestMin = Math.max(row.longestMin, min);
       if (f.maxAlt !== undefined) row.maxAlt = Math.max(row.maxAlt ?? -Infinity, f.maxAlt);
-      rows.set(label, row);
+      rows.set(id, row);
     }
   }
 
