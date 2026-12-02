@@ -41,10 +41,9 @@ func (s *feedSvc) ListClubFlights(ctx context.Context, req *pb.ListClubFlightsRe
 		for _, r := range rows {
 			after = int64(r.GetInt("seq"))
 			out.Cursor = strconv.FormatInt(after, 10)
-			f := &pb.ClubFlight{Key: r.Id, Version: out.Cursor, Deleted: r.GetBool("deleted")}
+			f := &pb.ClubFlight{Key: r.Id, Version: out.Cursor, Deleted: r.GetBool("deleted"), OwnerId: r.GetString("owner")}
+			f.Mine = f.OwnerId == u.Id
 			if !f.Deleted {
-				f.OwnerId = r.GetString("owner")
-				f.Mine = f.OwnerId == u.Id
 				f.Summary = []byte(r.GetString("summary"))
 				f.HasTrack = r.GetBool("hasTrack")
 				f.AllowOriginal = r.GetBool("allowOriginal")
