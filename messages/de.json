@@ -852,5 +852,11 @@
   "logbook_filter_clear_all": "Alle löschen",
   "logbook_filter_remove": "Filter {label} entfernen",
   "logbook_filter_none": "Kein Flug passt zu den Filtern.",
-  "logbook_filter_status": "{shown} von {total} Flügen"
+  "logbook_filter_status": "{shown} von {total} Flügen",
+  "logbook_tag_none": "Ohne Tag",
+  "logbook_by_tag": "Tags",
+  "logbook_filter_tag": "Tag",
+  "logbook_tags": "Tags",
+  "logbook_tag_remove": "Tag {tag} entfernen",
+  "logbook_tag_add_hint": "Tag eingeben und Enter drücken"
 }

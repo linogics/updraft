@@ -880,6 +880,8 @@ export interface FlightSummary {
   manual?: true;
   /** Ids of the clubs of the server this entry is shared with. */
   clubs?: string[];
+  /** Free labels of the entry, at most 32 characters each. */
+  tags?: string[];
 }
 
 /** A flight logged by hand, without a track. */
@@ -914,6 +916,8 @@ export interface MetaPatch {
   notes?: string;
   /** Ids of the clubs to share the entry with. An empty list stops sharing. */
   clubs?: string[];
+  /** Free labels, trimmed to 32 characters. Empty labels and case-insensitive duplicates are dropped. An empty list removes the labels. */
+  tags?: string[];
 }
 
 /** Events of `FlightsService.on`. */

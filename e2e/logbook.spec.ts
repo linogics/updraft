@@ -104,3 +104,28 @@ test('the logbook search narrows the figures and the address keeps it', async ({
   await page.getByRole('button', { name: 'Remove filter Search: no such site' }).click();
   await expect(flights).toHaveText('1');
 });
+
+test('a tag added in the row edit shows on the flight and filters the logbook', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles('e2e/data/task-flight.igc');
+  await page.waitForURL(/\/studio\?/);
+  await page.goto('/');
+  const flights = page.locator('dl.readouts div', { hasText: 'flights' }).locator('dd');
+  await expect(flights).toHaveText('1');
+
+  await page
+    .getByRole('button', { name: /^Edit / })
+    .first()
+    .click();
+  const input = page.getByRole('combobox', { name: 'Tags' });
+  await input.fill('Tandem');
+  await input.press('Enter');
+  await expect(page.getByRole('button', { name: 'Remove tag Tandem' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.tagchip', { hasText: 'Tandem' })).toBeVisible();
+
+  await page.goto('/?tag=tandem');
+  await expect(flights).toHaveText('1');
+  await page.goto('/?tag=training');
+  await expect(flights).toHaveText('0');
+});

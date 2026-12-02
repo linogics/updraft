@@ -2,6 +2,7 @@ import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from '
 
 import type { ClubStats } from '../club/stats';
 import { type CameraTracks, parseTracks } from '../domain/cameraPath';
+import { cleanTags } from '../domain/logbook';
 import type { Fix, Flight } from '../domain/model';
 import { parseSavedPlan, type SavedPlan } from '../plan/saved';
 import { toast } from '../state/toast.svelte';
@@ -391,6 +392,12 @@ export class IndexedDbFlightRepository {
     // A bad date would break sorting and grouping, so keep the old one.
     if (fields.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fields.date)) delete fields.date;
     const next: StoredSummary = { ...prev, ...fields };
+    if (fields.tags) {
+      const tags = cleanTags(fields.tags);
+      if (tags.length) next.tags = tags;
+      else delete next.tags;
+    }
+
     if (fields.date !== undefined && !prev.hasTrack) {
       // A manual entry sits at noon of its date, so its times follow the date.
       const startTime = new Date(`${fields.date}T12:00:00`).getTime();

@@ -852,5 +852,11 @@
   "logbook_filter_clear_all": "Tout effacer",
   "logbook_filter_remove": "Retirer le filtre {label}",
   "logbook_filter_none": "Aucun vol ne correspond aux filtres.",
-  "logbook_filter_status": "{shown} vols sur {total}"
+  "logbook_filter_status": "{shown} vols sur {total}",
+  "logbook_tag_none": "Sans tag",
+  "logbook_by_tag": "Tags",
+  "logbook_filter_tag": "Tag",
+  "logbook_tags": "Tags",
+  "logbook_tag_remove": "Retirer le tag {tag}",
+  "logbook_tag_add_hint": "Saisir un tag puis appuyer sur Entrée"
 }

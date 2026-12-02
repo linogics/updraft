@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   breakdown,
+  cleanTags,
   filterFlights,
   filterFromQuery,
   filterToQuery,
@@ -91,6 +92,42 @@ describe('logbook', () => {
   });
 });
 
+describe('cleanTags', () => {
+  it('trims, cuts to 32 characters and drops empty and duplicate tags', () => {
+    expect(cleanTags([' a ', 'A', '', '  ', 'b'])).toEqual(['a', 'b']);
+    expect(cleanTags(['x'.repeat(40)])[0]).toHaveLength(32);
+  });
+});
+
+describe('logbook tags', () => {
+  const fs = [
+    { ...flight('2026-01-01', 1), tags: ['Thermik', 'Soaring'] },
+    { ...flight('2026-01-02', 2), tags: ['thermik'] },
+    { ...flight('2026-01-03', 0.5) }
+  ];
+
+  it('filters by exact tag ignoring case and searches tags', () => {
+    const run = (f: Partial<typeof NO_FILTER>) => filterFlights(fs, { ...NO_FILTER, ...f }).map((x) => x.date);
+    expect(run({ tag: 'THERMIK' })).toEqual(['2026-01-01', '2026-01-02']);
+    expect(run({ tag: 'therm' })).toEqual([]);
+    expect(run({ q: 'soar' })).toEqual(['2026-01-01']);
+  });
+
+  it('round trips the tag in the query', () => {
+    const f = { ...NO_FILTER, tag: 'Soaring' };
+    expect(filterFromQuery(filterToQuery(f))).toEqual(f);
+  });
+
+  it('breaks down by tag ignoring case, a flight counts in each tag and untagged ones go under none', () => {
+    const rows = breakdown(fs, 'tag');
+    expect(rows.map((r) => [r.label, r.flights])).toEqual([
+      ['Thermik', 2],
+      ['Soaring', 1],
+      ['No tag', 1]
+    ]);
+  });
+});
+
 describe('logbook filter', () => {
   const fs = [
     { ...flight('2026-03-01', 1), site: 'Brauneck', glider: 'Iota', pilot: 'Ann', trackKm: 20 },
@@ -123,7 +160,16 @@ describe('logbook filter', () => {
     expect(run({ q: 'a', minKm: 10, to: '2026-04-01' })).toEqual(['2026-03-01']);
   });
   it('round trips the query and writes only active fields', () => {
-    const f = { q: 'x', from: '2026-01-01', to: '2026-02-01', site: 'A', glider: 'B', minKm: 12.5, minMin: 30 };
+    const f = {
+      q: 'x',
+      from: '2026-01-01',
+      to: '2026-02-01',
+      site: 'A',
+      glider: 'B',
+      tag: 'T',
+      minKm: 12.5,
+      minMin: 30
+    };
     expect(filterFromQuery(filterToQuery(f))).toEqual(f);
     expect(filterToQuery(NO_FILTER).size).toBe(0);
   });

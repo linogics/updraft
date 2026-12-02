@@ -10,6 +10,7 @@
   import BarChart from '#lib/components/logbook/BarChart.svelte';
   import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
   import Sync from '#lib/components/logbook/Sync.svelte';
+  import TagInput from '#lib/components/logbook/TagInput.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import { panelStatus } from '#lib/components/studio/panelActions.svelte';
   import UrlOpen from '#lib/components/UrlOpen.svelte';
@@ -17,6 +18,7 @@
   import { localDate } from '#lib/domain/formats/common';
   import {
     breakdown,
+    cleanTags,
     filterFlights,
     filterFromQuery,
     filterToQuery,
@@ -38,6 +40,7 @@
   import { importFlights, importFromUrls, studioHref } from '#lib/storage/importFlights';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
+  import { tagColor } from '#lib/ui/tagColor';
   import { formatAlt, formatDistance } from '#lib/ui/units';
   import { leagues } from '#lib/xc/leagues';
   import { scoreFlight } from '#lib/xc/score';
@@ -51,7 +54,7 @@
   // Missing id = not scored yet, null = nothing scorable or failed.
   let xc = $state<Record<string, XcScore | null>>({});
   let xcRun = 0;
-  let by = $state<'year' | 'site' | 'glider'>('year');
+  let by = $state<'year' | 'site' | 'glider' | 'tag'>('year');
 
   // Id of the flight whose sharing changes. Computing the XC figures can take a few seconds.
   let sharing = $state<string | null>(null);
@@ -59,7 +62,7 @@
 
   let editTrack: EditTrackDialog;
   let editing = $state<string | null>(null);
-  let draft = $state({ date: '', pilot: '', site: '', glider: '', notes: '' });
+  let draft = $state({ date: '', pilot: '', site: '', glider: '', notes: '', tags: [] as string[] });
   let adding = $state(false);
   const manual = $state({
     date: localDate(Date.now()),
@@ -80,6 +83,10 @@
   const longestKm = $derived(Math.max(0, ...shown.map((f) => f.trackKm ?? 0)));
   const highest = $derived(Math.max(0, ...shown.map((f) => f.maxAlt ?? 0)));
   const sites = $derived([...new Set(flights.flatMap((f) => (f.site ? [f.site] : [])))].sort());
+  const allTags = $derived([...new Set(flights.flatMap((f) => f.tags ?? []))].sort());
+  const byKeys = $derived(
+    allTags.length ? (['year', 'site', 'glider', 'tag'] as const) : (['year', 'site', 'glider'] as const)
+  );
   const gliders = $derived([...new Set(flights.flatMap((f) => (f.glider ? [f.glider] : [])))].sort());
   // Minimum track length is always in km, whatever the unit prefs are. shortcut: convert when users ask.
   const chips = $derived(
@@ -90,6 +97,7 @@
         ['to', m.logbook_filter_to(), filter.to],
         ['site', m.logbook_filter_site(), filter.site],
         ['glider', m.logbook_filter_glider(), filter.glider],
+        ['tag', m.logbook_filter_tag(), filter.tag],
         ['minKm', m.logbook_filter_min_km(), filter.minKm || ''],
         ['minMin', m.logbook_filter_min_min(), filter.minMin || '']
       ] as const
@@ -131,7 +139,9 @@
   );
   const years = $derived(yearly(shown, cfg.value).map((b) => ({ label: b.year, value: bucket(b) })));
   const points = $derived(Object.fromEntries(Object.entries(xc).flatMap(([id, s]) => (s ? [[id, s.points]] : []))));
-  const rows = $derived(breakdown(shown, by));
+  // The Tags view falls back to years once the last tag is gone.
+  const view = $derived(by === 'tag' && !allTags.length ? 'year' : by);
+  const rows = $derived(breakdown(shown, view));
   const xcTotal = $derived(totalXcPoints(shown, points));
   const xcRows = $derived(
     shown.flatMap((f) => (xc[f.id] ? [{ f, s: xc[f.id]! }] : [])).sort((a, b) => b.s.points - a.s.points)
@@ -147,7 +157,8 @@
   const BY_LABELS = {
     year: () => m.logbook_by_year(),
     site: () => m.logbook_by_site(),
-    glider: () => m.logbook_by_glider()
+    glider: () => m.logbook_by_glider(),
+    tag: () => m.logbook_by_tag()
   };
 
   const COLUMN_LABELS = { main: m.logbook_column_main(), side: m.logbook_column_side() };
@@ -259,7 +270,14 @@
 
   function edit(f: FlightSummary) {
     editing = f.id;
-    draft = { date: f.date, pilot: f.pilot, site: f.site ?? '', glider: f.glider ?? '', notes: f.notes ?? '' };
+    draft = {
+      date: f.date,
+      pilot: f.pilot,
+      site: f.site ?? '',
+      glider: f.glider ?? '',
+      notes: f.notes ?? '',
+      tags: [...(f.tags ?? [])]
+    };
   }
 
   async function saveEdit() {
@@ -269,7 +287,8 @@
       pilot: draft.pilot.trim() || 'Unknown',
       site: draft.site.trim() || null,
       glider: draft.glider.trim() || null,
-      notes: draft.notes
+      notes: draft.notes,
+      tags: cleanTags(draft.tags)
     });
     editing = null;
     await refresh();
@@ -350,8 +369,10 @@
   {:else}
     <div class="head">
       <div class="seg" role="group" aria-label={m.logbook_group_by()}>
-        {#each ['year', 'site', 'glider'] as const as k (k)}
-          <button aria-pressed={by === k} onclick={() => (by = k)}>{BY_LABELS[k]()}</button>
+        {#each byKeys as k (k)}
+          <button aria-pressed={view === k} onclick={() => (by = k)}>
+            {BY_LABELS[k]()}
+          </button>
         {/each}
       </div>
     </div>
@@ -513,6 +534,9 @@
               <td>{formatDate(f.date)}</td>
               <td>
                 {#if f.manual}{f.pilot}{:else}<a href={studioHref([f.id])}>{f.pilot}</a>{/if}
+                {#each f.tags ?? [] as t (t)}
+                  <span class="tagchip" style:--tag={tagColor(t)}>{t}</span>
+                {/each}
               </td>
               <td class="muted hide">{f.site ?? '–'}</td>
               <td class="muted hide">{f.glider ?? '–'}</td>
@@ -605,6 +629,10 @@
                     <label class="wide">
                       {m.logbook_col_notes()} <textarea rows="2" bind:value={draft.notes}></textarea>
                     </label>
+                    <div class="wide">
+                      {m.logbook_tags()}
+                      <TagInput bind:tags={draft.tags} suggestions={allTags} />
+                    </div>
                     <div class="actions">
                       <button type="submit">{m.common_save()}</button><button
                         type="button"
@@ -692,6 +720,12 @@
             {m.logbook_filter_glider()}
             <input list="logbook-gliders" autocomplete="off" bind:value={filter.glider} />
           </label>
+          {#if allTags.length}
+            <label class="field">
+              {m.logbook_filter_tag()}
+              <input list="logbook-tags" autocomplete="off" bind:value={filter.tag} />
+            </label>
+          {/if}
           <label class="field">
             {m.logbook_filter_min_km()}
             <input type="number" min="0" step="any" bind:value={filter.minKm} />
@@ -708,6 +742,9 @@
     </datalist>
     <datalist id="logbook-gliders">
       {#each gliders as g (g)}<option value={g}></option>{/each}
+    </datalist>
+    <datalist id="logbook-tags">
+      {#each allTags as t (t)}<option value={t}></option>{/each}
     </datalist>
     {#if active}
       <div class="chips">
@@ -807,6 +844,15 @@
     margin-top: var(--space-2);
   }
   .chip {
+    border-radius: 999px;
+    font-size: var(--text-sm);
+  }
+  .tagchip {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--tag);
+    background: color-mix(in srgb, var(--tag) 18%, transparent);
     border-radius: 999px;
     font-size: var(--text-sm);
   }
@@ -919,7 +965,8 @@
     border-radius: var(--radius-lg);
     background: var(--surface);
   }
-  .form label {
+  .form label,
+  .form div.wide {
     display: grid;
     gap: 2px;
     font-size: var(--text-sm);

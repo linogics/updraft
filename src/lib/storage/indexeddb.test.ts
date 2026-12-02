@@ -60,6 +60,17 @@ describe('IndexedDbFlightRepository', () => {
     expect(got?.club && 'notes' in got.club).toBe(false);
   });
 
+  it('stores cleaned tags and removes the field when none are left', async () => {
+    const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
+    await repo.save(flight('a'));
+
+    await repo.updateMeta('a', { tags: [' Thermik ', 'thermik', '', 'Soaring'] });
+    expect((await repo.list())[0].tags).toEqual(['Thermik', 'Soaring']);
+
+    await repo.updateMeta('a', { tags: [' '] });
+    expect('tags' in (await repo.list())[0]).toBe(false);
+  });
+
   it('lists summaries newest first without fixes', async () => {
     const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
     await repo.save(flight('old', '2025-05-01'));
