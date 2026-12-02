@@ -541,9 +541,12 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 }
 
 /** The same server as a fetch handler, for a test that wants the real wire format. */
-export function createMemoryServer(options: MemoryServerOptions): (req: Request) => Promise<Response> {
+export const createMemoryServer = (options: MemoryServerOptions) => fetchHandler(memoryRoutes(options));
+
+/** Serves any routes as a fetch handler. */
+export function fetchHandler(routes: (router: ConnectRouter) => void): (req: Request) => Promise<Response> {
   const router = createConnectRouter({ grpc: false, grpcWeb: false });
-  memoryRoutes(options)(router);
+  routes(router);
 
   return (req) => {
     const path = new URL(req.url).pathname;

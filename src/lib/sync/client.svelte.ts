@@ -19,8 +19,8 @@ const SIGNED_OUT = 'Signed out, sign in again.';
 export interface ClientDeps {
   repo?: IndexedDbFlightRepository;
   engine?: SyncOptions;
-  /** Replaced in tests, for the fetch of the HTTP client. */
-  api?: Pick<ConstructorParameters<typeof SyncApi>[0], 'fetch'>;
+  /** Replaced in tests, for the fetch and the retry wait of the HTTP client. */
+  api?: Pick<ConstructorParameters<typeof SyncApi>[0], 'fetch' | 'sleep'>;
 }
 
 /** Fixes of a track file come from the network, so each one is checked. */

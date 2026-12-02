@@ -7,6 +7,7 @@ import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import type { SyncCollection } from '../types';
+import { retryDelayMs,RetryInfoSchema } from './retry';
 
 export type Collection = SyncCollection;
 export type Fields = Record<string, unknown>;
@@ -61,6 +62,9 @@ export interface TrackFix {
   alt: number;
 }
 
+const MAX_TRIES = 4;
+const MAX_WAIT_MS = 30_000;
+
 export const NOT_SYNC = 'This server does not speak the updraft sync API.';
 
 const COLLECTIONS: Record<Collection, Col> = {
@@ -87,6 +91,8 @@ export interface ApiOptions {
   /** Called on UNAUTHENTICATED of a signed in request. */
   onUnauthorized?: () => void;
   fetch?: typeof fetch;
+  /** Replaced in tests, so a retry delay does not slow them down. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 /** A write that lost the race hands back the current item, so the caller can merge. */
@@ -321,20 +327,31 @@ export class SyncApi {
     }
   }
 
-  /** An unreachable server fails `fetch` with a TypeError, which callers use to tell offline from refused. */
+  /**
+   * An unreachable server fails `fetch` with a TypeError, which callers use to tell offline from refused.
+   * RESOURCE_EXHAUSTED with a RetryInfo is a rate limit, so it waits and tries again. Without one it is an account limit.
+   */
   private async run<T>(call: () => Promise<T>): Promise<T> {
-    try {
-      return await call();
-    } catch (e) {
-      if (!(e instanceof ConnectError)) throw e;
-      if (e.cause instanceof TypeError) throw e.cause;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await call();
+      } catch (e) {
+        if (!(e instanceof ConnectError)) throw e;
+        if (e.cause instanceof TypeError) throw e.cause;
 
-      if (e.code === Code.Unauthenticated && this.opts.token?.()) {
-        this.opts.onUnauthorized?.();
-        throw new ApiError('Signed out, sign in again.', e.code);
+        const delay = e.code === Code.ResourceExhausted ? retryDelayMs(e.findDetails(RetryInfoSchema)) : null;
+        if (delay !== null && attempt < MAX_TRIES) {
+          await (this.opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))(Math.min(delay, MAX_WAIT_MS));
+          continue;
+        }
+
+        if (e.code === Code.Unauthenticated && this.opts.token?.()) {
+          this.opts.onUnauthorized?.();
+          throw new ApiError('Signed out, sign in again.', e.code);
+        }
+
+        throw new ApiError(e.rawMessage || `The server answered ${Code[e.code]}.`, e.code);
       }
-
-      throw new ApiError(e.rawMessage || `The server answered ${Code[e.code]}.`, e.code);
     }
   }
 }
