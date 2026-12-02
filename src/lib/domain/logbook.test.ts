@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { breakdown, monthlyHours, totals, totalXcPoints, yearlyHours } from './logbook';
+import {
+  breakdown,
+  filterFlights,
+  filterFromQuery,
+  filterToQuery,
+  monthlyHours,
+  NO_FILTER,
+  totals,
+  totalXcPoints,
+  yearlyHours
+} from './logbook';
 
 const HOUR = 3_600_000;
 const flight = (date: string, hours: number) => ({ date, startTime: 0, endTime: hours * HOUR });
@@ -60,5 +70,48 @@ describe('logbook', () => {
       { year: '2026', hours: 2 }
     ]);
     expect(yearlyHours([])).toEqual([]);
+  });
+});
+
+describe('logbook filter', () => {
+  const fs = [
+    { ...flight('2026-03-01', 1), site: 'Brauneck', glider: 'Iota', pilot: 'Ann', trackKm: 20 },
+    { ...flight('2026-05-10', 3), site: 'Wallberg', glider: 'Zeno', notes: 'Rotor day', trackKm: 80 },
+    { ...flight('2026-06-01', 0.25) }
+  ];
+  const run = (f: Partial<typeof NO_FILTER>) => filterFlights(fs, { ...NO_FILTER, ...f }).map((x) => x.date);
+
+  it('keeps everything without a filter', () => expect(run({})).toHaveLength(3));
+  it('searches site, glider, pilot and notes', () => {
+    expect(run({ q: ' braun ' })).toEqual(['2026-03-01']);
+    expect(run({ q: 'ZENO' })).toEqual(['2026-05-10']);
+    expect(run({ q: 'ann' })).toEqual(['2026-03-01']);
+    expect(run({ q: 'rotor' })).toEqual(['2026-05-10']);
+  });
+  it('filters by inclusive date range', () => {
+    expect(run({ from: '2026-05-10' })).toEqual(['2026-05-10', '2026-06-01']);
+    expect(run({ to: '2026-05-10' })).toEqual(['2026-03-01', '2026-05-10']);
+  });
+  it('matches site and glider exactly, ignoring case', () => {
+    expect(run({ site: 'wallberg' })).toEqual(['2026-05-10']);
+    expect(run({ site: 'wall' })).toEqual([]);
+    expect(run({ glider: 'IOTA' })).toEqual(['2026-03-01']);
+  });
+  it('filters by track length and duration', () => {
+    expect(run({ minKm: 50 })).toEqual(['2026-05-10']);
+    expect(run({ minMin: 60 })).toEqual(['2026-03-01', '2026-05-10']);
+  });
+  it('combines fields', () => {
+    expect(run({ q: 'a', minKm: 10, to: '2026-04-01' })).toEqual(['2026-03-01']);
+  });
+  it('round trips the query and writes only active fields', () => {
+    const f = { q: 'x', from: '2026-01-01', to: '2026-02-01', site: 'A', glider: 'B', minKm: 12.5, minMin: 30 };
+    expect(filterFromQuery(filterToQuery(f))).toEqual(f);
+    expect(filterToQuery(NO_FILTER).size).toBe(0);
+  });
+  it('drops garbage', () => {
+    const q = new URLSearchParams('from=yesterday&to=2026-1-1&km=abc&min=-4');
+    expect(filterFromQuery(q)).toEqual(NO_FILTER);
+    expect(filterFromQuery(new URLSearchParams('km=Infinity')).minKm).toBe(0);
   });
 });

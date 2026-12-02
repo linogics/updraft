@@ -8,6 +8,64 @@ interface Logged {
   site?: string | null;
   glider?: string | null;
   maxAlt?: number;
+  pilot?: string;
+  notes?: string;
+  trackKm?: number;
+}
+
+export interface LogFilter {
+  q: string;
+  from: string;
+  to: string;
+  site: string;
+  glider: string;
+  minKm: number;
+  minMin: number;
+}
+
+export const NO_FILTER: LogFilter = { q: '', from: '', to: '', site: '', glider: '', minKm: 0, minMin: 0 };
+
+/** Flights that match every active field. Empty or zero fields are off. */
+export function filterFlights<T extends Logged>(flights: T[], f: LogFilter): T[] {
+  const q = f.q.trim().toLowerCase();
+  const site = f.site.trim().toLowerCase();
+  const glider = f.glider.trim().toLowerCase();
+  return flights.filter(
+    (x) =>
+      (!q || [x.site, x.glider, x.pilot, x.notes].some((v) => v?.toLowerCase().includes(q))) &&
+      (!f.from || x.date >= f.from) &&
+      (!f.to || x.date <= f.to) &&
+      (!site || x.site?.toLowerCase() === site) &&
+      (!glider || x.glider?.toLowerCase() === glider) &&
+      (x.trackKm ?? 0) >= f.minKm &&
+      (x.endTime - x.startTime) / 60_000 >= f.minMin
+  );
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const date = (v: string | null) => (v && ISO_DATE.test(v) ? v : '');
+const positive = (v: string | null) => (v && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
+
+export function filterFromQuery(q: URLSearchParams): LogFilter {
+  return {
+    q: q.get('q') ?? '',
+    from: date(q.get('from')),
+    to: date(q.get('to')),
+    site: q.get('site') ?? '',
+    glider: q.get('glider') ?? '',
+    minKm: positive(q.get('km')),
+    minMin: positive(q.get('min'))
+  };
+}
+
+/** Writes only the active fields. */
+export function filterToQuery(f: LogFilter): URLSearchParams {
+  // Plain builder, not reactive state.
+  const out = new URLSearchParams();
+  for (const k of ['q', 'from', 'to', 'site', 'glider'] as const) if (f[k]) out.set(k, f[k]);
+  if (f.minKm) out.set('km', String(f.minKm));
+  if (f.minMin) out.set('min', String(f.minMin));
+  return out;
 }
 
 /** Number of flights and airtime in seconds. */

@@ -85,3 +85,22 @@ test('edit track merges two flights and saves a new one', async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(edits).toHaveCount(3);
 });
+
+test('the logbook search narrows the figures and the address keeps it', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles('e2e/data/task-flight.igc');
+  await page.waitForURL(/\/studio\?/);
+  await page.goto('/');
+  const flights = page.locator('dl.readouts div', { hasText: 'flights' }).locator('dd');
+  await expect(flights).toHaveText('1');
+
+  await page.getByRole('searchbox', { name: 'Search' }).fill('no such site');
+  await expect(flights).toHaveText('0');
+  await expect(page.getByText('No flights match the filters.')).toBeVisible();
+
+  await page.reload();
+  await expect(page).toHaveURL(/\?q=no\+such\+site/);
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('no such site');
+  await page.getByRole('button', { name: 'Remove filter Search: no such site' }).click();
+  await expect(flights).toHaveText('1');
+});
