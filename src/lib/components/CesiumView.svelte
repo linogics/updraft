@@ -3,9 +3,8 @@
   import { onMount, untrack } from 'svelte';
 
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
-  import { fetchQnh } from '#lib/airspace/qnh';
   import { qnhState } from '#lib/airspace/qnh.svelte';
-  import { type AirspaceFeature, loadAirspaces } from '#lib/airspace/tiles';
+  import { studioAirspaces, useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
   import { AirspaceLayer } from '#lib/cesium/airspaceLayer';
   import { CameraController, viewFromCamera } from '#lib/cesium/cameraModes';
   import { beginCapture, captureFrame } from '#lib/cesium/capture';
@@ -40,9 +39,7 @@
   let taskLayer: TaskLayer | undefined = $state.raw();
   let tagLayer: TagLayer | undefined = $state.raw();
   let airspaceLayer: AirspaceLayer | undefined = $state.raw();
-  let airspaces: AirspaceFeature[] = $state.raw([]);
   let thermalLayer: ThermalLayer | undefined = $state.raw();
-  let airspaceRequest = '';
 
   /** Loads a terrain source and re-aligns every track so takeoff sits on the ground. */
   let terrainRequest = 0;
@@ -152,58 +149,27 @@
       taskLayer?.destroy();
       tagLayer?.destroy();
       airspaceLayer?.destroy();
-      qnhState.reset();
       thermalLayer?.destroy();
       if (viewer && !viewer.isDestroyed()) viewer.destroy();
     };
   });
 
-  // Fetch airspaces for the loaded flights (+5 km margin), only when the box or key changes.
-  $effect(() => {
-    const fixes = studio.flights.flatMap((lf) => lf.flight.fixes);
-    const key = airspacePrefs.key;
-    if (!ready || !airspacePrefs.show || !key || !fixes.length) return;
-    let s = 90,
-      n = -90,
-      w = 180,
-      e = -180;
-
-    for (const f of fixes) {
-      s = Math.min(s, f.lat);
-      n = Math.max(n, f.lat);
-      w = Math.min(w, f.lon);
-      e = Math.max(e, f.lon);
-    }
-
-    const dLat = 5 / 111;
-    const dLon = dLat / Math.max(0.1, Math.cos((((s + n) / 2) * Math.PI) / 180));
-    const bbox: [number, number, number, number] = [w - dLon, s - dLat, e + dLon, n + dLat];
-    const id = bbox.map((x) => x.toFixed(3)).join() + key;
-    if (id === airspaceRequest) return;
-    airspaceRequest = id;
-    loadAirspaces(bbox, key)
-      .then((f) => {
-        if (airspaceRequest === id) airspaces = f;
-      })
-      .catch((err) => console.error(err));
-  });
+  useAirspaces(
+    () => studio,
+    () => ready
+  );
 
   $effect(() => {
     if (!ready || !airspaceLayer) return;
     const { show, classes, maxFloor, opacity, key } = airspacePrefs;
     airspaceLayer
-      .set(show && key ? airspaces : [], { show, classes, maxFloor, opacity }, studio.exaggeration, qnhState.hpa)
+      .set(
+        show && key ? studioAirspaces.features : [],
+        { show, classes, maxFloor, opacity },
+        studio.exaggeration,
+        qnhState.hpa
+      )
       .catch((err) => console.error(err));
-  });
-
-  // Day QNH of the selected flight for flight levels, only while airspaces are shown.
-  $effect(() => {
-    const fixes = studio.selected?.source.fixes;
-    if (!ready || !airspacePrefs.show || !airspacePrefs.key || !fixes?.length) return;
-    const mid = fixes[fixes.length >> 1];
-    let alive = true;
-    void fetchQnh(mid.lat, mid.lon, mid.t).then((hpa) => alive && qnhState.set(hpa));
-    return () => (alive = false);
   });
 
   $effect(() => {

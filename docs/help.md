@@ -309,6 +309,8 @@ Airspace limits in 3D follow the data:
 - Flight levels use the air pressure (QNH) of the selected flight at the time of the flight. The Airspace panel shows the QNH. If the pressure cannot be loaded, the standard pressure of 1013 hPa applies. The planner always uses the standard pressure.
 - FIR and UIR are not shown.
 
+The altitude chart shows the airspaces that the selected pilot flies through, only in the altitude view. Each box spans the floor to the ceiling over the time inside the airspace. In the AGL view, the limits are drawn as height above ground. The hover lists the airspaces at the cursor time. The chart uses the same classes, floor filter and key as the 3D view.
+
 Always check the official charts.
 
 ## Install and offline use

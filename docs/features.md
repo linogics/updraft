@@ -51,7 +51,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Terrain: free AWS Terrain Tiles, Cesium World Terrain with your own ion token, or flat. The app shifts each track so that takeoff is on the ground (at most ±150 m).
 - Base maps in 3D and 2D: satellite (Esri), topo (OpenTopoMap) or OSM with hillshade.
 - Thermals and skyways from thermal.kk7.ch, in 2D, 3D and the planner. Filter by season and time of day. Set the opacity of each layer.
-- Airspaces from openAIP with your own free key, filtered by class and floor. Click for details in 2D. 3D shows translucent volumes. AGL limits follow the terrain and flight levels use the QNH of the flight day from Open-Meteo.
+- Airspaces from openAIP with your own free key, filtered by class and floor. Click for details in 2D. 3D shows translucent volumes. The altitude chart shows the airspaces the selected pilot flies through as boxes from floor to ceiling, and lists them on hover. AGL limits follow the terrain and flight levels use the QNH of the flight day from Open-Meteo.
 - The URL holds the studio view (flights, layout, track style, filters, alignment). A link restores the view in the same browser.
 - A staged load screen shows while the studio opens.
 - Undo and redo cover the scene settings, camera keys, XC league, export range, panel layout and selected pilot. Use the top bar buttons or Ctrl+Z and Ctrl+Shift+Z. Playback is not part of it.
@@ -152,7 +152,6 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 - Load tracks by URL.
 - More task and waypoint export: SeeYou `.cup`, XCSoar `.tsk`, KML, FormatGEO.
-- Airspaces in the altitude chart.
 - National topo maps such as IGN France (incl. the OACI chart) and IGN Spain.
 - Place search and "my location".
 

@@ -1,11 +1,18 @@
 import * as Cesium from 'cesium';
 
-import { CLASS_COLORS, classOf, isVisible, type Limit, limitHeight, limitsOf } from '#lib/airspace/model';
+import {
+  CLASS_COLORS,
+  classOf,
+  isVisible,
+  type Limit,
+  limitHeight,
+  limitsOf,
+  SKIPPED_TYPES
+} from '#lib/airspace/model';
 import type { AirspacePrefsValue } from '#lib/airspace/prefs';
 import type { AirspaceFeature } from '#lib/airspace/tiles';
 import { groundSeries } from '#lib/map/groundHeights';
 
-const SKIPPED_TYPES = ['fir', 'uir'];
 /** Boundary spacing and ground tile zoom for terrain-following limits. */
 const MAX_SEGMENT = 500;
 const GROUND_ZOOM = 10;
