@@ -1,0 +1,44 @@
+name: Decision record
+description: Record an accepted or proposed design decision.
+labels:
+  - decision
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What forces the decision. Facts, constraints, links.
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Decision
+      description: What we do. One rule per line.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Each option and why it lost.
+  - type: textarea
+    id: consequences
+    attributes:
+      label: Consequences
+      description: What gets easier, what gets harder, what must change.
+  - type: dropdown
+    id: status
+    attributes:
+      label: Status
+      options:
+        - Proposed
+        - Accepted
+        - Superseded
+    validations:
+      required: true
+  - type: input
+    id: related
+    attributes:
+      label: Related issues
+      placeholder: '#12, #34'
