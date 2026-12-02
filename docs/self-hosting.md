@@ -2,7 +2,7 @@
 
 Without a server, your flights stay in your browser. A server is optional. When you connect to a server and sign in, the server is the main copy of your flights, manual entries, camera paths and saved plans. The browser keeps a cache. Every change goes to the server first. If the server cannot be reached, the logbook is read-only.
 
-The app speaks the [server spec v2](server/README.md). The folder `server/` in this repository is a reference kit for this spec. It runs on [PocketBase](https://pocketbase.io), one small binary with SQLite inside. To write a server in another language, read the [server guide](server/README.md).
+The app speaks the server spec. It is a set of ConnectRPC services, described in the `.proto` files in `proto/updraft/v1alpha1/`. The folder `server/` in this repository is a reference kit for this spec. It is a small Go program that uses [PocketBase](https://pocketbase.io) as a library, with SQLite inside. The kit implements the core of the spec: sign in, sync, track files and clubs. Every other feature answers `UNIMPLEMENTED`. To write a server in another language, read the [server guide](server/README.md).
 
 This page is for the admin who runs the server. Users connect from the Sync section of the logbook, see [Point the app at the server](#point-the-app-at-the-server).
 
@@ -10,7 +10,7 @@ This page is for the admin who runs the server. Users connect from the Sync sect
 
 ### The parts
 
-The browser app is a static site. It calls the sync API over HTTPS. A reverse proxy receives these calls and sends them to PocketBase on `localhost:8090`. The hooks in `pb_hooks` serve the routes under `/api/updraft/v2`. The migrations in `pb_migrations` create the collections. PocketBase keeps its data in the `pb_data` volume: the SQLite database and the track files.
+The browser app is a static site. It calls the sync API over HTTPS. A reverse proxy receives these calls and sends them to the server on `localhost:8090`. The server serves the Connect services at `/updraft.v1alpha1.<Service>/<Method>` and the two OAuth routes under `/auth`. Its migrations create the collections. PocketBase keeps its data in the `pb_data` volume: the SQLite database and the track files.
 
 ![Deployment: the browser app and the admin browser reach PocketBase through a reverse proxy. PocketBase stores its data in the pb_data volume. An OAuth provider redirects back to the proxy.](diagrams/deploy-topology.svg)
 
@@ -19,34 +19,34 @@ The browser app is a static site. It calls the sync API over HTTPS. A reverse pr
 
 1. The browser app is a static site. It can read an optional `/config.json` that presets the server address.
 2. The app sends sync calls over HTTPS to a reverse proxy (Caddy or nginx). The proxy sets `X-Forwarded-For`.
-3. The proxy sends the calls over plain HTTP to PocketBase on port 8090. This port is open on localhost only.
-4. PocketBase runs the hooks from `pb_hooks`. They serve the routes under `/api/updraft/v2`. PocketBase applies the migrations from `pb_migrations` at the first start.
+3. The proxy sends the calls over plain HTTP to the server on port 8090. The proxy must not buffer responses, so streams reach the app message by message.
+4. The server mounts the Connect services on the PocketBase router. It applies its migrations at the first start.
 5. PocketBase stores the SQLite database and the track files in the `pb_data` volume.
-6. For OAuth sign in, the app opens a popup. The server redirects the popup to the provider. The provider redirects back to `<UPDRAFT_PUBLIC_URL>/api/updraft/v2/auth/callback`. The server sends the result to the app page `/oauth-callback.html`.
+6. For OAuth sign in, the app opens a popup. The server redirects the popup to the provider. The provider redirects back to `<UPDRAFT_PUBLIC_URL>/auth/callback`. The server sends the result to the app page `/oauth-callback.html`.
 7. The admin opens the superuser dashboard at `/_/` through the proxy. There the admin manages the collections `users`, `clubs` and `club_members`.
 
 </details>
 
 ### A sync session
 
-The app asks the server what it can do. Then the user signs in and the app gets a session token. If the device and the server both hold data, the app asks the user which copy to keep. For each collection, the app downloads the changes since its last cursor. Every change of the user goes to the server first. If another device changed the same item, the server answers 412. The app then loads the server item and asks the user to apply the change again. Track files and club feeds have their own routes.
+The app asks the server what it can do. Then the user signs in and the app gets a session token. If the device and the server both hold data, the app asks the user which copy to keep. For each collection, the app downloads the changes since its last cursor. Every change of the user goes to the server first. If another device changed the same item, the server answers `FAILED_PRECONDITION` with the current item. The app puts that item in its cache and asks the user to apply the change again. Track files and club feeds have their own calls.
 
-![Sequence of a sync session between the app and the server: capabilities, sign in, catch up, write, 412 reloads the item, track upload, clubs.](diagrams/sync-session.svg)
+![Sequence of a sync session between the app and the server: capabilities, sign in, catch up, write, a conflict reloads the item, track upload, clubs.](diagrams/sync-session.svg)
 
 <details>
 <summary>Text version</summary>
 
-1. The app calls `GET /`. The server answers with its capabilities: sign in methods, clubs and limits.
+1. The app calls `MetaService.GetCapabilities`. The server answers with its sign in methods, limits and features.
 2. The user signs in with a password or with OAuth. The server answers with a session token.
-3. For `flights`, `camera-paths` and `routes`, the app calls `GET /{collection}?since=cursor`. It repeats the call while the answer says `more`.
-4. The app sends `PUT /{collection}/{id}` with `If-None-Match: *` to create an item, or with `If-Match` to change it.
-5. If the server answers 412, the app puts the current item in its cache. It does not send the `PUT` again. The user applies the change again.
-6. For a flight with a track, the app sends `PUT /flights/{id}/track` and `PUT /flights/{id}/track.json`.
-7. With clubs on, the app calls `GET /clubs` and `GET /clubs/{clubId}/flights`.
+3. For each collection, the app calls `SyncService.ListChanges` with its last cursor. The server streams one page per message and ends when the app is caught up.
+4. The app calls `SyncService.PutItem` with the condition `create`, or with the version it knows.
+5. If the server answers `FAILED_PRECONDITION`, the app puts the current item from the error detail in its cache. It does not send the write again. The user applies the change again.
+6. For a flight with a track, the app calls `PutOriginal` and `PutFixes`.
+7. With clubs on, the app calls `ClubService.ListClubs` and `FeedService.ListClubFlights`.
 
 </details>
 
-The full description is in the [server guide](server/README.md#a-sync-session).
+The calls are described in the comments of the `.proto` files.
 
 ### What stays on the device
 
@@ -76,25 +76,29 @@ The table shows which data goes to your server and which data stays on the devic
 
 ## Set up
 
-1. Start the server: `docker compose -f server/compose.yaml up -d --build`. The image downloads the pinned PocketBase release and checks its sha256. The data lives in the `pb_data` volume.
-2. Create the admin: `docker compose -f server/compose.yaml exec pocketbase pocketbase superuser upsert you@example.com 'a-long-password' --dir=/pb/pb_data`.
+1. Start the server: `docker compose -f server/compose.yaml up -d --build`. The image builds the Go program from `server/`. Caddy listens on `localhost:8090` and forwards to the server. The data lives in the `pb_data` volume.
+2. Create the admin: `docker compose -f server/compose.yaml exec pocketbase updraft-server superuser upsert you@example.com 'a-long-password' --dir=/pb/pb_data`.
 3. Open `http://localhost:8090/_/` and sign in.
-4. In the `users` collection, add the pilots (email and password). Public signup is off. To allow it, start the server with `UPDRAFT_SIGNUP=true`, see [Environment variables](#environment-variables). Do not open the create rule of `users`. Signup goes through the hook.
+4. In the `users` collection, add the pilots (email and password). Public signup is off. To allow it, start the server with `UPDRAFT_SIGNUP=true`, see [Environment variables](#environment-variables).
 
-The first start applies `server/pb_migrations`. It creates the collections `items`, `tracks`, `clubs` and the others. All of them are closed. Only the superuser dashboard can read or change them. The hooks `server/pb_hooks/updraft.js` and `server/pb_hooks/updraft-v2.pb.js` serve the whole server spec under `/api/updraft/v2`. Every write checks the item version. It also takes the next number of one server counter in one transaction.
+For a quick local test, start with `UPDRAFT_SEED=true`. An empty server then gets two pilots, `pilot-a@test.local` and `pilot-b@test.local`, both with the password `secret-pass-1`. Do not use this on a public server.
 
-`server/pb_hooks` is required. Docker mounts it. Without Docker, do these steps:
+The first start applies the migrations that are compiled into the program. They create the collections `items`, `tracks`, `clubs` and the others. All of them are closed. Only the superuser dashboard can read or change them. The Connect handlers check ownership and club membership in code. Every write checks the item version. It also takes the next number of the counter of the account in one transaction. A club has its own counter for its feed.
 
-1. Download PocketBase v0.40.6.
-2. Run `./pocketbase serve --migrationsDir server/pb_migrations --hooksDir server/pb_hooks --automigrate=false`.
+The stock PocketBase release is not enough, because the spec handlers are part of the program. To run without Docker, build and start it with Go 1.27:
 
-If a hoster manages the server, upload both folders. When the hooks are missing, the app reports that the server kit is outdated. Automigrate is off, so settings that you change in the dashboard do not write new migration files into the repository.
+```sh
+cd server
+go build -o updraft-server .
+./updraft-server serve --http=0.0.0.0:8090 --dir=./pb_data
+```
 
 ## Environment variables
 
 | Variable              | Effect                                                                                                                         |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `UPDRAFT_SIGNUP`      | `true` lets anyone create an account through `POST /api/updraft/v2/auth/signup` or an OAuth sign in. The default is off.       |
+| `UPDRAFT_SIGNUP`      | `true` lets anyone create an account through `AuthService.SignUp` or an OAuth sign in. The default is off.                     |
+| `UPDRAFT_SEED`        | `true` creates the test pilots `pilot-a@test.local` and `pilot-b@test.local` (password `secret-pass-1`) when the `users` collection is empty. For local tests only. |
 | `UPDRAFT_APP_ORIGINS` | The exact origins of the app, separated by commas. Required for OAuth sign in.                                                 |
 | `UPDRAFT_PUBLIC_URL`  | The public HTTPS address of the server. Required for OAuth sign in. If one of the two is missing, the app offers no provider.  |
 
@@ -104,17 +108,19 @@ With Docker Compose, put the variables in the shell or in a `.env` file next to 
 UPDRAFT_SIGNUP=true docker compose -f server/compose.yaml up -d
 ```
 
-Without Docker, export the variables before you run `./pocketbase serve`.
+Without Docker, export the variables before you run `./updraft-server serve`.
 
 ## HTTPS and CORS
 
-A page that is served over HTTPS cannot call a plain HTTP server. So put a reverse proxy, for example Caddy or nginx, in front of port 8090 on the same host. Serve the proxy over HTTPS. The compose file opens port 8090 on localhost only.
+A page that is served over HTTPS cannot call a plain HTTP server. So put a reverse proxy in front of the server and serve the proxy over HTTPS. The compose file ships a Caddy service for local tests. It listens on `localhost:8090` and forwards to the server.
 
-With Caddy, use this configuration: `sync.example.com { reverse_proxy localhost:8090 }`.
+The proxy must not buffer responses. `SyncService.ListChanges` and `FeedService.ListClubFlights` are server streams, and the app reads each message as it arrives. With Caddy, use `flush_interval -1` in `reverse_proxy`, see `server/Caddyfile`. With nginx, set `proxy_buffering off;`. A proxy that speaks only HTTP/1.1 to the client works for the Connect protocol, but not for gRPC clients.
 
-The server limits sign in, signup and OAuth requests to 2 per 3 seconds for each client. It reads the client address from the last `X-Forwarded-For` entry. When the limit is reached, it answers 429 with a `Retry-After` header. Caddy sets `X-Forwarded-For` by default. With nginx, add `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+With Caddy, use this configuration for production: `sync.example.com { reverse_proxy localhost:8090 { flush_interval -1 } }`.
 
-PocketBase allows every origin by default. The hooks expose the headers `ETag` and `Retry-After` to the app. To allow only your app, add `--origins=https://your-app.example` to the `serve` command.
+The server limits sign in, signup and OAuth requests to 2 per 3 seconds for each client. It reads the client address from the last `X-Forwarded-For` entry. When the limit is reached, the Connect calls answer `RESOURCE_EXHAUSTED` with a `RetryInfo` detail. The OAuth routes answer 429 with a `Retry-After` header. Caddy sets `X-Forwarded-For` by default. With nginx, add `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+
+The server allows every origin and exposes the headers that the Connect protocol needs. To allow only your app, restrict the origin at the proxy.
 
 ## Sign in with Google, GitHub and others
 
@@ -122,7 +128,7 @@ PocketBase allows every origin by default. The hooks expose the headers `ETag` a
 2. Set these environment variables on the server:
    - `UPDRAFT_PUBLIC_URL`: the address of the server, for example `https://sync.example.com`.
    - `UPDRAFT_APP_ORIGINS`: the exact origins of the app, separated by commas, for example `https://updraft.example.org`. The server sends the sign in result only to these origins.
-3. In the console of the provider, set `<UPDRAFT_PUBLIC_URL>/api/updraft/v2/auth/callback` as the redirect URL.
+3. In the console of the provider, set `<UPDRAFT_PUBLIC_URL>/auth/callback` as the redirect URL.
 
 The app lists the enabled providers next to the password form. The sign in opens a popup, so the user must start it with a click. The app needs the page `/oauth-callback.html`. It ships with the app.
 
@@ -130,21 +136,15 @@ The server links the provider to the account whose email matches the primary ema
 
 ## Clubs
 
-A pilot can share single flights with a club. Club members see the summary of a shared flight and its track. They cannot change them. The summary has pilot, date, site, glider, duration, distance, altitude, thermals and XC score. Nothing else leaves the logbook.
+A pilot can share single flights with a club. Club members see the summary of a shared flight and its track. They cannot change them. The original file is visible only when the pilot allows it. The summary has pilot, date, site, glider, duration, distance, altitude, thermals and XC score. Nothing else leaves the logbook.
 
-The app never creates clubs. You create them in the dashboard:
+Pilots create and manage clubs in the app. The owner creates an invite link, and a pilot who opens it joins the club. Roles are owner, admin and member. Do not add rows to `club_members` in the dashboard. A club then misses the entries of the flights that the new member shared. The server keeps them in step only when the app calls the club methods.
 
-1. Open `http://localhost:8090/_/` and the `clubs` collection. Add a record with the club name.
-2. Open `club_members`. Add one record for each pilot. Set the club and the pilot (a record of `users`).
+A pilot shares a flight when the pilot lists the club in `data.clubs` of the flight. The server keeps the summary (`data.club`), `hasTrack` and `allowOriginal` in `club_entries`. So a club feed never loads the heavy flight data. A pilot can only share with a club the pilot belongs to. When a pilot leaves a club or is removed, the flights of this pilot show as deleted in the feed of the other members. Every call on a club that the pilot does not belong to answers `NOT_FOUND`.
 
-The pilots see the club in the app after their next sync. A club needs no other setup. If the `clubs` collection does not exist, the server announces `clubs: false`.
+The records API of PocketBase is closed for all of these collections. The handlers run as the server and check ownership and membership in code.
 
-- To remove a pilot from a club, delete the `club_members` record. The flights of this pilot then show as deleted in the feed of the other members.
-- To add a pilot, add a record. The new member sees the flights that the pilot already shared with the club.
-
-A pilot shares a flight when the pilot lists the club in `data.clubs` of the flight. The server keeps the summary (`data.club`) in `club_entries`. So a club feed never loads the heavy flight data. An unknown club, a club that the pilot does not belong to, and a flight that is not shared all get the same 404 answer.
-
-The records API of PocketBase is closed for all of these collections. The routes run as superuser and check ownership and membership in code.
+Not in the kit: kudos, comments, notifications, club applications with questions, club tags, league scores, fly days, badges, usage limits, account export and watch streams. These calls answer `UNIMPLEMENTED` and the server does not announce them.
 
 ## Limits and conflicts
 
@@ -158,7 +158,7 @@ The server announces these limits:
 
 A track is a file next to the database. It counts against the disk and the backup size.
 
-The server never merges. If two devices change the same item, the server answers 412 with the current item. The app shows that item and the user applies the change again.
+The server never merges. If two devices change the same item, the server answers `FAILED_PRECONDITION` with the current item. The app shows that item and the user applies the change again.
 
 ## Backups
 
