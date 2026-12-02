@@ -103,7 +103,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ## Logbook
 
-- `/`: every saved flight with totals, hours per month and per year, and a breakdown by year, site or glider.
+- `/`: every saved flight with totals, a Trends panel (airtime, distance or average flight per month and per year) and a breakdown by year, site or glider.
 - Search and filters: a search box and a "Filters" section (dates, site, glider, minimum track length, minimum duration) narrow the totals, charts, XC panel and flight list. Chips show the active filters. The filters stay in the address. The Achievements panel always counts all flights.
 - You can edit date, pilot, site, glider and notes. The **Edit track** dialog trims a track to takeoff and landing, splits it at markers, removes GPS spikes and merges it with other flights. The app warns about another pilot, another date, an overlap or a gap over 1 hour. It saves the result as new flights and keeps the original. The studio pilot list opens the same dialog. You can enter flights by hand without a track.
 - XC panel: league, XC points in total, and the scored flights with type, distance and points. The app scores them in the background for the chosen league.
