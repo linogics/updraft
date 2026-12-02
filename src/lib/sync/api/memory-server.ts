@@ -1,0 +1,545 @@
+// A minimal in-memory implementation of the core of the Connect sync spec. It is a test fixture that proves the spec
+// can be implemented and runs the contract suite in normal CI. Only password sign in of one fixed account and a
+// sign up that gives a fixed token are there. OAuth, CORS and the optional features are left out on purpose, so
+// their RPCs answer UNIMPLEMENTED.
+import { create } from '@bufbuild/protobuf';
+import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
+import { Code, ConnectError, type ConnectRouter, createConnectRouter, type HandlerContext } from '@connectrpc/connect';
+import { createFetchHandler } from '@connectrpc/connect/protocol';
+
+import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
+import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
+import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
+import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
+import { type Fix, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
+
+export interface MemoryServerOptions {
+  /** Maps a bearer token to an account id. */
+  tokens: Record<string, string>;
+  /** Clubs by id, each with the account ids that are members. The first member owns the club. */
+  clubs?: Record<string, { name: string; members: string[] }>;
+  /** Turns on password sign in for one account. The token must be one of `tokens`. */
+  password?: { identity: string; password: string; token: string; name?: string };
+  /** Turns on sign up, every valid sign up gets this token. The token must be one of `tokens`. */
+  signup?: { token: string };
+}
+
+interface Stored {
+  id: string;
+  version: string;
+  deleted: boolean;
+  data: Uint8Array;
+  times: Record<string, number>;
+}
+
+interface Original {
+  content: Uint8Array;
+  contentType: string;
+  name: string;
+}
+
+interface ClubEntry {
+  key: string;
+  owner: string;
+  flight: string;
+  seq: number;
+  deleted: boolean;
+  summary: Uint8Array;
+  hasTrack: boolean;
+  allowOriginal: boolean;
+}
+
+interface MemoryClub {
+  id: string;
+  name: string;
+  description: string;
+  questions: string[];
+  members: Map<string, Role>;
+  invites: Map<string, Date>;
+  entries: ClubEntry[];
+  seq: number;
+}
+
+const LIMITS = { maxPage: 100, maxItemBytes: 1_000_000, maxTrackBytes: 5_000_000 };
+const INVITE_MS = 7 * 24 * 3600 * 1000;
+const decoder = new TextDecoder();
+
+const fail = (code: Code, message: string) => new ConnectError(message, code);
+const toPb = (s: Stored): Item => create(ItemSchema, s);
+const conflict = (code: Code, s: Stored) =>
+  new ConnectError('Version conflict', code, undefined, [{ desc: ItemSchema, value: toPb(s) }]);
+
+function isCounter(cursor: string, max: number) {
+  return cursor === '' || (/^[0-9]+$/.test(cursor) && Number(cursor) <= max);
+}
+
+/** The routes of the core services. Register them on a router, or use `createMemoryServer` for a fetch handler. */
+export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRouter) => void {
+  const clubs = new Map<string, MemoryClub>();
+  for (const [id, c] of Object.entries(options.clubs ?? {})) {
+    const members = new Map(c.members.map((m, i) => [m, i === 0 ? Role.OWNER : Role.MEMBER]));
+    clubs.set(id, {
+      id,
+      name: c.name,
+      description: '',
+      questions: [],
+      members,
+      invites: new Map(),
+      entries: [],
+      seq: 0
+    });
+  }
+
+  // One counter for each account orders its writes. Its value is the cursor and the version.
+  const counters = new Map<string, number>();
+  const items = new Map<string, Stored & { seq: number }>();
+  const originals = new Map<string, Original>();
+  const fixes = new Map<string, Fix[]>();
+  const names = new Map<string, string>();
+  const revoked = new Set<string>();
+  const emails = new Set<string>();
+  let clubCount = 0;
+  let inviteCount = 0;
+  let keyCount = 0;
+
+  const next = (account: string) => {
+    const n = (counters.get(account) ?? 0) + 1;
+    counters.set(account, n);
+    return n;
+  };
+
+  const itemKey = (account: string, collection: number, id: string) => `${account}/${collection}/${id}`;
+  const fileKey = (account: string, flight: string) => `${account}/${flight}`;
+  const nameOf = (account: string) => names.get(account) ?? account;
+  const user = (account: string) => ({ id: account, name: nameOf(account) });
+
+  function who(ctx: HandlerContext): string {
+    const token = /^Bearer (.+)$/.exec(ctx.requestHeader.get('authorization') ?? '')?.[1];
+    const account = token && !revoked.has(token) ? options.tokens[token] : undefined;
+    if (!account) throw fail(Code.Unauthenticated, 'Sign in first');
+    return account;
+  }
+
+  function club(account: string, id: string): MemoryClub & { role: Role } {
+    const c = clubs.get(id);
+    const role = c?.members.get(account);
+    if (!c || !role) throw fail(Code.NotFound, 'Not found');
+    return Object.assign(c, { role });
+  }
+
+  const admin = (account: string, id: string) => {
+    const c = club(account, id);
+    if (c.role === Role.MEMBER) throw fail(Code.PermissionDenied, 'Admins only');
+    return c;
+  };
+
+  const clubPb = (c: MemoryClub, account: string) => ({
+    id: c.id,
+    name: c.name,
+    description: c.description,
+    role: c.members.get(account) ?? Role.UNSPECIFIED,
+    questions: c.questions
+  });
+
+  const sessionOf = (account: string, name: string) => ({
+    session: {
+      token: Object.keys(options.tokens).find((t) => options.tokens[t] === account) ?? '',
+      user: { id: account, name }
+    }
+  });
+
+  // Unshares the flights of a pilot in a club, for a removal, a leave and an account delete.
+  function dropEntries(c: MemoryClub, owner: string) {
+    for (const e of c.entries) {
+      if (e.owner !== owner || e.deleted) continue;
+      e.deleted = true;
+      e.seq = ++c.seq;
+    }
+  }
+
+  function syncEntries(account: string, id: string, item: Stored) {
+    const data = (item.deleted ? {} : JSON.parse(decoder.decode(item.data))) as {
+      clubs?: string[];
+      club?: object;
+      hasTrack?: boolean;
+      allowOriginal?: boolean;
+    };
+    const shared = data.clubs ?? [];
+
+    for (const c of clubs.values()) {
+      const wanted = c.members.has(account) && shared.includes(c.id);
+      let entry = c.entries.find((e) => e.owner === account && e.flight === id);
+      if (!entry && !wanted) continue;
+
+      entry ??=
+        c.entries[
+          c.entries.push({
+            key: `k${++keyCount}`,
+            owner: account,
+            flight: id,
+            seq: 0,
+            deleted: true,
+            summary: new Uint8Array(),
+            hasTrack: false,
+            allowOriginal: false
+          }) - 1
+        ];
+      entry.seq = ++c.seq;
+      entry.deleted = !wanted;
+      entry.summary = wanted && data.club ? new TextEncoder().encode(JSON.stringify(data.club)) : new Uint8Array();
+      entry.hasTrack = wanted && data.hasTrack === true;
+      entry.allowOriginal = wanted && data.allowOriginal === true;
+    }
+  }
+
+  function pageSize(requested: number) {
+    if (requested < 0 || requested > LIMITS.maxPage) throw fail(Code.InvalidArgument, 'Bad page size');
+    return requested || LIMITS.maxPage;
+  }
+
+  function* pages<T extends { seq: number }, R>(
+    rows: T[],
+    cursor: string,
+    size: number,
+    max: number,
+    map: (r: T[], c: string) => R
+  ) {
+    if (!isCounter(cursor, max)) throw fail(Code.InvalidArgument, 'Bad cursor');
+
+    const found = rows.filter((r) => r.seq > Number(cursor || 0)).sort((a, b) => a.seq - b.seq);
+    for (let i = 0; i < found.length; i += size) {
+      const chunk = found.slice(i, i + size);
+      yield map(chunk, String(chunk[chunk.length - 1].seq));
+    }
+  }
+
+  function flightOf(account: string, id: string) {
+    const flight = items.get(itemKey(account, 1, id));
+    if (!flight || flight.deleted) throw fail(Code.NotFound, 'No such flight');
+  }
+
+  function clubEntry(account: string, clubId: string, key: string) {
+    const entry = club(account, clubId).entries.find((e) => e.key === key && !e.deleted);
+    if (!entry) throw fail(Code.NotFound, 'Not found');
+    return entry;
+  }
+
+  return (router) => {
+    router.service(MetaService, {
+      getCapabilities: () => ({
+        auth: { password: !!options.password, signup: !!options.signup, oauth: [] },
+        features: options.clubs ? [Feature.CLUBS] : [],
+        limits: { ...LIMITS, maxItemBytes: BigInt(LIMITS.maxItemBytes), maxTrackBytes: BigInt(LIMITS.maxTrackBytes) }
+      })
+    });
+
+    router.service(AuthService, {
+      signIn(req) {
+        const p = options.password;
+        if (!p || req.email !== p.identity || req.password !== p.password) {
+          throw fail(Code.Unauthenticated, 'Wrong email or password');
+        }
+
+        const account = options.tokens[p.token];
+        names.set(account, p.name ?? p.identity);
+        revoked.delete(p.token);
+        return sessionOf(account, nameOf(account));
+      },
+      signUp(req) {
+        if (!options.signup) throw fail(Code.PermissionDenied, 'Sign up is off');
+
+        if (!/^[^@\s]+@[^@\s]+$/.test(req.email) || req.password.length < 8) {
+          throw fail(Code.InvalidArgument, 'Invalid email or password');
+        }
+
+        if (emails.has(req.email) || req.email === options.password?.identity) {
+          throw fail(Code.AlreadyExists, 'This email is taken');
+        }
+
+        emails.add(req.email);
+        const account = options.tokens[options.signup.token];
+        names.set(account, req.email);
+        revoked.delete(options.signup.token);
+        return sessionOf(account, req.email);
+      },
+      signOut(_req, ctx) {
+        who(ctx);
+        revoked.add(/^Bearer (.+)$/.exec(ctx.requestHeader.get('authorization') ?? '')?.[1] ?? '');
+        return {};
+      }
+    });
+
+    router.service(SyncService, {
+      async *listChanges(req, ctx) {
+        const account = who(ctx);
+        const size = pageSize(req.pageSize);
+        const rows = [...items.entries()]
+          .filter(([k]) => k.startsWith(`${account}/${req.collection}/`))
+          .map(([, v]) => v);
+        yield* pages(rows, req.cursor, size, counters.get(account) ?? 0, (chunk, cursor) => ({
+          items: chunk.map(toPb),
+          cursor
+        }));
+      },
+      getItem(req, ctx) {
+        const cur = items.get(itemKey(who(ctx), req.collection, req.id));
+        if (!cur) throw fail(Code.NotFound, 'Not found');
+        return { item: toPb(cur) };
+      },
+      putItem(req, ctx) {
+        const account = who(ctx);
+        if (req.collection < 1 || req.collection > 4 || req.id.length < 1 || req.id.length > 200) {
+          throw fail(Code.InvalidArgument, 'Bad collection or id');
+        }
+
+        if (req.data.length > LIMITS.maxItemBytes) throw fail(Code.InvalidArgument, 'Too large');
+
+        let body: unknown;
+        try {
+          body = JSON.parse(decoder.decode(req.data));
+        } catch {
+          throw fail(Code.InvalidArgument, 'Invalid JSON');
+        }
+
+        if (!body || typeof body !== 'object' || Array.isArray(body))
+          {throw fail(Code.InvalidArgument, 'Expected an object');}
+
+        const key = itemKey(account, req.collection, req.id);
+        const cur = items.get(key);
+        const cond = req.precondition?.kind;
+        if (cond?.case === 'create' && cur) throw conflict(Code.AlreadyExists, cur);
+
+        if (cond?.case === 'version') {
+          if (!cur) throw fail(Code.NotFound, 'Not found');
+          if (cur.version !== cond.value) throw conflict(Code.FailedPrecondition, cur);
+        }
+
+        if (!cond || (cond.case === 'create' && !cond.value)) throw fail(Code.InvalidArgument, 'Send a precondition');
+
+        const seq = next(account);
+        const stored = { id: req.id, version: String(seq), deleted: false, data: req.data, times: req.times, seq };
+        items.set(key, stored);
+        if (req.collection === 1) syncEntries(account, req.id, stored);
+        return { version: stored.version };
+      },
+      deleteItem(req, ctx) {
+        const account = who(ctx);
+        const key = itemKey(account, req.collection, req.id);
+        const cur = items.get(key);
+        if (!cur) throw fail(Code.NotFound, 'Not found');
+        if (cur.version !== req.version) throw conflict(Code.FailedPrecondition, cur);
+
+        const seq = next(account);
+        const tomb = { id: req.id, version: String(seq), deleted: true, data: new Uint8Array(), times: {}, seq };
+        items.set(key, tomb);
+        originals.delete(fileKey(account, req.id));
+        fixes.delete(fileKey(account, req.id));
+        if (req.collection === 1) syncEntries(account, req.id, tomb);
+        return { version: tomb.version };
+      },
+      putOriginal(req, ctx) {
+        const account = who(ctx);
+        flightOf(account, req.flightId);
+        if (originals.has(fileKey(account, req.flightId))) throw fail(Code.AlreadyExists, 'Already there');
+        if (req.content.length > LIMITS.maxTrackBytes) throw fail(Code.InvalidArgument, 'Too large');
+
+        originals.set(fileKey(account, req.flightId), req);
+        return {};
+      },
+      getOriginal(req, ctx) {
+        const file = originals.get(fileKey(who(ctx), req.flightId));
+        if (!file) throw fail(Code.NotFound, 'No original');
+        return file;
+      },
+      putFixes(req, ctx) {
+        const account = who(ctx);
+        flightOf(account, req.flightId);
+        if (!req.fixes.length) throw fail(Code.InvalidArgument, 'Send at least one fix');
+        if (fixes.has(fileKey(account, req.flightId))) throw fail(Code.AlreadyExists, 'Already there');
+
+        fixes.set(fileKey(account, req.flightId), req.fixes);
+        return {};
+      },
+      getFixes(req, ctx) {
+        const found = fixes.get(fileKey(who(ctx), req.flightId));
+        if (!found) throw fail(Code.NotFound, 'No fixes');
+        return { fixes: found };
+      }
+    });
+
+    router.service(ClubService, {
+      listClubs(_req, ctx) {
+        const account = who(ctx);
+        return { clubs: [...clubs.values()].filter((c) => c.members.has(account)).map((c) => clubPb(c, account)) };
+      },
+      createClub(req, ctx) {
+        const account = who(ctx);
+        if (!req.name) throw fail(Code.InvalidArgument, 'A club needs a name');
+
+        const c: MemoryClub = {
+          id: `club-${++clubCount}`,
+          name: req.name,
+          description: req.description,
+          questions: req.questions,
+          members: new Map([[account, Role.OWNER]]),
+          invites: new Map(),
+          entries: [],
+          seq: 0
+        };
+        clubs.set(c.id, c);
+        return { club: clubPb(c, account) };
+      },
+      deleteClub(req, ctx) {
+        const c = club(who(ctx), req.clubId);
+        if (c.role !== Role.OWNER) throw fail(Code.PermissionDenied, 'Owner only');
+        clubs.delete(c.id);
+        return {};
+      },
+      createInvite(req, ctx) {
+        const c = admin(who(ctx), req.clubId);
+        const token = `invite-${++inviteCount}`;
+        const expire = req.expireTime ? timestampDate(req.expireTime) : new Date(Date.now() + INVITE_MS);
+        c.invites.set(token, expire);
+        return { invite: { token, expireTime: timestampFromDate(expire) } };
+      },
+      listInvites(req, ctx) {
+        const c = admin(who(ctx), req.clubId);
+        return { invites: [...c.invites].map(([token, d]) => ({ token, expireTime: timestampFromDate(d) })) };
+      },
+      revokeInvite(req, ctx) {
+        const c = admin(who(ctx), req.clubId);
+        if (!c.invites.delete(req.token)) throw fail(Code.NotFound, 'Not found');
+        return {};
+      },
+      getInvite(req, ctx) {
+        who(ctx);
+        const c = findInvite(req.token);
+        return { clubName: c.name, clubDescription: c.description, questions: c.questions };
+      },
+      joinClub(req, ctx) {
+        const account = who(ctx);
+        const c = findInvite(req.token);
+        if (!c.members.has(account)) c.members.set(account, Role.MEMBER);
+        return { result: { case: 'club', value: clubPb(c, account) } };
+      },
+      listMembers(req, ctx) {
+        const c = club(who(ctx), req.clubId);
+        return { members: [...c.members].map(([account, role]) => ({ pilot: user(account), role })) };
+      },
+      setRole(req, ctx) {
+        const c = admin(who(ctx), req.clubId);
+        if (req.role !== Role.MEMBER && req.role !== Role.ADMIN) throw fail(Code.InvalidArgument, 'Bad role');
+        if (!c.members.has(req.userId)) throw fail(Code.NotFound, 'Not a member');
+        if (c.members.get(req.userId) === Role.OWNER) throw fail(Code.PermissionDenied, 'The owner keeps the role');
+
+        c.members.set(req.userId, req.role);
+        return {};
+      },
+      removeMember(req, ctx) {
+        const c = admin(who(ctx), req.clubId);
+        if (!c.members.has(req.userId)) throw fail(Code.NotFound, 'Not a member');
+        if (c.members.get(req.userId) === Role.OWNER) throw fail(Code.PermissionDenied, 'The owner stays');
+
+        c.members.delete(req.userId);
+        dropEntries(c, req.userId);
+        return {};
+      },
+      leaveClub(req, ctx) {
+        const account = who(ctx);
+        const c = club(account, req.clubId);
+        if (c.role === Role.OWNER) throw fail(Code.FailedPrecondition, 'Transfer the club first');
+
+        c.members.delete(account);
+        dropEntries(c, account);
+        return {};
+      },
+      transferOwnership(req, ctx) {
+        const account = who(ctx);
+        const c = club(account, req.clubId);
+        if (c.role !== Role.OWNER) throw fail(Code.PermissionDenied, 'Owner only');
+
+        if (!c.members.has(req.userId) || req.userId === account)
+          {throw fail(Code.InvalidArgument, 'Pick another member');}
+
+        c.members.set(req.userId, Role.OWNER);
+        c.members.set(account, Role.ADMIN);
+        return {};
+      }
+    });
+
+    router.service(FeedService, {
+      async *listClubFlights(req, ctx) {
+        const account = who(ctx);
+        const c = club(account, req.clubId);
+        const size = pageSize(req.pageSize);
+        yield* pages(c.entries, req.cursor, size, c.seq, (chunk, cursor) => ({
+          flights: chunk.map((e) => ({
+            key: e.key,
+            ownerId: e.owner,
+            mine: e.owner === account,
+            version: String(e.seq),
+            deleted: e.deleted,
+            ...(e.deleted ? {} : { summary: e.summary, hasTrack: e.hasTrack, allowOriginal: e.allowOriginal })
+          })),
+          cursor
+        }));
+      },
+      getClubFixes(req, ctx) {
+        const e = clubEntry(who(ctx), req.clubId, req.key);
+        const found = fixes.get(fileKey(e.owner, e.flight));
+        if (!found) throw fail(Code.NotFound, 'No fixes');
+        return { fixes: found };
+      },
+      getClubOriginal(req, ctx) {
+        const e = clubEntry(who(ctx), req.clubId, req.key);
+        if (!e.allowOriginal) throw fail(Code.PermissionDenied, 'The owner did not allow the original');
+
+        const file = originals.get(fileKey(e.owner, e.flight));
+        if (!file) throw fail(Code.NotFound, 'No original');
+        return file;
+      }
+    });
+
+    router.service(AccountService, {
+      deleteAccount(req, ctx) {
+        const account = who(ctx);
+        if (req.confirmEmail !== nameOf(account)) throw fail(Code.InvalidArgument, 'Wrong email');
+
+        if ([...clubs.values()].some((c) => c.members.get(account) === Role.OWNER)) {
+          throw fail(Code.FailedPrecondition, 'Transfer or delete your clubs first');
+        }
+
+        for (const c of clubs.values()) {
+          if (c.members.delete(account)) dropEntries(c, account);
+        }
+
+        for (const map of [items, originals, fixes] as Map<string, unknown>[]) {
+          for (const k of map.keys()) if (k.startsWith(`${account}/`)) map.delete(k);
+        }
+
+        revoked.add(Object.keys(options.tokens).find((t) => options.tokens[t] === account) ?? '');
+        return {};
+      }
+    });
+
+    function findInvite(token: string): MemoryClub {
+      const c = [...clubs.values()].find((x) => (x.invites.get(token)?.getTime() ?? 0) > Date.now());
+      if (!c) throw fail(Code.NotFound, 'Not found');
+      return c;
+    }
+  };
+}
+
+/** The same server as a fetch handler, for a test that wants the real wire format. */
+export function createMemoryServer(options: MemoryServerOptions): (req: Request) => Promise<Response> {
+  const router = createConnectRouter({ grpc: false, grpcWeb: false });
+  memoryRoutes(options)(router);
+
+  return (req) => {
+    const path = new URL(req.url).pathname;
+    const handler = router.handlers.find((h) => path.endsWith(h.requestPath));
+    if (!handler) return Promise.resolve(new Response('Not found', { status: 404 }));
+    return createFetchHandler(handler)(req);
+  };
+}

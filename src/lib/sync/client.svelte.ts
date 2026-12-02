@@ -5,12 +5,13 @@ import { m } from '#lib/paraglide/messages';
 import { flightRepository } from '#lib/storage';
 import type { IndexedDbFlightRepository } from '#lib/storage/indexeddb';
 
+import { SessionStore, signInWithPopup, type StoredSession } from './api/auth';
+import { type Capabilities, type Club, SyncApi } from './api/http';
 import { loadSyncConfig, parseSyncConfig, type SyncConfig, writeOverride } from './config';
 import { SyncEngine, type SyncOptions } from './engine.svelte';
+import { Feature } from './gen/updraft/v1alpha1/meta_pb';
 import { createRemote } from './remote';
 import { type AuthMethod, SYNC_COLLECTIONS, type SyncCollection } from './types';
-import { SessionStore, signInWithPopup, type StoredSession } from './v2/auth';
-import { type Capabilities, type Club, SyncApi } from './v2/http';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const SIGNED_OUT = 'Signed out, sign in again.';
@@ -18,8 +19,8 @@ const SIGNED_OUT = 'Signed out, sign in again.';
 export interface ClientDeps {
   repo?: IndexedDbFlightRepository;
   engine?: SyncOptions;
-  /** Replaced in tests, for the fetch and the retry wait of the HTTP client. */
-  api?: Pick<ConstructorParameters<typeof SyncApi>[0], 'fetch' | 'sleep'>;
+  /** Replaced in tests, for the fetch of the HTTP client. */
+  api?: Pick<ConstructorParameters<typeof SyncApi>[0], 'fetch'>;
 }
 
 /** Fixes of a track file come from the network, so each one is checked. */
@@ -125,7 +126,7 @@ export class SyncClient {
 
   /** True when signed in to a server that offers clubs. The pilot may still belong to none. */
   get hasClub(): boolean {
-    return !!this.session && this.capabilities?.clubs === true;
+    return !!this.session && this.capabilities?.features.includes(Feature.CLUBS) === true;
   }
 
   /** Never throws, call once at startup. */
@@ -233,12 +234,12 @@ export class SyncClient {
     const entry = (await this.clubEntries(clubId)).find((e) => e.key === key);
     if (!entry) throw new Error('The shared flight was not found.');
 
-    return clubFlightOf(entry, parseFixes(await api.getClubTrackJson(clubId, key)));
+    return clubFlightOf(entry, parseFixes(await api.getClubFixes(clubId, key)));
   }
 
   /** Downloads the track of a flight that came from another device and keeps it. Throws when it cannot. */
   async fetchTrack(id: string): Promise<Fix[]> {
-    const fixes = parseFixes(await this.signedInApi().getTrackJson(id));
+    const fixes = parseFixes(await this.signedInApi().getFixes(id));
     await this.repo.storeTrack(id, fixes);
     return fixes;
   }
@@ -433,7 +434,7 @@ export class SyncClient {
 
   /** Asks the server for the clubs of the pilot. */
   async refreshClubs() {
-    if (!this.session || this.capabilities?.clubs !== true) {
+    if (!this.session || !this.capabilities?.features.includes(Feature.CLUBS)) {
       this.clubs = [];
       return;
     }

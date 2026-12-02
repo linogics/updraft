@@ -56,7 +56,7 @@ test('says so when the server does not speak v2', async ({ page }) => {
   await sync.getByLabel('Server address').fill(SERVER);
   await sync.getByRole('button', { name: 'Connect' }).click();
 
-  await expect(sync.getByRole('alert')).toHaveText('This server does not speak sync v2.');
+  await expect(sync.getByRole('alert')).toHaveText('This server does not speak the updraft sync API.');
 });
 
 test('creates an account on a server that allows signup', async ({ page }) => {

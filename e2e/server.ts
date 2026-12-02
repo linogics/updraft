@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { createMemoryServer, type MemoryServerOptions } from '../src/lib/sync/v2/memory-server';
+import { createMemoryServer, type MemoryServerOptions } from '../src/lib/sync/api/memory-server';
 
 export const SERVER = 'http://localhost:8090';
 export const EMAIL = 'pilot@test.local';

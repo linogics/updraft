@@ -1,7 +1,9 @@
+import { Code } from '@connectrpc/connect';
+
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
+import { ApiError, type ItemWrite, type SyncApi, type WriteResult } from './api/http';
 import { OfflineError } from './errors';
 import type { SyncCollection } from './types';
-import { ApiError, type ItemWrite, type SyncApi, type WriteResult } from './v2/http';
 
 /** What the repository writes to while a server is configured and the user is signed in. */
 export interface RemoteWriter {
@@ -35,11 +37,11 @@ export async function uploadTracks(repo: IndexedDbFlightRepository, api: SyncApi
     if (upload) {
       if (!pushed.original && upload.original) await api.putTrack(id, upload.original.bytes, upload.original.type);
       await repo.markTracksPushed(id, { original: true });
-      if (!pushed.json) await api.putTrackJson(id, upload.fixes);
+      if (!pushed.json) await api.putFixes(id, upload.fixes);
     }
   } catch (e) {
     // A file over the server limit is never going to fit, retrying every run would only repeat the failure.
-    if (!(e instanceof ApiError && e.status === 413)) throw e;
+    if (!(e instanceof ApiError && e.code === Code.InvalidArgument)) throw e;
   }
 
   await repo.markTracksPushed(id, { original: true, json: true });

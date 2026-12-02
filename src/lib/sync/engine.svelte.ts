@@ -1,7 +1,9 @@
+import { Code } from '@connectrpc/connect';
+
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
+import { ApiError, type Item, type SyncApi } from './api/http';
 import { uploadTracks } from './remote';
 import { SYNC_COLLECTIONS, type SyncCollection } from './types';
-import { ApiError, type Item, type SyncApi } from './v2/http';
 
 export type SyncStatus = 'idle' | 'syncing' | 'error' | 'offline';
 
@@ -101,7 +103,7 @@ export class SyncEngine {
         page = await this.api.listChanges(collection, cursor, this.maxPage);
       } catch (e) {
         // A cursor the server does not know any more means start again from the beginning.
-        if (e instanceof ApiError && e.status === 400 && cursor !== null && !restarted) {
+        if (e instanceof ApiError && e.code === Code.InvalidArgument && cursor !== null && !restarted) {
           cursor = null;
           restarted = true;
           continue;

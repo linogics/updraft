@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TASK } from '../domain/task';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
+import { SyncApi } from './api/http';
 import { SyncEngine } from './engine.svelte';
 import { ConflictError, OfflineError } from './errors';
 import { createRemote } from './remote';
 import { BASE, connect, newServer, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
-import { SyncApi } from './v2/http';
 
 const flight = (id: string, pilot = 'P'): Flight => ({
   id,
@@ -50,7 +50,7 @@ describe('write through', () => {
     });
 
     expect((await a.api.listChanges('flights', null, 100)).items).toHaveLength(1);
-    expect(await a.api.getTrackJson('f')).toHaveLength(2);
+    expect(await a.api.getFixes('f')).toHaveLength(2);
     expect(await a.repo.getMeta('flights', 'f')).toMatchObject({ tracksPushed: { original: true, json: true } });
     expect((await a.repo.get('f'))?.pilot).toBe('P');
   });
@@ -118,7 +118,7 @@ describe('write through', () => {
   it('a failed track upload is retried by the next pull', async () => {
     const handle = newServer();
     const a = device(handle);
-    const spy = vi.spyOn(a.api, 'putTrackJson').mockRejectedValueOnce(new Error('boom'));
+    const spy = vi.spyOn(a.api, 'putFixes').mockRejectedValueOnce(new Error('boom'));
 
     await a.repo.save(flight('f'));
     expect(await a.repo.getMeta('flights', 'f')).toMatchObject({ tracksPushed: { json: false } });
@@ -126,7 +126,7 @@ describe('write through', () => {
     await a.engine.syncNow();
 
     expect(spy).toHaveBeenCalledTimes(2);
-    expect(await a.api.getTrackJson('f')).toHaveLength(2);
+    expect(await a.api.getFixes('f')).toHaveLength(2);
     expect(await a.repo.getMeta('flights', 'f')).toMatchObject({ tracksPushed: { original: true, json: true } });
   });
 
@@ -168,7 +168,7 @@ describe('SyncEngine', () => {
 
     expect((await b.repo.summary('f'))?.pilot).toBe('P');
     expect(await b.repo.get('f')).toBeUndefined();
-    expect(await b.api.getTrackJson('f')).toHaveLength(2);
+    expect(await b.api.getFixes('f')).toHaveLength(2);
 
     await a.repo.updateMeta('f', { pilot: 'edited' });
     await b.engine.syncNow();

@@ -21,5 +21,5 @@ const env = {
   ...(values.token2 ? { CONTRACT_TOKEN2: values.token2 } : {}),
   ...(values.club ? { CONTRACT_CLUB: values.club } : {})
 };
-const run = spawnSync('npx', ['vitest', 'run', 'src/lib/sync/v2/contract.test.ts'], { env, stdio: 'inherit' });
+const run = spawnSync('npx', ['vitest', 'run', 'src/lib/sync/api/contract.test.ts'], { env, stdio: 'inherit' });
 process.exit(run.status ?? 1);
