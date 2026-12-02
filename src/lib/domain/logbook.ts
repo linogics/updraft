@@ -11,6 +11,7 @@ interface Logged {
   pilot?: string;
   notes?: string;
   trackKm?: number;
+  tags?: string[];
 }
 
 export interface LogFilter {
@@ -19,24 +20,40 @@ export interface LogFilter {
   to: string;
   site: string;
   glider: string;
+  tag: string;
   minKm: number;
   minMin: number;
 }
 
-export const NO_FILTER: LogFilter = { q: '', from: '', to: '', site: '', glider: '', minKm: 0, minMin: 0 };
+export const NO_FILTER: LogFilter = { q: '', from: '', to: '', site: '', glider: '', tag: '', minKm: 0, minMin: 0 };
+
+/** Trims each tag to 32 characters, drops empty ones and case-insensitive duplicates. The first spelling stays. */
+export function cleanTags(tags: string[]): string[] {
+  const seen = new Set<string>();
+  return tags
+    .map((t) => t.trim().slice(0, 32).trim())
+    .filter((t) => {
+      const k = t.toLowerCase();
+      if (!t || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+}
 
 /** Flights that match every active field. Empty or zero fields are off. */
 export function filterFlights<T extends Logged>(flights: T[], f: LogFilter): T[] {
   const q = f.q.trim().toLowerCase();
   const site = f.site.trim().toLowerCase();
   const glider = f.glider.trim().toLowerCase();
+  const tag = f.tag.trim().toLowerCase();
   return flights.filter(
     (x) =>
-      (!q || [x.site, x.glider, x.pilot, x.notes].some((v) => v?.toLowerCase().includes(q))) &&
+      (!q || [x.site, x.glider, x.pilot, x.notes, ...(x.tags ?? [])].some((v) => v?.toLowerCase().includes(q))) &&
       (!f.from || x.date >= f.from) &&
       (!f.to || x.date <= f.to) &&
       (!site || x.site?.toLowerCase() === site) &&
       (!glider || x.glider?.toLowerCase() === glider) &&
+      (!tag || x.tags?.some((t) => t.toLowerCase() === tag)) &&
       (x.trackKm ?? 0) >= f.minKm &&
       (x.endTime - x.startTime) / 60_000 >= f.minMin
   );
@@ -53,6 +70,7 @@ export function filterFromQuery(q: URLSearchParams): LogFilter {
     to: date(q.get('to')),
     site: q.get('site') ?? '',
     glider: q.get('glider') ?? '',
+    tag: q.get('tag') ?? '',
     minKm: positive(q.get('km')),
     minMin: positive(q.get('min'))
   };
@@ -62,7 +80,7 @@ export function filterFromQuery(q: URLSearchParams): LogFilter {
 export function filterToQuery(f: LogFilter): URLSearchParams {
   // Plain builder, not reactive state.
   const out = new URLSearchParams();
-  for (const k of ['q', 'from', 'to', 'site', 'glider'] as const) if (f[k]) out.set(k, f[k]);
+  for (const k of ['q', 'from', 'to', 'site', 'glider', 'tag'] as const) if (f[k]) out.set(k, f[k]);
   if (f.minKm) out.set('km', String(f.minKm));
   if (f.minMin) out.set('min', String(f.minMin));
   return out;
@@ -109,18 +127,27 @@ export interface BreakdownRow {
   longestMin: number;
 }
 
-/** Flights grouped by year, site or glider. Years sort newest first, the rest by hours. */
-export function breakdown(flights: Logged[], key: 'year' | 'site' | 'glider'): BreakdownRow[] {
+/** Flights grouped by year, site, glider or tag. A flight counts in each of its tags. Years sort newest first, the rest by hours. */
+export function breakdown(flights: Logged[], key: 'year' | 'site' | 'glider' | 'tag'): BreakdownRow[] {
   const rows = new Map<string, BreakdownRow>();
   for (const f of flights) {
-    const label = key === 'year' ? f.date.slice(0, 4) : (f[key] ?? '') || m.common_unknown();
-    const row = rows.get(label) ?? { label, flights: 0, hours: 0, longestMin: 0 };
+    const labels =
+      key === 'year'
+        ? [f.date.slice(0, 4)]
+        : key === 'tag'
+          ? f.tags?.length
+            ? f.tags
+            : [m.logbook_tag_none()]
+          : [(f[key] ?? '') || m.common_unknown()];
     const min = (f.endTime - f.startTime) / 60_000;
-    row.flights++;
-    row.hours += min / 60;
-    row.longestMin = Math.max(row.longestMin, min);
-    if (f.maxAlt !== undefined) row.maxAlt = Math.max(row.maxAlt ?? -Infinity, f.maxAlt);
-    rows.set(label, row);
+    for (const label of labels) {
+      const row = rows.get(label) ?? { label, flights: 0, hours: 0, longestMin: 0 };
+      row.flights++;
+      row.hours += min / 60;
+      row.longestMin = Math.max(row.longestMin, min);
+      if (f.maxAlt !== undefined) row.maxAlt = Math.max(row.maxAlt ?? -Infinity, f.maxAlt);
+      rows.set(label, row);
+    }
   }
 
   const out = [...rows.values()];
