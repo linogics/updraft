@@ -1,7 +1,8 @@
-import { distance } from '#lib/domain/geo';
+import { distance } from '@linogics/updraft-analysis/domain/geo';
+import type { XcScore } from '@linogics/updraft-analysis/xc/types';
+
 import { DEFAULT_SPEED } from '#lib/domain/route';
 import { DEFAULT_TASK, type TaskMeta, type TaskPoint } from '#lib/domain/task';
-import type { XcScore } from '#lib/xc/types';
 
 import { glide } from './glide.svelte';
 import { xcPrefs } from './xcPrefs.svelte';

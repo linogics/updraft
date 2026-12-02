@@ -1,7 +1,8 @@
-import type { Flight } from '../domain/model';
+import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
+
 import { isClubStats } from '../storage/validate';
 import type { ClubFlight, ClubFlightPage } from '../sync/v2/http';
-import type { ClubStats } from './stats';
 
 export interface ValidClubEntry {
   /** Pass it to the track routes. */

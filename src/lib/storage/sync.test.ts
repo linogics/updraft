@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { Flight } from '../domain/model';
 import { DEFAULT_TASK } from '../domain/task';
 import type { SavedPlan } from '../plan/saved';
 import { connect, newServer } from '../sync/testing';

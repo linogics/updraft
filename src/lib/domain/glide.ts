@@ -1,4 +1,4 @@
-import type { Transition } from './analysis/transitions';
+import type { Transition } from '@linogics/updraft-analysis/domain/analysis/transitions';
 
 /** Glider and air mass. Speeds in m/s, wind direction in degrees the wind blows FROM. */
 export interface GlideParams {

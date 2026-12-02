@@ -1,5 +1,5 @@
-import { distance } from './geo';
-import type { Fix } from './model';
+import { distance } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 
 /** Segments with a longer time or distance gap are left straight, the track has a hole there. */
 const MAX_GAP_MS = 60_000;

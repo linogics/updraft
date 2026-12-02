@@ -1,9 +1,10 @@
+import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
+import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
+import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from 'idb';
 
-import type { ClubStats } from '../club/stats';
 import { type CameraTracks, parseTracks } from '../domain/cameraPath';
 import { cleanTags } from '../domain/logbook';
-import type { Fix, Flight } from '../domain/model';
 import { parseSavedPlan, type SavedPlan } from '../plan/saved';
 import { toast } from '../state/toast.svelte';
 import { ConflictError } from '../sync/errors';
@@ -11,7 +12,6 @@ import type { RemoteWriter } from '../sync/remote';
 import { EMPTY_SYNC_STATE, type Original, type SyncCollection, type SyncMeta, type SyncState } from '../sync/types';
 import type { Item } from '../sync/v2/http';
 import { leagueCacheId } from '../xc/leagues';
-import type { XcScore } from '../xc/types';
 import { notifyLocalChange } from './localChange';
 import { type Backup, type FlightSummary, type ManualEntry, type MetaPatch, summarize } from './repository';
 import { isCameraData, isFlightData } from './validate';

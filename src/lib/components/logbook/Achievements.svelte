@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { type BadgeItem, badgeProgress, TIERS } from '@linogics/updraft-analysis/badges/progress';
+
   import { formatBadgeValue, labelOf, TIER_LABELS } from '#lib/badges/labels';
   import { countsForBadges, localBadgeItems } from '#lib/badges/local';
-  import { type BadgeItem, badgeProgress, TIERS } from '#lib/badges/progress';
   import { type BadgeGroup, loadBadgeGroups } from '#lib/badges/registry';
   import TierMedal from '#lib/components/badges/TierMedal.svelte';
   import AddPluginDialog from '#lib/components/studio/AddPluginDialog.svelte';

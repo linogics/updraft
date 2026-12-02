@@ -5,6 +5,7 @@ FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY scripts ./scripts
+COPY packages ./packages
 RUN npm ci
 
 # ---- dev: vite dev server with hot reload (source is bind-mounted by compose) ----

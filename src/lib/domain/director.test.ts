@@ -1,9 +1,9 @@
+import { headingDelta } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix, Phase } from '@linogics/updraft-analysis/domain/model';
 import { describe, expect, it } from 'vitest';
 
 import { type CameraTracks, MAX_KEYS } from './cameraPath';
 import { type Density, directCamera as directTracks } from './director';
-import { headingDelta } from './geo';
-import type { Fix, Phase } from './model';
 
 /** Shots as {t, heading, pitch, range} rows, read back from the tracks. */
 const shotsOf = (tr: CameraTracks) =>

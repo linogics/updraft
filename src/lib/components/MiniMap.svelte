@@ -1,6 +1,7 @@
 <script lang="ts">
   import 'maplibre-gl/dist/maplibre-gl.css';
 
+  import { distance } from '@linogics/updraft-analysis/domain/geo';
   import type { FeatureCollection } from 'geojson';
   import type {
     ExpressionSpecification,
@@ -17,7 +18,6 @@
   import { bindAirspacePopup, syncAirspaces, syncOpenAir } from '#lib/airspace/layers';
   import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
-  import { distance } from '#lib/domain/geo';
   import { BASEMAP_IDS, type BasemapId, type TrackStyle } from '#lib/domain/scene';
   import { smoothPath } from '#lib/domain/smooth';
   import { goalLine } from '#lib/domain/taskRoute';

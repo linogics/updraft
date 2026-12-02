@@ -1,4 +1,4 @@
-import type { Fix } from './model';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 
 // Time alignment of several flights on one playback clock, e.g. flights from different days.
 

@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { distance } from '@linogics/updraft-analysis/domain/geo';
   import Pencil from '@lucide/svelte/icons/pencil';
 
   import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
   import AddPilotDialog from '#lib/components/studio/AddPilotDialog.svelte';
-  import { distance } from '#lib/domain/geo';
   import { indexAt, positionAt } from '#lib/domain/timeline';
   import { m } from '#lib/paraglide/messages';
   import type { StudioState } from '#lib/state/studio.svelte';

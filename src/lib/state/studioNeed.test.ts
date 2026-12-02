@@ -1,6 +1,5 @@
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { Flight } from '#lib/domain/model';
 
 const scoreFlight = vi.hoisted(() => vi.fn(async () => null));
 const groundSeries = vi.hoisted(() => vi.fn(async (fixes: unknown[]) => new Float32Array(fixes.length)));

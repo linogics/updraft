@@ -1,6 +1,5 @@
 import { analyzeFlight } from '../domain/analysis/analyze';
-import type { Flight } from '../domain/model';
-import { scoreFlight } from '../xc/score';
+import type { Fix, Flight } from '../domain/model';
 import type { XcScore } from '../xc/types';
 
 /** What a shared flight tells the club without its track. Every ranking reads from here. */
@@ -28,7 +27,9 @@ export interface ClubStatsOptions {
   league: string;
   /** Ground height in metres MSL per fix. */
   ground?: ArrayLike<number>;
-  /** A known score for `league`. Null means nothing scored. Scored here when left out. */
+  /** Scores the track. The app runs the solver in a worker, a Node service can call `solveFlight`. */
+  score: (fixes: Fix[], league: string, freeOnly?: boolean) => Promise<XcScore | null>;
+  /** A known score for `league`. Null means nothing scored. Scored with `score` when left out. */
   xc?: XcScore | null;
 }
 
@@ -51,10 +52,10 @@ function xcSpeedKmh(flight: Flight, xc: XcScore): number | undefined {
 
 export async function computeClubStats(flight: Flight, opts: ClubStatsOptions): Promise<ClubStats> {
   const { stats, thermals } = analyzeFlight(flight);
-  const xc = opts.xc === undefined ? await scoreFlight(flight.fixes, opts.league) : opts.xc;
+  const xc = opts.xc === undefined ? await opts.score(flight.fixes, opts.league) : opts.xc;
 
   // A triangle perimeter is not a free distance, so a triangle win needs a second, free-only solve.
-  const free = xc && xc.type !== 'free' ? await scoreFlight(flight.fixes, opts.league, true) : xc;
+  const free = xc && xc.type !== 'free' ? await opts.score(flight.fixes, opts.league, true) : xc;
 
   const out: ClubStats = {
     v: 1,

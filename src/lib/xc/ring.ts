@@ -1,4 +1,4 @@
-import type { LatLon } from '../domain/geo';
+import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
 
 /** Closed ring of points around a centre, radius in metres. Flat-earth offsets are fine at closing-gap sizes. */
 export function ring(center: LatLon, radius: number, steps = 48): LatLon[] {

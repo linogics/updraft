@@ -1,4 +1,5 @@
-import { bearing, destination, distance, type LatLon } from '../domain/geo';
+import { bearing, destination, distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
+
 import type { AirspaceFeature } from './tiles';
 
 export interface OpenAirError {

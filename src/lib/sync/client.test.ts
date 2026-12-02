@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Flight } from '../domain/model';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { SyncClient } from './client.svelte';
 import { newServer, serverFetch, stubBrowser, TOKEN_A } from './testing';

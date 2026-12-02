@@ -1,5 +1,6 @@
+import { destination } from '@linogics/updraft-analysis/domain/geo';
+
 import { xmlEscape } from './formats/common';
-import { destination } from './geo';
 import { nameOf, radiusOf, type TaskMeta, type TaskPoint } from './task';
 
 const CIRCLE_STEPS = 64;

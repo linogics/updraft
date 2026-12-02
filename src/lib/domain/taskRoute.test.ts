@@ -1,6 +1,6 @@
+import { destination } from '@linogics/updraft-analysis/domain/geo';
 import { describe, expect, it } from 'vitest';
 
-import { destination } from './geo';
 import { DEFAULT_TASK, type TaskPoint } from './task';
 import { goalLine, optimiseTaskRoute } from './taskRoute';
 

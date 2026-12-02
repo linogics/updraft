@@ -1,8 +1,8 @@
+import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
 import { describe, expect, it } from 'vitest';
 
 import type { ValidClubEntry } from './index';
 import { rankings } from './rankings';
-import type { ClubStats } from './stats';
 
 let n = 0;
 const entry = (owner: string, over: Partial<ClubStats> = {}): ValidClubEntry => ({

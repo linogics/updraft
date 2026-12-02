@@ -1,6 +1,6 @@
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { describe, expect, it } from 'vitest';
 
-import type { Fix } from './model';
 import { indexAt, positionAt } from './timeline';
 
 const fixes: Fix[] = [

@@ -1,7 +1,7 @@
+import { BUILTIN_LEAGUES } from '@linogics/updraft-analysis/xc/builtinLeagues';
+
 import type { LeagueRule } from '#lib/plugins/api';
 import { pluginPrefs } from '#lib/plugins/pluginPrefs.svelte';
-
-import { BUILTIN_LEAGUES } from './builtinLeagues';
 
 /** A league the app can score with. Plugin ids are `<plugin id>:<league id>`. */
 export interface League {

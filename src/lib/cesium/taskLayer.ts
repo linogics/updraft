@@ -1,6 +1,6 @@
+import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
 import * as Cesium from 'cesium';
 
-import type { LatLon } from '#lib/domain/geo';
 import { nameOf, radiusOf } from '#lib/domain/task';
 import { goalLine } from '#lib/domain/taskRoute';
 import type { StudioTaskValue } from '#lib/task/studioTask.svelte';

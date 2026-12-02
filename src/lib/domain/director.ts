@@ -1,8 +1,9 @@
 import { type CameraTracks, type CameraView, DEFAULT_TRACKS, MAX_KEYS, type PropTrack, unwrapNear } from './cameraPath';
 
 type Shot = CameraView & { t: number };
-import { bearing, distance } from './geo';
-import type { Fix, Phase } from './model';
+import { bearing, distance } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix, Phase } from '@linogics/updraft-analysis/domain/model';
+
 import { positionAt } from './timeline';
 
 const ESTABLISH = { lookAhead: 60_000, pitch: -35, range: 2500 };

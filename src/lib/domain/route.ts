@@ -1,4 +1,5 @@
-import type { LatLon } from './geo';
+import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+
 import { DEFAULT_RADIUS, DEFAULT_TASK, parseTaskMeta, parseTaskPoint, type TaskMeta, type TaskPoint } from './task';
 
 export const MAX_ROUTE_POINTS = 100;

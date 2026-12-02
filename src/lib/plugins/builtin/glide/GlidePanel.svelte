@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { analyzeFlight } from '@linogics/updraft-analysis/domain/analysis/analyze';
+  import { extractTransitions } from '@linogics/updraft-analysis/domain/analysis/transitions';
   import Crosshair from '@lucide/svelte/icons/crosshair';
   import { onMount } from 'svelte';
 
   import { loadFlights } from '#lib/data/loadFlights';
-  import { analyzeFlight } from '#lib/domain/analysis/analyze';
-  import { extractTransitions } from '#lib/domain/analysis/transitions';
   import { glideProfile, validGlideInput } from '#lib/domain/glide';
   import { m } from '#lib/paraglide/messages';
   import type { FlightsService, FlightSummary } from '#lib/plugins/api';

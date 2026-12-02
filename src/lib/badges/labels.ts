@@ -1,9 +1,10 @@
+import type { Tier } from '@linogics/updraft-analysis/badges/progress';
+
 import { m } from '#lib/paraglide/messages';
 import type { BadgeDef } from '#lib/plugins/badgeKind';
 import { formatAirtime, formatNumber } from '#lib/ui/format';
 import { formatAlt, formatDistance, formatSpeed, formatVario, type Units } from '#lib/ui/units';
 
-import type { Tier } from './progress';
 import { type BadgeGroup, BUILTIN_BADGE_PLUGIN } from './registry';
 
 export const TIER_LABELS: Record<Tier, () => string> = {

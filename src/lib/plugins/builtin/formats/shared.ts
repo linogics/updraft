@@ -1,4 +1,4 @@
-import type { Flight } from '#lib/domain/model';
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
 
 import type { PluginTrack } from '../../converterKind';
 

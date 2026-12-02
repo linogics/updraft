@@ -1,9 +1,10 @@
-import { type ClubStats, computeClubStats } from '#lib/club/stats';
-import type { Flight } from '#lib/domain/model';
-import type { FlightSummary } from '#lib/storage';
-import type { XcScore } from '#lib/xc/types';
+import { type BadgeItem, toBadgeFlight } from '@linogics/updraft-analysis/badges/progress';
+import { type ClubStats, computeClubStats } from '@linogics/updraft-analysis/club/stats';
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
+import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 
-import { type BadgeItem, toBadgeFlight } from './progress';
+import type { FlightSummary } from '#lib/storage';
+import { scoreFlight } from '#lib/xc/score';
 
 /** The part of the repository the local badges read and write. */
 export interface BadgeRepo {
@@ -40,7 +41,7 @@ async function statsOf(s: FlightSummary, league: string, repo: BadgeRepo): Promi
 
   // No ground heights here, fetching terrain for a whole logbook is too much. Undefined lets the stats score the flight.
   const xc = await repo.getXcScore(s.id, league);
-  const stats = await computeClubStats(flight, { league, xc });
+  const stats = await computeClubStats(flight, { league, score: scoreFlight, xc });
   await repo.putBadgeStats(s.id, league, stats);
   return stats;
 }

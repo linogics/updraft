@@ -1,7 +1,7 @@
+import { destination } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { destination } from '#lib/domain/geo';
-import type { Fix } from '#lib/domain/model';
 import type { StudioState } from '#lib/state/studio.svelte';
 
 import { SWITCH_MS, TaskLive } from './live.svelte';

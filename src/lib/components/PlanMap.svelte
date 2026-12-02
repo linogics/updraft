@@ -1,6 +1,7 @@
 <script lang="ts">
   import 'maplibre-gl/dist/maplibre-gl.css';
 
+  import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
   import type { GeoJSONSource, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
   import * as maplibregl from 'maplibre-gl';
   // MapLibre derives its worker URL at runtime, which Vite cannot follow, so bundle it explicitly.
@@ -11,7 +12,6 @@
   import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
   import PlaceSearch from '#lib/components/PlaceSearch.svelte';
-  import type { LatLon } from '#lib/domain/geo';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import type { TaskPoint } from '#lib/domain/task';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';

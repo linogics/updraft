@@ -1,5 +1,6 @@
+import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
+
 import { m } from '../../paraglide/messages';
-import type { Fix, Flight } from '../model';
 import { toFlight } from './common';
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];

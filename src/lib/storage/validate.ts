@@ -1,4 +1,4 @@
-import type { ClubStats } from '../club/stats';
+import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
 
 export const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
 

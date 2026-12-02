@@ -1,5 +1,5 @@
-import { distance, type LatLon } from './geo';
-import type { Fix } from './model';
+import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 
 const MAX_CANDIDATES = 400;
 

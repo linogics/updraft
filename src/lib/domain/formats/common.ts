@@ -1,5 +1,6 @@
+import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
+
 import { m } from '../../paraglide/messages';
-import type { Fix, Flight } from '../model';
 
 /** YYYY-MM-DD in the browser's time zone, so a flight after local midnight keeps its local date. */
 export const localDate = (t: number) =>

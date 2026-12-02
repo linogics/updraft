@@ -1,7 +1,7 @@
+import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
 import { describe, expect, it } from 'vitest';
 
 import type { ValidClubEntry } from '#lib/club';
-import type { ClubStats } from '#lib/club/stats';
 import type { BadgeDef } from '#lib/plugins/badgeKind';
 
 import { clubBadges } from './club';

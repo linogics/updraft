@@ -1,7 +1,13 @@
 import IGCParser from 'igc-parser';
 
-import { m } from '../paraglide/messages';
 import type { Fix, Flight } from './model';
+
+/** Thrown when the file has no usable fix. The app turns it into a translated message. */
+export class NoFixesError extends Error {
+  constructor(readonly sourceName: string) {
+    super(`${sourceName}: no valid fixes found`);
+  }
+}
 
 export interface ParseOptions {
   id: string;
@@ -24,7 +30,7 @@ export function parseIgc(text: string, { id, sourceName }: ParseOptions): Flight
   }
 
   if (fixes.length === 0) {
-    throw new Error(m.format_no_fixes({ name: sourceName }));
+    throw new NoFixesError(sourceName);
   }
 
   return {

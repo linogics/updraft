@@ -1,7 +1,7 @@
+import { destination, distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { describe, expect, it } from 'vitest';
 
-import { destination, distance, type LatLon } from '#lib/domain/geo';
-import type { Fix } from '#lib/domain/model';
 import type { TaskMeta, TaskPoint } from '#lib/domain/task';
 import { optimiseTaskRoute } from '#lib/domain/taskRoute';
 

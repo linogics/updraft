@@ -1,9 +1,10 @@
+import { BUILTIN_LEAGUES, type BuiltinLeague } from '@linogics/updraft-analysis/xc/builtinLeagues';
+
 import { airspacePrefs } from '#lib/airspace/prefs.svelte';
 import { m } from '#lib/paraglide/messages';
 import { xcPrefs } from '#lib/state/xcPrefs.svelte';
 import type { PluginDock, PluginHost } from '#lib/studio/plugins';
 import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
-import { BUILTIN_LEAGUES, type BuiltinLeague } from '#lib/xc/builtinLeagues';
 
 import type { ConverterMeta } from './converterKind';
 

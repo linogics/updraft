@@ -1,6 +1,7 @@
 // Serialisable studio scene. Lives in the URL today; becomes a shareable server-side scene later.
 
-import { DEFAULT_FILTER, type ThermalFilter } from './analysis/filter';
+import { DEFAULT_FILTER, type ThermalFilter } from '@linogics/updraft-analysis/domain/analysis/filter';
+
 import { SYNC_MODES, type SyncMode } from './sync';
 
 export const CAMERA_MODES = ['follow', 'cockpit', 'orbit', 'free', 'keys'] as const;

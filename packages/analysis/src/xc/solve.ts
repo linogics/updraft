@@ -2,12 +2,10 @@ import './nodeGlobal';
 
 import { solver } from 'igc-xc-score';
 
-import type { LeagueRule } from '#lib/plugins/api';
-
 import type { Fix } from '../domain/model';
 import { mapResult } from './mapResult';
 import { toSolverRules } from './rules';
-import type { XcScore } from './types';
+import type { LeagueRule, XcScore } from './types';
 
 /** Time the solver may spend. Its best result so far is used when the budget runs out. */
 const BUDGET_MS = 10_000;

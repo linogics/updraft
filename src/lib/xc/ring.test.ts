@@ -1,6 +1,6 @@
+import { distance } from '@linogics/updraft-analysis/domain/geo';
 import { describe, expect, it } from 'vitest';
 
-import { distance } from '../domain/geo';
 import { ring } from './ring';
 
 describe('ring', () => {

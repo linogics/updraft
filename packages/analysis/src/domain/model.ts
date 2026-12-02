@@ -2,12 +2,40 @@
 // in IndexedDB now and sent to / computed on a server later.
 
 import type { ClubStats } from '../club/stats';
-import type { Fix, Flight as PublicFlight } from '../plugins/api';
 
-export type { Fix };
+// Fix and Flight are declared again here so the package stands alone.
+// The app checks that they equal the plugin API shapes.
+export interface Fix {
+  /** Unix epoch milliseconds (UTC). */
+  t: number;
+  /** Latitude in degrees. */
+  lat: number;
+  /** Longitude in degrees. */
+  lon: number;
+  /** Altitude in metres as recorded, GPS or pressure altitude. */
+  alt: number;
+}
 
 /** The stored flight. The shape plugins see, plus the club figures the app computes. */
-export interface Flight extends PublicFlight {
+export interface Flight {
+  /** Flight id. */
+  id: string;
+  /** Name of the file or source the flight came from. */
+  sourceName: string;
+  /** Pilot name. */
+  pilot: string;
+  /** Glider, if known. */
+  glider: string | null;
+  /** Launch site, if known. */
+  site: string | null;
+  /** Flight date, ISO 8601 (YYYY-MM-DD). */
+  date: string;
+  /** Free text notes. */
+  notes?: string;
+  /** Ids of the clubs of the server this flight is shared with. */
+  clubs?: string[];
+  /** Track points sorted by time. Not empty. */
+  fixes: Fix[];
   /** Figures the club shows without the track. Present while `shared` is true. */
   club?: ClubStats;
 }

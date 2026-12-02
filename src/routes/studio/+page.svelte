@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Flight } from '@linogics/updraft-analysis/domain/model';
   import { onDestroy, onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -18,7 +19,6 @@
   import Toolbar from '#lib/components/Toolbar.svelte';
   import { loadRuntimeConfig } from '#lib/config';
   import { loadFlights } from '#lib/data/loadFlights';
-  import type { Flight } from '#lib/domain/model';
   import { decodeScene, encodeScene, resolveTerrain } from '#lib/domain/scene';
   import { m } from '#lib/paraglide/messages';
   import { History, historyKey } from '#lib/state/history.svelte';

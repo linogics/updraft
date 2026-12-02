@@ -1,5 +1,6 @@
-import type { TransitionSummary } from '#lib/domain/analysis/transitions';
-import type { FlightStats } from '#lib/domain/model';
+import type { TransitionSummary } from '@linogics/updraft-analysis/domain/analysis/transitions';
+import type { FlightStats } from '@linogics/updraft-analysis/domain/model';
+
 import type { AnalysisEvent, AnalysisService } from '#lib/plugins/api';
 import { analysisSchema } from '#lib/plugins/coreSchemas';
 import { eventsOf } from '#lib/plugins/events.svelte';
