@@ -12,7 +12,7 @@ import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
-import { type Fix, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
+import { Collection, type Fix, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 
 export interface MemoryServerOptions {
   /** Maps a bearer token to an account id. */
@@ -109,7 +109,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     return n;
   };
 
-  const itemKey = (account: string, collection: number, id: string) => `${account}/${collection}/${id}`;
+  const itemKey = (account: string, collection: Collection, id: string) => `${account}/${collection}/${id}`;
   const fileKey = (account: string, flight: string) => `${account}/${flight}`;
   const nameOf = (account: string) => names.get(account) ?? account;
   const user = (account: string) => ({ id: account, name: nameOf(account) });
@@ -215,7 +215,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
   }
 
   function flightOf(account: string, id: string) {
-    const flight = items.get(itemKey(account, 1, id));
+    const flight = items.get(itemKey(account, Collection.FLIGHTS, id));
     if (!flight || flight.deleted) throw fail(Code.NotFound, 'No such flight');
   }
 
@@ -271,6 +271,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     });
 
     router.service(SyncService, {
+      // eslint-disable-next-line @typescript-eslint/require-await -- a stream implementation is an async generator
       async *listChanges(req, ctx) {
         const account = who(ctx);
         const size = pageSize(req.pageSize);
@@ -289,7 +290,12 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       },
       putItem(req, ctx) {
         const account = who(ctx);
-        if (req.collection < 1 || req.collection > 4 || req.id.length < 1 || req.id.length > 200) {
+        if (
+          req.collection === Collection.UNSPECIFIED ||
+          !Collection[req.collection] ||
+          req.id.length < 1 ||
+          req.id.length > 200
+        ) {
           throw fail(Code.InvalidArgument, 'Bad collection or id');
         }
 
@@ -302,8 +308,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
           throw fail(Code.InvalidArgument, 'Invalid JSON');
         }
 
-        if (!body || typeof body !== 'object' || Array.isArray(body))
-          {throw fail(Code.InvalidArgument, 'Expected an object');}
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          throw fail(Code.InvalidArgument, 'Expected an object');
+        }
 
         const key = itemKey(account, req.collection, req.id);
         const cur = items.get(key);
@@ -320,7 +327,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         const seq = next(account);
         const stored = { id: req.id, version: String(seq), deleted: false, data: req.data, times: req.times, seq };
         items.set(key, stored);
-        if (req.collection === 1) syncEntries(account, req.id, stored);
+        if (req.collection === Collection.FLIGHTS) syncEntries(account, req.id, stored);
         return { version: stored.version };
       },
       deleteItem(req, ctx) {
@@ -335,7 +342,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         items.set(key, tomb);
         originals.delete(fileKey(account, req.id));
         fixes.delete(fileKey(account, req.id));
-        if (req.collection === 1) syncEntries(account, req.id, tomb);
+        if (req.collection === Collection.FLIGHTS) syncEntries(account, req.id, tomb);
         return { version: tomb.version };
       },
       putOriginal(req, ctx) {
@@ -459,8 +466,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         const c = club(account, req.clubId);
         if (c.role !== Role.OWNER) throw fail(Code.PermissionDenied, 'Owner only');
 
-        if (!c.members.has(req.userId) || req.userId === account)
-          {throw fail(Code.InvalidArgument, 'Pick another member');}
+        if (!c.members.has(req.userId) || req.userId === account) {
+          throw fail(Code.InvalidArgument, 'Pick another member');
+        }
 
         c.members.set(req.userId, Role.OWNER);
         c.members.set(account, Role.ADMIN);
@@ -469,6 +477,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     });
 
     router.service(FeedService, {
+      // eslint-disable-next-line @typescript-eslint/require-await -- a stream implementation is an async generator
       async *listClubFlights(req, ctx) {
         const account = who(ctx);
         const c = club(account, req.clubId);

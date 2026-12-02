@@ -120,8 +120,9 @@ function toItem(raw: ItemPb): Item | null {
 
 /** The current item that FAILED_PRECONDITION and ALREADY_EXISTS carry. */
 function conflictItem(e: unknown): Item | null {
-  if (!(e instanceof ConnectError) || (e.code !== Code.FailedPrecondition && e.code !== Code.AlreadyExists))
-    {return null;}
+  if (!(e instanceof ConnectError) || (e.code !== Code.FailedPrecondition && e.code !== Code.AlreadyExists)) {
+    return null;
+  }
 
   const [raw] = e.findDetails(ItemSchema);
   return (raw && toItem(raw)) || null;
@@ -175,8 +176,9 @@ export class SyncApi {
       res = await this.run(() => this.meta.getCapabilities({}));
     } catch (e) {
       // A server of another kind answers 404 or a page that is not Connect.
-      if (e instanceof ApiError && [Code.Unimplemented, Code.Unknown, Code.NotFound, Code.Internal].includes(e.code))
-        {throw new Error(NOT_SYNC);}
+      if (e instanceof ApiError && [Code.Unimplemented, Code.Unknown, Code.NotFound, Code.Internal].includes(e.code)) {
+        throw new Error(NOT_SYNC, { cause: e });
+      }
 
       throw e;
     }

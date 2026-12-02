@@ -156,10 +156,11 @@ export function contractSuite(env: ContractEnv) {
     }
 
     for (const id of clubsMade) {
-      for (const token of [env.token, env.token2])
-        {await as(token)
+      for (const token of [env.token, env.token2]) {
+        await as(token)
           .club.deleteClub({ clubId: id })
-          .catch(() => {});}
+          .catch(() => {});
+      }
     }
   });
 
