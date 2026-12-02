@@ -274,9 +274,9 @@ func TestListChangesPagingAndResume(t *testing.T) {
 	if len(st.Msg().Items) != 3 || st.Msg().Items[0].Id != "f2" {
 		t.Fatalf("resume %v", st.Msg())
 	}
-	// Caught up: one empty message that keeps the cursor.
+	// Caught up: the stream ends without a message.
 	st = must(a.sync.ListChanges(ctx, &pb.ListChangesRequest{Collection: flights, Cursor: "5"}))
-	if !st.Receive() || len(st.Msg().Items) != 0 || st.Msg().Cursor != "5" {
+	if st.Receive() || st.Err() != nil {
 		t.Fatal("caught up")
 	}
 	for _, c := range []string{"abc", "-1", "6", "05"} {

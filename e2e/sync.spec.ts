@@ -69,11 +69,11 @@ test('creates an account on a server that allows signup', async ({ page }) => {
   await sync.getByRole('button', { name: 'Connect' }).click();
 
   await sync.getByRole('button', { name: 'Create account' }).click();
-  await sync.getByLabel('Email', { exact: true }).fill(EMAIL);
+  await sync.getByLabel('Email', { exact: true }).fill('new-pilot@test.local');
   await sync.getByLabel('Password').fill(PASSWORD);
   await sync.getByRole('button', { name: 'Create account' }).last().click();
 
-  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(sync.getByText('Signed in as new-pilot@test.local')).toBeVisible();
 });
 
 test('is read-only while the server cannot be reached', async ({ page }) => {
@@ -99,7 +99,7 @@ test('is read-only while the server cannot be reached', async ({ page }) => {
 
 test('asks which copy stays when both sides hold data, and wipes on sign out', async ({ page }) => {
   const server = await mockServer(page);
-  await server.other.putItem(
+  await server.me.putItem(
     'flights',
     'server-flight',
     {

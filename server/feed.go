@@ -29,12 +29,12 @@ func (s *feedSvc) ListClubFlights(ctx context.Context, req *pb.ListClubFlightsRe
 	if err != nil {
 		return err
 	}
-	for first := true; ; first = false {
+	for {
 		rows, err := s.app.FindRecordsByFilter("club_entries", "club = {:c} && seq > {:s}", "seq", limit, 0, dbx.Params{"c": req.ClubId, "s": after})
 		if err != nil {
 			return internal(err)
 		}
-		if len(rows) == 0 && !first {
+		if len(rows) == 0 {
 			return nil
 		}
 		out := &pb.ListClubFlightsResponse{Cursor: req.Cursor}

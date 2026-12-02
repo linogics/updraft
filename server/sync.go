@@ -68,13 +68,13 @@ func (s *syncSvc) ListChanges(ctx context.Context, req *pb.ListChangesRequest, s
 	if err != nil {
 		return err
 	}
-	for first := true; ; first = false {
+	for {
 		rows, err := s.app.FindRecordsByFilter("items", "owner = {:o} && coll = {:c} && seq > {:s}", "seq", limit, 0,
 			dbx.Params{"o": u.Id, "c": coll, "s": after})
 		if err != nil {
 			return internal(err)
 		}
-		if len(rows) == 0 && !first {
+		if len(rows) == 0 {
 			return nil
 		}
 		out := &pb.ListChangesResponse{Cursor: req.Cursor}
