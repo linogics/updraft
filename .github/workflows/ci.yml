@@ -58,6 +58,21 @@ jobs:
             test-results
           retention-days: 7
 
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -65,23 +80,17 @@ jobs:
       - run: docker build -t updraft-server server
       - name: Smoke test
         run: |
-          docker run -d --name pb -p 8090:8090 -e UPDRAFT_SIGNUP=true -e UPDRAFT_APP_ORIGINS=http://localhost:5173 \
-            -e UPDRAFT_PUBLIC_URL=http://localhost:8090 \
-            -v "$PWD/server/pb_migrations:/pb/pb_migrations" \
-            -v "$PWD/server/pb_hooks:/pb/pb_hooks" updraft-server
-          for i in $(seq 30); do curl -fsS http://localhost:8090/api/health && break; sleep 1; done
-          curl -fsS http://localhost:8090/api/health
-          # The hooks are mounted if the capabilities route answers.
-          curl -fsS http://localhost:8090/api/updraft/v2
+          docker run -d --name pb -p 8090:8090 -e UPDRAFT_SIGNUP=true updraft-server
+          caps() { curl -fsS -X POST -H 'content-type: application/json' -d '{}' http://localhost:8090/updraft.v1alpha1.MetaService/GetCapabilities; }
+          for i in $(seq 30); do caps && break; sleep 1; done
+          caps
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Seed pilots and a club
-        run: |
-          docker exec pb pocketbase superuser upsert ci@example.org ci-admin-pass-1 --dir=/pb/pb_data --migrationsDir=/pb/pb_migrations
-          node scripts/seed-contract.mjs --url http://localhost:8090 --admin ci@example.org --password ci-admin-pass-1 >> "$GITHUB_ENV"
+        run: node scripts/seed-contract.mjs --url http://localhost:8090 >> "$GITHUB_ENV"
       - name: Contract suite
         run: npx svelte-kit sync && npm run contract -- --url http://localhost:8090 --token "$T1" --token2 "$T2" --club "$CLUB"
       - name: Server logs

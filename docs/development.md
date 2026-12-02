@@ -74,8 +74,8 @@ Without a server, IndexedDB is the main copy. With a server and a session, the s
 
 - The app stores a flight as three parts: the metadata (the summary, `hasTrack`, `clubs`, `club`), the track (`tracks`) and the imported file (`originals`). The synced item `data` is the metadata. A manual entry is a flight with `hasTrack: false`.
 - With a remote, every repository write goes to the server first. The cache changes only after the server accepted the write. The write sets `times[field]` for each changed field. The `sync` store (`collection:id`) keeps the server version of each item. Without a server, the repository writes no `sync` records. XC scores are a cache. They never sync.
-- A create sends `If-None-Match: *`. An update sends `If-Match` with the stored version.
-- If the server cannot be reached, the write throws an `OfflineError` and nothing changes. On a 412, the cache takes the server item and the write throws a `ConflictError`. The UI shows it as a toast. The user applies the change again. There is no merge.
+- A create sends `PutItem` with the `create` precondition. An update sends the stored version.
+- If the server cannot be reached, the write throws an `OfflineError` and nothing changes. On a conflict (`FAILED_PRECONDITION` or `ALREADY_EXISTS`), the cache takes the server item and the write throws a `ConflictError`. The UI shows it as a toast. The user applies the change again. There is no merge.
 - After the server accepted a flight item, the app uploads the original file and the parsed `track.json` one time. A failed upload is retried by the next pull. A pulled flight shows in the logbook from its metadata. The app fetches its fixes on first use.
 - A run of the engine goes through `flights`, `camera-paths` and `routes`. For each collection, it pulls the changes from the stored cursor, page by page. A pulled item replaces the cached one. Then the run retries unfinished track uploads.
 - When the user signs in to an account for the first time, `uploadAll` sends all local records. A record that fails is listed in the sync panel.
