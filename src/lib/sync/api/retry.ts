@@ -1,4 +1,5 @@
-import { create, createFileRegistry, fromJson } from '@bufbuild/protobuf';
+import { create, createFileRegistry, fromJson, type Message } from '@bufbuild/protobuf';
+import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import {
   type Duration,
   file_google_protobuf_duration,
@@ -36,7 +37,9 @@ const registry = createFileRegistry(
   })
 );
 
-export const RetryInfoSchema = registry.getMessage('google.rpc.RetryInfo')!;
+type RetryInfo = Message<'google.rpc.RetryInfo'> & { retryDelay?: Duration };
+
+export const RetryInfoSchema = registry.getMessage('google.rpc.RetryInfo') as GenMessage<RetryInfo>;
 
 /** The wait in ms that a RetryInfo detail asks for, or null without one. */
 export function retryDelayMs(details: { retryDelay?: Duration }[]): number | null {
