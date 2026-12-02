@@ -260,3 +260,37 @@ test('the new task formats download with their header', async ({ page }) => {
     expect(text.startsWith(head)).toBe(true);
   }
 });
+
+test('own OpenAir files are listed, can be hidden and deleted, and stay after reload', async ({ page }) => {
+  await page.goto('/plan');
+  await page.getByRole('button', { name: 'Airspace', exact: true }).click();
+  const text = [
+    'AC D',
+    'AN Test Zone',
+    'AL GND',
+    'AH FL65',
+    'DP 47:00:00 N 008:00:00 E',
+    'DP 47:00:00 N 008:30:00 E',
+    'DP 47:30:00 N 008:30:00 E',
+    'AC D',
+    'AN Broken',
+    'AL GND',
+    'AH FL65',
+    'DP nope'
+  ].join('\n');
+  await page
+    .getByLabel('Add OpenAir file')
+    .setInputFiles({ name: 'zones.txt', mimeType: 'text/plain', buffer: Buffer.from(text) });
+
+  await expect(page.getByText('zones.txt', { exact: true })).toBeVisible();
+  await expect(page.getByText('Airspaces: 1')).toBeVisible();
+  await expect(page.getByText(/1 lines skipped: line 12/)).toBeVisible();
+
+  const show = page.getByRole('checkbox', { name: 'Show zones.txt' });
+  await show.uncheck();
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Show zones.txt' })).not.toBeChecked();
+
+  await page.getByRole('button', { name: 'Delete zones.txt' }).click();
+  await expect(page.getByText('zones.txt', { exact: true })).toHaveCount(0);
+});
