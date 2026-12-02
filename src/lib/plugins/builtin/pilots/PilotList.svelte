@@ -160,6 +160,14 @@
     border-radius: var(--radius-sm);
     cursor: pointer;
   }
+  /* Wider hit area for a finger, the colour bar keeps its 4px look. */
+  @media (pointer: coarse) {
+    .swatch {
+      box-sizing: content-box;
+      padding-inline: 10px;
+      background-clip: content-box;
+    }
+  }
   .swatch::-webkit-color-swatch-wrapper {
     padding: 0;
   }
