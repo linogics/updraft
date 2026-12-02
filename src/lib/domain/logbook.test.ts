@@ -6,7 +6,8 @@ import {
   filterFromQuery,
   filterToQuery,
   monthlyHours,
-  NO_FILTER, totals,
+  NO_FILTER,
+  totals,
   totalXcPoints,
   yearlyHours
 } from './logbook';
