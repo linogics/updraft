@@ -74,16 +74,23 @@ export function totals(flights: Logged[]): { flights: number; seconds: number } 
   return { flights: flights.length, seconds };
 }
 
-/** Airtime in hours per calendar month (YYYY-MM), the last `months` months up to `now`, oldest first. */
-export function monthlyHours(flights: Logged[], months: number, now: Date): { month: string; hours: number }[] {
+/** Sum of `value` and flight count per calendar month (YYYY-MM), the last `months` months up to `now`, oldest first. */
+export function monthly<T extends Logged>(
+  flights: T[],
+  months: number,
+  now: Date,
+  value: (f: T) => number
+): { month: string; value: number; count: number }[] {
   const out = Array.from({ length: months }, (_, i) => {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1 - i), 1));
-    return { month: d.toISOString().slice(0, 7), hours: 0 };
+    return { month: d.toISOString().slice(0, 7), value: 0, count: 0 };
   });
   const index = new Map(out.map((m, i) => [m.month, i]));
   for (const f of flights) {
     const i = index.get(f.date.slice(0, 7));
-    if (i !== undefined) out[i].hours += (f.endTime - f.startTime) / 3_600_000;
+    if (i === undefined) continue;
+    out[i].value += value(f);
+    out[i].count++;
   }
 
   return out;
@@ -120,14 +127,25 @@ export function breakdown(flights: Logged[], key: 'year' | 'site' | 'glider'): B
   return key === 'year' ? out.sort((a, b) => b.label.localeCompare(a.label)) : out.sort((a, b) => b.hours - a.hours);
 }
 
-/** Airtime in hours per year, oldest first, without gaps between the first and last year. */
-export function yearlyHours(flights: Logged[]): { year: string; hours: number }[] {
+/** Sum of `value` and flight count per year, oldest first, without gaps between the first and last year. */
+export function yearly<T extends Logged>(
+  flights: T[],
+  value: (f: T) => number
+): { year: string; value: number; count: number }[] {
   if (!flights.length) return [];
-  const byYear = new Map(breakdown(flights, 'year').map((r) => [Number(r.label), r.hours]));
+  const byYear = new Map<number, { value: number; count: number }>();
+  for (const f of flights) {
+    const y = Number(f.date.slice(0, 4));
+    const e = byYear.get(y) ?? { value: 0, count: 0 };
+    e.value += value(f);
+    e.count++;
+    byYear.set(y, e);
+  }
+
   const years = [...byYear.keys()];
   const first = Math.min(...years);
   return Array.from({ length: Math.max(...years) - first + 1 }, (_, i) => ({
     year: String(first + i),
-    hours: byYear.get(first + i) ?? 0
+    ...(byYear.get(first + i) ?? { value: 0, count: 0 })
   }));
 }

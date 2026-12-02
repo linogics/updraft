@@ -5,15 +5,16 @@ import {
   filterFlights,
   filterFromQuery,
   filterToQuery,
-  monthlyHours,
+  monthly,
   NO_FILTER,
   totals,
   totalXcPoints,
-  yearlyHours
+  yearly
 } from './logbook';
 
 const HOUR = 3_600_000;
 const flight = (date: string, hours: number) => ({ date, startTime: 0, endTime: hours * HOUR });
+const hoursOf = (f: { startTime: number; endTime: number }) => (f.endTime - f.startTime) / HOUR;
 
 describe('logbook', () => {
   it('sums known xc points', () => {
@@ -31,20 +32,37 @@ describe('logbook', () => {
   });
 
   it('buckets hours per month and drops months out of range', () => {
-    const out = monthlyHours(
+    const out = monthly(
       [flight('2026-11-03', 2), flight('2026-11-20', 1), flight('2026-09-01', 0.5), flight('2025-01-01', 9)],
       3,
-      new Date('2026-11-22T12:00:00Z')
+      new Date('2026-11-22T12:00:00Z'),
+      hoursOf
     );
     expect(out).toEqual([
-      { month: '2026-09', hours: 0.5 },
-      { month: '2026-10', hours: 0 },
-      { month: '2026-11', hours: 3 }
+      { month: '2026-09', value: 0.5, count: 1 },
+      { month: '2026-10', value: 0, count: 0 },
+      { month: '2026-11', value: 3, count: 2 }
     ]);
   });
 
+  it('sums track km and counts flights so the caller can average', () => {
+    const fs = [
+      { ...flight('2026-11-03', 1), trackKm: 30 },
+      { ...flight('2026-11-20', 3), trackKm: 10 },
+      { ...flight('2026-11-21', 2), trackKm: undefined }
+    ];
+    const [m] = monthly(fs, 1, new Date('2026-11-22T12:00:00Z'), (f) => f.trackKm ?? 0);
+    expect(m).toEqual({ month: '2026-11', value: 40, count: 3 });
+
+    const [y] = yearly(fs, hoursOf);
+    expect(y.value / y.count).toBe(2);
+  });
+
   it('crosses the year boundary', () => {
-    expect(monthlyHours([], 2, new Date('2026-01-10T00:00:00Z')).map((m) => m.month)).toEqual(['2025-12', '2026-01']);
+    expect(monthly([], 2, new Date('2026-01-10T00:00:00Z'), hoursOf).map((m) => m.month)).toEqual([
+      '2025-12',
+      '2026-01'
+    ]);
   });
 
   it('breaks down by site with Unknown label, by hours', () => {
@@ -64,12 +82,12 @@ describe('logbook', () => {
   it('breaks down by year newest first and fills yearly gaps', () => {
     const fs = [flight('2024-05-01', 1), flight('2026-05-01', 2)];
     expect(breakdown(fs, 'year').map((r) => r.label)).toEqual(['2026', '2024']);
-    expect(yearlyHours(fs)).toEqual([
-      { year: '2024', hours: 1 },
-      { year: '2025', hours: 0 },
-      { year: '2026', hours: 2 }
+    expect(yearly(fs, hoursOf)).toEqual([
+      { year: '2024', value: 1, count: 1 },
+      { year: '2025', value: 0, count: 0 },
+      { year: '2026', value: 2, count: 1 }
     ]);
-    expect(yearlyHours([])).toEqual([]);
+    expect(yearly([], hoursOf)).toEqual([]);
   });
 });
 
