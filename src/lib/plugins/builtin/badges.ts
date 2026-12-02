@@ -37,7 +37,6 @@ export default {
       (l) => max(l, (x) => x.freeDistance),
       KM
     ),
-    def('xc-speed', 'XC speed', 'speed', [10, 15, 20, 25, 30, 40, 50, 60], (l) => max(l, (x) => x.xc?.speed), 1 / 3.6),
     def(
       'longest-flight',
       'Longest flight',
@@ -66,6 +65,15 @@ export default {
     ),
     def('sites', 'Sites', 'count', [1, 3, 5, 10, 20, 35, 50, 100], (l) => distinct(l, (x) => x.site)),
     def(
+      'flight-days',
+      'Flight days',
+      'count',
+      [5, 10, 25, 50, 100, 200, 400, 800],
+      (l) => new Set(l.map((x) => x.date)).size
+    ),
+    def('gliders', 'Gliders', 'count', [1, 2, 3, 4, 6, 8, 12, 20], (l) => distinct(l, (x) => x.glider)),
+    def('xc-speed', 'XC speed', 'speed', [10, 15, 20, 25, 30, 40, 50, 60], (l) => max(l, (x) => x.xc?.speed), 1 / 3.6),
+    def(
       'biggest-triangle',
       'Biggest triangle',
       'distance',
@@ -73,14 +81,6 @@ export default {
       (l) => max(l.filter(isTriangle), (x) => x.xc?.distance),
       KM
     ),
-    def('triangles', 'Triangles', 'count', [1, 3, 5, 10, 25, 50, 100, 200], (l) => count(l, isTriangle)),
-    def(
-      'flight-days',
-      'Flight days',
-      'count',
-      [5, 10, 25, 50, 100, 200, 400, 800],
-      (l) => new Set(l.map((x) => x.date)).size
-    ),
-    def('gliders', 'Gliders', 'count', [1, 2, 3, 4, 6, 8, 12, 20], (l) => distinct(l, (x) => x.glider))
+    def('triangles', 'Triangles', 'count', [1, 3, 5, 10, 25, 50, 100, 200], (l) => count(l, isTriangle))
   ]
 } satisfies BadgePlugin;
