@@ -4,6 +4,9 @@
   import { page } from '$app/state';
 
   import { airspaceChecks } from '#lib/airspace/airspaceChecks.svelte';
+  import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
+  import { airspacePrefs } from '#lib/airspace/prefs.svelte';
+  import { useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
   import CesiumView from '#lib/components/CesiumView.svelte';
   import LoadScreen from '#lib/components/LoadScreen.svelte';
   import MiniMap from '#lib/components/MiniMap.svelte';
@@ -39,6 +42,13 @@
     airspaceChecks.studio = studio;
     return () => (airspaceChecks.studio = null);
   });
+  // The violation check needs openAIP features and ground heights even when the 3D view and the chart are closed.
+  useAirspaces(() => studio);
+  useNeed(
+    () => studio,
+    'ground',
+    () => (airspacePrefs.show && !!airspacePrefs.key) || openAirFiles.visibleFeatures.length > 0
+  );
   // Scoring follows the XC switch, not whether the panel is open.
   useNeed(
     () => studio,

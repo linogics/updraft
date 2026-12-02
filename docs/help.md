@@ -82,6 +82,7 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
   - The pilot list is shown.
   - The AGL altitude mode is on.
   - An export with the HUD needs them.
+  - Airspaces from openAIP or own airspace files are shown.
 
   AGL shows a dash while the ground heights load, or when you are offline.
 
@@ -316,7 +317,7 @@ The altitude chart shows the airspaces that the selected pilot flies through, on
 In the studio, the Airspace panel lists each time the selected flight was inside an airspace: above the floor, below the ceiling and inside the outline. Each entry shows the time, the GPS altitude, the airspace name and its limits. Select an entry to jump to that time. In the altitude chart, a red band along the bottom marks the time spans of violations.
 
 - Airspaces from openAIP count when they are shown, except class G. Own airspace files always count while they are visible.
-- Limits above ground need ground heights. Until they are loaded, for example from the AGL chart, only a floor at the ground counts.
+- Limits above ground need ground heights. While they load, or when you are offline, only a floor at the ground counts.
 - Treat the list as a guide only. It uses the GPS altitude of the track and the modelled air pressure (QNH), so it is not legal proof.
 
 ### Own airspace files
