@@ -55,12 +55,13 @@
   }
 
   async function run(q: string) {
-    abort = new AbortController();
+    const ctl = new AbortController();
+    abort = ctl;
     try {
-      places = (await searchPlaces(q, getLocale(), abort.signal)).map((place) => ({ kind: 'place', place }));
+      places = (await searchPlaces(q, getLocale(), ctl.signal)).map((place) => ({ kind: 'place', place }));
     } catch {
       // Offline or blocked: keep the site results.
-      if (abort.signal.aborted) return;
+      if (ctl.signal.aborted) return;
     }
 
     announce(options.length ? m.place_search_count({ count: options.length }) : m.place_search_none());
