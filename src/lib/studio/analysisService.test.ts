@@ -22,6 +22,15 @@ describe('updraft/flight-analysis@1', () => {
       phaseShare: { thermalling: 0.3, gliding: 0.5, searching: 0.2 },
       glideRatio: null
     };
+    const efficiency = {
+      phaseTime: { thermalling: 1, gliding: 2, searching: 3 },
+      avgClimb: 1,
+      bestClimb: 2,
+      climbEfficiency: 0.5,
+      glideSpeed: 10,
+      overallSpeed: 5,
+      timeLost: 4
+    };
     const summary = (count: number) => ({
       count,
       avgStartAlt: null,
@@ -32,6 +41,7 @@ describe('updraft/flight-analysis@1', () => {
     });
     const studio = {
       flights: [{ flight: { id: 'a' }, analysis: { stats } }],
+      efficiencies: { a: efficiency },
       transitionSummary: (_lf: unknown, agl: boolean) => summary(agl ? 2 : 1)
     };
     provideAnalysisService(studio as never);
@@ -39,6 +49,8 @@ describe('updraft/flight-analysis@1', () => {
 
     expect(s.stats('a')).toBe(stats);
     expect(s.stats('x')).toBeNull();
+    expect(s.efficiency('a')).toBe(efficiency);
+    expect(s.efficiency('x')).toBeNull();
     expect(s.transitions('a', 'msl')).toEqual(summary(1));
     expect(s.transitions('a', 'agl')).toEqual(summary(2));
     expect(s.transitions('x', 'msl')).toBeNull();

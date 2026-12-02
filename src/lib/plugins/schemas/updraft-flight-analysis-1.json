@@ -24,6 +24,28 @@
         ]
       }
     },
+    "efficiency": {
+      "description": "Time per phase, average climb against the best climb, and glide against overall speed. The best climb is the best average climb of any thermal of all loaded flights. Thermals are the ones that pass the thermal filter.",
+      "access": "read",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "returns": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/FlightEfficiency"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
     "transitions": {
       "description": "Summary of the glides between climbs, with altitudes in `'msl'` or `'agl'`. AGL values are null until the ground heights load. Hold `ctx.need('ground')` while you ask for them.",
       "access": "read",
@@ -148,6 +170,100 @@
         "maxSink",
         "phaseShare",
         "glideRatio"
+      ]
+    },
+    "FlightEfficiency": {
+      "description": "How efficiently one flight used its time and the thermals of the day. All values are SI.",
+      "type": "object",
+      "properties": {
+        "phaseTime": {
+          "type": "object",
+          "properties": {
+            "thermalling": {
+              "type": "number"
+            },
+            "gliding": {
+              "type": "number"
+            },
+            "searching": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "thermalling",
+            "gliding",
+            "searching"
+          ],
+          "description": "Seconds per phase."
+        },
+        "avgClimb": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Average climb in m/s over the thermals, weighted by time. Null without thermal time."
+        },
+        "bestClimb": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The best average climb in m/s of any thermal of the loaded flights. Null if there is none."
+        },
+        "climbEfficiency": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`avgClimb` as a share of `bestClimb`, 0..1. Null if either is missing."
+        },
+        "glideSpeed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ground speed in m/s over the gliding phases. Null if there are none."
+        },
+        "overallSpeed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Track length divided by duration in m/s. Null for a zero duration."
+        },
+        "timeLost": {
+          "type": "number",
+          "description": "Seconds spent thermalling and searching."
+        }
+      },
+      "required": [
+        "phaseTime",
+        "avgClimb",
+        "bestClimb",
+        "climbEfficiency",
+        "glideSpeed",
+        "overallSpeed",
+        "timeLost"
       ]
     },
     "AltRef": {

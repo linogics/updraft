@@ -2,6 +2,7 @@ import type { Viewer } from 'cesium';
 
 import type { BeginCapture } from '#lib/cesium/capture';
 import { analyzeFlight } from '#lib/domain/analysis/analyze';
+import { bestClimbOf, computeEfficiency } from '#lib/domain/analysis/efficiency';
 import { DEFAULT_FILTER, filterThermals, type ThermalFilter } from '#lib/domain/analysis/filter';
 import {
   climbKinds,
@@ -11,7 +12,7 @@ import {
   type TransitionSummary
 } from '#lib/domain/analysis/transitions';
 import { type CameraTracks, type CameraView, DEFAULT_TRACKS } from '#lib/domain/cameraPath';
-import type { Flight, FlightAnalysis, PhaseKind, Thermal } from '#lib/domain/model';
+import type { Flight, FlightAnalysis, FlightEfficiency, PhaseKind, Thermal } from '#lib/domain/model';
 import {
   type BasemapId,
   type CameraMode,
@@ -131,6 +132,17 @@ export class StudioState {
   start = $derived(this.flights.length ? Math.min(...this.flights.map((f) => f.flight.fixes[0].t)) : 0);
   end = $derived(this.flights.length ? Math.max(...this.flights.map((f) => f.flight.fixes.at(-1)!.t)) : 0);
   selected = $derived(this.flights.find((f) => f.flight.id === this.selectedId) ?? this.flights[0]);
+  /** Best average climb of any filtered thermal of the loaded flights, m/s. Null if there is none. */
+  bestClimb = $derived(bestClimbOf(this.flights.map((f) => f.climbs.thermals)));
+  /** Efficiency by flight id. Computed when first read, again when flights or the thermal filter change. */
+  efficiencies = $derived(
+    Object.fromEntries(
+      this.flights.map((f): [string, FlightEfficiency] => [
+        f.flight.id,
+        computeEfficiency(f.source.fixes, f.analysis.phases, f.climbs.thermals, this.bestClimb)
+      ])
+    )
+  );
   /** Results of the loaded flights against the studio task, scored when first read. */
   readonly taskResults = new TaskResults(() => this.flights);
   /** True when flights start on different days, i.e. alignment matters. */
