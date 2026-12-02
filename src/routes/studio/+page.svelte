@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
 
+  import { airspaceChecks } from '#lib/airspace/airspaceChecks.svelte';
   import CesiumView from '#lib/components/CesiumView.svelte';
   import LoadScreen from '#lib/components/LoadScreen.svelte';
   import MiniMap from '#lib/components/MiniMap.svelte';
@@ -33,6 +34,11 @@
   import { trackFiles } from '#lib/ui/trackFiles';
 
   const studio = new StudioState();
+  // The chart and the airspace panel read the violations of the selected flight from here.
+  $effect(() => {
+    airspaceChecks.studio = studio;
+    return () => (airspaceChecks.studio = null);
+  });
   // Scoring follows the XC switch, not whether the panel is open.
   useNeed(
     () => studio,
