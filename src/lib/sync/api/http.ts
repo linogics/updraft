@@ -7,7 +7,7 @@ import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import type { SyncCollection } from '../types';
-import { retryDelayMs,RetryInfoSchema } from './retry';
+import { retryDelayMs, RetryInfoSchema } from './retry';
 
 export type Collection = SyncCollection;
 export type Fields = Record<string, unknown>;

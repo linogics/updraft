@@ -3,7 +3,8 @@ import {
   type Duration,
   file_google_protobuf_duration,
   FileDescriptorProtoSchema,
-  FileDescriptorSetSchema} from '@bufbuild/protobuf/wkt';
+  FileDescriptorSetSchema
+} from '@bufbuild/protobuf/wkt';
 
 // google.rpc.RetryInfo is not in the well-known types, so its descriptor is built here.
 const registry = createFileRegistry(
