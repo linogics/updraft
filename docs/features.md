@@ -74,6 +74,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Transitions between the remaining thermals (launch, glide, final glide) with distance, altitude loss, glide ratio and speed.
 - Stats: distance, takeoff and landing, altitudes, max climb and sink, glide ratio, speed made good, average leave and arrival altitude of climbs and lowest arrival.
 - Transition altitudes in MSL or AGL.
+- Efficiency panel: one column per pilot with the time per phase, average climb against the best climb of the day, glide speed against overall speed and the time lost climbing and searching. The Thermals list shows each climb as a share of the best climb.
 
 ## XC scoring
 

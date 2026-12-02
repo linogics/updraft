@@ -26,7 +26,7 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 ### Layout
 
 - The toolbar switches between **3D**, **2D** and **Split**.
-- The app has three docks: the left dock (pilots, climbs), the right dock (stats, XC) and the bottom dock (altitude chart, timeline). Drag the edge of a dock to resize it. You can also collapse a dock.
+- The app has three docks: the left dock (pilots, climbs), the right dock (stats, efficiency, XC) and the bottom dock (altitude chart, timeline). Drag the edge of a dock to resize it. You can also collapse a dock.
 - To use the keyboard, focus the edge. The arrow keys, Home and End resize the dock. Enter collapses it.
 - A dock without panels disappears. The views use its space.
 
@@ -167,6 +167,20 @@ The "Climbs & glides" panel has two tabs:
 The **Min gain** and **Min climb** sliders hide weak thermals. The filter applies to the list, the map, the timeline and "Next thermal".
 
 The stats switch the transition altitudes between MSL and AGL. With AGL, the altitude chart plots the height above ground. The chart header switches the chart between altitude, speed and vario. With MSL, the altitude view fills the ground under the selected pilot.
+
+### Efficiency
+
+The "Efficiency" panel compares the loaded pilots. It has one column for each visible pilot. The column of the selected pilot has a light background.
+
+- **Time per phase**: a bar with the share of thermalling, gliding and searching.
+- **Average climb**: total gain of the thermals divided by total thermal time.
+- **Climb vs best**: the average climb divided by the best climb of the day. The best climb is the highest average climb of any thermal of any loaded pilot. The panel shows it below the table.
+- **Glide speed**: distance in the gliding phases divided by the time in the gliding phases.
+- **Overall speed**: track length divided by flight duration.
+- **Time climbing** and **Time searching**: the time in these phases.
+- **Time lost**: time climbing plus time searching.
+
+Average climb and Climb vs best use only the thermals that pass the Min gain and Min climb filter. The phase times use all detected phases. The Thermals list shows the same percentage next to each climb. A dash means that the value does not exist, for example when a pilot has no thermal.
 
 ## XC score
 
