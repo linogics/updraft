@@ -28,6 +28,12 @@ export const BUILTIN_PLUGINS: readonly BuiltinPlugin[] = [
   { id: 'updraft/pilots', title: () => m.pilots_heading(), dock: 'left', load: () => import('./builtin/pilots') },
   { id: 'updraft/climbs', title: () => m.climbs_heading(), dock: 'left', load: () => import('./builtin/climbs') },
   { id: 'updraft/stats', title: () => m.panel_stats(), dock: 'right', load: () => import('./builtin/stats') },
+  {
+    id: 'updraft/efficiency',
+    title: () => m.panel_efficiency(),
+    dock: 'right',
+    load: () => import('./builtin/efficiency')
+  },
   { id: 'updraft/track', title: () => m.track_menu(), dock: 'right', load: () => import('./builtin/track') },
   { id: 'updraft/scene', title: () => m.panel_scene(), dock: 'right', load: () => import('./builtin/scene') },
   {
