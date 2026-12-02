@@ -9,7 +9,7 @@
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
   import { qnhState } from '#lib/airspace/qnh.svelte';
   import { studioAirspaces, useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
-  import { resampleSeries } from '#lib/domain/timeline';
+  import { indexAt, resampleSeries } from '#lib/domain/timeline';
   import { m } from '#lib/paraglide/messages';
   import { altRefPrefs } from '#lib/state/altRefPrefs.svelte';
   import { CHART_MODES, type ChartMode } from '#lib/state/chartModePrefs';
@@ -152,26 +152,13 @@
     ctx.restore();
   }
 
-  /** Index of the last fix at or before t seconds. */
-  function fixAt(fixes: { t: number }[], t: number): number {
-    let lo = 0;
-    let hi = fixes.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (fixes[mid].t / 1000 <= t) lo = mid;
-      else hi = mid - 1;
-    }
-
-    return lo;
-  }
-
   /** Airspaces the selected track is inside at t seconds. */
   function airspacesAt(t: number): { label: string; color: string }[] {
     const sel = studio.selected;
     if (mode !== 'alt' || !sel?.visible) return [];
     const { fixes } = sel.flight;
     if (t < fixes[0].t / 1000 || t > fixes[fixes.length - 1].t / 1000) return [];
-    const i = fixAt(fixes, t);
+    const i = indexAt(fixes, t * 1000);
     return crossings
       .filter((c) => c.ranges.some(([a, b]) => i >= a && i <= b))
       .map((c) => ({
@@ -502,7 +489,7 @@
         {#each tooltip.rows as r (r.name)}
           <div class="tip-row"><span class="dot" style:background={r.color}></span>{r.name}<b>{r.alt}</b></div>
         {/each}
-        {#each tooltip.airspaces as a (a.label)}
+        {#each tooltip.airspaces as a, i (i)}
           <div class="tip-row"><span class="dot" style:background={a.color}></span>{a.label}</div>
         {/each}
       </div>
