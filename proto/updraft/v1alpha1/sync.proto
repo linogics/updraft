@@ -12,7 +12,8 @@ service SyncService {
   rpc GetItem(GetItemRequest) returns (GetItemResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Creates or changes an item. See Precondition for the errors.
+  // Creates or changes an item. See Precondition for the errors. A missing precondition or `data` over
+  // Limits.max_item_bytes answers INVALID_ARGUMENT. A version precondition on a missing item answers NOT_FOUND.
   rpc PutItem(PutItemRequest) returns (PutItemResponse);
   // Leaves a tombstone. A stale version answers FAILED_PRECONDITION with the current Item.
   rpc DeleteItem(DeleteItemRequest) returns (DeleteItemResponse);
@@ -61,6 +62,7 @@ message Item {
   // - `tags`: club tags, with FEATURE_CLUB_TAGS.
   bytes data = 4;
   // Each top level field of `data` mapped to the client clock time of its last change, in milliseconds.
+  // The server stores it as is and does not check the keys.
   map<string, double> times = 5;
 }
 
@@ -126,9 +128,9 @@ message PutOriginalRequest {
   string flight_id = 1;
   // The uploaded file, for example IGC or GPX.
   bytes content = 2;
-  // The media type of the file.
+  // The media type of the file, at most 200 characters.
   string content_type = 3;
-  // The file name, used for downloads.
+  // The file name, used for downloads, at most 200 characters.
   string name = 4;
 }
 
