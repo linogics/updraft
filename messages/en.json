@@ -25,6 +25,7 @@
   "airtime_hours": "{h} h {min}",
   "airtime_minutes": "{min} min",
   "altref_label": "Altitude reference",
+  "backup_bad_airspace_files": "A file in the backup is not a valid OpenAir airspace file.",
   "backup_bad_camera": "The backup contains broken camera keys.",
   "backup_bad_flight": "The backup contains a flight without id or track.",
   "backup_bad_manual": "The backup contains a broken manual entry.",

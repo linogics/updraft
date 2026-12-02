@@ -25,6 +25,7 @@
   "airtime_hours": "{h} h {min}",
   "airtime_minutes": "{min} min",
   "altref_label": "Référence d'altitude",
+  "backup_bad_airspace_files": "Un fichier de la sauvegarde n'est pas un fichier d'espace aérien OpenAir valide.",
   "backup_bad_camera": "La sauvegarde contient des images clés caméra défectueuses.",
   "backup_bad_flight": "La sauvegarde contient un vol sans identifiant ni trace.",
   "backup_bad_manual": "La sauvegarde contient une saisie manuelle défectueuse.",

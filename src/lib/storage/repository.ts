@@ -1,3 +1,4 @@
+import type { OpenAirRecord } from '../airspace/openairDb';
 import type { CameraTracks } from '../domain/cameraPath';
 import { distance } from '../domain/geo';
 import type { Flight } from '../domain/model';
@@ -17,6 +18,8 @@ export interface Backup {
   routes?: SavedPlan[];
   /** Missing in backups from before the plugin list. */
   plugins?: { id: string; name: string; url: string }[];
+  /** Own OpenAir airspace files. Missing in older backups. */
+  airspaceFiles?: OpenAirRecord[];
   prefs: Record<string, unknown>;
   ionToken?: string;
   openaipKey?: string;

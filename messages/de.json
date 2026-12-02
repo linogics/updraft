@@ -25,6 +25,7 @@
   "airtime_hours": "{h} Std {min}",
   "airtime_minutes": "{min} Min",
   "altref_label": "Höhenbezug",
+  "backup_bad_airspace_files": "Eine Datei im Backup ist keine gültige OpenAir-Luftraumdatei.",
   "backup_bad_camera": "Das Backup enthält fehlerhafte Kamera-Keys.",
   "backup_bad_flight": "Das Backup enthält einen Flug ohne ID oder Track.",
   "backup_bad_manual": "Das Backup enthält einen fehlerhaften manuellen Eintrag.",

@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PLUGIN_DOCKS } from '#lib/studio/plugins';
 
-import { restoreBackup } from './backup';
+import { listOpenAir } from '../airspace/openairDb';
+import { buildBackup, restoreBackup } from './backup';
 
 const ok = { app: 'updraft', version: 1, flights: [], manual: [], cameraPaths: [] };
 
@@ -79,5 +80,33 @@ describe('restoreBackup validation', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  describe('OpenAir files', () => {
+    const file = (id: string) => ({ id, name: `${id}.txt`, text: 'AC D', color: '#aabbcc', visible: true, addedAt: 1 });
+
+    it('rejects broken entries and accepts old backups without the field', async () => {
+      await expect(restoreBackup({ ...ok, airspaceFiles: 5 }, 'merge')).rejects.toThrow('OpenAir');
+      await expect(restoreBackup({ ...ok, airspaceFiles: [{ ...file('x'), color: 'red' }] }, 'merge')).rejects.toThrow(
+        'OpenAir'
+      );
+      await expect(restoreBackup({ ...ok, airspaceFiles: [{ ...file('x'), visible: 1 }] }, 'merge')).rejects.toThrow(
+        'OpenAir'
+      );
+      await expect(restoreBackup(ok, 'merge')).resolves.toBeDefined();
+    });
+
+    it('merges missing ids, replaces the list and exports it', async () => {
+      await restoreBackup({ ...ok, airspaceFiles: [file('a')] }, 'replace');
+      await restoreBackup({ ...ok, airspaceFiles: [{ ...file('a'), name: 'changed' }, file('b')] }, 'merge');
+      expect((await listOpenAir()).map((f) => [f.id, f.name])).toEqual([
+        ['a', 'a.txt'],
+        ['b', 'b.txt']
+      ]);
+      expect((await buildBackup(false)).airspaceFiles).toHaveLength(2);
+
+      await restoreBackup({ ...ok, airspaceFiles: [file('c')] }, 'replace');
+      expect((await listOpenAir()).map((f) => f.id)).toEqual(['c']);
+    });
   });
 });
