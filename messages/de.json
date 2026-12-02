@@ -833,5 +833,19 @@
   "place_search_sites": "Deine Startplätze",
   "place_search_places": "Orte",
   "place_search_count": "{count} Ergebnisse",
-  "place_search_none": "Keine Ergebnisse"
+  "place_search_none": "Keine Ergebnisse",
+  "logbook_distance": "Streckenlänge",
+  "logbook_filter_search": "Suche",
+  "logbook_filter_summary": "Filter",
+  "logbook_filter_summary_count": "Filter ({count})",
+  "logbook_filter_from": "Von",
+  "logbook_filter_to": "Bis",
+  "logbook_filter_site": "Startplatz",
+  "logbook_filter_glider": "Gleitschirm",
+  "logbook_filter_min_km": "Mindestlänge des Tracks (km)",
+  "logbook_filter_min_min": "Mindestdauer (min)",
+  "logbook_filter_clear_all": "Alle löschen",
+  "logbook_filter_remove": "Filter {label} entfernen",
+  "logbook_filter_none": "Kein Flug passt zu den Filtern.",
+  "logbook_filter_status": "{shown} von {total} Flügen"
 }

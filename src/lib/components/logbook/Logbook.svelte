@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { goto, replaceState } from '$app/navigation';
 
   import { countsForBadges } from '#lib/badges/local';
   import { shareFlight } from '#lib/club/share';
@@ -15,7 +15,18 @@
   import UrlOpen from '#lib/components/UrlOpen.svelte';
   import { buildDemoFlights } from '#lib/demo/demoFlights';
   import { localDate } from '#lib/domain/formats/common';
-  import { breakdown, monthlyHours, totals, totalXcPoints, yearlyHours } from '#lib/domain/logbook';
+  import {
+    breakdown,
+    filterFlights,
+    filterFromQuery,
+    filterToQuery,
+    type LogFilter,
+    monthlyHours,
+    NO_FILTER,
+    totals,
+    totalXcPoints,
+    yearlyHours
+  } from '#lib/domain/logbook';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
   import type { FlightsService, FlightSummary } from '#lib/plugins/api';
@@ -60,22 +71,44 @@
   });
 
   const u = $derived(unitPrefs.units);
-  const sum = $derived(totals(flights));
-  const longest = $derived(Math.max(0, ...flights.map((f) => f.endTime - f.startTime)));
-  const highest = $derived(Math.max(0, ...flights.map((f) => f.maxAlt ?? 0)));
+  let filter = $state<LogFilter>({ ...NO_FILTER });
+  let mounted = $state(false);
+  const shown = $derived(filterFlights(flights, filter));
+  const sum = $derived(totals(shown));
+  const km = $derived(shown.reduce((acc, f) => acc + (f.trackKm ?? 0), 0));
+  const longest = $derived(Math.max(0, ...shown.map((f) => f.endTime - f.startTime)));
+  const highest = $derived(Math.max(0, ...shown.map((f) => f.maxAlt ?? 0)));
+  const sites = $derived([...new Set(flights.flatMap((f) => (f.site ? [f.site] : [])))].sort());
+  const gliders = $derived([...new Set(flights.flatMap((f) => (f.glider ? [f.glider] : [])))].sort());
+  // Minimum track length is always in km, whatever the unit prefs are. shortcut: convert when users ask.
+  const chips = $derived(
+    (
+      [
+        ['q', m.logbook_filter_search(), filter.q.trim()],
+        ['from', m.logbook_filter_from(), filter.from],
+        ['to', m.logbook_filter_to(), filter.to],
+        ['site', m.logbook_filter_site(), filter.site],
+        ['glider', m.logbook_filter_glider(), filter.glider],
+        ['minKm', m.logbook_filter_min_km(), filter.minKm || ''],
+        ['minMin', m.logbook_filter_min_min(), filter.minMin || '']
+      ] as const
+    ).filter((c) => c[2] !== '')
+  );
+  const active = $derived(chips.length > 0);
+  const extra = $derived(chips.filter((c) => c[0] !== 'q').length);
   const monthFmt = new Intl.DateTimeFormat(getLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const months = $derived(
-    monthlyHours(flights, 12, new Date()).map((m) => ({
+    monthlyHours(shown, 12, new Date()).map((m) => ({
       label: monthFmt.format(new Date(m.month + '-01')),
       hours: m.hours
     }))
   );
-  const years = $derived(yearlyHours(flights).map((y) => ({ label: y.year, hours: y.hours })));
+  const years = $derived(yearlyHours(shown).map((y) => ({ label: y.year, hours: y.hours })));
   const points = $derived(Object.fromEntries(Object.entries(xc).flatMap(([id, s]) => (s ? [[id, s.points]] : []))));
-  const rows = $derived(breakdown(flights, by));
-  const xcTotal = $derived(totalXcPoints(flights, points));
+  const rows = $derived(breakdown(shown, by));
+  const xcTotal = $derived(totalXcPoints(shown, points));
   const xcRows = $derived(
-    flights.flatMap((f) => (xc[f.id] ? [{ f, s: xc[f.id]! }] : [])).sort((a, b) => b.s.points - a.s.points)
+    shown.flatMap((f) => (xc[f.id] ? [{ f, s: xc[f.id]! }] : [])).sort((a, b) => b.s.points - a.s.points)
   );
   const todo = $derived(flights.filter((f) => !f.manual));
   const scored = $derived(todo.filter((f) => f.id in xc).length);
@@ -230,7 +263,18 @@
     await refresh();
   }
 
+  function clearChip(key: (typeof chips)[number][0]) {
+    filter = { ...filter, [key]: NO_FILTER[key] };
+  }
+
+  $effect(() => {
+    const q = filterToQuery(filter);
+    if (mounted) untrack(() => void replaceState(q.size ? `?${q}` : location.pathname, {}));
+  });
+
   onMount(() => {
+    filter = filterFromQuery(new URL(location.href).searchParams);
+    mounted = true;
     // Chromium: track files opened with the installed app arrive here (file_handlers in the manifest).
     window.launchQueue?.setConsumer((params) => {
       void Promise.all(params.files.map((handle) => handle.getFile())).then(importFiles);
@@ -400,7 +444,9 @@
 
   <p class="errors" role="alert">{shareError}</p>
 
-  {#if flights.length}
+  {#if active && flights.length && !shown.length}
+    <p class="muted">{m.logbook_filter_none()}</p>
+  {:else if shown.length}
     <div class="scroll">
       <table>
         <thead>
@@ -418,7 +464,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each flights as f (f.id)}
+          {#each shown as f (f.id)}
             <tr>
               <td>
                 <input
@@ -566,6 +612,10 @@
         <dd>{ready ? sum.flights : '–'}</dd>
       </div>
       <div>
+        <dt>{m.logbook_distance()}</dt>
+        <dd>{ready && km ? formatDistance(km * 1000, u) : '–'}</dd>
+      </div>
+      <div>
         <dt>{m.logbook_longest()}</dt>
         <dd>{ready && longest ? formatAirtime(longest) : '–'}</dd>
       </div>
@@ -575,6 +625,72 @@
       </div>
     </dl>
   </header>
+
+  <search class="filters">
+    <div class="bar">
+      <label class="field grow">
+        {m.logbook_filter_search()}
+        <input
+          type="search"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="search"
+          bind:value={filter.q}
+        />
+      </label>
+      <details>
+        <summary>{extra ? m.logbook_filter_summary_count({ count: extra }) : m.logbook_filter_summary()}</summary>
+        <div class="fields">
+          <label class="field">{m.logbook_filter_from()} <input type="date" bind:value={filter.from} /></label>
+          <label class="field">{m.logbook_filter_to()} <input type="date" bind:value={filter.to} /></label>
+          <label class="field">
+            {m.logbook_filter_site()}
+            <input list="logbook-sites" autocomplete="off" bind:value={filter.site} />
+          </label>
+          <label class="field">
+            {m.logbook_filter_glider()}
+            <input list="logbook-gliders" autocomplete="off" bind:value={filter.glider} />
+          </label>
+          <label class="field">
+            {m.logbook_filter_min_km()}
+            <input type="number" min="0" step="any" bind:value={filter.minKm} />
+          </label>
+          <label class="field">
+            {m.logbook_filter_min_min()}
+            <input type="number" min="0" step="any" bind:value={filter.minMin} />
+          </label>
+        </div>
+      </details>
+    </div>
+    <datalist id="logbook-sites">
+      {#each sites as s (s)}<option value={s}></option>{/each}
+    </datalist>
+    <datalist id="logbook-gliders">
+      {#each gliders as g (g)}<option value={g}></option>{/each}
+    </datalist>
+    {#if active}
+      <div class="chips">
+        {#each chips as [key, label, value] (key)}
+          <button
+            type="button"
+            class="chip"
+            aria-label={m.logbook_filter_remove({ label: `${label}: ${value}` })}
+            onclick={() => clearChip(key)}
+          >
+            {label}: {value} ✕
+          </button>
+        {/each}
+        {#if chips.length > 1}
+          <button type="button" onclick={() => (filter = { ...NO_FILTER })}>{m.logbook_filter_clear_all()}</button>
+        {/if}
+      </div>
+    {/if}
+    <p class="sr" role="status">
+      {active && ready ? m.logbook_filter_status({ shown: shown.length, total: flights.length }) : ''}
+    </p>
+  </search>
 
   <div class="columns">
     <PanelColumn layout={logbookLayout} column="main" label={COLUMN_LABELS.main} labels={COLUMN_LABELS} {panels} />
@@ -624,6 +740,36 @@
     margin: 0;
     font: 500 30px/1 var(--display);
     font-variant-numeric: tabular-nums;
+  }
+  .filters {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .bar,
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-2);
+  }
+  .field {
+    display: grid;
+    gap: 2px;
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+  .grow {
+    flex: 1 1 14em;
+  }
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  .chip {
+    border-radius: 999px;
+    font-size: var(--text-sm);
   }
   .airtime {
     display: grid;

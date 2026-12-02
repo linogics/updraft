@@ -833,5 +833,19 @@
   "place_search_sites": "Your sites",
   "place_search_places": "Places",
   "place_search_count": "{count} results",
-  "place_search_none": "No results"
+  "place_search_none": "No results",
+  "logbook_distance": "track length",
+  "logbook_filter_search": "Search",
+  "logbook_filter_summary": "Filters",
+  "logbook_filter_summary_count": "Filters ({count})",
+  "logbook_filter_from": "From",
+  "logbook_filter_to": "To",
+  "logbook_filter_site": "Site",
+  "logbook_filter_glider": "Glider",
+  "logbook_filter_min_km": "Minimum track length (km)",
+  "logbook_filter_min_min": "Minimum duration (min)",
+  "logbook_filter_clear_all": "Clear all",
+  "logbook_filter_remove": "Remove filter {label}",
+  "logbook_filter_none": "No flights match the filters.",
+  "logbook_filter_status": "{shown} of {total} flights"
 }

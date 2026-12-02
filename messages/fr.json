@@ -833,5 +833,19 @@
   "place_search_sites": "Vos sites",
   "place_search_places": "Lieux",
   "place_search_count": "{count} résultats",
-  "place_search_none": "Aucun résultat"
+  "place_search_none": "Aucun résultat",
+  "logbook_distance": "longueur du tracé",
+  "logbook_filter_search": "Recherche",
+  "logbook_filter_summary": "Filtres",
+  "logbook_filter_summary_count": "Filtres ({count})",
+  "logbook_filter_from": "Du",
+  "logbook_filter_to": "Au",
+  "logbook_filter_site": "Site",
+  "logbook_filter_glider": "Voile",
+  "logbook_filter_min_km": "Longueur minimale du tracé (km)",
+  "logbook_filter_min_min": "Durée minimale (min)",
+  "logbook_filter_clear_all": "Tout effacer",
+  "logbook_filter_remove": "Retirer le filtre {label}",
+  "logbook_filter_none": "Aucun vol ne correspond aux filtres.",
+  "logbook_filter_status": "{shown} vols sur {total}"
 }
