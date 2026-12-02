@@ -10,6 +10,7 @@
   import BarChart from '#lib/components/logbook/BarChart.svelte';
   import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
   import Sync from '#lib/components/logbook/Sync.svelte';
+  import TagInput from '#lib/components/logbook/TagInput.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import { panelStatus } from '#lib/components/studio/panelActions.svelte';
   import UrlOpen from '#lib/components/UrlOpen.svelte';
@@ -17,6 +18,7 @@
   import { localDate } from '#lib/domain/formats/common';
   import {
     breakdown,
+    cleanTags,
     filterFlights,
     filterFromQuery,
     filterToQuery,
@@ -59,7 +61,7 @@
 
   let editTrack: EditTrackDialog;
   let editing = $state<string | null>(null);
-  let draft = $state({ date: '', pilot: '', site: '', glider: '', notes: '' });
+  let draft = $state({ date: '', pilot: '', site: '', glider: '', notes: '', tags: [] as string[] });
   let adding = $state(false);
   const manual = $state({
     date: localDate(Date.now()),
@@ -80,6 +82,7 @@
   const longestKm = $derived(Math.max(0, ...shown.map((f) => f.trackKm ?? 0)));
   const highest = $derived(Math.max(0, ...shown.map((f) => f.maxAlt ?? 0)));
   const sites = $derived([...new Set(flights.flatMap((f) => (f.site ? [f.site] : [])))].sort());
+  const allTags = $derived([...new Set(flights.flatMap((f) => f.tags ?? []))].sort());
   const gliders = $derived([...new Set(flights.flatMap((f) => (f.glider ? [f.glider] : [])))].sort());
   // Minimum track length is always in km, whatever the unit prefs are. shortcut: convert when users ask.
   const chips = $derived(
@@ -259,7 +262,14 @@
 
   function edit(f: FlightSummary) {
     editing = f.id;
-    draft = { date: f.date, pilot: f.pilot, site: f.site ?? '', glider: f.glider ?? '', notes: f.notes ?? '' };
+    draft = {
+      date: f.date,
+      pilot: f.pilot,
+      site: f.site ?? '',
+      glider: f.glider ?? '',
+      notes: f.notes ?? '',
+      tags: [...(f.tags ?? [])]
+    };
   }
 
   async function saveEdit() {
@@ -269,7 +279,8 @@
       pilot: draft.pilot.trim() || 'Unknown',
       site: draft.site.trim() || null,
       glider: draft.glider.trim() || null,
-      notes: draft.notes
+      notes: draft.notes,
+      tags: cleanTags(draft.tags)
     });
     editing = null;
     await refresh();
@@ -605,6 +616,10 @@
                     <label class="wide">
                       {m.logbook_col_notes()} <textarea rows="2" bind:value={draft.notes}></textarea>
                     </label>
+                    <div class="wide">
+                      {m.logbook_tags()}
+                      <TagInput bind:tags={draft.tags} suggestions={allTags} />
+                    </div>
                     <div class="actions">
                       <button type="submit">{m.common_save()}</button><button
                         type="button"
@@ -919,7 +934,8 @@
     border-radius: var(--radius-lg);
     background: var(--surface);
   }
-  .form label {
+  .form label,
+  .form div.wide {
     display: grid;
     gap: 2px;
     font-size: var(--text-sm);
