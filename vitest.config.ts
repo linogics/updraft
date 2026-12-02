@@ -21,7 +21,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+          include: ['src/**/*.test.ts', 'scripts/**/*.test.ts', 'packages/**/src/**/*.test.ts'],
           exclude: ['src/**/*.client.*test.ts', 'node_modules/**'],
           environment: 'node'
         }

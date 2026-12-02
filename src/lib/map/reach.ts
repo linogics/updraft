@@ -1,4 +1,5 @@
-import { destination, type LatLon } from '../domain/geo';
+import { destination, type LatLon } from '@linogics/updraft-analysis/domain/geo';
+
 import { type GlideParams, groundGlide, rayRange } from '../domain/glide';
 import { groundSeries } from './groundHeights';
 

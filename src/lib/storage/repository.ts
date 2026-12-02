@@ -1,7 +1,8 @@
+import { distance } from '@linogics/updraft-analysis/domain/geo';
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
+
 import type { OpenAirRecord } from '../airspace/openairDb';
 import type { CameraTracks } from '../domain/cameraPath';
-import { distance } from '../domain/geo';
-import type { Flight } from '../domain/model';
 import type { SavedPlan } from '../plan/saved';
 import type { FlightSummary, ManualEntry, MetaPatch } from '../plugins/api';
 

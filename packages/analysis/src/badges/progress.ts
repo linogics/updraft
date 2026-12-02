@@ -1,5 +1,44 @@
-import type { ClubStats } from '#lib/club/stats';
-import type { BadgeDef, BadgeFlight } from '#lib/plugins/badgeKind';
+import type { ClubStats } from '../club/stats';
+
+// Declared again here so the package stands alone. The app checks that it equals the plugin API shape.
+/** One flight as badges see it. All values are SI. Convert them for display only. */
+export interface BadgeFlight {
+  /** Flight date, `YYYY-MM-DD`. */
+  date: string;
+  /** Takeoff site name, or null when unknown. The name may be blank. It may differ in case between flights. */
+  site: string | null;
+  /** Glider name, or null when unknown. The name may be blank. It may differ in case between flights. */
+  glider: string | null;
+  /** Airtime in seconds. */
+  durationS: number;
+  /** Free distance in metres. It is the larger of the free route and the distance from takeoff. */
+  freeDistance: number;
+  /** Highest altitude in metres above sea level. */
+  maxAltMsl: number;
+  /** Highest altitude minus takeoff altitude, in metres. */
+  maxGain: number;
+  /** Highest height above ground in metres. Missing when no ground heights were available. */
+  maxAgl?: number;
+  /** Best average climb of one thermal in m/s. */
+  bestClimb: number;
+  /** Biggest altitude gain of one thermal in metres. */
+  bestThermalGain: number;
+  /** The best scored route of the flight. Missing when no route scored. */
+  xc?: {
+    /** Route type: `free`, `flat` (flat triangle), `fai` (FAI triangle), `oar` or `oar2` (out-and-return). */
+    kind: string;
+    /** Route length in metres. */
+    distance: number;
+    /** Average speed in m/s from the first to the last route point. Missing for closed routes. */
+    speed?: number;
+  };
+}
+
+/** The part of a badge definition that progress needs. */
+export interface BadgeDef {
+  thresholds: readonly number[];
+  value(flights: BadgeFlight[]): number;
+}
 
 export const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'cloudbase', 'stratos', 'legend'] as const;
 export type Tier = (typeof TIERS)[number];

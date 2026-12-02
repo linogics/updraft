@@ -1,7 +1,7 @@
+import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
 import FitParser from 'fit-file-parser';
 
 import { m } from '../../paraglide/messages';
-import type { Fix, Flight } from '../model';
 import { toFlight } from './common';
 
 export async function readFit(buf: ArrayBuffer, sourceName: string): Promise<Flight> {

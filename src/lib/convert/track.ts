@@ -1,4 +1,4 @@
-import type { Fix, Flight } from '#lib/domain/model';
+import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const nameOrNull = (v: unknown) => v === null || typeof v === 'string';

@@ -1,6 +1,6 @@
 import { scoringRules } from 'igc-xc-score';
 
-import type { LeagueRule } from '#lib/plugins/api';
+import type { LeagueRule } from './types';
 
 type Rule = Record<string, unknown>;
 

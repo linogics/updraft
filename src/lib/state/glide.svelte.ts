@@ -1,4 +1,5 @@
-import type { LatLon } from '#lib/domain/geo';
+import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+
 import type { GlideParams } from '#lib/domain/glide';
 
 const KEY = 'updraft.glide';

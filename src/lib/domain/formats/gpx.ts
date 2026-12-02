@@ -1,5 +1,6 @@
+import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
+
 import { m } from '../../paraglide/messages';
-import type { Fix, Flight } from '../model';
 import { toFlight, xmlEscape, xmlTexts } from './common';
 
 export function readGpx(text: string, sourceName: string): Flight {

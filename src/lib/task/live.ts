@@ -1,5 +1,6 @@
-import { distance, type LatLon } from '#lib/domain/geo';
-import type { Fix } from '#lib/domain/model';
+import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
+
 import { radiusOf, type TaskPoint } from '#lib/domain/task';
 import { indexAt, positionAt } from '#lib/domain/timeline';
 

@@ -1,4 +1,5 @@
-import type { LatLon } from '#lib/domain/geo';
+import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+
 import { MAX_ROUTE_POINTS } from '#lib/domain/route';
 import { DEFAULT_TASK } from '#lib/domain/task';
 import type { PlanInput, PlansEvent, PlansService, SavedPlanInfo } from '#lib/plugins/api';

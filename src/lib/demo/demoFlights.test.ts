@@ -1,6 +1,6 @@
+import { analyzeFlight } from '@linogics/updraft-analysis/domain/analysis/analyze';
 import { describe, expect, it } from 'vitest';
 
-import { analyzeFlight } from '../domain/analysis/analyze';
 import { buildDemoFlights } from './demoFlights';
 import groundGrid from './groundGrid.json';
 

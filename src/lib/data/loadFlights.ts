@@ -1,4 +1,5 @@
-import type { Flight } from '#lib/domain/model';
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
+
 import type { FlightsService } from '#lib/plugins/api';
 import { services } from '#lib/plugins/services';
 

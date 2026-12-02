@@ -4,6 +4,9 @@
   "private": true,
   "license": "BSD-3-Clause",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "imports": {
     "#lib/*": "./src/lib/*"
   },
@@ -57,13 +60,12 @@
     "yaml": "^2.9.1"
   },
   "dependencies": {
+    "@linogics/updraft-analysis": "*",
     "@lucide/svelte": "^1.83.0",
     "@mapbox/vector-tile": "^3.0.0",
     "cesium": "^1.147.0",
     "fit-file-parser": "^6.2.10",
     "idb": "^8.0.4",
-    "igc-parser": "^2.0.0",
-    "igc-xc-score": "^1.8.0",
     "jsqr": "1.4.0",
     "maplibre-gl": "^6.20.0",
     "mediabunny": "1.66.5",

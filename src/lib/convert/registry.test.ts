@@ -1,8 +1,8 @@
+import { buildIgc } from '@linogics/updraft-analysis/domain/testing/igc-builder';
 import { describe, expect, it, vi } from 'vitest';
 
 import { writeGpx } from '#lib/domain/formats/gpx';
 import { readIgc } from '#lib/domain/formats/igc';
-import { buildIgc } from '#lib/domain/testing/igc-builder';
 import { pluginPrefs } from '#lib/plugins/pluginPrefs.svelte';
 
 import { clashOf, converters, formatOf, readers, readTrack, sniffFormat, writers, writeTrack } from './registry';

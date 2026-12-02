@@ -1,6 +1,6 @@
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { describe, expect, it } from 'vitest';
 
-import type { Fix } from './model';
 import { smoothPath } from './smooth';
 
 const fix = (i: number, lat: number, lon: number, alt = 1000, t = i * 1000): Fix => ({ t, lat, lon, alt });

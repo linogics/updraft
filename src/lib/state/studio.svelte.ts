@@ -1,18 +1,24 @@
-import type { Viewer } from 'cesium';
-
-import type { BeginCapture } from '#lib/cesium/capture';
-import { analyzeFlight } from '#lib/domain/analysis/analyze';
-import { bestClimbOf, computeEfficiency } from '#lib/domain/analysis/efficiency';
-import { DEFAULT_FILTER, filterThermals, type ThermalFilter } from '#lib/domain/analysis/filter';
+import { analyzeFlight } from '@linogics/updraft-analysis/domain/analysis/analyze';
+import { bestClimbOf, computeEfficiency } from '@linogics/updraft-analysis/domain/analysis/efficiency';
+import { DEFAULT_FILTER, filterThermals, type ThermalFilter } from '@linogics/updraft-analysis/domain/analysis/filter';
 import {
   climbKinds,
   extractTransitions,
   summarizeTransitions,
   type Transition,
   type TransitionSummary
-} from '#lib/domain/analysis/transitions';
+} from '@linogics/updraft-analysis/domain/analysis/transitions';
+import type {
+  Flight,
+  FlightAnalysis,
+  FlightEfficiency,
+  PhaseKind,
+  Thermal
+} from '@linogics/updraft-analysis/domain/model';
+import type { Viewer } from 'cesium';
+
+import type { BeginCapture } from '#lib/cesium/capture';
 import { type CameraTracks, type CameraView, DEFAULT_TRACKS } from '#lib/domain/cameraPath';
-import type { Flight, FlightAnalysis, FlightEfficiency, PhaseKind, Thermal } from '#lib/domain/model';
 import {
   type BasemapId,
   type CameraMode,

@@ -1,7 +1,7 @@
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { describe, expect, it } from 'vitest';
 
-import type { Fix } from './model';
-import { cutTrack, detectTakeoffLanding, mergeTracks, removeSpikes } from './trackEdit';
+import { cutTrack, mergeTracks, removeSpikes } from './trackEdit';
 
 const rep = (v: boolean, n: number) => Array<boolean>(n).fill(v);
 
@@ -29,20 +29,6 @@ describe('removeSpikes', () => {
   });
   it('keeps a clean track', () => {
     expect(removeSpikes(track([true, true, true])).removed).toBe(0);
-  });
-});
-
-describe('detectTakeoffLanding', () => {
-  it('finds the moving part', () => {
-    const f = track([...rep(false, 40), ...rep(true, 100), ...rep(false, 40)]);
-    const { start, end } = detectTakeoffLanding(f);
-    expect(start).toBeGreaterThanOrEqual(38);
-    expect(start).toBeLessThanOrEqual(41);
-    expect(end).toBeGreaterThanOrEqual(138);
-    expect(end).toBeLessThanOrEqual(140);
-  });
-  it('falls back to the whole track', () => {
-    expect(detectTakeoffLanding(track(rep(false, 50)))).toEqual({ start: 0, end: 49 });
   });
 });
 

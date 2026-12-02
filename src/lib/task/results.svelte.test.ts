@@ -1,7 +1,7 @@
+import { destination } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { destination } from '#lib/domain/geo';
-import type { Fix } from '#lib/domain/model';
 import { DEFAULT_TASK } from '#lib/domain/task';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 

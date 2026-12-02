@@ -1,5 +1,6 @@
+import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
+
 import { clubFlightOf, loadClubFeed, type ValidClubEntry } from '#lib/club';
-import type { Fix, Flight } from '#lib/domain/model';
 import { m } from '#lib/paraglide/messages';
 import { flightRepository } from '#lib/storage';
 import type { IndexedDbFlightRepository } from '#lib/storage/indexeddb';

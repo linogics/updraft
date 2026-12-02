@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ClubStats } from '#lib/club/stats';
-import type { BadgeDef, BadgeFlight } from '#lib/plugins/badgeKind';
-
-import { badgeProgress, toBadgeFlight } from './progress';
+import type { ClubStats } from '../club/stats';
+import { type BadgeDef, type BadgeFlight, badgeProgress, toBadgeFlight } from './progress';
 
 const flight = (maxGain: number): BadgeFlight => ({
   date: '',
@@ -17,9 +15,6 @@ const flight = (maxGain: number): BadgeFlight => ({
   bestThermalGain: 0
 });
 const def = (value: BadgeDef['value']): BadgeDef => ({
-  id: 'x',
-  label: 'X',
-  unit: 'altitude',
   thresholds: [10, 20, 30, 40, 50, 60, 70, 80],
   value
 });

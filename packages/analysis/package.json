@@ -1,0 +1,18 @@
+{
+  "name": "@linogics/updraft-analysis",
+  "version": "0.1.0",
+  "private": true,
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "sideEffects": [
+    "./src/xc/nodeGlobal.ts"
+  ],
+  "dependencies": {
+    "igc-parser": "^2.0.0",
+    "igc-xc-score": "^1.8.0"
+  }
+}

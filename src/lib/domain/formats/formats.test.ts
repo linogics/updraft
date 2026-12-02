@@ -1,8 +1,8 @@
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
+import { buildIgc } from '@linogics/updraft-analysis/domain/testing/igc-builder';
 import { FitBaseType, FitEncoder } from 'fit-file-parser';
 import { describe, expect, it } from 'vitest';
 
-import type { Flight } from '../model';
-import { buildIgc } from '../testing/igc-builder';
 import { readFit } from './fit';
 import { readFlySight } from './flysight';
 import { readGeoJson, writeGeoJson } from './geojson';

@@ -1,9 +1,10 @@
+import { computeClubStats } from '@linogics/updraft-analysis/club/stats';
+
 import { groundSeries } from '../map/groundHeights';
 import { xcPrefs } from '../state/xcPrefs.svelte';
 import { flightRepository } from '../storage';
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { scoreFlight } from '../xc/score';
-import { computeClubStats } from './stats';
 
 /** Terrain tiles must not hold the share back, the figure is skipped when they are slow. */
 const GROUND_TIMEOUT_MS = 8000;
@@ -53,6 +54,6 @@ export async function shareFlight(
   const league = xcPrefs.league;
   // A solver failure only costs the XC figures, the rest of the stats still count.
   const xc = (await repo.getXcScore(id, league)) ?? (await scoreFlight(flight.fixes, league).catch(() => null));
-  const club = await computeClubStats(flight, { league, ground: await ground(flight.fixes), xc });
+  const club = await computeClubStats(flight, { league, score: scoreFlight, ground: await ground(flight.fixes), xc });
   await repo.updateMeta(id, { clubs, club });
 }

@@ -1,9 +1,10 @@
 <script lang="ts">
+  import type { Flight } from '@linogics/updraft-analysis/domain/model';
+
   import Dropzone from '#lib/components/Dropzone.svelte';
   import AddPluginDialog from '#lib/components/studio/AddPluginDialog.svelte';
   import { announce, panelStatus } from '#lib/components/studio/panelActions.svelte';
   import { converters, formatOf, readTrack, writers, writeTrack } from '#lib/convert/registry';
-  import type { Flight } from '#lib/domain/model';
   import { zipStore } from '#lib/export/zip';
   import { m } from '#lib/paraglide/messages';
   import { removePlugin } from '#lib/plugins/actions';

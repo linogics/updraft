@@ -1,7 +1,8 @@
+import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+
 import { m } from '#lib/paraglide/messages';
 
 import { xmlEscape } from './formats/common';
-import type { LatLon } from './geo';
 import { decodePolyline, encodePolyline } from './polyline';
 import { MAX_ROUTE_POINTS } from './route';
 

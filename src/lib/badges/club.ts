@@ -1,7 +1,13 @@
+import {
+  type BadgeProgress,
+  badgeProgress,
+  type Tier,
+  TIERS,
+  toBadgeFlight
+} from '@linogics/updraft-analysis/badges/progress';
+
 import type { ValidClubEntry } from '#lib/club';
 import type { BadgeDef } from '#lib/plugins/badgeKind';
-
-import { type BadgeProgress, badgeProgress, type Tier, TIERS, toBadgeFlight } from './progress';
 
 export interface ClubBadge<D> {
   def: D;

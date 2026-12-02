@@ -87,25 +87,49 @@ export default ts.config(
     }
   },
   {
+    // The analysis package must run in plain Node, so it takes nothing from the app, the browser or the UI.
+    files: ['packages/analysis/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            '#lib/*',
+            '$app/*',
+            '$lib/*',
+            '**/paraglide/*',
+            'svelte',
+            'svelte/*',
+            '@sveltejs/*',
+            '@lucide/*',
+            'cesium',
+            'maplibre-gl',
+            'uplot'
+          ]
+        }
+      ]
+    }
+  },
+  {
     // CLI tooling, perf specs and benches print their results on purpose.
     files: ['scripts/**', 'e2e/perf.spec.ts', 'src/lib/bench/**'],
     rules: { 'no-console': 'off' }
   },
   {
     // Vitest recommended rules for unit tests and benches.
-    files: ['src/**/*.test.ts', 'src/**/*.bench.ts'],
+    files: ['src/**/*.test.ts', 'src/**/*.bench.ts', 'packages/**/*.test.ts'],
     ...vitest.configs.recommended,
     rules: {
       ...vitest.configs.recommended.rules,
       // expect(value, message) is a vitest feature and keeps failing pilots identifiable.
       'vitest/valid-expect': ['error', { maxArgs: 2 }],
       // expectSame in formats.test.ts wraps the assertions.
-      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectSame'] }]
+      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectSame', 'expectTypeOf'] }]
     }
   },
   {
     // Async mocks stand in for promise-returning interfaces, so they need no await.
-    files: ['src/**/*.test.ts'],
+    files: ['src/**/*.test.ts', 'packages/**/*.test.ts'],
     rules: { '@typescript-eslint/require-await': 'off' }
   },
   {

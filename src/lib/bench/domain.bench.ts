@@ -1,18 +1,18 @@
 // Domain benchmarks on a realistic long flight. Run with `npm run bench`, not part of CI.
 // Budgets: import + analysis of an 8 h flight under 1 s, any main-thread step under 50 ms.
+import { analyzeFlight } from '@linogics/updraft-analysis/domain/analysis/analyze';
+import { destination } from '@linogics/updraft-analysis/domain/geo';
+import { buildIgc } from '@linogics/updraft-analysis/domain/testing/igc-builder';
+import { chain, circle, straight } from '@linogics/updraft-analysis/domain/testing/tracks';
 import { describe, expect, test } from 'vitest';
 
-import { analyzeFlight } from '../domain/analysis/analyze';
 import { directCamera } from '../domain/director';
 import { writeGpx } from '../domain/formats/gpx';
 import { readIgc, writeIgc } from '../domain/formats/igc';
-import { destination } from '../domain/geo';
 import { breakdown, totals } from '../domain/logbook';
 import { routeFromFlight } from '../domain/routeFromFlight';
 import { smoothPath } from '../domain/smooth';
 import { optimiseTaskRoute } from '../domain/taskRoute';
-import { buildIgc } from '../domain/testing/igc-builder';
-import { chain, circle, straight } from '../domain/testing/tracks';
 import { positionAt, resampleAltitudes } from '../domain/timeline';
 import { scoreGap } from '../task/gap';
 import { gapPilot, gapTask } from '../task/gapInput';

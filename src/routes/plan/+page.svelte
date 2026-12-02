@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bearing, type LatLon } from '@linogics/updraft-analysis/domain/geo';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { beforeNavigate, replaceState } from '$app/navigation';
 
@@ -12,7 +13,6 @@
   import { announce, panelStatus } from '#lib/components/studio/panelActions.svelte';
   import PanelHost from '#lib/components/studio/PanelHost.svelte';
   import TopBar from '#lib/components/TopBar.svelte';
-  import { bearing, type LatLon } from '#lib/domain/geo';
   import { heightNeeded } from '#lib/domain/glide';
   import {
     decodeRoute,

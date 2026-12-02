@@ -1,7 +1,7 @@
+import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ClubStats } from '#lib/club/stats';
-import type { Flight } from '#lib/domain/model';
 import type { FlightSummary } from '#lib/storage';
 
 import { type BadgeRepo, countsForBadges, localBadgeItems } from './local';

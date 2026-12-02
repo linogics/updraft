@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
+import { chain, straight } from '@linogics/updraft-analysis/domain/testing/tracks';
 import { describe, expect, it } from 'vitest';
 
-import type { Flight } from '../domain/model';
-import { chain, straight } from '../domain/testing/tracks';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { isFlight } from '../storage/validate';
 import { connect, newServer } from '../sync/testing';

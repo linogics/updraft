@@ -1,8 +1,9 @@
-import type { Fix } from '../domain/model';
-import { leagueOf } from './leagues';
-import type { XcScore } from './types';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 
-export type { XcScore } from './types';
+import { leagueOf } from './leagues';
+
+export type { XcScore } from '@linogics/updraft-analysis/xc/types';
 
 /**
  * Scores a track in a worker. Resolves null when the track has no scorable route, rejects on solver errors.

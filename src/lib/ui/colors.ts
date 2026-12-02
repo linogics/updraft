@@ -1,4 +1,4 @@
-import type { PhaseKind } from '../domain/model';
+import type { PhaseKind } from '@linogics/updraft-analysis/domain/model';
 
 // Categorical order validated for the dark UI surface (dataviz reference palette, dark steps).
 const PILOT_PALETTE = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'];

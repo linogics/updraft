@@ -1,4 +1,5 @@
-import { distance, type LatLon } from './geo';
+import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
+
 import { radiusOf, type TaskMeta, type TaskPoint } from './task';
 
 interface XY {

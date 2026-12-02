@@ -1,4 +1,5 @@
-import { distance, type LatLon } from '#lib/domain/geo';
+import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
+
 import { MAX_ROUTE_POINTS } from '#lib/domain/route';
 import {
   DEFAULT_TASK,

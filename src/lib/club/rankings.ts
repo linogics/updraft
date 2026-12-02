@@ -1,5 +1,6 @@
+import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
+
 import type { ValidClubEntry } from './index';
-import type { ClubStats } from './stats';
 
 export type Medal = 'gold' | 'silver' | 'bronze';
 

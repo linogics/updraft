@@ -1,7 +1,7 @@
+import { headingDelta } from '@linogics/updraft-analysis/domain/geo';
 import * as Cesium from 'cesium';
 
 import type { CameraView } from '#lib/domain/cameraPath';
-import { headingDelta } from '#lib/domain/geo';
 import type { CameraMode } from '#lib/domain/scene';
 
 /** Per-frame heading smoothing factor; keeps the chase cam calm while circling. */

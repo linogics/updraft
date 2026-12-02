@@ -1,4 +1,5 @@
-import type { Flight } from '#lib/domain/model';
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
+
 import { m } from '#lib/paraglide/messages';
 import { BUILTIN_CONVERTERS } from '#lib/plugins/builtin';
 import type { ConverterMeta, ConverterPlugin } from '#lib/plugins/converterKind';

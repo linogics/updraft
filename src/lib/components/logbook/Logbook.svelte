@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { XcScore } from '@linogics/updraft-analysis/xc/types';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { goto, replaceState } from '$app/navigation';
 
@@ -44,7 +45,6 @@
   import { formatAlt, formatDistance } from '#lib/ui/units';
   import { leagues } from '#lib/xc/leagues';
   import { scoreFlight } from '#lib/xc/score';
-  import type { XcScore } from '#lib/xc/types';
 
   let flights = $state<FlightSummary[]>([]);
   let selected = $state<string[]>([]);

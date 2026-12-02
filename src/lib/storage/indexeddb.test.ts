@@ -1,13 +1,13 @@
 import 'fake-indexeddb/auto';
 
+import type { Flight } from '@linogics/updraft-analysis/domain/model';
+import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 import { openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 
 import { type CameraTracks, DEFAULT_TRACKS } from '../domain/cameraPath';
-import type { Flight } from '../domain/model';
 import { DEFAULT_TASK } from '../domain/task';
 import type { SavedPlan } from '../plan/saved';
-import type { XcScore } from '../xc/types';
 import { IndexedDbFlightRepository } from './indexeddb';
 import { summarize } from './repository';
 

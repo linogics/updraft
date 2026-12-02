@@ -1,6 +1,6 @@
 // Synthetic demo day so the app can be tried without own IGC files.
 // Two pilots launching from Brauneck (Bavarian Prealps), flying a short triangle.
-import type { Fix, Flight } from '../domain/model';
+import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
 
 const M_PER_DEG_LAT = 111_320;
 

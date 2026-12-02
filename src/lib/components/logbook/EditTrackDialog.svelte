@@ -1,7 +1,9 @@
 <script lang="ts">
+  import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
+  import { detectTakeoffLanding } from '@linogics/updraft-analysis/domain/takeoffLanding';
+
   import { localDate } from '#lib/domain/formats/common';
-  import type { Fix, Flight } from '#lib/domain/model';
-  import { cutTrack, detectTakeoffLanding, mergeTracks, removeSpikes } from '#lib/domain/trackEdit';
+  import { cutTrack, mergeTracks, removeSpikes } from '#lib/domain/trackEdit';
   import { m } from '#lib/paraglide/messages';
   import type { FlightSummary } from '#lib/plugins/api';
   import { flightRepository } from '#lib/storage';

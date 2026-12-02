@@ -23,6 +23,7 @@ src/lib/
   data/       core plugin services (flights, prefs, sync)
   plugins/    plugin loader, plugin kinds and service registry
   sync/       sync engine, sync client and typed HTTP client
+packages/analysis/  pure flight analysis as the workspace package @linogics/updraft-analysis
 messages/     UI strings for English, German and French (Paraglide)
 ```
 
@@ -43,6 +44,10 @@ The diagram shows the main layers and the data flow.
 6. `SyncEngine` calls the server through the typed HTTP client `src/lib/sync/v2/http.ts`. The calls use HTTPS and follow the server spec v2.
 
 </details>
+
+## Analysis package
+
+`packages/analysis` is the npm workspace package `@linogics/updraft-analysis`. It holds the pure flight analysis: IGC parsing, geometry, phases and thermals, takeoff and landing, XC scoring, badge progress and club stats. It has no browser, UI or app imports, and eslint enforces this. The package ships TypeScript sources without a build step, so a consumer needs a bundler or a TypeScript runner. It exports `ANALYSIS_VERSION`, the package version, so a result can name the code that computed it. The app imports the modules by path, for example `@linogics/updraft-analysis/domain/geo`. The package declares its own copies of the plugin API types `Fix`, `Flight`, `LeagueRule` and `BadgeFlight`, and a test in the app checks that they match `src/lib/plugins/api.d.ts`.
 
 ## Deployment
 

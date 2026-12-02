@@ -1,6 +1,6 @@
+import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
 import * as Cesium from 'cesium';
 
-import type { LatLon } from '#lib/domain/geo';
 import { ring } from '#lib/xc/ring';
 import type { XcScore } from '#lib/xc/score';
 

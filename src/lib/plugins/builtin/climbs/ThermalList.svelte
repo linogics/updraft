@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { type Transition, transitionAlts } from '#lib/domain/analysis/transitions';
+  import { type Transition, transitionAlts } from '@linogics/updraft-analysis/domain/analysis/transitions';
+
   import { indexAt } from '#lib/domain/timeline';
   import { m } from '#lib/paraglide/messages';
   import { altRefPrefs } from '#lib/state/altRefPrefs.svelte';

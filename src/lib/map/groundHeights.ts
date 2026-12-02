@@ -1,4 +1,5 @@
-import type { LatLon } from '../domain/geo';
+import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+
 import { resampleTerrarium } from '../domain/terrarium';
 import { TERRARIUM_URL } from './basemaps';
 

@@ -1,6 +1,6 @@
+import type { Transition } from '@linogics/updraft-analysis/domain/analysis/transitions';
 import { describe, expect, it } from 'vitest';
 
-import type { Transition } from './analysis/transitions';
 import { glideProfile, groundGlide, groundSpeed, heightNeeded, rayRange, validGlideInput } from './glide';
 
 const p = { ld: 10, airspeed: 10, windSpeed: 0, windFrom: 0, margin: 100 };

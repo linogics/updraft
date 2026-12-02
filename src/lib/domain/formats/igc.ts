@@ -1,8 +1,17 @@
-import { parseIgc } from '../igc';
-import type { Fix, Flight } from '../model';
+import { NoFixesError, parseIgc } from '@linogics/updraft-analysis/domain/igc';
+import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
 
-export const readIgc = (text: string, sourceName: string): Flight =>
-  parseIgc(text, { id: crypto.randomUUID(), sourceName });
+import { m } from '#lib/paraglide/messages';
+
+export const readIgc = (text: string, sourceName: string): Flight => {
+  try {
+    return parseIgc(text, { id: crypto.randomUUID(), sourceName });
+  } catch (e) {
+    // The package has no translations, so the message is made here.
+    if (e instanceof NoFixesError) throw new Error(m.format_no_fixes({ name: sourceName }), { cause: e });
+    throw e;
+  }
+};
 
 const pad = (n: number, w: number) => String(Math.round(n)).padStart(w, '0');
 

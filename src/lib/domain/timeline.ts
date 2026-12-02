@@ -1,4 +1,4 @@
-import type { Fix } from './model';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 
 /** Index of the last fix at or before t (binary search), clamped to the track. */
 export function indexAt(fixes: Fix[], t: number): number {
