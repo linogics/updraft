@@ -34,6 +34,18 @@ async function collect<T>(stream: AsyncIterable<T>): Promise<T[]> {
   return out;
 }
 
+/** Auth calls are rate limited on real servers, so a RESOURCE_EXHAUSTED answer waits and tries again. */
+async function unlimited<T>(call: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await call();
+    } catch (e) {
+      if (!(e instanceof ConnectError) || e.code !== Code.ResourceExhausted || attempt >= 10) throw e;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+}
+
 /** Expects the call to fail with `code`. Returns the error for a look at its details. */
 async function fails(call: Promise<unknown>, code: Code): Promise<ConnectError> {
   const e: unknown = await call.then(
@@ -188,7 +200,7 @@ export function contractSuite(env: ContractEnv) {
       if (!(await as(null).meta.getCapabilities({})).auth?.password) ctx.skip();
 
       await fails(
-        as(null).auth.signIn({ email: `${prefix}@example.invalid`, password: 'wrong-password' }),
+        unlimited(() => as(null).auth.signIn({ email: `${prefix}@example.invalid`, password: 'wrong-password' })),
         Code.Unauthenticated
       );
     });
