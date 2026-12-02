@@ -17,36 +17,33 @@
 // - OAuth sign in uses two plain HTTP routes, because a browser redirect cannot be an RPC:
 //   GET /auth/redirect/{provider} and GET /auth/callback.
 
-import type { GenEnum, GenFile, GenMessage, GenService } from '@bufbuild/protobuf/codegenv2';
-import { enumDesc, fileDesc, messageDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import type { Message } from '@bufbuild/protobuf';
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file updraft/v1alpha1/meta.proto.
  */
-export const file_updraft_v1alpha1_meta: GenFile =
-  /*@__PURE__*/
-  fileDesc(
-    'Cht1cGRyYWZ0L3YxYWxwaGExL21ldGEucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiGAoWR2V0Q2FwYWJpbGl0aWVzUmVxdWVzdCKdAQoXR2V0Q2FwYWJpbGl0aWVzUmVzcG9uc2USKwoEYXV0aBgBIAEoCzIdLnVwZHJhZnQudjFhbHBoYTEuQXV0aE1ldGhvZHMSKAoGbGltaXRzGAIgASgLMhgudXBkcmFmdC52MWFscGhhMS5MaW1pdHMSKwoIZmVhdHVyZXMYAyADKA4yGS51cGRyYWZ0LnYxYWxwaGExLkZlYXR1cmUiXwoLQXV0aE1ldGhvZHMSEAoIcGFzc3dvcmQYASABKAgSDgoGc2lnbnVwGAIgASgIEi4KBW9hdXRoGAMgAygLMh8udXBkcmFmdC52MWFscGhhMS5PQXV0aFByb3ZpZGVyIioKDU9BdXRoUHJvdmlkZXISCgoCaWQYASABKAkSDQoFbGFiZWwYAiABKAkiSwoGTGltaXRzEhAKCG1heF9wYWdlGAEgASgFEhYKDm1heF9pdGVtX2J5dGVzGAIgASgDEhcKD21heF90cmFja19ieXRlcxgDIAEoAyqZAgoHRmVhdHVyZRIXChNGRUFUVVJFX1VOU1BFQ0lGSUVEEAASEQoNRkVBVFVSRV9DTFVCUxABEh0KGUZFQVRVUkVfQ0xVQl9BUFBMSUNBVElPTlMQAhIVChFGRUFUVVJFX0NMVUJfVEFHUxADEhIKDkZFQVRVUkVfU09DSUFMEAQSGQoVRkVBVFVSRV9OT1RJRklDQVRJT05TEAUSEQoNRkVBVFVSRV9VU0FHRRAGEhIKDkZFQVRVUkVfTEVBR1VFEAcSFAoQRkVBVFVSRV9GTFlfREFZUxAIEhIKDkZFQVRVUkVfQkFER0VTEAkSEQoNRkVBVFVSRV9XQVRDSBAKEhkKFUZFQVRVUkVfU1NPX0RJU0NPVkVSWRALMnoKC01ldGFTZXJ2aWNlEmsKD0dldENhcGFiaWxpdGllcxIoLnVwZHJhZnQudjFhbHBoYTEuR2V0Q2FwYWJpbGl0aWVzUmVxdWVzdBopLnVwZHJhZnQudjFhbHBoYTEuR2V0Q2FwYWJpbGl0aWVzUmVzcG9uc2UiA5ACAWIGcHJvdG8z'
-  );
+export const file_updraft_v1alpha1_meta: GenFile = /*@__PURE__*/
+  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL21ldGEucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiGAoWR2V0Q2FwYWJpbGl0aWVzUmVxdWVzdCKdAQoXR2V0Q2FwYWJpbGl0aWVzUmVzcG9uc2USKwoEYXV0aBgBIAEoCzIdLnVwZHJhZnQudjFhbHBoYTEuQXV0aE1ldGhvZHMSKAoGbGltaXRzGAIgASgLMhgudXBkcmFmdC52MWFscGhhMS5MaW1pdHMSKwoIZmVhdHVyZXMYAyADKA4yGS51cGRyYWZ0LnYxYWxwaGExLkZlYXR1cmUiXwoLQXV0aE1ldGhvZHMSEAoIcGFzc3dvcmQYASABKAgSDgoGc2lnbnVwGAIgASgIEi4KBW9hdXRoGAMgAygLMh8udXBkcmFmdC52MWFscGhhMS5PQXV0aFByb3ZpZGVyIioKDU9BdXRoUHJvdmlkZXISCgoCaWQYASABKAkSDQoFbGFiZWwYAiABKAkiSwoGTGltaXRzEhAKCG1heF9wYWdlGAEgASgFEhYKDm1heF9pdGVtX2J5dGVzGAIgASgDEhcKD21heF90cmFja19ieXRlcxgDIAEoAyqZAgoHRmVhdHVyZRIXChNGRUFUVVJFX1VOU1BFQ0lGSUVEEAASEQoNRkVBVFVSRV9DTFVCUxABEh0KGUZFQVRVUkVfQ0xVQl9BUFBMSUNBVElPTlMQAhIVChFGRUFUVVJFX0NMVUJfVEFHUxADEhIKDkZFQVRVUkVfU09DSUFMEAQSGQoVRkVBVFVSRV9OT1RJRklDQVRJT05TEAUSEQoNRkVBVFVSRV9VU0FHRRAGEhIKDkZFQVRVUkVfTEVBR1VFEAcSFAoQRkVBVFVSRV9GTFlfREFZUxAIEhIKDkZFQVRVUkVfQkFER0VTEAkSEQoNRkVBVFVSRV9XQVRDSBAKEhkKFUZFQVRVUkVfU1NPX0RJU0NPVkVSWRALMnoKC01ldGFTZXJ2aWNlEmsKD0dldENhcGFiaWxpdGllcxIoLnVwZHJhZnQudjFhbHBoYTEuR2V0Q2FwYWJpbGl0aWVzUmVxdWVzdBopLnVwZHJhZnQudjFhbHBoYTEuR2V0Q2FwYWJpbGl0aWVzUmVzcG9uc2UiA5ACAWIGcHJvdG8z");
 
 /**
  * @generated from message updraft.v1alpha1.GetCapabilitiesRequest
  */
-export type GetCapabilitiesRequest = Message<'updraft.v1alpha1.GetCapabilitiesRequest'> & {};
+export type GetCapabilitiesRequest = Message<"updraft.v1alpha1.GetCapabilitiesRequest"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.GetCapabilitiesRequest.
  * Use `create(GetCapabilitiesRequestSchema)` to create a new message.
  */
-export const GetCapabilitiesRequestSchema: GenMessage<GetCapabilitiesRequest> =
-  /*@__PURE__*/
+export const GetCapabilitiesRequestSchema: GenMessage<GetCapabilitiesRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_meta, 0);
 
 /**
  * @generated from message updraft.v1alpha1.GetCapabilitiesResponse
  */
-export type GetCapabilitiesResponse = Message<'updraft.v1alpha1.GetCapabilitiesResponse'> & {
+export type GetCapabilitiesResponse = Message<"updraft.v1alpha1.GetCapabilitiesResponse"> & {
   /**
    * @generated from field: updraft.v1alpha1.AuthMethods auth = 1;
    */
@@ -67,14 +64,13 @@ export type GetCapabilitiesResponse = Message<'updraft.v1alpha1.GetCapabilitiesR
  * Describes the message updraft.v1alpha1.GetCapabilitiesResponse.
  * Use `create(GetCapabilitiesResponseSchema)` to create a new message.
  */
-export const GetCapabilitiesResponseSchema: GenMessage<GetCapabilitiesResponse> =
-  /*@__PURE__*/
+export const GetCapabilitiesResponseSchema: GenMessage<GetCapabilitiesResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_meta, 1);
 
 /**
  * @generated from message updraft.v1alpha1.AuthMethods
  */
-export type AuthMethods = Message<'updraft.v1alpha1.AuthMethods'> & {
+export type AuthMethods = Message<"updraft.v1alpha1.AuthMethods"> & {
   /**
    * The client shows the email and password form.
    *
@@ -101,12 +97,13 @@ export type AuthMethods = Message<'updraft.v1alpha1.AuthMethods'> & {
  * Describes the message updraft.v1alpha1.AuthMethods.
  * Use `create(AuthMethodsSchema)` to create a new message.
  */
-export const AuthMethodsSchema: GenMessage<AuthMethods> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_meta, 2);
+export const AuthMethodsSchema: GenMessage<AuthMethods> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_meta, 2);
 
 /**
  * @generated from message updraft.v1alpha1.OAuthProvider
  */
-export type OAuthProvider = Message<'updraft.v1alpha1.OAuthProvider'> & {
+export type OAuthProvider = Message<"updraft.v1alpha1.OAuthProvider"> & {
   /**
    * Pass it as {provider} to GET /auth/redirect/{provider}.
    *
@@ -126,12 +123,13 @@ export type OAuthProvider = Message<'updraft.v1alpha1.OAuthProvider'> & {
  * Describes the message updraft.v1alpha1.OAuthProvider.
  * Use `create(OAuthProviderSchema)` to create a new message.
  */
-export const OAuthProviderSchema: GenMessage<OAuthProvider> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_meta, 3);
+export const OAuthProviderSchema: GenMessage<OAuthProvider> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_meta, 3);
 
 /**
  * @generated from message updraft.v1alpha1.Limits
  */
-export type Limits = Message<'updraft.v1alpha1.Limits'> & {
+export type Limits = Message<"updraft.v1alpha1.Limits"> & {
   /**
    * Largest page of a feed. The client asks for at most this many items.
    *
@@ -158,7 +156,8 @@ export type Limits = Message<'updraft.v1alpha1.Limits'> & {
  * Describes the message updraft.v1alpha1.Limits.
  * Use `create(LimitsSchema)` to create a new message.
  */
-export const LimitsSchema: GenMessage<Limits> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_meta, 4);
+export const LimitsSchema: GenMessage<Limits> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_meta, 4);
 
 /**
  * An optional feature. A server announces the features it offers.
@@ -246,13 +245,14 @@ export enum Feature {
    *
    * @generated from enum value: FEATURE_SSO_DISCOVERY = 11;
    */
-  SSO_DISCOVERY = 11
+  SSO_DISCOVERY = 11,
 }
 
 /**
  * Describes the enum updraft.v1alpha1.Feature.
  */
-export const FeatureSchema: GenEnum<Feature> = /*@__PURE__*/ enumDesc(file_updraft_v1alpha1_meta, 0);
+export const FeatureSchema: GenEnum<Feature> = /*@__PURE__*/
+  enumDesc(file_updraft_v1alpha1_meta, 0);
 
 /**
  * What the server supports.
@@ -266,8 +266,10 @@ export const MetaService: GenService<{
    * @generated from rpc updraft.v1alpha1.MetaService.GetCapabilities
    */
   getCapabilities: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof GetCapabilitiesRequestSchema;
     output: typeof GetCapabilitiesResponseSchema;
-  };
-}> = /*@__PURE__*/ serviceDesc(file_updraft_v1alpha1_meta, 0);
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_updraft_v1alpha1_meta, 0);
+

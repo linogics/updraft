@@ -2,25 +2,22 @@
 // @generated from file updraft/v1alpha1/sync.proto (package updraft.v1alpha1, syntax proto3)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage, GenService } from '@bufbuild/protobuf/codegenv2';
-import { enumDesc, fileDesc, messageDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import type { Message } from '@bufbuild/protobuf';
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file updraft/v1alpha1/sync.proto.
  */
-export const file_updraft_v1alpha1_sync: GenFile =
-  /*@__PURE__*/
-  fileDesc(
-    'Cht1cGRyYWZ0L3YxYWxwaGExL3N5bmMucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiogEKBEl0ZW0SCgoCaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIPCgdkZWxldGVkGAMgASgIEgwKBGRhdGEYBCABKAwSMAoFdGltZXMYBSADKAsyIS51cGRyYWZ0LnYxYWxwaGExLkl0ZW0uVGltZXNFbnRyeRosCgpUaW1lc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoAToCOAEiaQoSTGlzdENoYW5nZXNSZXF1ZXN0EjAKCmNvbGxlY3Rpb24YASABKA4yHC51cGRyYWZ0LnYxYWxwaGExLkNvbGxlY3Rpb24SDgoGY3Vyc29yGAIgASgJEhEKCXBhZ2Vfc2l6ZRgDIAEoBSJMChNMaXN0Q2hhbmdlc1Jlc3BvbnNlEiUKBWl0ZW1zGAEgAygLMhYudXBkcmFmdC52MWFscGhhMS5JdGVtEg4KBmN1cnNvchgCIAEoCSJOCg5HZXRJdGVtUmVxdWVzdBIwCgpjb2xsZWN0aW9uGAEgASgOMhwudXBkcmFmdC52MWFscGhhMS5Db2xsZWN0aW9uEgoKAmlkGAIgASgJIjcKD0dldEl0ZW1SZXNwb25zZRIkCgRpdGVtGAEgASgLMhYudXBkcmFmdC52MWFscGhhMS5JdGVtIjsKDFByZWNvbmRpdGlvbhIRCgd2ZXJzaW9uGAEgASgJSAASEAoGY3JlYXRlGAIgASgISABCBgoEa2luZCL8AQoOUHV0SXRlbVJlcXVlc3QSMAoKY29sbGVjdGlvbhgBIAEoDjIcLnVwZHJhZnQudjFhbHBoYTEuQ29sbGVjdGlvbhIKCgJpZBgCIAEoCRIMCgRkYXRhGAMgASgMEjoKBXRpbWVzGAQgAygLMisudXBkcmFmdC52MWFscGhhMS5QdXRJdGVtUmVxdWVzdC5UaW1lc0VudHJ5EjQKDHByZWNvbmRpdGlvbhgFIAEoCzIeLnVwZHJhZnQudjFhbHBoYTEuUHJlY29uZGl0aW9uGiwKClRpbWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgBOgI4ASIiCg9QdXRJdGVtUmVzcG9uc2USDwoHdmVyc2lvbhgBIAEoCSJiChFEZWxldGVJdGVtUmVxdWVzdBIwCgpjb2xsZWN0aW9uGAEgASgOMhwudXBkcmFmdC52MWFscGhhMS5Db2xsZWN0aW9uEgoKAmlkGAIgASgJEg8KB3ZlcnNpb24YAyABKAkiJQoSRGVsZXRlSXRlbVJlc3BvbnNlEg8KB3ZlcnNpb24YASABKAkiXAoSUHV0T3JpZ2luYWxSZXF1ZXN0EhEKCWZsaWdodF9pZBgBIAEoCRIPCgdjb250ZW50GAIgASgMEhQKDGNvbnRlbnRfdHlwZRgDIAEoCRIMCgRuYW1lGAQgASgJIhUKE1B1dE9yaWdpbmFsUmVzcG9uc2UiJwoSR2V0T3JpZ2luYWxSZXF1ZXN0EhEKCWZsaWdodF9pZBgBIAEoCSJKChNHZXRPcmlnaW5hbFJlc3BvbnNlEg8KB2NvbnRlbnQYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEgwKBG5hbWUYAyABKAkiOgoDRml4EgwKBHRpbWUYASABKAESCwoDbGF0GAIgASgBEgsKA2xvbhgDIAEoARILCgNhbHQYBCABKAEiSgoPUHV0Rml4ZXNSZXF1ZXN0EhEKCWZsaWdodF9pZBgBIAEoCRIkCgVmaXhlcxgCIAMoCzIVLnVwZHJhZnQudjFhbHBoYTEuRml4IhIKEFB1dEZpeGVzUmVzcG9uc2UiJAoPR2V0Rml4ZXNSZXF1ZXN0EhEKCWZsaWdodF9pZBgBIAEoCSI4ChBHZXRGaXhlc1Jlc3BvbnNlEiQKBWZpeGVzGAEgAygLMhUudXBkcmFmdC52MWFscGhhMS5GaXgiFQoTV2F0Y2hDaGFuZ2VzUmVxdWVzdCJ1ChRXYXRjaENoYW5nZXNSZXNwb25zZRIyCgpjb2xsZWN0aW9uGAEgASgOMhwudXBkcmFmdC52MWFscGhhMS5Db2xsZWN0aW9uSAASEQoHY2x1Yl9pZBgCIAEoCUgAEg4KBmN1cnNvchgDIAEoCUIGCgRmZWVkKooBCgpDb2xsZWN0aW9uEhoKFkNPTExFQ1RJT05fVU5TUEVDSUZJRUQQABIWChJDT0xMRUNUSU9OX0ZMSUdIVFMQARIbChdDT0xMRUNUSU9OX0NBTUVSQV9QQVRIUxACEhUKEUNPTExFQ1RJT05fUk9VVEVTEAMSFAoQQ09MTEVDVElPTl9QUkVGUxAEMrwGCgtTeW5jU2VydmljZRJhCgtMaXN0Q2hhbmdlcxIkLnVwZHJhZnQudjFhbHBoYTEuTGlzdENoYW5nZXNSZXF1ZXN0GiUudXBkcmFmdC52MWFscGhhMS5MaXN0Q2hhbmdlc1Jlc3BvbnNlIgOQAgEwARJTCgdHZXRJdGVtEiAudXBkcmFmdC52MWFscGhhMS5HZXRJdGVtUmVxdWVzdBohLnVwZHJhZnQudjFhbHBoYTEuR2V0SXRlbVJlc3BvbnNlIgOQAgESTgoHUHV0SXRlbRIgLnVwZHJhZnQudjFhbHBoYTEuUHV0SXRlbVJlcXVlc3QaIS51cGRyYWZ0LnYxYWxwaGExLlB1dEl0ZW1SZXNwb25zZRJXCgpEZWxldGVJdGVtEiMudXBkcmFmdC52MWFscGhhMS5EZWxldGVJdGVtUmVxdWVzdBokLnVwZHJhZnQudjFhbHBoYTEuRGVsZXRlSXRlbVJlc3BvbnNlEloKC1B1dE9yaWdpbmFsEiQudXBkcmFmdC52MWFscGhhMS5QdXRPcmlnaW5hbFJlcXVlc3QaJS51cGRyYWZ0LnYxYWxwaGExLlB1dE9yaWdpbmFsUmVzcG9uc2USXwoLR2V0T3JpZ2luYWwSJC51cGRyYWZ0LnYxYWxwaGExLkdldE9yaWdpbmFsUmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuR2V0T3JpZ2luYWxSZXNwb25zZSIDkAIBElEKCFB1dEZpeGVzEiEudXBkcmFmdC52MWFscGhhMS5QdXRGaXhlc1JlcXVlc3QaIi51cGRyYWZ0LnYxYWxwaGExLlB1dEZpeGVzUmVzcG9uc2USVgoIR2V0Rml4ZXMSIS51cGRyYWZ0LnYxYWxwaGExLkdldEZpeGVzUmVxdWVzdBoiLnVwZHJhZnQudjFhbHBoYTEuR2V0Rml4ZXNSZXNwb25zZSIDkAIBEmQKDFdhdGNoQ2hhbmdlcxIlLnVwZHJhZnQudjFhbHBoYTEuV2F0Y2hDaGFuZ2VzUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuV2F0Y2hDaGFuZ2VzUmVzcG9uc2UiA5ACATABYgZwcm90bzM'
-  );
+export const file_updraft_v1alpha1_sync: GenFile = /*@__PURE__*/
+  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL3N5bmMucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiogEKBEl0ZW0SCgoCaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIPCgdkZWxldGVkGAMgASgIEgwKBGRhdGEYBCABKAwSMAoFdGltZXMYBSADKAsyIS51cGRyYWZ0LnYxYWxwaGExLkl0ZW0uVGltZXNFbnRyeRosCgpUaW1lc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoAToCOAEiaQoSTGlzdENoYW5nZXNSZXF1ZXN0EjAKCmNvbGxlY3Rpb24YASABKA4yHC51cGRyYWZ0LnYxYWxwaGExLkNvbGxlY3Rpb24SDgoGY3Vyc29yGAIgASgJEhEKCXBhZ2Vfc2l6ZRgDIAEoBSJMChNMaXN0Q2hhbmdlc1Jlc3BvbnNlEiUKBWl0ZW1zGAEgAygLMhYudXBkcmFmdC52MWFscGhhMS5JdGVtEg4KBmN1cnNvchgCIAEoCSJOCg5HZXRJdGVtUmVxdWVzdBIwCgpjb2xsZWN0aW9uGAEgASgOMhwudXBkcmFmdC52MWFscGhhMS5Db2xsZWN0aW9uEgoKAmlkGAIgASgJIjcKD0dldEl0ZW1SZXNwb25zZRIkCgRpdGVtGAEgASgLMhYudXBkcmFmdC52MWFscGhhMS5JdGVtIjsKDFByZWNvbmRpdGlvbhIRCgd2ZXJzaW9uGAEgASgJSAASEAoGY3JlYXRlGAIgASgISABCBgoEa2luZCL8AQoOUHV0SXRlbVJlcXVlc3QSMAoKY29sbGVjdGlvbhgBIAEoDjIcLnVwZHJhZnQudjFhbHBoYTEuQ29sbGVjdGlvbhIKCgJpZBgCIAEoCRIMCgRkYXRhGAMgASgMEjoKBXRpbWVzGAQgAygLMisudXBkcmFmdC52MWFscGhhMS5QdXRJdGVtUmVxdWVzdC5UaW1lc0VudHJ5EjQKDHByZWNvbmRpdGlvbhgFIAEoCzIeLnVwZHJhZnQudjFhbHBoYTEuUHJlY29uZGl0aW9uGiwKClRpbWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgBOgI4ASIiCg9QdXRJdGVtUmVzcG9uc2USDwoHdmVyc2lvbhgBIAEoCSJiChFEZWxldGVJdGVtUmVxdWVzdBIwCgpjb2xsZWN0aW9uGAEgASgOMhwudXBkcmFmdC52MWFscGhhMS5Db2xsZWN0aW9uEgoKAmlkGAIgASgJEg8KB3ZlcnNpb24YAyABKAkiJQoSRGVsZXRlSXRlbVJlc3BvbnNlEg8KB3ZlcnNpb24YASABKAkiXAoSUHV0T3JpZ2luYWxSZXF1ZXN0EhEKCWZsaWdodF9pZBgBIAEoCRIPCgdjb250ZW50GAIgASgMEhQKDGNvbnRlbnRfdHlwZRgDIAEoCRIMCgRuYW1lGAQgASgJIhUKE1B1dE9yaWdpbmFsUmVzcG9uc2UiJwoSR2V0T3JpZ2luYWxSZXF1ZXN0EhEKCWZsaWdodF9pZBgBIAEoCSJKChNHZXRPcmlnaW5hbFJlc3BvbnNlEg8KB2NvbnRlbnQYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEgwKBG5hbWUYAyABKAkiOgoDRml4EgwKBHRpbWUYASABKAESCwoDbGF0GAIgASgBEgsKA2xvbhgDIAEoARILCgNhbHQYBCABKAEiSgoPUHV0Rml4ZXNSZXF1ZXN0EhEKCWZsaWdodF9pZBgBIAEoCRIkCgVmaXhlcxgCIAMoCzIVLnVwZHJhZnQudjFhbHBoYTEuRml4IhIKEFB1dEZpeGVzUmVzcG9uc2UiJAoPR2V0Rml4ZXNSZXF1ZXN0EhEKCWZsaWdodF9pZBgBIAEoCSI4ChBHZXRGaXhlc1Jlc3BvbnNlEiQKBWZpeGVzGAEgAygLMhUudXBkcmFmdC52MWFscGhhMS5GaXgiFQoTV2F0Y2hDaGFuZ2VzUmVxdWVzdCJ1ChRXYXRjaENoYW5nZXNSZXNwb25zZRIyCgpjb2xsZWN0aW9uGAEgASgOMhwudXBkcmFmdC52MWFscGhhMS5Db2xsZWN0aW9uSAASEQoHY2x1Yl9pZBgCIAEoCUgAEg4KBmN1cnNvchgDIAEoCUIGCgRmZWVkKooBCgpDb2xsZWN0aW9uEhoKFkNPTExFQ1RJT05fVU5TUEVDSUZJRUQQABIWChJDT0xMRUNUSU9OX0ZMSUdIVFMQARIbChdDT0xMRUNUSU9OX0NBTUVSQV9QQVRIUxACEhUKEUNPTExFQ1RJT05fUk9VVEVTEAMSFAoQQ09MTEVDVElPTl9QUkVGUxAEMrwGCgtTeW5jU2VydmljZRJhCgtMaXN0Q2hhbmdlcxIkLnVwZHJhZnQudjFhbHBoYTEuTGlzdENoYW5nZXNSZXF1ZXN0GiUudXBkcmFmdC52MWFscGhhMS5MaXN0Q2hhbmdlc1Jlc3BvbnNlIgOQAgEwARJTCgdHZXRJdGVtEiAudXBkcmFmdC52MWFscGhhMS5HZXRJdGVtUmVxdWVzdBohLnVwZHJhZnQudjFhbHBoYTEuR2V0SXRlbVJlc3BvbnNlIgOQAgESTgoHUHV0SXRlbRIgLnVwZHJhZnQudjFhbHBoYTEuUHV0SXRlbVJlcXVlc3QaIS51cGRyYWZ0LnYxYWxwaGExLlB1dEl0ZW1SZXNwb25zZRJXCgpEZWxldGVJdGVtEiMudXBkcmFmdC52MWFscGhhMS5EZWxldGVJdGVtUmVxdWVzdBokLnVwZHJhZnQudjFhbHBoYTEuRGVsZXRlSXRlbVJlc3BvbnNlEloKC1B1dE9yaWdpbmFsEiQudXBkcmFmdC52MWFscGhhMS5QdXRPcmlnaW5hbFJlcXVlc3QaJS51cGRyYWZ0LnYxYWxwaGExLlB1dE9yaWdpbmFsUmVzcG9uc2USXwoLR2V0T3JpZ2luYWwSJC51cGRyYWZ0LnYxYWxwaGExLkdldE9yaWdpbmFsUmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuR2V0T3JpZ2luYWxSZXNwb25zZSIDkAIBElEKCFB1dEZpeGVzEiEudXBkcmFmdC52MWFscGhhMS5QdXRGaXhlc1JlcXVlc3QaIi51cGRyYWZ0LnYxYWxwaGExLlB1dEZpeGVzUmVzcG9uc2USVgoIR2V0Rml4ZXMSIS51cGRyYWZ0LnYxYWxwaGExLkdldEZpeGVzUmVxdWVzdBoiLnVwZHJhZnQudjFhbHBoYTEuR2V0Rml4ZXNSZXNwb25zZSIDkAIBEmQKDFdhdGNoQ2hhbmdlcxIlLnVwZHJhZnQudjFhbHBoYTEuV2F0Y2hDaGFuZ2VzUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuV2F0Y2hDaGFuZ2VzUmVzcG9uc2UiA5ACATABYgZwcm90bzM");
 
 /**
  * One stored record of a collection, or its tombstone.
  *
  * @generated from message updraft.v1alpha1.Item
  */
-export type Item = Message<'updraft.v1alpha1.Item'> & {
+export type Item = Message<"updraft.v1alpha1.Item"> & {
   /**
    * Chosen by the client, 1 to 200 characters.
    *
@@ -67,12 +64,13 @@ export type Item = Message<'updraft.v1alpha1.Item'> & {
  * Describes the message updraft.v1alpha1.Item.
  * Use `create(ItemSchema)` to create a new message.
  */
-export const ItemSchema: GenMessage<Item> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_sync, 0);
+export const ItemSchema: GenMessage<Item> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_sync, 0);
 
 /**
  * @generated from message updraft.v1alpha1.ListChangesRequest
  */
-export type ListChangesRequest = Message<'updraft.v1alpha1.ListChangesRequest'> & {
+export type ListChangesRequest = Message<"updraft.v1alpha1.ListChangesRequest"> & {
   /**
    * @generated from field: updraft.v1alpha1.Collection collection = 1;
    */
@@ -97,14 +95,13 @@ export type ListChangesRequest = Message<'updraft.v1alpha1.ListChangesRequest'> 
  * Describes the message updraft.v1alpha1.ListChangesRequest.
  * Use `create(ListChangesRequestSchema)` to create a new message.
  */
-export const ListChangesRequestSchema: GenMessage<ListChangesRequest> =
-  /*@__PURE__*/
+export const ListChangesRequestSchema: GenMessage<ListChangesRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 1);
 
 /**
  * @generated from message updraft.v1alpha1.ListChangesResponse
  */
-export type ListChangesResponse = Message<'updraft.v1alpha1.ListChangesResponse'> & {
+export type ListChangesResponse = Message<"updraft.v1alpha1.ListChangesResponse"> & {
   /**
    * Changed and deleted items in server order.
    *
@@ -124,14 +121,13 @@ export type ListChangesResponse = Message<'updraft.v1alpha1.ListChangesResponse'
  * Describes the message updraft.v1alpha1.ListChangesResponse.
  * Use `create(ListChangesResponseSchema)` to create a new message.
  */
-export const ListChangesResponseSchema: GenMessage<ListChangesResponse> =
-  /*@__PURE__*/
+export const ListChangesResponseSchema: GenMessage<ListChangesResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 2);
 
 /**
  * @generated from message updraft.v1alpha1.GetItemRequest
  */
-export type GetItemRequest = Message<'updraft.v1alpha1.GetItemRequest'> & {
+export type GetItemRequest = Message<"updraft.v1alpha1.GetItemRequest"> & {
   /**
    * @generated from field: updraft.v1alpha1.Collection collection = 1;
    */
@@ -147,14 +143,13 @@ export type GetItemRequest = Message<'updraft.v1alpha1.GetItemRequest'> & {
  * Describes the message updraft.v1alpha1.GetItemRequest.
  * Use `create(GetItemRequestSchema)` to create a new message.
  */
-export const GetItemRequestSchema: GenMessage<GetItemRequest> =
-  /*@__PURE__*/
+export const GetItemRequestSchema: GenMessage<GetItemRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 3);
 
 /**
  * @generated from message updraft.v1alpha1.GetItemResponse
  */
-export type GetItemResponse = Message<'updraft.v1alpha1.GetItemResponse'> & {
+export type GetItemResponse = Message<"updraft.v1alpha1.GetItemResponse"> & {
   /**
    * @generated from field: updraft.v1alpha1.Item item = 1;
    */
@@ -165,8 +160,7 @@ export type GetItemResponse = Message<'updraft.v1alpha1.GetItemResponse'> & {
  * Describes the message updraft.v1alpha1.GetItemResponse.
  * Use `create(GetItemResponseSchema)` to create a new message.
  */
-export const GetItemResponseSchema: GenMessage<GetItemResponse> =
-  /*@__PURE__*/
+export const GetItemResponseSchema: GenMessage<GetItemResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 4);
 
 /**
@@ -174,43 +168,41 @@ export const GetItemResponseSchema: GenMessage<GetItemResponse> =
  *
  * @generated from message updraft.v1alpha1.Precondition
  */
-export type Precondition = Message<'updraft.v1alpha1.Precondition'> & {
+export type Precondition = Message<"updraft.v1alpha1.Precondition"> & {
   /**
    * @generated from oneof updraft.v1alpha1.Precondition.kind
    */
-  kind:
-    | {
-        /**
-         * The item must have this version. A stale version answers FAILED_PRECONDITION with the current Item.
-         *
-         * @generated from field: string version = 1;
-         */
-        value: string;
-        case: 'version';
-      }
-    | {
-        /**
-         * The item must not exist. An existing item or tombstone answers ALREADY_EXISTS with the current Item.
-         * To revive a tombstone, send its version.
-         *
-         * @generated from field: bool create = 2;
-         */
-        value: boolean;
-        case: 'create';
-      }
-    | { case: undefined; value?: undefined };
+  kind: {
+    /**
+     * The item must have this version. A stale version answers FAILED_PRECONDITION with the current Item.
+     *
+     * @generated from field: string version = 1;
+     */
+    value: string;
+    case: "version";
+  } | {
+    /**
+     * The item must not exist. An existing item or tombstone answers ALREADY_EXISTS with the current Item.
+     * To revive a tombstone, send its version.
+     *
+     * @generated from field: bool create = 2;
+     */
+    value: boolean;
+    case: "create";
+  } | { case: undefined; value?: undefined };
 };
 
 /**
  * Describes the message updraft.v1alpha1.Precondition.
  * Use `create(PreconditionSchema)` to create a new message.
  */
-export const PreconditionSchema: GenMessage<Precondition> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_sync, 5);
+export const PreconditionSchema: GenMessage<Precondition> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_sync, 5);
 
 /**
  * @generated from message updraft.v1alpha1.PutItemRequest
  */
-export type PutItemRequest = Message<'updraft.v1alpha1.PutItemRequest'> & {
+export type PutItemRequest = Message<"updraft.v1alpha1.PutItemRequest"> & {
   /**
    * @generated from field: updraft.v1alpha1.Collection collection = 1;
    */
@@ -243,14 +235,13 @@ export type PutItemRequest = Message<'updraft.v1alpha1.PutItemRequest'> & {
  * Describes the message updraft.v1alpha1.PutItemRequest.
  * Use `create(PutItemRequestSchema)` to create a new message.
  */
-export const PutItemRequestSchema: GenMessage<PutItemRequest> =
-  /*@__PURE__*/
+export const PutItemRequestSchema: GenMessage<PutItemRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 6);
 
 /**
  * @generated from message updraft.v1alpha1.PutItemResponse
  */
-export type PutItemResponse = Message<'updraft.v1alpha1.PutItemResponse'> & {
+export type PutItemResponse = Message<"updraft.v1alpha1.PutItemResponse"> & {
   /**
    * @generated from field: string version = 1;
    */
@@ -261,14 +252,13 @@ export type PutItemResponse = Message<'updraft.v1alpha1.PutItemResponse'> & {
  * Describes the message updraft.v1alpha1.PutItemResponse.
  * Use `create(PutItemResponseSchema)` to create a new message.
  */
-export const PutItemResponseSchema: GenMessage<PutItemResponse> =
-  /*@__PURE__*/
+export const PutItemResponseSchema: GenMessage<PutItemResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 7);
 
 /**
  * @generated from message updraft.v1alpha1.DeleteItemRequest
  */
-export type DeleteItemRequest = Message<'updraft.v1alpha1.DeleteItemRequest'> & {
+export type DeleteItemRequest = Message<"updraft.v1alpha1.DeleteItemRequest"> & {
   /**
    * @generated from field: updraft.v1alpha1.Collection collection = 1;
    */
@@ -289,14 +279,13 @@ export type DeleteItemRequest = Message<'updraft.v1alpha1.DeleteItemRequest'> & 
  * Describes the message updraft.v1alpha1.DeleteItemRequest.
  * Use `create(DeleteItemRequestSchema)` to create a new message.
  */
-export const DeleteItemRequestSchema: GenMessage<DeleteItemRequest> =
-  /*@__PURE__*/
+export const DeleteItemRequestSchema: GenMessage<DeleteItemRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 8);
 
 /**
  * @generated from message updraft.v1alpha1.DeleteItemResponse
  */
-export type DeleteItemResponse = Message<'updraft.v1alpha1.DeleteItemResponse'> & {
+export type DeleteItemResponse = Message<"updraft.v1alpha1.DeleteItemResponse"> & {
   /**
    * @generated from field: string version = 1;
    */
@@ -307,14 +296,13 @@ export type DeleteItemResponse = Message<'updraft.v1alpha1.DeleteItemResponse'> 
  * Describes the message updraft.v1alpha1.DeleteItemResponse.
  * Use `create(DeleteItemResponseSchema)` to create a new message.
  */
-export const DeleteItemResponseSchema: GenMessage<DeleteItemResponse> =
-  /*@__PURE__*/
+export const DeleteItemResponseSchema: GenMessage<DeleteItemResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 9);
 
 /**
  * @generated from message updraft.v1alpha1.PutOriginalRequest
  */
-export type PutOriginalRequest = Message<'updraft.v1alpha1.PutOriginalRequest'> & {
+export type PutOriginalRequest = Message<"updraft.v1alpha1.PutOriginalRequest"> & {
   /**
    * @generated from field: string flight_id = 1;
    */
@@ -346,27 +334,26 @@ export type PutOriginalRequest = Message<'updraft.v1alpha1.PutOriginalRequest'> 
  * Describes the message updraft.v1alpha1.PutOriginalRequest.
  * Use `create(PutOriginalRequestSchema)` to create a new message.
  */
-export const PutOriginalRequestSchema: GenMessage<PutOriginalRequest> =
-  /*@__PURE__*/
+export const PutOriginalRequestSchema: GenMessage<PutOriginalRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 10);
 
 /**
  * @generated from message updraft.v1alpha1.PutOriginalResponse
  */
-export type PutOriginalResponse = Message<'updraft.v1alpha1.PutOriginalResponse'> & {};
+export type PutOriginalResponse = Message<"updraft.v1alpha1.PutOriginalResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.PutOriginalResponse.
  * Use `create(PutOriginalResponseSchema)` to create a new message.
  */
-export const PutOriginalResponseSchema: GenMessage<PutOriginalResponse> =
-  /*@__PURE__*/
+export const PutOriginalResponseSchema: GenMessage<PutOriginalResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 11);
 
 /**
  * @generated from message updraft.v1alpha1.GetOriginalRequest
  */
-export type GetOriginalRequest = Message<'updraft.v1alpha1.GetOriginalRequest'> & {
+export type GetOriginalRequest = Message<"updraft.v1alpha1.GetOriginalRequest"> & {
   /**
    * @generated from field: string flight_id = 1;
    */
@@ -377,14 +364,13 @@ export type GetOriginalRequest = Message<'updraft.v1alpha1.GetOriginalRequest'> 
  * Describes the message updraft.v1alpha1.GetOriginalRequest.
  * Use `create(GetOriginalRequestSchema)` to create a new message.
  */
-export const GetOriginalRequestSchema: GenMessage<GetOriginalRequest> =
-  /*@__PURE__*/
+export const GetOriginalRequestSchema: GenMessage<GetOriginalRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 12);
 
 /**
  * @generated from message updraft.v1alpha1.GetOriginalResponse
  */
-export type GetOriginalResponse = Message<'updraft.v1alpha1.GetOriginalResponse'> & {
+export type GetOriginalResponse = Message<"updraft.v1alpha1.GetOriginalResponse"> & {
   /**
    * @generated from field: bytes content = 1;
    */
@@ -405,8 +391,7 @@ export type GetOriginalResponse = Message<'updraft.v1alpha1.GetOriginalResponse'
  * Describes the message updraft.v1alpha1.GetOriginalResponse.
  * Use `create(GetOriginalResponseSchema)` to create a new message.
  */
-export const GetOriginalResponseSchema: GenMessage<GetOriginalResponse> =
-  /*@__PURE__*/
+export const GetOriginalResponseSchema: GenMessage<GetOriginalResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 13);
 
 /**
@@ -414,7 +399,7 @@ export const GetOriginalResponseSchema: GenMessage<GetOriginalResponse> =
  *
  * @generated from message updraft.v1alpha1.Fix
  */
-export type Fix = Message<'updraft.v1alpha1.Fix'> & {
+export type Fix = Message<"updraft.v1alpha1.Fix"> & {
   /**
    * Unix time in milliseconds, UTC.
    *
@@ -448,12 +433,13 @@ export type Fix = Message<'updraft.v1alpha1.Fix'> & {
  * Describes the message updraft.v1alpha1.Fix.
  * Use `create(FixSchema)` to create a new message.
  */
-export const FixSchema: GenMessage<Fix> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_sync, 14);
+export const FixSchema: GenMessage<Fix> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_sync, 14);
 
 /**
  * @generated from message updraft.v1alpha1.PutFixesRequest
  */
-export type PutFixesRequest = Message<'updraft.v1alpha1.PutFixesRequest'> & {
+export type PutFixesRequest = Message<"updraft.v1alpha1.PutFixesRequest"> & {
   /**
    * @generated from field: string flight_id = 1;
    */
@@ -471,27 +457,26 @@ export type PutFixesRequest = Message<'updraft.v1alpha1.PutFixesRequest'> & {
  * Describes the message updraft.v1alpha1.PutFixesRequest.
  * Use `create(PutFixesRequestSchema)` to create a new message.
  */
-export const PutFixesRequestSchema: GenMessage<PutFixesRequest> =
-  /*@__PURE__*/
+export const PutFixesRequestSchema: GenMessage<PutFixesRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 15);
 
 /**
  * @generated from message updraft.v1alpha1.PutFixesResponse
  */
-export type PutFixesResponse = Message<'updraft.v1alpha1.PutFixesResponse'> & {};
+export type PutFixesResponse = Message<"updraft.v1alpha1.PutFixesResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.PutFixesResponse.
  * Use `create(PutFixesResponseSchema)` to create a new message.
  */
-export const PutFixesResponseSchema: GenMessage<PutFixesResponse> =
-  /*@__PURE__*/
+export const PutFixesResponseSchema: GenMessage<PutFixesResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 16);
 
 /**
  * @generated from message updraft.v1alpha1.GetFixesRequest
  */
-export type GetFixesRequest = Message<'updraft.v1alpha1.GetFixesRequest'> & {
+export type GetFixesRequest = Message<"updraft.v1alpha1.GetFixesRequest"> & {
   /**
    * @generated from field: string flight_id = 1;
    */
@@ -502,14 +487,13 @@ export type GetFixesRequest = Message<'updraft.v1alpha1.GetFixesRequest'> & {
  * Describes the message updraft.v1alpha1.GetFixesRequest.
  * Use `create(GetFixesRequestSchema)` to create a new message.
  */
-export const GetFixesRequestSchema: GenMessage<GetFixesRequest> =
-  /*@__PURE__*/
+export const GetFixesRequestSchema: GenMessage<GetFixesRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 17);
 
 /**
  * @generated from message updraft.v1alpha1.GetFixesResponse
  */
-export type GetFixesResponse = Message<'updraft.v1alpha1.GetFixesResponse'> & {
+export type GetFixesResponse = Message<"updraft.v1alpha1.GetFixesResponse"> & {
   /**
    * @generated from field: repeated updraft.v1alpha1.Fix fixes = 1;
    */
@@ -520,50 +504,46 @@ export type GetFixesResponse = Message<'updraft.v1alpha1.GetFixesResponse'> & {
  * Describes the message updraft.v1alpha1.GetFixesResponse.
  * Use `create(GetFixesResponseSchema)` to create a new message.
  */
-export const GetFixesResponseSchema: GenMessage<GetFixesResponse> =
-  /*@__PURE__*/
+export const GetFixesResponseSchema: GenMessage<GetFixesResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 18);
 
 /**
  * @generated from message updraft.v1alpha1.WatchChangesRequest
  */
-export type WatchChangesRequest = Message<'updraft.v1alpha1.WatchChangesRequest'> & {};
+export type WatchChangesRequest = Message<"updraft.v1alpha1.WatchChangesRequest"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.WatchChangesRequest.
  * Use `create(WatchChangesRequestSchema)` to create a new message.
  */
-export const WatchChangesRequestSchema: GenMessage<WatchChangesRequest> =
-  /*@__PURE__*/
+export const WatchChangesRequestSchema: GenMessage<WatchChangesRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 19);
 
 /**
  * @generated from message updraft.v1alpha1.WatchChangesResponse
  */
-export type WatchChangesResponse = Message<'updraft.v1alpha1.WatchChangesResponse'> & {
+export type WatchChangesResponse = Message<"updraft.v1alpha1.WatchChangesResponse"> & {
   /**
    * @generated from oneof updraft.v1alpha1.WatchChangesResponse.feed
    */
-  feed:
-    | {
-        /**
-         * A collection of the account changed.
-         *
-         * @generated from field: updraft.v1alpha1.Collection collection = 1;
-         */
-        value: Collection;
-        case: 'collection';
-      }
-    | {
-        /**
-         * The feed of this club changed.
-         *
-         * @generated from field: string club_id = 2;
-         */
-        value: string;
-        case: 'clubId';
-      }
-    | { case: undefined; value?: undefined };
+  feed: {
+    /**
+     * A collection of the account changed.
+     *
+     * @generated from field: updraft.v1alpha1.Collection collection = 1;
+     */
+    value: Collection;
+    case: "collection";
+  } | {
+    /**
+     * The feed of this club changed.
+     *
+     * @generated from field: string club_id = 2;
+     */
+    value: string;
+    case: "clubId";
+  } | { case: undefined; value?: undefined };
 
   /**
    * The newest cursor of that feed. The client pulls when it has not seen it.
@@ -577,8 +557,7 @@ export type WatchChangesResponse = Message<'updraft.v1alpha1.WatchChangesRespons
  * Describes the message updraft.v1alpha1.WatchChangesResponse.
  * Use `create(WatchChangesResponseSchema)` to create a new message.
  */
-export const WatchChangesResponseSchema: GenMessage<WatchChangesResponse> =
-  /*@__PURE__*/
+export const WatchChangesResponseSchema: GenMessage<WatchChangesResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_sync, 20);
 
 /**
@@ -612,13 +591,14 @@ export enum Collection {
    *
    * @generated from enum value: COLLECTION_PREFS = 4;
    */
-  PREFS = 4
+  PREFS = 4,
 }
 
 /**
  * Describes the enum updraft.v1alpha1.Collection.
  */
-export const CollectionSchema: GenEnum<Collection> = /*@__PURE__*/ enumDesc(file_updraft_v1alpha1_sync, 0);
+export const CollectionSchema: GenEnum<Collection> = /*@__PURE__*/
+  enumDesc(file_updraft_v1alpha1_sync, 0);
 
 /**
  * The collections of an account, their change feed and the track files of flights.
@@ -633,38 +613,38 @@ export const SyncService: GenService<{
    * @generated from rpc updraft.v1alpha1.SyncService.ListChanges
    */
   listChanges: {
-    methodKind: 'server_streaming';
+    methodKind: "server_streaming";
     input: typeof ListChangesRequestSchema;
     output: typeof ListChangesResponseSchema;
-  };
+  },
   /**
    * @generated from rpc updraft.v1alpha1.SyncService.GetItem
    */
   getItem: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof GetItemRequestSchema;
     output: typeof GetItemResponseSchema;
-  };
+  },
   /**
    * Creates or changes an item. See Precondition for the errors.
    *
    * @generated from rpc updraft.v1alpha1.SyncService.PutItem
    */
   putItem: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof PutItemRequestSchema;
     output: typeof PutItemResponseSchema;
-  };
+  },
   /**
    * Leaves a tombstone. A stale version answers FAILED_PRECONDITION with the current Item.
    *
    * @generated from rpc updraft.v1alpha1.SyncService.DeleteItem
    */
   deleteItem: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof DeleteItemRequestSchema;
     output: typeof DeleteItemResponseSchema;
-  };
+  },
   /**
    * Stores the original file of a flight once. A second upload answers ALREADY_EXISTS.
    * A missing or deleted flight answers NOT_FOUND. A file over Limits.max_track_bytes answers INVALID_ARGUMENT.
@@ -672,36 +652,36 @@ export const SyncService: GenService<{
    * @generated from rpc updraft.v1alpha1.SyncService.PutOriginal
    */
   putOriginal: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof PutOriginalRequestSchema;
     output: typeof PutOriginalResponseSchema;
-  };
+  },
   /**
    * @generated from rpc updraft.v1alpha1.SyncService.GetOriginal
    */
   getOriginal: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof GetOriginalRequestSchema;
     output: typeof GetOriginalResponseSchema;
-  };
+  },
   /**
    * Stores the parsed fixes of a flight once. Same errors as PutOriginal.
    *
    * @generated from rpc updraft.v1alpha1.SyncService.PutFixes
    */
   putFixes: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof PutFixesRequestSchema;
     output: typeof PutFixesResponseSchema;
-  };
+  },
   /**
    * @generated from rpc updraft.v1alpha1.SyncService.GetFixes
    */
   getFixes: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof GetFixesRequestSchema;
     output: typeof GetFixesResponseSchema;
-  };
+  },
   /**
    * FEATURE_WATCH. Tells the client that a feed of the account or of one of its clubs changed. Carries no data,
    * the client then pulls. The server may end the stream after a few minutes. The client then calls again.
@@ -709,8 +689,10 @@ export const SyncService: GenService<{
    * @generated from rpc updraft.v1alpha1.SyncService.WatchChanges
    */
   watchChanges: {
-    methodKind: 'server_streaming';
+    methodKind: "server_streaming";
     input: typeof WatchChangesRequestSchema;
     output: typeof WatchChangesResponseSchema;
-  };
-}> = /*@__PURE__*/ serviceDesc(file_updraft_v1alpha1_sync, 0);
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_updraft_v1alpha1_sync, 0);
+

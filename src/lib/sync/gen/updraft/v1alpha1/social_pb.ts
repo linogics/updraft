@@ -2,28 +2,24 @@
 // @generated from file updraft/v1alpha1/social.proto (package updraft.v1alpha1, syntax proto3)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage, GenService } from '@bufbuild/protobuf/codegenv2';
-import { enumDesc, fileDesc, messageDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import type { Timestamp } from '@bufbuild/protobuf/wkt';
-import { file_google_protobuf_timestamp } from '@bufbuild/protobuf/wkt';
-import type { User } from './auth_pb';
-import { file_updraft_v1alpha1_auth } from './auth_pb';
-import type { Message } from '@bufbuild/protobuf';
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import type { User } from "./auth_pb";
+import { file_updraft_v1alpha1_auth } from "./auth_pb";
+import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file updraft/v1alpha1/social.proto.
  */
-export const file_updraft_v1alpha1_social: GenFile =
-  /*@__PURE__*/
-  fileDesc(
-    'Ch11cGRyYWZ0L3YxYWxwaGExL3NvY2lhbC5wcm90bxIQdXBkcmFmdC52MWFscGhhMSIvCg9BZGRLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiEgoQQWRkS3Vkb3NSZXNwb25zZSIyChJSZW1vdmVLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiFQoTUmVtb3ZlS3Vkb3NSZXNwb25zZSKtAQoHQ29tbWVudBIKCgJpZBgBIAEoCRImCgZhdXRob3IYAiABKAsyFi51cGRyYWZ0LnYxYWxwaGExLlVzZXISDAoEdGV4dBgDIAEoCRIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLdXBkYXRlX3RpbWUYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjMKE0xpc3RDb21tZW50c1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiQwoUTGlzdENvbW1lbnRzUmVzcG9uc2USKwoIY29tbWVudHMYASADKAsyGS51cGRyYWZ0LnYxYWxwaGExLkNvbW1lbnQiPwoRQWRkQ29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkSDAoEdGV4dBgDIAEoCSJAChJBZGRDb21tZW50UmVzcG9uc2USKgoHY29tbWVudBgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuQ29tbWVudCJHChJFZGl0Q29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRISCgpjb21tZW50X2lkGAIgASgJEgwKBHRleHQYAyABKAkiQQoTRWRpdENvbW1lbnRSZXNwb25zZRIqCgdjb21tZW50GAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5Db21tZW50IjsKFERlbGV0ZUNvbW1lbnRSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSEgoKY29tbWVudF9pZBgCIAEoCSIXChVEZWxldGVDb21tZW50UmVzcG9uc2Ui0AEKDE5vdGlmaWNhdGlvbhIKCgJpZBgBIAEoCRIwCgRraW5kGAIgASgOMiIudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25LaW5kEg8KB2NsdWJfaWQYAyABKAkSCwoDa2V5GAQgASgJEiUKBWFjdG9yGAUgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRyZWFkGAcgASgIIkEKGExpc3ROb3RpZmljYXRpb25zUmVxdWVzdBISCgpwYWdlX3Rva2VuGAEgASgJEhEKCXBhZ2Vfc2l6ZRgCIAEoBSKBAQoZTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRI1Cg1ub3RpZmljYXRpb25zGAEgAygLMh4udXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhQKDHVucmVhZF9jb3VudBgDIAEoBSI3ChxNYXJrTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0EhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCSIfCh1NYXJrTm90aWZpY2F0aW9uc1JlYWRSZXNwb25zZSJFChNSZWdpc3RlclB1c2hSZXF1ZXN0EhAKCGVuZHBvaW50GAEgASgJEg4KBnAyNTZkaBgCIAEoCRIMCgRhdXRoGAMgASgJIhYKFFJlZ2lzdGVyUHVzaFJlc3BvbnNlIikKFVVucmVnaXN0ZXJQdXNoUmVxdWVzdBIQCghlbmRwb2ludBgBIAEoCSIYChZVbnJlZ2lzdGVyUHVzaFJlc3BvbnNlKpwBChBOb3RpZmljYXRpb25LaW5kEiEKHU5PVElGSUNBVElPTl9LSU5EX1VOU1BFQ0lGSUVEEAASIwofTk9USUZJQ0FUSU9OX0tJTkRfRkxJR0hUX1NIQVJFRBABEh0KGU5PVElGSUNBVElPTl9LSU5EX0NPTU1FTlQQAhIhCh1OT1RJRklDQVRJT05fS0lORF9BUFBMSUNBVElPThADMoMICg1Tb2NpYWxTZXJ2aWNlElYKCEFkZEt1ZG9zEiEudXBkcmFmdC52MWFscGhhMS5BZGRLdWRvc1JlcXVlc3QaIi51cGRyYWZ0LnYxYWxwaGExLkFkZEt1ZG9zUmVzcG9uc2UiA5ACAhJfCgtSZW1vdmVLdWRvcxIkLnVwZHJhZnQudjFhbHBoYTEuUmVtb3ZlS3Vkb3NSZXF1ZXN0GiUudXBkcmFmdC52MWFscGhhMS5SZW1vdmVLdWRvc1Jlc3BvbnNlIgOQAgISYgoMTGlzdENvbW1lbnRzEiUudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXNwb25zZSIDkAIBElcKCkFkZENvbW1lbnQSIy51cGRyYWZ0LnYxYWxwaGExLkFkZENvbW1lbnRSZXF1ZXN0GiQudXBkcmFmdC52MWFscGhhMS5BZGRDb21tZW50UmVzcG9uc2USWgoLRWRpdENvbW1lbnQSJC51cGRyYWZ0LnYxYWxwaGExLkVkaXRDb21tZW50UmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuRWRpdENvbW1lbnRSZXNwb25zZRJgCg1EZWxldGVDb21tZW50EiYudXBkcmFmdC52MWFscGhhMS5EZWxldGVDb21tZW50UmVxdWVzdBonLnVwZHJhZnQudjFhbHBoYTEuRGVsZXRlQ29tbWVudFJlc3BvbnNlEnEKEUxpc3ROb3RpZmljYXRpb25zEioudXBkcmFmdC52MWFscGhhMS5MaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QaKy51cGRyYWZ0LnYxYWxwaGExLkxpc3ROb3RpZmljYXRpb25zUmVzcG9uc2UiA5ACARJ9ChVNYXJrTm90aWZpY2F0aW9uc1JlYWQSLi51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QaLy51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlIgOQAgISYgoMUmVnaXN0ZXJQdXNoEiUudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXNwb25zZSIDkAICEmgKDlVucmVnaXN0ZXJQdXNoEicudXBkcmFmdC52MWFscGhhMS5VbnJlZ2lzdGVyUHVzaFJlcXVlc3QaKC51cGRyYWZ0LnYxYWxwaGExLlVucmVnaXN0ZXJQdXNoUmVzcG9uc2UiA5ACAmIGcHJvdG8z',
-    [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]
-  );
+export const file_updraft_v1alpha1_social: GenFile = /*@__PURE__*/
+  fileDesc("Ch11cGRyYWZ0L3YxYWxwaGExL3NvY2lhbC5wcm90bxIQdXBkcmFmdC52MWFscGhhMSIvCg9BZGRLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiEgoQQWRkS3Vkb3NSZXNwb25zZSIyChJSZW1vdmVLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiFQoTUmVtb3ZlS3Vkb3NSZXNwb25zZSKtAQoHQ29tbWVudBIKCgJpZBgBIAEoCRImCgZhdXRob3IYAiABKAsyFi51cGRyYWZ0LnYxYWxwaGExLlVzZXISDAoEdGV4dBgDIAEoCRIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLdXBkYXRlX3RpbWUYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjMKE0xpc3RDb21tZW50c1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiQwoUTGlzdENvbW1lbnRzUmVzcG9uc2USKwoIY29tbWVudHMYASADKAsyGS51cGRyYWZ0LnYxYWxwaGExLkNvbW1lbnQiPwoRQWRkQ29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkSDAoEdGV4dBgDIAEoCSJAChJBZGRDb21tZW50UmVzcG9uc2USKgoHY29tbWVudBgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuQ29tbWVudCJHChJFZGl0Q29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRISCgpjb21tZW50X2lkGAIgASgJEgwKBHRleHQYAyABKAkiQQoTRWRpdENvbW1lbnRSZXNwb25zZRIqCgdjb21tZW50GAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5Db21tZW50IjsKFERlbGV0ZUNvbW1lbnRSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSEgoKY29tbWVudF9pZBgCIAEoCSIXChVEZWxldGVDb21tZW50UmVzcG9uc2Ui0AEKDE5vdGlmaWNhdGlvbhIKCgJpZBgBIAEoCRIwCgRraW5kGAIgASgOMiIudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25LaW5kEg8KB2NsdWJfaWQYAyABKAkSCwoDa2V5GAQgASgJEiUKBWFjdG9yGAUgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRyZWFkGAcgASgIIkEKGExpc3ROb3RpZmljYXRpb25zUmVxdWVzdBISCgpwYWdlX3Rva2VuGAEgASgJEhEKCXBhZ2Vfc2l6ZRgCIAEoBSKBAQoZTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRI1Cg1ub3RpZmljYXRpb25zGAEgAygLMh4udXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhQKDHVucmVhZF9jb3VudBgDIAEoBSI3ChxNYXJrTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0EhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCSIfCh1NYXJrTm90aWZpY2F0aW9uc1JlYWRSZXNwb25zZSJFChNSZWdpc3RlclB1c2hSZXF1ZXN0EhAKCGVuZHBvaW50GAEgASgJEg4KBnAyNTZkaBgCIAEoCRIMCgRhdXRoGAMgASgJIhYKFFJlZ2lzdGVyUHVzaFJlc3BvbnNlIikKFVVucmVnaXN0ZXJQdXNoUmVxdWVzdBIQCghlbmRwb2ludBgBIAEoCSIYChZVbnJlZ2lzdGVyUHVzaFJlc3BvbnNlKpwBChBOb3RpZmljYXRpb25LaW5kEiEKHU5PVElGSUNBVElPTl9LSU5EX1VOU1BFQ0lGSUVEEAASIwofTk9USUZJQ0FUSU9OX0tJTkRfRkxJR0hUX1NIQVJFRBABEh0KGU5PVElGSUNBVElPTl9LSU5EX0NPTU1FTlQQAhIhCh1OT1RJRklDQVRJT05fS0lORF9BUFBMSUNBVElPThADMoMICg1Tb2NpYWxTZXJ2aWNlElYKCEFkZEt1ZG9zEiEudXBkcmFmdC52MWFscGhhMS5BZGRLdWRvc1JlcXVlc3QaIi51cGRyYWZ0LnYxYWxwaGExLkFkZEt1ZG9zUmVzcG9uc2UiA5ACAhJfCgtSZW1vdmVLdWRvcxIkLnVwZHJhZnQudjFhbHBoYTEuUmVtb3ZlS3Vkb3NSZXF1ZXN0GiUudXBkcmFmdC52MWFscGhhMS5SZW1vdmVLdWRvc1Jlc3BvbnNlIgOQAgISYgoMTGlzdENvbW1lbnRzEiUudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXNwb25zZSIDkAIBElcKCkFkZENvbW1lbnQSIy51cGRyYWZ0LnYxYWxwaGExLkFkZENvbW1lbnRSZXF1ZXN0GiQudXBkcmFmdC52MWFscGhhMS5BZGRDb21tZW50UmVzcG9uc2USWgoLRWRpdENvbW1lbnQSJC51cGRyYWZ0LnYxYWxwaGExLkVkaXRDb21tZW50UmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuRWRpdENvbW1lbnRSZXNwb25zZRJgCg1EZWxldGVDb21tZW50EiYudXBkcmFmdC52MWFscGhhMS5EZWxldGVDb21tZW50UmVxdWVzdBonLnVwZHJhZnQudjFhbHBoYTEuRGVsZXRlQ29tbWVudFJlc3BvbnNlEnEKEUxpc3ROb3RpZmljYXRpb25zEioudXBkcmFmdC52MWFscGhhMS5MaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QaKy51cGRyYWZ0LnYxYWxwaGExLkxpc3ROb3RpZmljYXRpb25zUmVzcG9uc2UiA5ACARJ9ChVNYXJrTm90aWZpY2F0aW9uc1JlYWQSLi51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QaLy51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlIgOQAgISYgoMUmVnaXN0ZXJQdXNoEiUudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXNwb25zZSIDkAICEmgKDlVucmVnaXN0ZXJQdXNoEicudXBkcmFmdC52MWFscGhhMS5VbnJlZ2lzdGVyUHVzaFJlcXVlc3QaKC51cGRyYWZ0LnYxYWxwaGExLlVucmVnaXN0ZXJQdXNoUmVzcG9uc2UiA5ACAmIGcHJvdG8z", [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]);
 
 /**
  * @generated from message updraft.v1alpha1.AddKudosRequest
  */
-export type AddKudosRequest = Message<'updraft.v1alpha1.AddKudosRequest'> & {
+export type AddKudosRequest = Message<"updraft.v1alpha1.AddKudosRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -39,27 +35,26 @@ export type AddKudosRequest = Message<'updraft.v1alpha1.AddKudosRequest'> & {
  * Describes the message updraft.v1alpha1.AddKudosRequest.
  * Use `create(AddKudosRequestSchema)` to create a new message.
  */
-export const AddKudosRequestSchema: GenMessage<AddKudosRequest> =
-  /*@__PURE__*/
+export const AddKudosRequestSchema: GenMessage<AddKudosRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 0);
 
 /**
  * @generated from message updraft.v1alpha1.AddKudosResponse
  */
-export type AddKudosResponse = Message<'updraft.v1alpha1.AddKudosResponse'> & {};
+export type AddKudosResponse = Message<"updraft.v1alpha1.AddKudosResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.AddKudosResponse.
  * Use `create(AddKudosResponseSchema)` to create a new message.
  */
-export const AddKudosResponseSchema: GenMessage<AddKudosResponse> =
-  /*@__PURE__*/
+export const AddKudosResponseSchema: GenMessage<AddKudosResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 1);
 
 /**
  * @generated from message updraft.v1alpha1.RemoveKudosRequest
  */
-export type RemoveKudosRequest = Message<'updraft.v1alpha1.RemoveKudosRequest'> & {
+export type RemoveKudosRequest = Message<"updraft.v1alpha1.RemoveKudosRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -75,27 +70,26 @@ export type RemoveKudosRequest = Message<'updraft.v1alpha1.RemoveKudosRequest'> 
  * Describes the message updraft.v1alpha1.RemoveKudosRequest.
  * Use `create(RemoveKudosRequestSchema)` to create a new message.
  */
-export const RemoveKudosRequestSchema: GenMessage<RemoveKudosRequest> =
-  /*@__PURE__*/
+export const RemoveKudosRequestSchema: GenMessage<RemoveKudosRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 2);
 
 /**
  * @generated from message updraft.v1alpha1.RemoveKudosResponse
  */
-export type RemoveKudosResponse = Message<'updraft.v1alpha1.RemoveKudosResponse'> & {};
+export type RemoveKudosResponse = Message<"updraft.v1alpha1.RemoveKudosResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.RemoveKudosResponse.
  * Use `create(RemoveKudosResponseSchema)` to create a new message.
  */
-export const RemoveKudosResponseSchema: GenMessage<RemoveKudosResponse> =
-  /*@__PURE__*/
+export const RemoveKudosResponseSchema: GenMessage<RemoveKudosResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 3);
 
 /**
  * @generated from message updraft.v1alpha1.Comment
  */
-export type Comment = Message<'updraft.v1alpha1.Comment'> & {
+export type Comment = Message<"updraft.v1alpha1.Comment"> & {
   /**
    * @generated from field: string id = 1;
    */
@@ -130,12 +124,13 @@ export type Comment = Message<'updraft.v1alpha1.Comment'> & {
  * Describes the message updraft.v1alpha1.Comment.
  * Use `create(CommentSchema)` to create a new message.
  */
-export const CommentSchema: GenMessage<Comment> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_social, 4);
+export const CommentSchema: GenMessage<Comment> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 4);
 
 /**
  * @generated from message updraft.v1alpha1.ListCommentsRequest
  */
-export type ListCommentsRequest = Message<'updraft.v1alpha1.ListCommentsRequest'> & {
+export type ListCommentsRequest = Message<"updraft.v1alpha1.ListCommentsRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -151,14 +146,13 @@ export type ListCommentsRequest = Message<'updraft.v1alpha1.ListCommentsRequest'
  * Describes the message updraft.v1alpha1.ListCommentsRequest.
  * Use `create(ListCommentsRequestSchema)` to create a new message.
  */
-export const ListCommentsRequestSchema: GenMessage<ListCommentsRequest> =
-  /*@__PURE__*/
+export const ListCommentsRequestSchema: GenMessage<ListCommentsRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 5);
 
 /**
  * @generated from message updraft.v1alpha1.ListCommentsResponse
  */
-export type ListCommentsResponse = Message<'updraft.v1alpha1.ListCommentsResponse'> & {
+export type ListCommentsResponse = Message<"updraft.v1alpha1.ListCommentsResponse"> & {
   /**
    * @generated from field: repeated updraft.v1alpha1.Comment comments = 1;
    */
@@ -169,14 +163,13 @@ export type ListCommentsResponse = Message<'updraft.v1alpha1.ListCommentsRespons
  * Describes the message updraft.v1alpha1.ListCommentsResponse.
  * Use `create(ListCommentsResponseSchema)` to create a new message.
  */
-export const ListCommentsResponseSchema: GenMessage<ListCommentsResponse> =
-  /*@__PURE__*/
+export const ListCommentsResponseSchema: GenMessage<ListCommentsResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 6);
 
 /**
  * @generated from message updraft.v1alpha1.AddCommentRequest
  */
-export type AddCommentRequest = Message<'updraft.v1alpha1.AddCommentRequest'> & {
+export type AddCommentRequest = Message<"updraft.v1alpha1.AddCommentRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -197,14 +190,13 @@ export type AddCommentRequest = Message<'updraft.v1alpha1.AddCommentRequest'> & 
  * Describes the message updraft.v1alpha1.AddCommentRequest.
  * Use `create(AddCommentRequestSchema)` to create a new message.
  */
-export const AddCommentRequestSchema: GenMessage<AddCommentRequest> =
-  /*@__PURE__*/
+export const AddCommentRequestSchema: GenMessage<AddCommentRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 7);
 
 /**
  * @generated from message updraft.v1alpha1.AddCommentResponse
  */
-export type AddCommentResponse = Message<'updraft.v1alpha1.AddCommentResponse'> & {
+export type AddCommentResponse = Message<"updraft.v1alpha1.AddCommentResponse"> & {
   /**
    * @generated from field: updraft.v1alpha1.Comment comment = 1;
    */
@@ -215,14 +207,13 @@ export type AddCommentResponse = Message<'updraft.v1alpha1.AddCommentResponse'> 
  * Describes the message updraft.v1alpha1.AddCommentResponse.
  * Use `create(AddCommentResponseSchema)` to create a new message.
  */
-export const AddCommentResponseSchema: GenMessage<AddCommentResponse> =
-  /*@__PURE__*/
+export const AddCommentResponseSchema: GenMessage<AddCommentResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 8);
 
 /**
  * @generated from message updraft.v1alpha1.EditCommentRequest
  */
-export type EditCommentRequest = Message<'updraft.v1alpha1.EditCommentRequest'> & {
+export type EditCommentRequest = Message<"updraft.v1alpha1.EditCommentRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -243,14 +234,13 @@ export type EditCommentRequest = Message<'updraft.v1alpha1.EditCommentRequest'> 
  * Describes the message updraft.v1alpha1.EditCommentRequest.
  * Use `create(EditCommentRequestSchema)` to create a new message.
  */
-export const EditCommentRequestSchema: GenMessage<EditCommentRequest> =
-  /*@__PURE__*/
+export const EditCommentRequestSchema: GenMessage<EditCommentRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 9);
 
 /**
  * @generated from message updraft.v1alpha1.EditCommentResponse
  */
-export type EditCommentResponse = Message<'updraft.v1alpha1.EditCommentResponse'> & {
+export type EditCommentResponse = Message<"updraft.v1alpha1.EditCommentResponse"> & {
   /**
    * @generated from field: updraft.v1alpha1.Comment comment = 1;
    */
@@ -261,14 +251,13 @@ export type EditCommentResponse = Message<'updraft.v1alpha1.EditCommentResponse'
  * Describes the message updraft.v1alpha1.EditCommentResponse.
  * Use `create(EditCommentResponseSchema)` to create a new message.
  */
-export const EditCommentResponseSchema: GenMessage<EditCommentResponse> =
-  /*@__PURE__*/
+export const EditCommentResponseSchema: GenMessage<EditCommentResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 10);
 
 /**
  * @generated from message updraft.v1alpha1.DeleteCommentRequest
  */
-export type DeleteCommentRequest = Message<'updraft.v1alpha1.DeleteCommentRequest'> & {
+export type DeleteCommentRequest = Message<"updraft.v1alpha1.DeleteCommentRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -284,27 +273,26 @@ export type DeleteCommentRequest = Message<'updraft.v1alpha1.DeleteCommentReques
  * Describes the message updraft.v1alpha1.DeleteCommentRequest.
  * Use `create(DeleteCommentRequestSchema)` to create a new message.
  */
-export const DeleteCommentRequestSchema: GenMessage<DeleteCommentRequest> =
-  /*@__PURE__*/
+export const DeleteCommentRequestSchema: GenMessage<DeleteCommentRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 11);
 
 /**
  * @generated from message updraft.v1alpha1.DeleteCommentResponse
  */
-export type DeleteCommentResponse = Message<'updraft.v1alpha1.DeleteCommentResponse'> & {};
+export type DeleteCommentResponse = Message<"updraft.v1alpha1.DeleteCommentResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.DeleteCommentResponse.
  * Use `create(DeleteCommentResponseSchema)` to create a new message.
  */
-export const DeleteCommentResponseSchema: GenMessage<DeleteCommentResponse> =
-  /*@__PURE__*/
+export const DeleteCommentResponseSchema: GenMessage<DeleteCommentResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 12);
 
 /**
  * @generated from message updraft.v1alpha1.Notification
  */
-export type Notification = Message<'updraft.v1alpha1.Notification'> & {
+export type Notification = Message<"updraft.v1alpha1.Notification"> & {
   /**
    * @generated from field: string id = 1;
    */
@@ -349,12 +337,13 @@ export type Notification = Message<'updraft.v1alpha1.Notification'> & {
  * Describes the message updraft.v1alpha1.Notification.
  * Use `create(NotificationSchema)` to create a new message.
  */
-export const NotificationSchema: GenMessage<Notification> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_social, 13);
+export const NotificationSchema: GenMessage<Notification> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 13);
 
 /**
  * @generated from message updraft.v1alpha1.ListNotificationsRequest
  */
-export type ListNotificationsRequest = Message<'updraft.v1alpha1.ListNotificationsRequest'> & {
+export type ListNotificationsRequest = Message<"updraft.v1alpha1.ListNotificationsRequest"> & {
   /**
    * @generated from field: string page_token = 1;
    */
@@ -370,14 +359,13 @@ export type ListNotificationsRequest = Message<'updraft.v1alpha1.ListNotificatio
  * Describes the message updraft.v1alpha1.ListNotificationsRequest.
  * Use `create(ListNotificationsRequestSchema)` to create a new message.
  */
-export const ListNotificationsRequestSchema: GenMessage<ListNotificationsRequest> =
-  /*@__PURE__*/
+export const ListNotificationsRequestSchema: GenMessage<ListNotificationsRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 14);
 
 /**
  * @generated from message updraft.v1alpha1.ListNotificationsResponse
  */
-export type ListNotificationsResponse = Message<'updraft.v1alpha1.ListNotificationsResponse'> & {
+export type ListNotificationsResponse = Message<"updraft.v1alpha1.ListNotificationsResponse"> & {
   /**
    * @generated from field: repeated updraft.v1alpha1.Notification notifications = 1;
    */
@@ -398,14 +386,13 @@ export type ListNotificationsResponse = Message<'updraft.v1alpha1.ListNotificati
  * Describes the message updraft.v1alpha1.ListNotificationsResponse.
  * Use `create(ListNotificationsResponseSchema)` to create a new message.
  */
-export const ListNotificationsResponseSchema: GenMessage<ListNotificationsResponse> =
-  /*@__PURE__*/
+export const ListNotificationsResponseSchema: GenMessage<ListNotificationsResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 15);
 
 /**
  * @generated from message updraft.v1alpha1.MarkNotificationsReadRequest
  */
-export type MarkNotificationsReadRequest = Message<'updraft.v1alpha1.MarkNotificationsReadRequest'> & {
+export type MarkNotificationsReadRequest = Message<"updraft.v1alpha1.MarkNotificationsReadRequest"> & {
   /**
    * @generated from field: string notification_id = 1;
    */
@@ -416,27 +403,26 @@ export type MarkNotificationsReadRequest = Message<'updraft.v1alpha1.MarkNotific
  * Describes the message updraft.v1alpha1.MarkNotificationsReadRequest.
  * Use `create(MarkNotificationsReadRequestSchema)` to create a new message.
  */
-export const MarkNotificationsReadRequestSchema: GenMessage<MarkNotificationsReadRequest> =
-  /*@__PURE__*/
+export const MarkNotificationsReadRequestSchema: GenMessage<MarkNotificationsReadRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 16);
 
 /**
  * @generated from message updraft.v1alpha1.MarkNotificationsReadResponse
  */
-export type MarkNotificationsReadResponse = Message<'updraft.v1alpha1.MarkNotificationsReadResponse'> & {};
+export type MarkNotificationsReadResponse = Message<"updraft.v1alpha1.MarkNotificationsReadResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.MarkNotificationsReadResponse.
  * Use `create(MarkNotificationsReadResponseSchema)` to create a new message.
  */
-export const MarkNotificationsReadResponseSchema: GenMessage<MarkNotificationsReadResponse> =
-  /*@__PURE__*/
+export const MarkNotificationsReadResponseSchema: GenMessage<MarkNotificationsReadResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 17);
 
 /**
  * @generated from message updraft.v1alpha1.RegisterPushRequest
  */
-export type RegisterPushRequest = Message<'updraft.v1alpha1.RegisterPushRequest'> & {
+export type RegisterPushRequest = Message<"updraft.v1alpha1.RegisterPushRequest"> & {
   /**
    * From PushSubscription.toJSON().
    *
@@ -459,27 +445,26 @@ export type RegisterPushRequest = Message<'updraft.v1alpha1.RegisterPushRequest'
  * Describes the message updraft.v1alpha1.RegisterPushRequest.
  * Use `create(RegisterPushRequestSchema)` to create a new message.
  */
-export const RegisterPushRequestSchema: GenMessage<RegisterPushRequest> =
-  /*@__PURE__*/
+export const RegisterPushRequestSchema: GenMessage<RegisterPushRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 18);
 
 /**
  * @generated from message updraft.v1alpha1.RegisterPushResponse
  */
-export type RegisterPushResponse = Message<'updraft.v1alpha1.RegisterPushResponse'> & {};
+export type RegisterPushResponse = Message<"updraft.v1alpha1.RegisterPushResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.RegisterPushResponse.
  * Use `create(RegisterPushResponseSchema)` to create a new message.
  */
-export const RegisterPushResponseSchema: GenMessage<RegisterPushResponse> =
-  /*@__PURE__*/
+export const RegisterPushResponseSchema: GenMessage<RegisterPushResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 19);
 
 /**
  * @generated from message updraft.v1alpha1.UnregisterPushRequest
  */
-export type UnregisterPushRequest = Message<'updraft.v1alpha1.UnregisterPushRequest'> & {
+export type UnregisterPushRequest = Message<"updraft.v1alpha1.UnregisterPushRequest"> & {
   /**
    * @generated from field: string endpoint = 1;
    */
@@ -490,21 +475,20 @@ export type UnregisterPushRequest = Message<'updraft.v1alpha1.UnregisterPushRequ
  * Describes the message updraft.v1alpha1.UnregisterPushRequest.
  * Use `create(UnregisterPushRequestSchema)` to create a new message.
  */
-export const UnregisterPushRequestSchema: GenMessage<UnregisterPushRequest> =
-  /*@__PURE__*/
+export const UnregisterPushRequestSchema: GenMessage<UnregisterPushRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 20);
 
 /**
  * @generated from message updraft.v1alpha1.UnregisterPushResponse
  */
-export type UnregisterPushResponse = Message<'updraft.v1alpha1.UnregisterPushResponse'> & {};
+export type UnregisterPushResponse = Message<"updraft.v1alpha1.UnregisterPushResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.UnregisterPushResponse.
  * Use `create(UnregisterPushResponseSchema)` to create a new message.
  */
-export const UnregisterPushResponseSchema: GenMessage<UnregisterPushResponse> =
-  /*@__PURE__*/
+export const UnregisterPushResponseSchema: GenMessage<UnregisterPushResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 21);
 
 /**
@@ -529,14 +513,13 @@ export enum NotificationKind {
   /**
    * @generated from enum value: NOTIFICATION_KIND_APPLICATION = 3;
    */
-  APPLICATION = 3
+  APPLICATION = 3,
 }
 
 /**
  * Describes the enum updraft.v1alpha1.NotificationKind.
  */
-export const NotificationKindSchema: GenEnum<NotificationKind> =
-  /*@__PURE__*/
+export const NotificationKindSchema: GenEnum<NotificationKind> = /*@__PURE__*/
   enumDesc(file_updraft_v1alpha1_social, 0);
 
 /**
@@ -551,92 +534,94 @@ export const SocialService: GenService<{
    * @generated from rpc updraft.v1alpha1.SocialService.AddKudos
    */
   addKudos: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof AddKudosRequestSchema;
     output: typeof AddKudosResponseSchema;
-  };
+  },
   /**
    * @generated from rpc updraft.v1alpha1.SocialService.RemoveKudos
    */
   removeKudos: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof RemoveKudosRequestSchema;
     output: typeof RemoveKudosResponseSchema;
-  };
+  },
   /**
    * Oldest first.
    *
    * @generated from rpc updraft.v1alpha1.SocialService.ListComments
    */
   listComments: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof ListCommentsRequestSchema;
     output: typeof ListCommentsResponseSchema;
-  };
+  },
   /**
    * @generated from rpc updraft.v1alpha1.SocialService.AddComment
    */
   addComment: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof AddCommentRequestSchema;
     output: typeof AddCommentResponseSchema;
-  };
+  },
   /**
    * The author only.
    *
    * @generated from rpc updraft.v1alpha1.SocialService.EditComment
    */
   editComment: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof EditCommentRequestSchema;
     output: typeof EditCommentResponseSchema;
-  };
+  },
   /**
    * The author, admins and the owner.
    *
    * @generated from rpc updraft.v1alpha1.SocialService.DeleteComment
    */
   deleteComment: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof DeleteCommentRequestSchema;
     output: typeof DeleteCommentResponseSchema;
-  };
+  },
   /**
    * FEATURE_NOTIFICATIONS. Newest first.
    *
    * @generated from rpc updraft.v1alpha1.SocialService.ListNotifications
    */
   listNotifications: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof ListNotificationsRequestSchema;
     output: typeof ListNotificationsResponseSchema;
-  };
+  },
   /**
    * Marks every notification up to and including `notification_id` as read.
    *
    * @generated from rpc updraft.v1alpha1.SocialService.MarkNotificationsRead
    */
   markNotificationsRead: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof MarkNotificationsReadRequestSchema;
     output: typeof MarkNotificationsReadResponseSchema;
-  };
+  },
   /**
    * Web Push subscription of this device.
    *
    * @generated from rpc updraft.v1alpha1.SocialService.RegisterPush
    */
   registerPush: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof RegisterPushRequestSchema;
     output: typeof RegisterPushResponseSchema;
-  };
+  },
   /**
    * @generated from rpc updraft.v1alpha1.SocialService.UnregisterPush
    */
   unregisterPush: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof UnregisterPushRequestSchema;
     output: typeof UnregisterPushResponseSchema;
-  };
-}> = /*@__PURE__*/ serviceDesc(file_updraft_v1alpha1_social, 0);
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_updraft_v1alpha1_social, 0);
+

@@ -2,28 +2,24 @@
 // @generated from file updraft/v1alpha1/feed.proto (package updraft.v1alpha1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from '@bufbuild/protobuf/codegenv2';
-import { fileDesc, messageDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import type { Fix } from './sync_pb';
-import { file_updraft_v1alpha1_sync } from './sync_pb';
-import type { Message } from '@bufbuild/protobuf';
+import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Fix } from "./sync_pb";
+import { file_updraft_v1alpha1_sync } from "./sync_pb";
+import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file updraft/v1alpha1/feed.proto.
  */
-export const file_updraft_v1alpha1_feed: GenFile =
-  /*@__PURE__*/
-  fileDesc(
-    'Cht1cGRyYWZ0L3YxYWxwaGExL2ZlZWQucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEi5gEKCkNsdWJGbGlnaHQSCwoDa2V5GAEgASgJEhAKCG93bmVyX2lkGAIgASgJEgwKBG1pbmUYAyABKAgSDwoHdmVyc2lvbhgEIAEoCRIPCgdkZWxldGVkGAUgASgIEg8KB3N1bW1hcnkYBiABKAwSEQoJaGFzX3RyYWNrGAcgASgIEhYKDmFsbG93X29yaWdpbmFsGAggASgIEgwKBHRhZ3MYCSADKAkSEwoLa3Vkb3NfY291bnQYCiABKAUSFQoNY29tbWVudF9jb3VudBgLIAEoBRITCgtrdWRvc19naXZlbhgMIAEoCCJMChZMaXN0Q2x1YkZsaWdodHNSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSDgoGY3Vyc29yGAIgASgJEhEKCXBhZ2Vfc2l6ZRgDIAEoBSJYChdMaXN0Q2x1YkZsaWdodHNSZXNwb25zZRItCgdmbGlnaHRzGAEgAygLMhwudXBkcmFmdC52MWFscGhhMS5DbHViRmxpZ2h0Eg4KBmN1cnNvchgCIAEoCSIzChNHZXRDbHViRml4ZXNSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSCwoDa2V5GAIgASgJIjwKFEdldENsdWJGaXhlc1Jlc3BvbnNlEiQKBWZpeGVzGAEgAygLMhUudXBkcmFmdC52MWFscGhhMS5GaXgiNgoWR2V0Q2x1Yk9yaWdpbmFsUmVxdWVzdBIPCgdjbHViX2lkGAEgASgJEgsKA2tleRgCIAEoCSJOChdHZXRDbHViT3JpZ2luYWxSZXNwb25zZRIPCgdjb250ZW50GAEgASgMEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRIMCgRuYW1lGAMgASgJIkwKBkZseURheRIMCgRkYXRlGAEgASgJEgwKBHNpdGUYAiABKAkSCwoDbGF0GAMgASgBEgsKA2xvbhgEIAEoARIMCgRrZXlzGAUgAygJIkwKEkxpc3RGbHlEYXlzUmVxdWVzdBIPCgdjbHViX2lkGAEgASgJEhIKCnBhZ2VfdG9rZW4YAiABKAkSEQoJcGFnZV9zaXplGAMgASgFIloKE0xpc3RGbHlEYXlzUmVzcG9uc2USKgoIZmx5X2RheXMYASADKAsyGC51cGRyYWZ0LnYxYWxwaGExLkZseURheRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkyrgMKC0ZlZWRTZXJ2aWNlEm0KD0xpc3RDbHViRmxpZ2h0cxIoLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJGbGlnaHRzUmVxdWVzdBopLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJGbGlnaHRzUmVzcG9uc2UiA5ACATABEmIKDEdldENsdWJGaXhlcxIlLnVwZHJhZnQudjFhbHBoYTEuR2V0Q2x1YkZpeGVzUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuR2V0Q2x1YkZpeGVzUmVzcG9uc2UiA5ACARJrCg9HZXRDbHViT3JpZ2luYWwSKC51cGRyYWZ0LnYxYWxwaGExLkdldENsdWJPcmlnaW5hbFJlcXVlc3QaKS51cGRyYWZ0LnYxYWxwaGExLkdldENsdWJPcmlnaW5hbFJlc3BvbnNlIgOQAgESXwoLTGlzdEZseURheXMSJC51cGRyYWZ0LnYxYWxwaGExLkxpc3RGbHlEYXlzUmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuTGlzdEZseURheXNSZXNwb25zZSIDkAIBYgZwcm90bzM',
-    [file_updraft_v1alpha1_sync]
-  );
+export const file_updraft_v1alpha1_feed: GenFile = /*@__PURE__*/
+  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2ZlZWQucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEi5gEKCkNsdWJGbGlnaHQSCwoDa2V5GAEgASgJEhAKCG93bmVyX2lkGAIgASgJEgwKBG1pbmUYAyABKAgSDwoHdmVyc2lvbhgEIAEoCRIPCgdkZWxldGVkGAUgASgIEg8KB3N1bW1hcnkYBiABKAwSEQoJaGFzX3RyYWNrGAcgASgIEhYKDmFsbG93X29yaWdpbmFsGAggASgIEgwKBHRhZ3MYCSADKAkSEwoLa3Vkb3NfY291bnQYCiABKAUSFQoNY29tbWVudF9jb3VudBgLIAEoBRITCgtrdWRvc19naXZlbhgMIAEoCCJMChZMaXN0Q2x1YkZsaWdodHNSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSDgoGY3Vyc29yGAIgASgJEhEKCXBhZ2Vfc2l6ZRgDIAEoBSJYChdMaXN0Q2x1YkZsaWdodHNSZXNwb25zZRItCgdmbGlnaHRzGAEgAygLMhwudXBkcmFmdC52MWFscGhhMS5DbHViRmxpZ2h0Eg4KBmN1cnNvchgCIAEoCSIzChNHZXRDbHViRml4ZXNSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSCwoDa2V5GAIgASgJIjwKFEdldENsdWJGaXhlc1Jlc3BvbnNlEiQKBWZpeGVzGAEgAygLMhUudXBkcmFmdC52MWFscGhhMS5GaXgiNgoWR2V0Q2x1Yk9yaWdpbmFsUmVxdWVzdBIPCgdjbHViX2lkGAEgASgJEgsKA2tleRgCIAEoCSJOChdHZXRDbHViT3JpZ2luYWxSZXNwb25zZRIPCgdjb250ZW50GAEgASgMEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRIMCgRuYW1lGAMgASgJIkwKBkZseURheRIMCgRkYXRlGAEgASgJEgwKBHNpdGUYAiABKAkSCwoDbGF0GAMgASgBEgsKA2xvbhgEIAEoARIMCgRrZXlzGAUgAygJIkwKEkxpc3RGbHlEYXlzUmVxdWVzdBIPCgdjbHViX2lkGAEgASgJEhIKCnBhZ2VfdG9rZW4YAiABKAkSEQoJcGFnZV9zaXplGAMgASgFIloKE0xpc3RGbHlEYXlzUmVzcG9uc2USKgoIZmx5X2RheXMYASADKAsyGC51cGRyYWZ0LnYxYWxwaGExLkZseURheRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkyrgMKC0ZlZWRTZXJ2aWNlEm0KD0xpc3RDbHViRmxpZ2h0cxIoLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJGbGlnaHRzUmVxdWVzdBopLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJGbGlnaHRzUmVzcG9uc2UiA5ACATABEmIKDEdldENsdWJGaXhlcxIlLnVwZHJhZnQudjFhbHBoYTEuR2V0Q2x1YkZpeGVzUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuR2V0Q2x1YkZpeGVzUmVzcG9uc2UiA5ACARJrCg9HZXRDbHViT3JpZ2luYWwSKC51cGRyYWZ0LnYxYWxwaGExLkdldENsdWJPcmlnaW5hbFJlcXVlc3QaKS51cGRyYWZ0LnYxYWxwaGExLkdldENsdWJPcmlnaW5hbFJlc3BvbnNlIgOQAgESXwoLTGlzdEZseURheXMSJC51cGRyYWZ0LnYxYWxwaGExLkxpc3RGbHlEYXlzUmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuTGlzdEZseURheXNSZXNwb25zZSIDkAIBYgZwcm90bzM", [file_updraft_v1alpha1_sync]);
 
 /**
  * A flight shared with a club. It carries a summary, never the flight data.
  *
  * @generated from message updraft.v1alpha1.ClubFlight
  */
-export type ClubFlight = Message<'updraft.v1alpha1.ClubFlight'> & {
+export type ClubFlight = Message<"updraft.v1alpha1.ClubFlight"> & {
   /**
    * Opaque id within the club. It is not the id of the owner's item.
    *
@@ -105,12 +101,13 @@ export type ClubFlight = Message<'updraft.v1alpha1.ClubFlight'> & {
  * Describes the message updraft.v1alpha1.ClubFlight.
  * Use `create(ClubFlightSchema)` to create a new message.
  */
-export const ClubFlightSchema: GenMessage<ClubFlight> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_feed, 0);
+export const ClubFlightSchema: GenMessage<ClubFlight> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_feed, 0);
 
 /**
  * @generated from message updraft.v1alpha1.ListClubFlightsRequest
  */
-export type ListClubFlightsRequest = Message<'updraft.v1alpha1.ListClubFlightsRequest'> & {
+export type ListClubFlightsRequest = Message<"updraft.v1alpha1.ListClubFlightsRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -131,14 +128,13 @@ export type ListClubFlightsRequest = Message<'updraft.v1alpha1.ListClubFlightsRe
  * Describes the message updraft.v1alpha1.ListClubFlightsRequest.
  * Use `create(ListClubFlightsRequestSchema)` to create a new message.
  */
-export const ListClubFlightsRequestSchema: GenMessage<ListClubFlightsRequest> =
-  /*@__PURE__*/
+export const ListClubFlightsRequestSchema: GenMessage<ListClubFlightsRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_feed, 1);
 
 /**
  * @generated from message updraft.v1alpha1.ListClubFlightsResponse
  */
-export type ListClubFlightsResponse = Message<'updraft.v1alpha1.ListClubFlightsResponse'> & {
+export type ListClubFlightsResponse = Message<"updraft.v1alpha1.ListClubFlightsResponse"> & {
   /**
    * @generated from field: repeated updraft.v1alpha1.ClubFlight flights = 1;
    */
@@ -154,14 +150,13 @@ export type ListClubFlightsResponse = Message<'updraft.v1alpha1.ListClubFlightsR
  * Describes the message updraft.v1alpha1.ListClubFlightsResponse.
  * Use `create(ListClubFlightsResponseSchema)` to create a new message.
  */
-export const ListClubFlightsResponseSchema: GenMessage<ListClubFlightsResponse> =
-  /*@__PURE__*/
+export const ListClubFlightsResponseSchema: GenMessage<ListClubFlightsResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_feed, 2);
 
 /**
  * @generated from message updraft.v1alpha1.GetClubFixesRequest
  */
-export type GetClubFixesRequest = Message<'updraft.v1alpha1.GetClubFixesRequest'> & {
+export type GetClubFixesRequest = Message<"updraft.v1alpha1.GetClubFixesRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -177,14 +172,13 @@ export type GetClubFixesRequest = Message<'updraft.v1alpha1.GetClubFixesRequest'
  * Describes the message updraft.v1alpha1.GetClubFixesRequest.
  * Use `create(GetClubFixesRequestSchema)` to create a new message.
  */
-export const GetClubFixesRequestSchema: GenMessage<GetClubFixesRequest> =
-  /*@__PURE__*/
+export const GetClubFixesRequestSchema: GenMessage<GetClubFixesRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_feed, 3);
 
 /**
  * @generated from message updraft.v1alpha1.GetClubFixesResponse
  */
-export type GetClubFixesResponse = Message<'updraft.v1alpha1.GetClubFixesResponse'> & {
+export type GetClubFixesResponse = Message<"updraft.v1alpha1.GetClubFixesResponse"> & {
   /**
    * @generated from field: repeated updraft.v1alpha1.Fix fixes = 1;
    */
@@ -195,14 +189,13 @@ export type GetClubFixesResponse = Message<'updraft.v1alpha1.GetClubFixesRespons
  * Describes the message updraft.v1alpha1.GetClubFixesResponse.
  * Use `create(GetClubFixesResponseSchema)` to create a new message.
  */
-export const GetClubFixesResponseSchema: GenMessage<GetClubFixesResponse> =
-  /*@__PURE__*/
+export const GetClubFixesResponseSchema: GenMessage<GetClubFixesResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_feed, 4);
 
 /**
  * @generated from message updraft.v1alpha1.GetClubOriginalRequest
  */
-export type GetClubOriginalRequest = Message<'updraft.v1alpha1.GetClubOriginalRequest'> & {
+export type GetClubOriginalRequest = Message<"updraft.v1alpha1.GetClubOriginalRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -218,14 +211,13 @@ export type GetClubOriginalRequest = Message<'updraft.v1alpha1.GetClubOriginalRe
  * Describes the message updraft.v1alpha1.GetClubOriginalRequest.
  * Use `create(GetClubOriginalRequestSchema)` to create a new message.
  */
-export const GetClubOriginalRequestSchema: GenMessage<GetClubOriginalRequest> =
-  /*@__PURE__*/
+export const GetClubOriginalRequestSchema: GenMessage<GetClubOriginalRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_feed, 5);
 
 /**
  * @generated from message updraft.v1alpha1.GetClubOriginalResponse
  */
-export type GetClubOriginalResponse = Message<'updraft.v1alpha1.GetClubOriginalResponse'> & {
+export type GetClubOriginalResponse = Message<"updraft.v1alpha1.GetClubOriginalResponse"> & {
   /**
    * @generated from field: bytes content = 1;
    */
@@ -246,14 +238,13 @@ export type GetClubOriginalResponse = Message<'updraft.v1alpha1.GetClubOriginalR
  * Describes the message updraft.v1alpha1.GetClubOriginalResponse.
  * Use `create(GetClubOriginalResponseSchema)` to create a new message.
  */
-export const GetClubOriginalResponseSchema: GenMessage<GetClubOriginalResponse> =
-  /*@__PURE__*/
+export const GetClubOriginalResponseSchema: GenMessage<GetClubOriginalResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_feed, 6);
 
 /**
  * @generated from message updraft.v1alpha1.FlyDay
  */
-export type FlyDay = Message<'updraft.v1alpha1.FlyDay'> & {
+export type FlyDay = Message<"updraft.v1alpha1.FlyDay"> & {
   /**
    * Local date of the takeoff site, YYYY-MM-DD.
    *
@@ -290,12 +281,13 @@ export type FlyDay = Message<'updraft.v1alpha1.FlyDay'> & {
  * Describes the message updraft.v1alpha1.FlyDay.
  * Use `create(FlyDaySchema)` to create a new message.
  */
-export const FlyDaySchema: GenMessage<FlyDay> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_feed, 7);
+export const FlyDaySchema: GenMessage<FlyDay> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_feed, 7);
 
 /**
  * @generated from message updraft.v1alpha1.ListFlyDaysRequest
  */
-export type ListFlyDaysRequest = Message<'updraft.v1alpha1.ListFlyDaysRequest'> & {
+export type ListFlyDaysRequest = Message<"updraft.v1alpha1.ListFlyDaysRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -318,14 +310,13 @@ export type ListFlyDaysRequest = Message<'updraft.v1alpha1.ListFlyDaysRequest'> 
  * Describes the message updraft.v1alpha1.ListFlyDaysRequest.
  * Use `create(ListFlyDaysRequestSchema)` to create a new message.
  */
-export const ListFlyDaysRequestSchema: GenMessage<ListFlyDaysRequest> =
-  /*@__PURE__*/
+export const ListFlyDaysRequestSchema: GenMessage<ListFlyDaysRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_feed, 8);
 
 /**
  * @generated from message updraft.v1alpha1.ListFlyDaysResponse
  */
-export type ListFlyDaysResponse = Message<'updraft.v1alpha1.ListFlyDaysResponse'> & {
+export type ListFlyDaysResponse = Message<"updraft.v1alpha1.ListFlyDaysResponse"> & {
   /**
    * @generated from field: repeated updraft.v1alpha1.FlyDay fly_days = 1;
    */
@@ -343,8 +334,7 @@ export type ListFlyDaysResponse = Message<'updraft.v1alpha1.ListFlyDaysResponse'
  * Describes the message updraft.v1alpha1.ListFlyDaysResponse.
  * Use `create(ListFlyDaysResponseSchema)` to create a new message.
  */
-export const ListFlyDaysResponseSchema: GenMessage<ListFlyDaysResponse> =
-  /*@__PURE__*/
+export const ListFlyDaysResponseSchema: GenMessage<ListFlyDaysResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_feed, 9);
 
 /**
@@ -359,36 +349,38 @@ export const FeedService: GenService<{
    * @generated from rpc updraft.v1alpha1.FeedService.ListClubFlights
    */
   listClubFlights: {
-    methodKind: 'server_streaming';
+    methodKind: "server_streaming";
     input: typeof ListClubFlightsRequestSchema;
     output: typeof ListClubFlightsResponseSchema;
-  };
+  },
   /**
    * @generated from rpc updraft.v1alpha1.FeedService.GetClubFixes
    */
   getClubFixes: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof GetClubFixesRequestSchema;
     output: typeof GetClubFixesResponseSchema;
-  };
+  },
   /**
    * PERMISSION_DENIED unless the owner set `allowOriginal` on the flight.
    *
    * @generated from rpc updraft.v1alpha1.FeedService.GetClubOriginal
    */
   getClubOriginal: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof GetClubOriginalRequestSchema;
     output: typeof GetClubOriginalResponseSchema;
-  };
+  },
   /**
    * FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first.
    *
    * @generated from rpc updraft.v1alpha1.FeedService.ListFlyDays
    */
   listFlyDays: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof ListFlyDaysRequestSchema;
     output: typeof ListFlyDaysResponseSchema;
-  };
-}> = /*@__PURE__*/ serviceDesc(file_updraft_v1alpha1_feed, 0);
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_updraft_v1alpha1_feed, 0);
+

@@ -2,26 +2,22 @@
 // @generated from file updraft/v1alpha1/league.proto (package updraft.v1alpha1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from '@bufbuild/protobuf/codegenv2';
-import { fileDesc, messageDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import type { User } from './auth_pb';
-import { file_updraft_v1alpha1_auth } from './auth_pb';
-import type { Message } from '@bufbuild/protobuf';
+import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { User } from "./auth_pb";
+import { file_updraft_v1alpha1_auth } from "./auth_pb";
+import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file updraft/v1alpha1/league.proto.
  */
-export const file_updraft_v1alpha1_league: GenFile =
-  /*@__PURE__*/
-  fileDesc(
-    'Ch11cGRyYWZ0L3YxYWxwaGExL2xlYWd1ZS5wcm90bxIQdXBkcmFmdC52MWFscGhhMSJIChVHZXRMZWFkZXJib2FyZFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRIOCgZsZWFndWUYAiABKAkSDgoGc2Vhc29uGAMgASgFInoKEExlYWRlcmJvYXJkRW50cnkSDAoEcmFuaxgBIAEoBRIlCgVwaWxvdBgCIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuVXNlchIOCgZwb2ludHMYAyABKAESEwoLZGlzdGFuY2Vfa20YBCABKAESDAoEa2V5cxgFIAMoCSJnChZHZXRMZWFkZXJib2FyZFJlc3BvbnNlEjMKB2VudHJpZXMYASADKAsyIi51cGRyYWZ0LnYxYWxwaGExLkxlYWRlcmJvYXJkRW50cnkSGAoQYW5hbHlzaXNfdmVyc2lvbhgCIAEoCSI6ChZMaXN0UGlsb3RCYWRnZXNSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCSI9CgVCYWRnZRIKCgJpZBgBIAEoCRIMCgR0aWVyGAIgASgJEg0KBXZhbHVlGAMgASgBEgsKA2tleRgEIAEoCSJcChdMaXN0UGlsb3RCYWRnZXNSZXNwb25zZRInCgZiYWRnZXMYASADKAsyFy51cGRyYWZ0LnYxYWxwaGExLkJhZGdlEhgKEGFuYWx5c2lzX3ZlcnNpb24YAiABKAky5gEKDUxlYWd1ZVNlcnZpY2USaAoOR2V0TGVhZGVyYm9hcmQSJy51cGRyYWZ0LnYxYWxwaGExLkdldExlYWRlcmJvYXJkUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuR2V0TGVhZGVyYm9hcmRSZXNwb25zZSIDkAIBEmsKD0xpc3RQaWxvdEJhZGdlcxIoLnVwZHJhZnQudjFhbHBoYTEuTGlzdFBpbG90QmFkZ2VzUmVxdWVzdBopLnVwZHJhZnQudjFhbHBoYTEuTGlzdFBpbG90QmFkZ2VzUmVzcG9uc2UiA5ACAWIGcHJvdG8z',
-    [file_updraft_v1alpha1_auth]
-  );
+export const file_updraft_v1alpha1_league: GenFile = /*@__PURE__*/
+  fileDesc("Ch11cGRyYWZ0L3YxYWxwaGExL2xlYWd1ZS5wcm90bxIQdXBkcmFmdC52MWFscGhhMSJIChVHZXRMZWFkZXJib2FyZFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRIOCgZsZWFndWUYAiABKAkSDgoGc2Vhc29uGAMgASgFInoKEExlYWRlcmJvYXJkRW50cnkSDAoEcmFuaxgBIAEoBRIlCgVwaWxvdBgCIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuVXNlchIOCgZwb2ludHMYAyABKAESEwoLZGlzdGFuY2Vfa20YBCABKAESDAoEa2V5cxgFIAMoCSJnChZHZXRMZWFkZXJib2FyZFJlc3BvbnNlEjMKB2VudHJpZXMYASADKAsyIi51cGRyYWZ0LnYxYWxwaGExLkxlYWRlcmJvYXJkRW50cnkSGAoQYW5hbHlzaXNfdmVyc2lvbhgCIAEoCSI6ChZMaXN0UGlsb3RCYWRnZXNSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCSI9CgVCYWRnZRIKCgJpZBgBIAEoCRIMCgR0aWVyGAIgASgJEg0KBXZhbHVlGAMgASgBEgsKA2tleRgEIAEoCSJcChdMaXN0UGlsb3RCYWRnZXNSZXNwb25zZRInCgZiYWRnZXMYASADKAsyFy51cGRyYWZ0LnYxYWxwaGExLkJhZGdlEhgKEGFuYWx5c2lzX3ZlcnNpb24YAiABKAky5gEKDUxlYWd1ZVNlcnZpY2USaAoOR2V0TGVhZGVyYm9hcmQSJy51cGRyYWZ0LnYxYWxwaGExLkdldExlYWRlcmJvYXJkUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuR2V0TGVhZGVyYm9hcmRSZXNwb25zZSIDkAIBEmsKD0xpc3RQaWxvdEJhZGdlcxIoLnVwZHJhZnQudjFhbHBoYTEuTGlzdFBpbG90QmFkZ2VzUmVxdWVzdBopLnVwZHJhZnQudjFhbHBoYTEuTGlzdFBpbG90QmFkZ2VzUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_updraft_v1alpha1_auth]);
 
 /**
  * @generated from message updraft.v1alpha1.GetLeaderboardRequest
  */
-export type GetLeaderboardRequest = Message<'updraft.v1alpha1.GetLeaderboardRequest'> & {
+export type GetLeaderboardRequest = Message<"updraft.v1alpha1.GetLeaderboardRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -46,14 +42,13 @@ export type GetLeaderboardRequest = Message<'updraft.v1alpha1.GetLeaderboardRequ
  * Describes the message updraft.v1alpha1.GetLeaderboardRequest.
  * Use `create(GetLeaderboardRequestSchema)` to create a new message.
  */
-export const GetLeaderboardRequestSchema: GenMessage<GetLeaderboardRequest> =
-  /*@__PURE__*/
+export const GetLeaderboardRequestSchema: GenMessage<GetLeaderboardRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_league, 0);
 
 /**
  * @generated from message updraft.v1alpha1.LeaderboardEntry
  */
-export type LeaderboardEntry = Message<'updraft.v1alpha1.LeaderboardEntry'> & {
+export type LeaderboardEntry = Message<"updraft.v1alpha1.LeaderboardEntry"> & {
   /**
    * @generated from field: int32 rank = 1;
    */
@@ -86,14 +81,13 @@ export type LeaderboardEntry = Message<'updraft.v1alpha1.LeaderboardEntry'> & {
  * Describes the message updraft.v1alpha1.LeaderboardEntry.
  * Use `create(LeaderboardEntrySchema)` to create a new message.
  */
-export const LeaderboardEntrySchema: GenMessage<LeaderboardEntry> =
-  /*@__PURE__*/
+export const LeaderboardEntrySchema: GenMessage<LeaderboardEntry> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_league, 1);
 
 /**
  * @generated from message updraft.v1alpha1.GetLeaderboardResponse
  */
-export type GetLeaderboardResponse = Message<'updraft.v1alpha1.GetLeaderboardResponse'> & {
+export type GetLeaderboardResponse = Message<"updraft.v1alpha1.GetLeaderboardResponse"> & {
   /**
    * @generated from field: repeated updraft.v1alpha1.LeaderboardEntry entries = 1;
    */
@@ -109,14 +103,13 @@ export type GetLeaderboardResponse = Message<'updraft.v1alpha1.GetLeaderboardRes
  * Describes the message updraft.v1alpha1.GetLeaderboardResponse.
  * Use `create(GetLeaderboardResponseSchema)` to create a new message.
  */
-export const GetLeaderboardResponseSchema: GenMessage<GetLeaderboardResponse> =
-  /*@__PURE__*/
+export const GetLeaderboardResponseSchema: GenMessage<GetLeaderboardResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_league, 2);
 
 /**
  * @generated from message updraft.v1alpha1.ListPilotBadgesRequest
  */
-export type ListPilotBadgesRequest = Message<'updraft.v1alpha1.ListPilotBadgesRequest'> & {
+export type ListPilotBadgesRequest = Message<"updraft.v1alpha1.ListPilotBadgesRequest"> & {
   /**
    * @generated from field: string club_id = 1;
    */
@@ -132,14 +125,13 @@ export type ListPilotBadgesRequest = Message<'updraft.v1alpha1.ListPilotBadgesRe
  * Describes the message updraft.v1alpha1.ListPilotBadgesRequest.
  * Use `create(ListPilotBadgesRequestSchema)` to create a new message.
  */
-export const ListPilotBadgesRequestSchema: GenMessage<ListPilotBadgesRequest> =
-  /*@__PURE__*/
+export const ListPilotBadgesRequestSchema: GenMessage<ListPilotBadgesRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_league, 3);
 
 /**
  * @generated from message updraft.v1alpha1.Badge
  */
-export type Badge = Message<'updraft.v1alpha1.Badge'> & {
+export type Badge = Message<"updraft.v1alpha1.Badge"> & {
   /**
    * A built-in badge id.
    *
@@ -171,12 +163,13 @@ export type Badge = Message<'updraft.v1alpha1.Badge'> & {
  * Describes the message updraft.v1alpha1.Badge.
  * Use `create(BadgeSchema)` to create a new message.
  */
-export const BadgeSchema: GenMessage<Badge> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_league, 4);
+export const BadgeSchema: GenMessage<Badge> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_league, 4);
 
 /**
  * @generated from message updraft.v1alpha1.ListPilotBadgesResponse
  */
-export type ListPilotBadgesResponse = Message<'updraft.v1alpha1.ListPilotBadgesResponse'> & {
+export type ListPilotBadgesResponse = Message<"updraft.v1alpha1.ListPilotBadgesResponse"> & {
   /**
    * @generated from field: repeated updraft.v1alpha1.Badge badges = 1;
    */
@@ -192,8 +185,7 @@ export type ListPilotBadgesResponse = Message<'updraft.v1alpha1.ListPilotBadgesR
  * Describes the message updraft.v1alpha1.ListPilotBadgesResponse.
  * Use `create(ListPilotBadgesResponseSchema)` to create a new message.
  */
-export const ListPilotBadgesResponseSchema: GenMessage<ListPilotBadgesResponse> =
-  /*@__PURE__*/
+export const ListPilotBadgesResponseSchema: GenMessage<ListPilotBadgesResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_league, 5);
 
 /**
@@ -209,18 +201,20 @@ export const LeagueService: GenService<{
    * @generated from rpc updraft.v1alpha1.LeagueService.GetLeaderboard
    */
   getLeaderboard: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof GetLeaderboardRequestSchema;
     output: typeof GetLeaderboardResponseSchema;
-  };
+  },
   /**
    * FEATURE_BADGES.
    *
    * @generated from rpc updraft.v1alpha1.LeagueService.ListPilotBadges
    */
   listPilotBadges: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof ListPilotBadgesRequestSchema;
     output: typeof ListPilotBadgesResponseSchema;
-  };
-}> = /*@__PURE__*/ serviceDesc(file_updraft_v1alpha1_league, 0);
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_updraft_v1alpha1_league, 0);
+

@@ -2,26 +2,22 @@
 // @generated from file updraft/v1alpha1/auth.proto (package updraft.v1alpha1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from '@bufbuild/protobuf/codegenv2';
-import { fileDesc, messageDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import type { OAuthProvider } from './meta_pb';
-import { file_updraft_v1alpha1_meta } from './meta_pb';
-import type { Message } from '@bufbuild/protobuf';
+import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { OAuthProvider } from "./meta_pb";
+import { file_updraft_v1alpha1_meta } from "./meta_pb";
+import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file updraft/v1alpha1/auth.proto.
  */
-export const file_updraft_v1alpha1_auth: GenFile =
-  /*@__PURE__*/
-  fileDesc(
-    'Cht1cGRyYWZ0L3YxYWxwaGExL2F1dGgucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiMAoNU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSI8Cg5TaWduSW5SZXNwb25zZRIqCgdzZXNzaW9uGAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5TZXNzaW9uIjAKDVNpZ25VcFJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkiPAoOU2lnblVwUmVzcG9uc2USKgoHc2Vzc2lvbhgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuU2Vzc2lvbiIQCg5TaWduT3V0UmVxdWVzdCIRCg9TaWduT3V0UmVzcG9uc2UiJgoVRGlzY292ZXJTaWduSW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIl0KFkRpc2NvdmVyU2lnbkluUmVzcG9uc2USEAoIcGFzc3dvcmQYASABKAgSMQoIcHJvdmlkZXIYAiABKAsyHy51cGRyYWZ0LnYxYWxwaGExLk9BdXRoUHJvdmlkZXIiPgoHU2Vzc2lvbhINCgV0b2tlbhgBIAEoCRIkCgR1c2VyGAIgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyIiAKBFVzZXISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCTLhAgoLQXV0aFNlcnZpY2USSwoGU2lnbkluEh8udXBkcmFmdC52MWFscGhhMS5TaWduSW5SZXF1ZXN0GiAudXBkcmFmdC52MWFscGhhMS5TaWduSW5SZXNwb25zZRJLCgZTaWduVXASHy51cGRyYWZ0LnYxYWxwaGExLlNpZ25VcFJlcXVlc3QaIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25VcFJlc3BvbnNlEk4KB1NpZ25PdXQSIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25PdXRSZXF1ZXN0GiEudXBkcmFmdC52MWFscGhhMS5TaWduT3V0UmVzcG9uc2USaAoORGlzY292ZXJTaWduSW4SJy51cGRyYWZ0LnYxYWxwaGExLkRpc2NvdmVyU2lnbkluUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuRGlzY292ZXJTaWduSW5SZXNwb25zZSIDkAIBYgZwcm90bzM',
-    [file_updraft_v1alpha1_meta]
-  );
+export const file_updraft_v1alpha1_auth: GenFile = /*@__PURE__*/
+  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2F1dGgucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiMAoNU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSI8Cg5TaWduSW5SZXNwb25zZRIqCgdzZXNzaW9uGAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5TZXNzaW9uIjAKDVNpZ25VcFJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkiPAoOU2lnblVwUmVzcG9uc2USKgoHc2Vzc2lvbhgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuU2Vzc2lvbiIQCg5TaWduT3V0UmVxdWVzdCIRCg9TaWduT3V0UmVzcG9uc2UiJgoVRGlzY292ZXJTaWduSW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIl0KFkRpc2NvdmVyU2lnbkluUmVzcG9uc2USEAoIcGFzc3dvcmQYASABKAgSMQoIcHJvdmlkZXIYAiABKAsyHy51cGRyYWZ0LnYxYWxwaGExLk9BdXRoUHJvdmlkZXIiPgoHU2Vzc2lvbhINCgV0b2tlbhgBIAEoCRIkCgR1c2VyGAIgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyIiAKBFVzZXISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCTLhAgoLQXV0aFNlcnZpY2USSwoGU2lnbkluEh8udXBkcmFmdC52MWFscGhhMS5TaWduSW5SZXF1ZXN0GiAudXBkcmFmdC52MWFscGhhMS5TaWduSW5SZXNwb25zZRJLCgZTaWduVXASHy51cGRyYWZ0LnYxYWxwaGExLlNpZ25VcFJlcXVlc3QaIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25VcFJlc3BvbnNlEk4KB1NpZ25PdXQSIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25PdXRSZXF1ZXN0GiEudXBkcmFmdC52MWFscGhhMS5TaWduT3V0UmVzcG9uc2USaAoORGlzY292ZXJTaWduSW4SJy51cGRyYWZ0LnYxYWxwaGExLkRpc2NvdmVyU2lnbkluUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuRGlzY292ZXJTaWduSW5SZXNwb25zZSIDkAIBYgZwcm90bzM", [file_updraft_v1alpha1_meta]);
 
 /**
  * @generated from message updraft.v1alpha1.SignInRequest
  */
-export type SignInRequest = Message<'updraft.v1alpha1.SignInRequest'> & {
+export type SignInRequest = Message<"updraft.v1alpha1.SignInRequest"> & {
   /**
    * @generated from field: string email = 1;
    */
@@ -37,12 +33,13 @@ export type SignInRequest = Message<'updraft.v1alpha1.SignInRequest'> & {
  * Describes the message updraft.v1alpha1.SignInRequest.
  * Use `create(SignInRequestSchema)` to create a new message.
  */
-export const SignInRequestSchema: GenMessage<SignInRequest> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_auth, 0);
+export const SignInRequestSchema: GenMessage<SignInRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 0);
 
 /**
  * @generated from message updraft.v1alpha1.SignInResponse
  */
-export type SignInResponse = Message<'updraft.v1alpha1.SignInResponse'> & {
+export type SignInResponse = Message<"updraft.v1alpha1.SignInResponse"> & {
   /**
    * @generated from field: updraft.v1alpha1.Session session = 1;
    */
@@ -53,14 +50,13 @@ export type SignInResponse = Message<'updraft.v1alpha1.SignInResponse'> & {
  * Describes the message updraft.v1alpha1.SignInResponse.
  * Use `create(SignInResponseSchema)` to create a new message.
  */
-export const SignInResponseSchema: GenMessage<SignInResponse> =
-  /*@__PURE__*/
+export const SignInResponseSchema: GenMessage<SignInResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_auth, 1);
 
 /**
  * @generated from message updraft.v1alpha1.SignUpRequest
  */
-export type SignUpRequest = Message<'updraft.v1alpha1.SignUpRequest'> & {
+export type SignUpRequest = Message<"updraft.v1alpha1.SignUpRequest"> & {
   /**
    * @generated from field: string email = 1;
    */
@@ -78,12 +74,13 @@ export type SignUpRequest = Message<'updraft.v1alpha1.SignUpRequest'> & {
  * Describes the message updraft.v1alpha1.SignUpRequest.
  * Use `create(SignUpRequestSchema)` to create a new message.
  */
-export const SignUpRequestSchema: GenMessage<SignUpRequest> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_auth, 2);
+export const SignUpRequestSchema: GenMessage<SignUpRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 2);
 
 /**
  * @generated from message updraft.v1alpha1.SignUpResponse
  */
-export type SignUpResponse = Message<'updraft.v1alpha1.SignUpResponse'> & {
+export type SignUpResponse = Message<"updraft.v1alpha1.SignUpResponse"> & {
   /**
    * @generated from field: updraft.v1alpha1.Session session = 1;
    */
@@ -94,40 +91,39 @@ export type SignUpResponse = Message<'updraft.v1alpha1.SignUpResponse'> & {
  * Describes the message updraft.v1alpha1.SignUpResponse.
  * Use `create(SignUpResponseSchema)` to create a new message.
  */
-export const SignUpResponseSchema: GenMessage<SignUpResponse> =
-  /*@__PURE__*/
+export const SignUpResponseSchema: GenMessage<SignUpResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_auth, 3);
 
 /**
  * @generated from message updraft.v1alpha1.SignOutRequest
  */
-export type SignOutRequest = Message<'updraft.v1alpha1.SignOutRequest'> & {};
+export type SignOutRequest = Message<"updraft.v1alpha1.SignOutRequest"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.SignOutRequest.
  * Use `create(SignOutRequestSchema)` to create a new message.
  */
-export const SignOutRequestSchema: GenMessage<SignOutRequest> =
-  /*@__PURE__*/
+export const SignOutRequestSchema: GenMessage<SignOutRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_auth, 4);
 
 /**
  * @generated from message updraft.v1alpha1.SignOutResponse
  */
-export type SignOutResponse = Message<'updraft.v1alpha1.SignOutResponse'> & {};
+export type SignOutResponse = Message<"updraft.v1alpha1.SignOutResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.SignOutResponse.
  * Use `create(SignOutResponseSchema)` to create a new message.
  */
-export const SignOutResponseSchema: GenMessage<SignOutResponse> =
-  /*@__PURE__*/
+export const SignOutResponseSchema: GenMessage<SignOutResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_auth, 5);
 
 /**
  * @generated from message updraft.v1alpha1.DiscoverSignInRequest
  */
-export type DiscoverSignInRequest = Message<'updraft.v1alpha1.DiscoverSignInRequest'> & {
+export type DiscoverSignInRequest = Message<"updraft.v1alpha1.DiscoverSignInRequest"> & {
   /**
    * @generated from field: string email = 1;
    */
@@ -138,14 +134,13 @@ export type DiscoverSignInRequest = Message<'updraft.v1alpha1.DiscoverSignInRequ
  * Describes the message updraft.v1alpha1.DiscoverSignInRequest.
  * Use `create(DiscoverSignInRequestSchema)` to create a new message.
  */
-export const DiscoverSignInRequestSchema: GenMessage<DiscoverSignInRequest> =
-  /*@__PURE__*/
+export const DiscoverSignInRequestSchema: GenMessage<DiscoverSignInRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_auth, 6);
 
 /**
  * @generated from message updraft.v1alpha1.DiscoverSignInResponse
  */
-export type DiscoverSignInResponse = Message<'updraft.v1alpha1.DiscoverSignInResponse'> & {
+export type DiscoverSignInResponse = Message<"updraft.v1alpha1.DiscoverSignInResponse"> & {
   /**
    * True when the address may sign in with a password.
    *
@@ -165,8 +160,7 @@ export type DiscoverSignInResponse = Message<'updraft.v1alpha1.DiscoverSignInRes
  * Describes the message updraft.v1alpha1.DiscoverSignInResponse.
  * Use `create(DiscoverSignInResponseSchema)` to create a new message.
  */
-export const DiscoverSignInResponseSchema: GenMessage<DiscoverSignInResponse> =
-  /*@__PURE__*/
+export const DiscoverSignInResponseSchema: GenMessage<DiscoverSignInResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_auth, 7);
 
 /**
@@ -174,7 +168,7 @@ export const DiscoverSignInResponseSchema: GenMessage<DiscoverSignInResponse> =
  *
  * @generated from message updraft.v1alpha1.Session
  */
-export type Session = Message<'updraft.v1alpha1.Session'> & {
+export type Session = Message<"updraft.v1alpha1.Session"> & {
   /**
    * Opaque. The client sends it as `Authorization: Bearer <token>`.
    *
@@ -192,12 +186,13 @@ export type Session = Message<'updraft.v1alpha1.Session'> & {
  * Describes the message updraft.v1alpha1.Session.
  * Use `create(SessionSchema)` to create a new message.
  */
-export const SessionSchema: GenMessage<Session> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_auth, 8);
+export const SessionSchema: GenMessage<Session> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 8);
 
 /**
  * @generated from message updraft.v1alpha1.User
  */
-export type User = Message<'updraft.v1alpha1.User'> & {
+export type User = Message<"updraft.v1alpha1.User"> & {
   /**
    * @generated from field: string id = 1;
    */
@@ -215,7 +210,8 @@ export type User = Message<'updraft.v1alpha1.User'> & {
  * Describes the message updraft.v1alpha1.User.
  * Use `create(UserSchema)` to create a new message.
  */
-export const UserSchema: GenMessage<User> = /*@__PURE__*/ messageDesc(file_updraft_v1alpha1_auth, 9);
+export const UserSchema: GenMessage<User> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 9);
 
 /**
  * Sign in and account creation. OAuth uses the HTTP routes named in meta.proto.
@@ -229,38 +225,40 @@ export const AuthService: GenService<{
    * @generated from rpc updraft.v1alpha1.AuthService.SignIn
    */
   signIn: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof SignInRequestSchema;
     output: typeof SignInResponseSchema;
-  };
+  },
   /**
    * No token needed. Only when AuthMethods.signup is true. A taken email answers ALREADY_EXISTS.
    *
    * @generated from rpc updraft.v1alpha1.AuthService.SignUp
    */
   signUp: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof SignUpRequestSchema;
     output: typeof SignUpResponseSchema;
-  };
+  },
   /**
    * Ends the session of the token.
    *
    * @generated from rpc updraft.v1alpha1.AuthService.SignOut
    */
   signOut: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof SignOutRequestSchema;
     output: typeof SignOutResponseSchema;
-  };
+  },
   /**
    * No token needed. FEATURE_SSO_DISCOVERY. Says how the owner of an email address signs in.
    *
    * @generated from rpc updraft.v1alpha1.AuthService.DiscoverSignIn
    */
   discoverSignIn: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof DiscoverSignInRequestSchema;
     output: typeof DiscoverSignInResponseSchema;
-  };
-}> = /*@__PURE__*/ serviceDesc(file_updraft_v1alpha1_auth, 0);
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_updraft_v1alpha1_auth, 0);
+

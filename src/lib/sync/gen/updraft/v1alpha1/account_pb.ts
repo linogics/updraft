@@ -2,36 +2,33 @@
 // @generated from file updraft/v1alpha1/account.proto (package updraft.v1alpha1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from '@bufbuild/protobuf/codegenv2';
-import { fileDesc, messageDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import type { Message } from '@bufbuild/protobuf';
+import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file updraft/v1alpha1/account.proto.
  */
-export const file_updraft_v1alpha1_account: GenFile =
-  /*@__PURE__*/
-  fileDesc(
-    'Ch51cGRyYWZ0L3YxYWxwaGExL2FjY291bnQucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiFgoURXhwb3J0QWNjb3VudFJlcXVlc3QiJgoVRXhwb3J0QWNjb3VudFJlc3BvbnNlEg0KBWNodW5rGAEgASgMIi0KFERlbGV0ZUFjY291bnRSZXF1ZXN0EhUKDWNvbmZpcm1fZW1haWwYASABKAkiFwoVRGVsZXRlQWNjb3VudFJlc3BvbnNlIhEKD0dldFVzYWdlUmVxdWVzdCJuChBHZXRVc2FnZVJlc3BvbnNlEhUKDXN0b3JhZ2VfYnl0ZXMYASABKAMSGwoTc3RvcmFnZV9saW1pdF9ieXRlcxgCIAEoAxIPCgdmbGlnaHRzGAMgASgDEhUKDWZsaWdodHNfbGltaXQYBCABKAMyswIKDkFjY291bnRTZXJ2aWNlEmcKDUV4cG9ydEFjY291bnQSJi51cGRyYWZ0LnYxYWxwaGExLkV4cG9ydEFjY291bnRSZXF1ZXN0GicudXBkcmFmdC52MWFscGhhMS5FeHBvcnRBY2NvdW50UmVzcG9uc2UiA5ACATABEmAKDURlbGV0ZUFjY291bnQSJi51cGRyYWZ0LnYxYWxwaGExLkRlbGV0ZUFjY291bnRSZXF1ZXN0GicudXBkcmFmdC52MWFscGhhMS5EZWxldGVBY2NvdW50UmVzcG9uc2USVgoIR2V0VXNhZ2USIS51cGRyYWZ0LnYxYWxwaGExLkdldFVzYWdlUmVxdWVzdBoiLnVwZHJhZnQudjFhbHBoYTEuR2V0VXNhZ2VSZXNwb25zZSIDkAIBYgZwcm90bzM'
-  );
+export const file_updraft_v1alpha1_account: GenFile = /*@__PURE__*/
+  fileDesc("Ch51cGRyYWZ0L3YxYWxwaGExL2FjY291bnQucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiFgoURXhwb3J0QWNjb3VudFJlcXVlc3QiJgoVRXhwb3J0QWNjb3VudFJlc3BvbnNlEg0KBWNodW5rGAEgASgMIi0KFERlbGV0ZUFjY291bnRSZXF1ZXN0EhUKDWNvbmZpcm1fZW1haWwYASABKAkiFwoVRGVsZXRlQWNjb3VudFJlc3BvbnNlIhEKD0dldFVzYWdlUmVxdWVzdCJuChBHZXRVc2FnZVJlc3BvbnNlEhUKDXN0b3JhZ2VfYnl0ZXMYASABKAMSGwoTc3RvcmFnZV9saW1pdF9ieXRlcxgCIAEoAxIPCgdmbGlnaHRzGAMgASgDEhUKDWZsaWdodHNfbGltaXQYBCABKAMyswIKDkFjY291bnRTZXJ2aWNlEmcKDUV4cG9ydEFjY291bnQSJi51cGRyYWZ0LnYxYWxwaGExLkV4cG9ydEFjY291bnRSZXF1ZXN0GicudXBkcmFmdC52MWFscGhhMS5FeHBvcnRBY2NvdW50UmVzcG9uc2UiA5ACATABEmAKDURlbGV0ZUFjY291bnQSJi51cGRyYWZ0LnYxYWxwaGExLkRlbGV0ZUFjY291bnRSZXF1ZXN0GicudXBkcmFmdC52MWFscGhhMS5EZWxldGVBY2NvdW50UmVzcG9uc2USVgoIR2V0VXNhZ2USIS51cGRyYWZ0LnYxYWxwaGExLkdldFVzYWdlUmVxdWVzdBoiLnVwZHJhZnQudjFhbHBoYTEuR2V0VXNhZ2VSZXNwb25zZSIDkAIBYgZwcm90bzM");
 
 /**
  * @generated from message updraft.v1alpha1.ExportAccountRequest
  */
-export type ExportAccountRequest = Message<'updraft.v1alpha1.ExportAccountRequest'> & {};
+export type ExportAccountRequest = Message<"updraft.v1alpha1.ExportAccountRequest"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.ExportAccountRequest.
  * Use `create(ExportAccountRequestSchema)` to create a new message.
  */
-export const ExportAccountRequestSchema: GenMessage<ExportAccountRequest> =
-  /*@__PURE__*/
+export const ExportAccountRequestSchema: GenMessage<ExportAccountRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_account, 0);
 
 /**
  * @generated from message updraft.v1alpha1.ExportAccountResponse
  */
-export type ExportAccountResponse = Message<'updraft.v1alpha1.ExportAccountResponse'> & {
+export type ExportAccountResponse = Message<"updraft.v1alpha1.ExportAccountResponse"> & {
   /**
    * @generated from field: bytes chunk = 1;
    */
@@ -42,14 +39,13 @@ export type ExportAccountResponse = Message<'updraft.v1alpha1.ExportAccountRespo
  * Describes the message updraft.v1alpha1.ExportAccountResponse.
  * Use `create(ExportAccountResponseSchema)` to create a new message.
  */
-export const ExportAccountResponseSchema: GenMessage<ExportAccountResponse> =
-  /*@__PURE__*/
+export const ExportAccountResponseSchema: GenMessage<ExportAccountResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_account, 1);
 
 /**
  * @generated from message updraft.v1alpha1.DeleteAccountRequest
  */
-export type DeleteAccountRequest = Message<'updraft.v1alpha1.DeleteAccountRequest'> & {
+export type DeleteAccountRequest = Message<"updraft.v1alpha1.DeleteAccountRequest"> & {
   /**
    * Must be the email of the account, as a guard against mistakes.
    *
@@ -62,34 +58,33 @@ export type DeleteAccountRequest = Message<'updraft.v1alpha1.DeleteAccountReques
  * Describes the message updraft.v1alpha1.DeleteAccountRequest.
  * Use `create(DeleteAccountRequestSchema)` to create a new message.
  */
-export const DeleteAccountRequestSchema: GenMessage<DeleteAccountRequest> =
-  /*@__PURE__*/
+export const DeleteAccountRequestSchema: GenMessage<DeleteAccountRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_account, 2);
 
 /**
  * @generated from message updraft.v1alpha1.DeleteAccountResponse
  */
-export type DeleteAccountResponse = Message<'updraft.v1alpha1.DeleteAccountResponse'> & {};
+export type DeleteAccountResponse = Message<"updraft.v1alpha1.DeleteAccountResponse"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.DeleteAccountResponse.
  * Use `create(DeleteAccountResponseSchema)` to create a new message.
  */
-export const DeleteAccountResponseSchema: GenMessage<DeleteAccountResponse> =
-  /*@__PURE__*/
+export const DeleteAccountResponseSchema: GenMessage<DeleteAccountResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_account, 3);
 
 /**
  * @generated from message updraft.v1alpha1.GetUsageRequest
  */
-export type GetUsageRequest = Message<'updraft.v1alpha1.GetUsageRequest'> & {};
+export type GetUsageRequest = Message<"updraft.v1alpha1.GetUsageRequest"> & {
+};
 
 /**
  * Describes the message updraft.v1alpha1.GetUsageRequest.
  * Use `create(GetUsageRequestSchema)` to create a new message.
  */
-export const GetUsageRequestSchema: GenMessage<GetUsageRequest> =
-  /*@__PURE__*/
+export const GetUsageRequestSchema: GenMessage<GetUsageRequest> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_account, 4);
 
 /**
@@ -98,7 +93,7 @@ export const GetUsageRequestSchema: GenMessage<GetUsageRequest> =
  *
  * @generated from message updraft.v1alpha1.GetUsageResponse
  */
-export type GetUsageResponse = Message<'updraft.v1alpha1.GetUsageResponse'> & {
+export type GetUsageResponse = Message<"updraft.v1alpha1.GetUsageResponse"> & {
   /**
    * @generated from field: int64 storage_bytes = 1;
    */
@@ -124,8 +119,7 @@ export type GetUsageResponse = Message<'updraft.v1alpha1.GetUsageResponse'> & {
  * Describes the message updraft.v1alpha1.GetUsageResponse.
  * Use `create(GetUsageResponseSchema)` to create a new message.
  */
-export const GetUsageResponseSchema: GenMessage<GetUsageResponse> =
-  /*@__PURE__*/
+export const GetUsageResponseSchema: GenMessage<GetUsageResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_account, 5);
 
 /**
@@ -140,10 +134,10 @@ export const AccountService: GenService<{
    * @generated from rpc updraft.v1alpha1.AccountService.ExportAccount
    */
   exportAccount: {
-    methodKind: 'server_streaming';
+    methodKind: "server_streaming";
     input: typeof ExportAccountRequestSchema;
     output: typeof ExportAccountResponseSchema;
-  };
+  },
   /**
    * Deletes the account and all its data at once, including comments, kudos and shared flights.
    * A pilot who owns a club answers FAILED_PRECONDITION.
@@ -151,18 +145,20 @@ export const AccountService: GenService<{
    * @generated from rpc updraft.v1alpha1.AccountService.DeleteAccount
    */
   deleteAccount: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof DeleteAccountRequestSchema;
     output: typeof DeleteAccountResponseSchema;
-  };
+  },
   /**
    * FEATURE_USAGE.
    *
    * @generated from rpc updraft.v1alpha1.AccountService.GetUsage
    */
   getUsage: {
-    methodKind: 'unary';
+    methodKind: "unary";
     input: typeof GetUsageRequestSchema;
     output: typeof GetUsageResponseSchema;
-  };
-}> = /*@__PURE__*/ serviceDesc(file_updraft_v1alpha1_account, 0);
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_updraft_v1alpha1_account, 0);
+
