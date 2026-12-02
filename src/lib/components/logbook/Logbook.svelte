@@ -40,6 +40,7 @@
   import { importFlights, importFromUrls, studioHref } from '#lib/storage/importFlights';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
+  import { tagColor } from '#lib/ui/tagColor';
   import { formatAlt, formatDistance } from '#lib/ui/units';
   import { leagues } from '#lib/xc/leagues';
   import { scoreFlight } from '#lib/xc/score';
@@ -53,7 +54,7 @@
   // Missing id = not scored yet, null = nothing scorable or failed.
   let xc = $state<Record<string, XcScore | null>>({});
   let xcRun = 0;
-  let by = $state<'year' | 'site' | 'glider'>('year');
+  let by = $state<'year' | 'site' | 'glider' | 'tag'>('year');
 
   // Id of the flight whose sharing changes. Computing the XC figures can take a few seconds.
   let sharing = $state<string | null>(null);
@@ -83,6 +84,9 @@
   const highest = $derived(Math.max(0, ...shown.map((f) => f.maxAlt ?? 0)));
   const sites = $derived([...new Set(flights.flatMap((f) => (f.site ? [f.site] : [])))].sort());
   const allTags = $derived([...new Set(flights.flatMap((f) => f.tags ?? []))].sort());
+  const byKeys = $derived(
+    allTags.length ? (['year', 'site', 'glider', 'tag'] as const) : (['year', 'site', 'glider'] as const)
+  );
   const gliders = $derived([...new Set(flights.flatMap((f) => (f.glider ? [f.glider] : [])))].sort());
   // Minimum track length is always in km, whatever the unit prefs are. shortcut: convert when users ask.
   const chips = $derived(
@@ -93,6 +97,7 @@
         ['to', m.logbook_filter_to(), filter.to],
         ['site', m.logbook_filter_site(), filter.site],
         ['glider', m.logbook_filter_glider(), filter.glider],
+        ['tag', m.logbook_filter_tag(), filter.tag],
         ['minKm', m.logbook_filter_min_km(), filter.minKm || ''],
         ['minMin', m.logbook_filter_min_min(), filter.minMin || '']
       ] as const
@@ -150,7 +155,8 @@
   const BY_LABELS = {
     year: () => m.logbook_by_year(),
     site: () => m.logbook_by_site(),
-    glider: () => m.logbook_by_glider()
+    glider: () => m.logbook_by_glider(),
+    tag: () => m.logbook_by_tag()
   };
 
   const COLUMN_LABELS = { main: m.logbook_column_main(), side: m.logbook_column_side() };
@@ -361,7 +367,7 @@
   {:else}
     <div class="head">
       <div class="seg" role="group" aria-label={m.logbook_group_by()}>
-        {#each ['year', 'site', 'glider'] as const as k (k)}
+        {#each byKeys as k (k)}
           <button aria-pressed={by === k} onclick={() => (by = k)}>{BY_LABELS[k]()}</button>
         {/each}
       </div>
@@ -524,6 +530,9 @@
               <td>{formatDate(f.date)}</td>
               <td>
                 {#if f.manual}{f.pilot}{:else}<a href={studioHref([f.id])}>{f.pilot}</a>{/if}
+                {#each f.tags ?? [] as t (t)}
+                  <span class="tagchip" style:--tag={tagColor(t)}>{t}</span>
+                {/each}
               </td>
               <td class="muted hide">{f.site ?? '–'}</td>
               <td class="muted hide">{f.glider ?? '–'}</td>
@@ -707,6 +716,12 @@
             {m.logbook_filter_glider()}
             <input list="logbook-gliders" autocomplete="off" bind:value={filter.glider} />
           </label>
+          {#if allTags.length}
+            <label class="field">
+              {m.logbook_filter_tag()}
+              <input list="logbook-tags" autocomplete="off" bind:value={filter.tag} />
+            </label>
+          {/if}
           <label class="field">
             {m.logbook_filter_min_km()}
             <input type="number" min="0" step="any" bind:value={filter.minKm} />
@@ -723,6 +738,9 @@
     </datalist>
     <datalist id="logbook-gliders">
       {#each gliders as g (g)}<option value={g}></option>{/each}
+    </datalist>
+    <datalist id="logbook-tags">
+      {#each allTags as t (t)}<option value={t}></option>{/each}
     </datalist>
     {#if active}
       <div class="chips">
@@ -822,6 +840,15 @@
     margin-top: var(--space-2);
   }
   .chip {
+    border-radius: 999px;
+    font-size: var(--text-sm);
+  }
+  .tagchip {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--tag);
+    background: color-mix(in srgb, var(--tag) 18%, transparent);
     border-radius: 999px;
     font-size: var(--text-sm);
   }

@@ -856,7 +856,6 @@
   "logbook_tag_none": "No tag",
   "logbook_by_tag": "Tags",
   "logbook_filter_tag": "Tag",
-  "logbook_col_tags": "Tags",
   "logbook_tags": "Tags",
   "logbook_tag_remove": "Remove tag {tag}",
   "logbook_tag_add_hint": "Type a tag and press Enter"

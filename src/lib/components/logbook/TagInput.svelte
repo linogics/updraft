@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cleanTags } from '#lib/domain/logbook';
   import { m } from '#lib/paraglide/messages';
+  import { tagColor } from '#lib/ui/tagColor';
 
   let { tags = $bindable([]), suggestions = [] }: { tags: string[]; suggestions?: string[] } = $props();
 
@@ -23,7 +24,7 @@
 
 <span class="tags">
   {#each tags as t (t)}
-    <span class="tag">
+    <span class="tag" style:--tag={tagColor(t)}>
       {t}
       <button
         type="button"
@@ -61,7 +62,8 @@
     align-items: center;
     gap: 2px;
     padding-left: var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--tag);
+    background: color-mix(in srgb, var(--tag) 18%, transparent);
     border-radius: 999px;
     font-size: var(--text-sm);
   }
