@@ -294,3 +294,29 @@ test('own OpenAir files are listed, can be hidden and deleted, and stay after re
   await page.getByRole('button', { name: 'Delete zones.txt' }).click();
   await expect(page.getByText('zones.txt', { exact: true })).toHaveCount(0);
 });
+
+test('place search picks a result with the keyboard and adds no route point', async ({ page }) => {
+  await page.route('https://photon.komoot.io/**', (route) =>
+    route.fulfill({
+      json: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [11.57, 48.14] },
+            properties: { name: 'Munich', state: 'Bavaria', country: 'Germany' }
+          }
+        ]
+      }
+    })
+  );
+  await page.goto('/plan');
+  const box = page.getByRole('combobox', { name: 'Search places' });
+  await box.fill('Munich');
+  const option = page.getByRole('option', { name: /Munich/ });
+  await expect(option).toBeVisible();
+  await box.press('ArrowDown');
+  await box.press('Enter');
+  await expect(option).toBeHidden();
+  expect(new URL(page.url()).searchParams.get('r')).toBeNull();
+});
