@@ -309,7 +309,15 @@ Airspace limits in 3D follow the data:
 - Flight levels use the air pressure (QNH) of the selected flight at the time of the flight. The Airspace panel shows the QNH. If the pressure cannot be loaded, the standard pressure of 1013 hPa applies. The planner always uses the standard pressure.
 - FIR and UIR are not shown.
 
-The altitude chart shows the airspaces that the selected pilot flies through, only in the altitude view. Each box spans the floor to the ceiling over the time inside the airspace. In the AGL view, the limits are drawn as height above ground. The hover lists the airspaces at the cursor time. The chart uses the same classes, floor filter and key as the 3D view.
+The altitude chart shows the airspaces that the selected pilot flies through, only in the altitude view. Each box spans the floor to the ceiling over the time inside the airspace. In the AGL view, the limits are drawn as height above ground. The hover lists the airspaces at the cursor time. The chart uses the same classes, floor filter and key as the 3D view. Own airspace files show in the chart in their file colour, also without a key.
+
+#### Airspace violations
+
+In the studio, the Airspace panel lists each time the selected flight was inside an airspace: above the floor, below the ceiling and inside the outline. Each entry shows the time, the GPS altitude, the airspace name and its limits. Select an entry to jump to that time. In the altitude chart, a red band along the bottom marks the time spans of violations.
+
+- Airspaces from openAIP count when they are shown, except class G. Own airspace files always count while they are visible.
+- Limits above ground need ground heights. Until they are loaded, for example from the AGL chart, only a floor at the ground counts.
+- Treat the list as a guide only. It uses the GPS altitude of the track and the modelled air pressure (QNH), so it is not legal proof.
 
 ### Own airspace files
 
