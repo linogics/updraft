@@ -1,0 +1,30 @@
+# Stubs for other languages, built on demand. Not committed.
+version: v2
+clean: true
+plugins:
+  - remote: buf.build/protocolbuffers/python
+    out: sdk/python
+  - remote: buf.build/protocolbuffers/pyi
+    out: sdk/python
+  - remote: buf.build/grpc/python
+    out: sdk/python
+  - remote: buf.build/protocolbuffers/java
+    out: sdk/java
+  - remote: buf.build/grpc/java
+    out: sdk/java
+  - remote: buf.build/protocolbuffers/csharp
+    out: sdk/csharp
+  - remote: buf.build/grpc/csharp
+    out: sdk/csharp
+  - remote: buf.build/community/neoeinstein-prost
+    out: sdk/rust/src
+  - remote: buf.build/community/neoeinstein-tonic
+    out: sdk/rust/src
+  - remote: buf.build/protocolbuffers/java
+    out: sdk/kotlin
+    opt: lite
+  - remote: buf.build/protocolbuffers/kotlin
+    out: sdk/kotlin
+    opt: lite
+  - remote: buf.build/connectrpc/kotlin
+    out: sdk/kotlin

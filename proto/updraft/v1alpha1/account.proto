@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+// Self service of the signed in account.
+service AccountService {
+  // All data of the account in the app backup file format, streamed in chunks. Join them in order.
+  rpc ExportAccount(ExportAccountRequest) returns (stream ExportAccountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Deletes the account and all its data at once, including comments, kudos and shared flights.
+  // A pilot who owns a club answers FAILED_PRECONDITION.
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+  // FEATURE_USAGE.
+  rpc GetUsage(GetUsageRequest) returns (GetUsageResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message ExportAccountRequest {}
+
+message ExportAccountResponse {
+  bytes chunk = 1;
+}
+
+message DeleteAccountRequest {
+  // Must be the email of the account, as a guard against mistakes.
+  string confirm_email = 1;
+}
+
+message DeleteAccountResponse {}
+
+message GetUsageRequest {}
+
+// Used and allowed amounts. A limit of 0 means no limit. Over a limit, writes answer RESOURCE_EXHAUSTED.
+// Data is never deleted because of a limit.
+message GetUsageResponse {
+  int64 storage_bytes = 1;
+  int64 storage_limit_bytes = 2;
+  int64 flights = 3;
+  int64 flights_limit = 4;
+}
