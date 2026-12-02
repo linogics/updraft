@@ -72,8 +72,11 @@
   );
   const years = $derived(yearlyHours(flights).map((y) => ({ label: y.year, hours: y.hours })));
   const points = $derived(Object.fromEntries(Object.entries(xc).flatMap(([id, s]) => (s ? [[id, s.points]] : []))));
-  const rows = $derived(breakdown(flights, by, points));
+  const rows = $derived(breakdown(flights, by));
   const xcTotal = $derived(totalXcPoints(flights, points));
+  const xcRows = $derived(
+    flights.flatMap((f) => (xc[f.id] ? [{ f, s: xc[f.id]! }] : [])).sort((a, b) => b.s.points - a.s.points)
+  );
   const todo = $derived(flights.filter((f) => !f.manual));
   const scored = $derived(todo.filter((f) => f.id in xc).length);
   const TYPES = {
@@ -98,7 +101,8 @@
     { id: 'sync', title: () => m.sync_heading(), body: syncBody },
     { id: 'backup', title: () => m.backup_heading(), body: backupBody },
     { id: 'airtime', title: () => m.logbook_airtime(), body: airtimeBody, empty: noFlights },
-    { id: 'achievements', title: () => m.achievements_title(), body: achievementsBody, empty: noBadges }
+    { id: 'achievements', title: () => m.achievements_title(), body: achievementsBody, empty: noBadges },
+    { id: 'xc', title: () => m.logbook_xc_panel(), body: xcBody, empty: noFlights }
   ]);
 
   const store = services.use<FlightsService>('updraft/flights@1');
@@ -277,9 +281,7 @@
         <tr>
           <th>{BY_LABELS[by]()}</th><th class="num">{m.logbook_col_flights()}</th><th class="num">
             {m.logbook_col_hours()}
-          </th><th class="num">{m.logbook_col_points()}</th><th class="num hide">{m.logbook_col_longest()}</th><th
-            class="num hide"
-          >
+          </th><th class="num hide">{m.logbook_col_longest()}</th><th class="num hide">
             {m.export_row_max_altitude()}
           </th>
         </tr>
@@ -290,13 +292,52 @@
             <td>{r.label}</td>
             <td class="num">{r.flights}</td>
             <td class="num">{formatNumber(r.hours, 1)}</td>
-            <td class="num">{formatNumber(r.points, 2)}</td>
             <td class="num hide">{mins(r.longestMin)}</td>
             <td class="num hide">{r.maxAlt === undefined ? '–' : formatAlt(r.maxAlt, u)}</td>
           </tr>
         {/each}
       </tbody>
     </table>
+  {/if}
+{/snippet}
+
+{#snippet xcBody()}
+  {#if noFlights}
+    {@render emptyNotice()}
+  {:else}
+    <div class="head">
+      <label class="league">
+        {m.xc_league()}
+        <select value={xcPrefs.league} onchange={(e) => setLeague(e.currentTarget.value)}>
+          {#each leagues() as l (l.id)}<option value={l.id}>{l.label}</option>{/each}
+        </select>
+      </label>
+      {#if ready && scored < todo.length}<span class="muted">
+          {m.logbook_scoring({ scored, total: todo.length })}
+        </span>{/if}
+    </div>
+    <p>{m.logbook_xc_points()}: <strong>{formatNumber(xcTotal, 2)}</strong></p>
+    {#if xcRows.length}
+      <table>
+        <thead>
+          <tr>
+            <th>{m.export_row_date()}</th><th>{m.logbook_col_xc_type()}</th><th class="num">
+              {m.logbook_col_distance()}
+            </th><th class="num">{m.logbook_col_points()}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each xcRows as { f, s } (f.id)}
+            <tr>
+              <td><a href={studioHref([f.id])}>{formatDate(f.date)}</a></td>
+              <td>{TYPES[s.type]()}</td>
+              <td class="num">{formatDistance(s.distance, u)}</td>
+              <td class="num">{formatNumber(s.points, 2)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
   {/if}
 {/snippet}
 
@@ -325,15 +366,6 @@
 {#snippet flightsBody()}
   <div class="head">
     <div class="actions">
-      <label class="league">
-        {m.xc_league()}
-        <select value={xcPrefs.league} onchange={(e) => setLeague(e.currentTarget.value)}>
-          {#each leagues() as l (l.id)}<option value={l.id}>{l.label}</option>{/each}
-        </select>
-      </label>
-      {#if ready && scored < todo.length}<span class="muted">
-          {m.logbook_scoring({ scored, total: todo.length })}
-        </span>{/if}
       <button
         onclick={() => (adding = !adding)}
         aria-expanded={adding}
@@ -380,7 +412,7 @@
               class="num hide"
             >
               {m.export_row_max_altitude()}
-            </th><th class="hide">{m.logbook_col_xc_type()}</th><th class="num hide">{m.logbook_col_points()}</th><th>
+            </th><th>
               <span class="sr">{m.logbook_col_notes()}</span>
             </th><th><span class="sr">{m.logbook_col_actions()}</span></th>
           </tr>
@@ -406,10 +438,6 @@
               <td class="num">{dur(f)}</td>
               <td class="num hide">{f.trackKm === undefined ? '–' : formatDistance(f.trackKm * 1000, u)}</td>
               <td class="num hide">{f.maxAlt === undefined ? '–' : formatAlt(f.maxAlt, u)}</td>
-              <td class="hide">{f.manual ? '–' : !(f.id in xc) ? '…' : xc[f.id] ? TYPES[xc[f.id]!.type]() : '–'}</td>
-              <td class="num hide">
-                {f.manual ? '–' : !(f.id in xc) ? '…' : xc[f.id] ? formatNumber(xc[f.id]!.points, 2) : '–'}
-              </td>
               <td title={f.notes}>
                 {#if f.notes}<span aria-label={m.logbook_has_notes()}>✎</span>{/if}
               </td>
@@ -481,7 +509,7 @@
             </tr>
             {#if editing === f.id}
               <tr>
-                <td colspan="12">
+                <td colspan="10">
                   <form
                     class="form"
                     onsubmit={(e) => {
@@ -536,10 +564,6 @@
       <div>
         <dt>{m.home_flights()}</dt>
         <dd>{ready ? sum.flights : '–'}</dd>
-      </div>
-      <div>
-        <dt>{m.logbook_xc_points()}</dt>
-        <dd>{ready ? formatNumber(xcTotal, 2) : '–'}</dd>
       </div>
       <div>
         <dt>{m.logbook_longest()}</dt>

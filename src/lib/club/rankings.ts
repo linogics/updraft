@@ -13,9 +13,7 @@ export interface RankRow {
 }
 
 export const CATEGORIES = [
-  'xcPoints',
   'freeDistance',
-  'xcSpeed',
   'longestFlight',
   'totalAirtime',
   'mostFlights',
@@ -23,7 +21,9 @@ export const CATEGORIES = [
   'maxGain',
   'maxAgl',
   'bestClimb',
-  'bestThermalGain'
+  'bestThermalGain',
+  'xcPoints',
+  'xcSpeed'
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number];
