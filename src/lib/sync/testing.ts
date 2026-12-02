@@ -1,9 +1,10 @@
 import { vi } from 'vitest';
 
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
+import { SyncApi } from './api/http';
+import { createMemoryServer, type MemoryServerOptions } from './api/memory-server';
 import { createRemote } from './remote';
-import { SyncApi } from './v2/http';
-import { createMemoryServer, type MemoryServerOptions } from './v2/memory-server';
+import type { SyncCollection } from './types';
 
 export const BASE = 'http://sync.test';
 
@@ -41,3 +42,12 @@ export function connect(repo: IndexedDbFlightRepository, handle: ReturnType<type
   repo.setRemote(createRemote(api, repo));
   return api;
 }
+
+/** What the account of `token` has on the server, read like a client does. */
+export const feedOf = async (
+  handle: ReturnType<typeof newServer>,
+  token = TOKEN_A,
+  collection: SyncCollection = 'flights'
+) =>
+  (await new SyncApi({ url: BASE, token: () => token, fetch: serverFetch(handle) }).listChanges(collection, null, 100))
+    .items;

@@ -1,0 +1,6 @@
+# Local test proxy. It sends each response chunk at once, so server streams reach the client message by message.
+:8080 {
+	reverse_proxy pocketbase:8090 {
+		flush_interval -1
+	}
+}

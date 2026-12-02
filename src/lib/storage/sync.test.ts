@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TASK } from '../domain/task';
 import type { SavedPlan } from '../plan/saved';
+import type { Item } from '../sync/api/http';
 import { connect, newServer } from '../sync/testing';
-import type { Item } from '../sync/v2/http';
 import { flightData, IndexedDbFlightRepository } from './indexeddb';
 
 const flight = (id: string): Flight => ({

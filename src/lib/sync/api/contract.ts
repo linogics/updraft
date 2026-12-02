@@ -1,0 +1,549 @@
+// The contract suite of the Connect sync spec in proto/updraft/v1alpha1. It calls a server through the generated
+// clients, so it works with any implementation. A group is skipped when the server does not announce its feature.
+import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
+import { createConnectTransport } from '@connectrpc/connect-web';
+import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest';
+
+import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
+import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
+import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
+import { Collection, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
+
+export interface ContractEnv {
+  /** Server address, any path prefix stays. Not needed with a `transport`. */
+  url: string;
+  /** An account the suite may write to. */
+  token: string;
+  /** A second account, enables the isolation and club tests. */
+  token2?: string;
+  /** A club id both accounts belong to. */
+  club?: string;
+  /** Replaces the HTTP transport, for a server that runs in the same process. */
+  transport?: Transport;
+}
+
+const bytesOf = (s: string) => new TextEncoder().encode(s);
+const json = (v: object) => bytesOf(JSON.stringify(v));
+const parse = (b: Uint8Array) => JSON.parse(new TextDecoder().decode(b)) as Record<string, unknown>;
+const fix = { time: 1, lat: 46.5, lon: 8.1, alt: 1200 };
+
+async function collect<T>(stream: AsyncIterable<T>): Promise<T[]> {
+  const out: T[] = [];
+  for await (const m of stream) out.push(m);
+  return out;
+}
+
+/** Auth calls are rate limited on real servers, so a RESOURCE_EXHAUSTED answer waits and tries again. */
+async function unlimited<T>(call: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await call();
+    } catch (e) {
+      if (!(e instanceof ConnectError) || e.code !== Code.ResourceExhausted || attempt >= 10) throw e;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+}
+
+/** Expects the call to fail with `code`. Returns the error for a look at its details. */
+async function fails(call: Promise<unknown>, code: Code): Promise<ConnectError> {
+  const e: unknown = await call.then(
+    () => null,
+    (err: unknown) => err
+  );
+  expect(e).toBeInstanceOf(ConnectError);
+  expect((e as ConnectError).code).toBe(code);
+  return e as ConnectError;
+}
+
+export function contractSuite(env: ContractEnv) {
+  // Read lazily, a caller may fill the url after the suite is registered.
+  const base = () =>
+    env.transport ?? createConnectTransport({ baseUrl: env.url.replace(/\/$/, ''), useBinaryFormat: true });
+  const prefix = `contract-${Math.random().toString(36).slice(2, 10)}`;
+  const written: { token: string; collection: Collection; id: string }[] = [];
+  const clubsMade: string[] = [];
+  let features: Feature[] = [];
+  let limits = { maxPage: 100, maxItemBytes: 0, maxTrackBytes: 0 };
+  let n = 0;
+
+  const newId = () => `${prefix}-${++n}`;
+
+  /** The clients of one account. `null` sends no token. */
+  const as = (token: string | null = env.token) => {
+    const t = base();
+    const authed = (h: HeadersInit | undefined) => {
+      const headers = new Headers(h);
+      if (token) headers.set('authorization', `Bearer ${token}`);
+      return headers;
+    };
+
+    const transport: Transport = {
+      unary: (m, s, ms, h, i, c) => t.unary(m, s, ms, authed(h), i, c),
+      stream: (m, s, ms, h, i, c) => t.stream(m, s, ms, authed(h), i, c)
+    };
+    return {
+      meta: createClient(MetaService, transport),
+      auth: createClient(AuthService, transport),
+      sync: createClient(SyncService, transport),
+      club: createClient(ClubService, transport),
+      feed: createClient(FeedService, transport)
+    };
+  };
+
+  async function put(
+    id: string,
+    data: object,
+    times: Record<string, number>,
+    version?: string,
+    token = env.token,
+    collection = Collection.FLIGHTS
+  ) {
+    written.push({ token, collection, id });
+    return as(token).sync.putItem({
+      collection,
+      id,
+      data: json(data),
+      times,
+      precondition: {
+        kind: version === undefined ? { case: 'create', value: true } : { case: 'version', value: version }
+      }
+    });
+  }
+
+  const get = (id: string, token = env.token, collection = Collection.FLIGHTS) =>
+    as(token)
+      .sync.getItem({ collection, id })
+      .then((r) => r.item as Item);
+
+  const del = (id: string, version: string, token = env.token) =>
+    as(token).sync.deleteItem({ collection: Collection.FLIGHTS, id, version });
+
+  const changes = async (collection: Collection, cursor = '', pageSize = 0, token = env.token) =>
+    collect(as(token).sync.listChanges({ collection, cursor, pageSize }));
+
+  // The cursor after everything that is there now, so a test sees only its own changes.
+  async function endCursor(collection: Collection): Promise<string> {
+    const pages = await changes(collection);
+    return pages[pages.length - 1]?.cursor ?? '';
+  }
+
+  async function changesSince(cursor: string, token?: string) {
+    const items = (await changes(Collection.FLIGHTS, cursor, 2, token)).flatMap((p) => p.items);
+    return items.filter((i) => i.id.startsWith(prefix));
+  }
+
+  const hasClubs = () => features.includes(Feature.CLUBS);
+  const needClubs = (ctx: TestContext) => {
+    if (!hasClubs() || !env.token2 || !env.club) ctx.skip();
+  };
+
+  const needTwo = (ctx: TestContext) => {
+    if (!hasClubs() || !env.token2) ctx.skip();
+  };
+
+  beforeAll(async () => {
+    const caps = await as(null).meta.getCapabilities({});
+    features = caps.features;
+    limits = {
+      maxPage: caps.limits?.maxPage || 100,
+      maxItemBytes: Number(caps.limits?.maxItemBytes ?? 0),
+      maxTrackBytes: Number(caps.limits?.maxTrackBytes ?? 0)
+    };
+  });
+
+  afterAll(async () => {
+    // Tombstones stay on the server, there is no way to purge them.
+    for (const w of written) {
+      const cur = await as(w.token)
+        .sync.getItem({ collection: w.collection, id: w.id })
+        .catch(() => null);
+
+      if (cur?.item && !cur.item.deleted) {
+        await as(w.token)
+          .sync.deleteItem({ collection: w.collection, id: w.id, version: cur.item.version })
+          .catch(() => {});
+      }
+    }
+
+    for (const id of clubsMade) {
+      for (const token of [env.token, env.token2]) {
+        await as(token)
+          .club.deleteClub({ clubId: id })
+          .catch(() => {});
+      }
+    }
+  });
+
+  describe('capabilities and auth', () => {
+    it('answers capabilities without a token', async () => {
+      const caps = await as(null).meta.getCapabilities({});
+      expect(caps.limits?.maxPage).toBeGreaterThanOrEqual(1);
+      expect(caps.auth).toBeDefined();
+    });
+
+    it('answers UNAUTHENTICATED without a token', async () => {
+      await fails(collect(as(null).sync.listChanges({ collection: Collection.FLIGHTS })), Code.Unauthenticated);
+      await fails(
+        as(null).sync.putItem({
+          collection: Collection.FLIGHTS,
+          id: newId(),
+          data: json({}),
+          precondition: { kind: { case: 'create', value: true } }
+        }),
+        Code.Unauthenticated
+      );
+    });
+
+    it('answers UNAUTHENTICATED for a wrong password', async (ctx) => {
+      if (!(await as(null).meta.getCapabilities({})).auth?.password) ctx.skip();
+
+      await fails(
+        unlimited(() => as(null).auth.signIn({ email: `${prefix}@example.invalid`, password: 'wrong-password' })),
+        Code.Unauthenticated
+      );
+    });
+  });
+
+  describe('items', () => {
+    it('creates, reads, updates and checks preconditions', async () => {
+      const id = newId();
+      const noCondition = as().sync.putItem({ collection: Collection.FLIGHTS, id, data: json({}) });
+      await fails(noCondition, Code.InvalidArgument);
+
+      const created = await put(id, { name: 'a' }, { name: 1 });
+      const read = await get(id);
+      expect(read).toMatchObject({ id, version: created.version, deleted: false, times: { name: 1 } });
+      expect(parse(read.data)).toEqual({ name: 'a' });
+
+      const again = await fails(put(id, { name: 'b' }, { name: 2 }), Code.AlreadyExists);
+      expect(again.findDetails(ItemSchema)[0]?.version).toBe(created.version);
+
+      const updated = await put(id, { name: 'b' }, { name: 2 }, created.version);
+      expect(updated.version).not.toBe(created.version);
+
+      const stale = await fails(put(id, { name: 'c' }, { name: 3 }, created.version), Code.FailedPrecondition);
+      expect(stale.findDetails(ItemSchema)[0]?.version).toBe(updated.version);
+    });
+
+    it('answers NOT_FOUND for unknown items', async () => {
+      const id = newId();
+      await fails(get(id), Code.NotFound);
+      await fails(put(id, {}, {}, 'nope'), Code.NotFound);
+      await fails(del(id, 'nope'), Code.NotFound);
+    });
+
+    it('keeps a tombstone and revives it', async () => {
+      const id = newId();
+      const created = await put(id, { a: 1 }, { a: 1 });
+      await fails(del(id, 'stale'), Code.FailedPrecondition);
+      await del(id, created.version);
+
+      const tomb = await get(id);
+      expect(tomb).toMatchObject({ id, deleted: true });
+      expect(tomb.data).toHaveLength(0);
+      expect(tomb.version).not.toBe(created.version);
+
+      await fails(put(id, { a: 2 }, { a: 2 }), Code.AlreadyExists);
+      await put(id, { a: 2 }, { a: 2 }, tomb.version);
+      expect(parse((await get(id)).data)).toEqual({ a: 2 });
+    });
+
+    it('stores camera paths and routes', async () => {
+      await put(newId(), { points: [] }, { points: 1 }, undefined, env.token, Collection.CAMERA_PATHS);
+      await put(newId(), { name: 'Alps', points: [] }, { name: 1, points: 1 }, undefined, env.token, Collection.ROUTES);
+    });
+
+    it('answers INVALID_ARGUMENT for data over the limit', async (ctx) => {
+      if (limits.maxItemBytes > 10_000_000) ctx.skip();
+
+      await fails(put(newId(), { pad: 'x'.repeat(limits.maxItemBytes + 1) }, {}), Code.InvalidArgument);
+    });
+
+    it('keeps the items of each account apart', async (ctx) => {
+      if (!env.token2) ctx.skip();
+
+      const id = newId();
+      await put(id, {}, {});
+      await fails(get(id, env.token2), Code.NotFound);
+    });
+  });
+
+  describe('feed', () => {
+    it('streams changes in order and pages with a cursor', async () => {
+      const start = await endCursor(Collection.FLIGHTS);
+      const [a, b, c] = [newId(), newId(), newId()];
+      const ra = await put(a, { n: 1 }, { n: 1 });
+      await put(b, { n: 2 }, { n: 1 });
+      await put(c, { n: 3 }, { n: 1 });
+
+      const pages = await changes(Collection.FLIGHTS, start, 2);
+      expect(pages[0].items).toHaveLength(2);
+      expect(pages[0].items.map((i) => i.id)).toEqual([a, b]);
+      expect((await changesSince(start)).map((i) => i.id)).toEqual([a, b, c]);
+
+      const mid = await endCursor(Collection.FLIGHTS);
+      await put(a, { n: 9 }, { n: 2 }, ra.version);
+      await del(b, (await get(b)).version);
+
+      const found = await changesSince(mid);
+      expect(found.map((i) => [i.id, i.deleted])).toEqual([
+        [a, false],
+        [b, true]
+      ]);
+      expect(found[1].data).toHaveLength(0);
+    });
+
+    it('sends nothing when the client is caught up', async () => {
+      const end = await endCursor(Collection.FLIGHTS);
+      expect(await changes(Collection.FLIGHTS, end)).toEqual([]);
+    });
+
+    it('answers INVALID_ARGUMENT for a bad or unknown cursor and a bad page size', async () => {
+      await fails(changes(Collection.FLIGHTS, 'contract~unknown~cursor'), Code.InvalidArgument);
+      await fails(changes(Collection.FLIGHTS, '', limits.maxPage + 1), Code.InvalidArgument);
+      await fails(changes(Collection.FLIGHTS, '', -1), Code.InvalidArgument);
+    });
+  });
+
+  describe('tracks', () => {
+    const igc = bytesOf('AXXX igc file\r\nB1101355206343N00006198WA0058700558');
+    const original = (id: string, content = igc, token = env.token) =>
+      as(token).sync.putOriginal({ flightId: id, content, contentType: 'application/x-igc', name: 'a.igc' });
+
+    it('stores each file once and serves it back', async () => {
+      const id = newId();
+      await fails(original(id), Code.NotFound);
+
+      await put(id, { hasTrack: true }, { hasTrack: 1 });
+      await fails(as().sync.getOriginal({ flightId: id }), Code.NotFound);
+      await fails(as().sync.getFixes({ flightId: id }), Code.NotFound);
+
+      await original(id);
+      const back = await as().sync.getOriginal({ flightId: id });
+      expect(back.content).toEqual(igc);
+      expect(back).toMatchObject({ contentType: 'application/x-igc', name: 'a.igc' });
+      await fails(original(id, bytesOf('other')), Code.AlreadyExists);
+
+      await as().sync.putFixes({ flightId: id, fixes: [fix] });
+      expect((await as().sync.getFixes({ flightId: id })).fixes).toMatchObject([fix]);
+      await fails(as().sync.putFixes({ flightId: id, fixes: [fix] }), Code.AlreadyExists);
+    });
+
+    it('answers INVALID_ARGUMENT for a file over the limit', async (ctx) => {
+      if (limits.maxTrackBytes > 20_000_000) ctx.skip();
+
+      const id = newId();
+      await put(id, {}, {});
+      await fails(original(id, new Uint8Array(limits.maxTrackBytes + 1)), Code.InvalidArgument);
+    });
+
+    it('deletes the files with the flight and refuses uploads to it', async () => {
+      const id = newId();
+      const created = await put(id, { hasTrack: true }, {});
+      await original(id);
+      await as().sync.putFixes({ flightId: id, fixes: [fix] });
+      await del(id, created.version);
+
+      await fails(as().sync.getOriginal({ flightId: id }), Code.NotFound);
+      await fails(as().sync.getFixes({ flightId: id }), Code.NotFound);
+      await fails(original(id), Code.NotFound);
+    });
+
+    it('hides files from other accounts', async (ctx) => {
+      if (!env.token2) ctx.skip();
+
+      const id = newId();
+      await put(id, {}, {});
+      await original(id);
+      await fails(as(env.token2).sync.getOriginal({ flightId: id }), Code.NotFound);
+    });
+  });
+
+  describe('clubs', () => {
+    const feed = async (club: string, cursor = '', token = env.token) => {
+      const pages = await collect(as(token).feed.listClubFlights({ clubId: club, cursor }));
+      return { items: pages.flatMap((p) => p.flights), cursor: pages[pages.length - 1]?.cursor ?? cursor };
+    };
+
+    const summaryOf = (f: { summary: Uint8Array }) => (f.summary.length ? parse(f.summary) : {});
+
+    it('lists the clubs of the pilot', async (ctx) => {
+      needClubs(ctx);
+
+      for (const token of [env.token, env.token2]) {
+        expect((await as(token).club.listClubs({})).clubs.map((c) => c.id)).toContain(env.club);
+      }
+    });
+
+    it('answers NOT_FOUND for an unknown club', async (ctx) => {
+      needClubs(ctx);
+
+      await fails(feed(`${prefix}-nope`), Code.NotFound);
+      await fails(as().feed.getClubFixes({ clubId: `${prefix}-nope`, key: 'k' }), Code.NotFound);
+    });
+
+    it('shows a shared flight to the other member and an unshare as deleted', async (ctx) => {
+      needClubs(ctx);
+
+      const club = env.club ?? '';
+      const start = (await feed(club)).cursor;
+      const id = newId();
+      const tag = `${prefix}-tag`;
+      const shared = await put(
+        id,
+        { hasTrack: true, clubs: [club], club: { km: 12, tag } },
+        { clubs: 1 },
+        undefined,
+        env.token2
+      );
+      await as(env.token2).sync.putFixes({ flightId: id, fixes: [fix] });
+
+      const seen = (await feed(club, start)).items.find((f) => summaryOf(f).tag === tag);
+      expect(seen).toMatchObject({ mine: false, deleted: false, hasTrack: true });
+      expect(summaryOf(seen!)).toMatchObject({ km: 12 });
+      expect(seen?.key).not.toBe(id);
+
+      const own = (await feed(club, start, env.token2)).items.find((f) => f.key === seen?.key);
+      expect(own?.mine).toBe(true);
+      expect(own?.ownerId).toBe(seen?.ownerId);
+
+      const key = seen?.key ?? '';
+      expect((await as().feed.getClubFixes({ clubId: club, key })).fixes).toMatchObject([fix]);
+      await fails(as().feed.getClubFixes({ clubId: club, key: `${prefix}-nokey` }), Code.NotFound);
+
+      const mid = (await feed(club)).cursor;
+      await put(id, { hasTrack: true, clubs: [], club: { km: 12, tag } }, { clubs: 2 }, shared.version, env.token2);
+
+      expect((await feed(club, mid)).items.find((f) => f.key === key)?.deleted).toBe(true);
+      await fails(as().feed.getClubFixes({ clubId: club, key }), Code.NotFound);
+    });
+
+    it('shows a deleted flight as deleted', async (ctx) => {
+      needClubs(ctx);
+
+      const club = env.club ?? '';
+      const start = (await feed(club)).cursor;
+      const id = newId();
+      const tag = `${prefix}-del`;
+      const shared = await put(id, { clubs: [club], club: { tag } }, {}, undefined, env.token2);
+      const key = (await feed(club, start)).items.find((f) => summaryOf(f).tag === tag)?.key;
+      expect(key).toBeDefined();
+
+      const mid = (await feed(club)).cursor;
+      await del(id, shared.version, env.token2);
+      expect((await feed(club, mid)).items.find((f) => f.key === key)?.deleted).toBe(true);
+    });
+
+    describe('membership', () => {
+      /** A new club of the first account, with the second account joined as a member. */
+      async function club() {
+        const made = (await as().club.createClub({ name: `${prefix}-club` })).club;
+        const id = made?.id ?? '';
+        clubsMade.push(id);
+        const invite = (await as().club.createInvite({ clubId: id })).invite;
+        await as(env.token2).club.joinClub({ token: invite?.token ?? '' });
+        const members = (await as().club.listMembers({ clubId: id })).members;
+        const owner = members.find((m) => m.role === Role.OWNER)?.pilot?.id ?? '';
+        const other = members.find((m) => m.role !== Role.OWNER)?.pilot?.id ?? '';
+        return { id, owner, other, made, invite };
+      }
+
+      it('creates a club and joins with an invite', async (ctx) => {
+        needTwo(ctx);
+
+        const { id, made, invite } = await club();
+        expect(made?.role).toBe(Role.OWNER);
+        expect((await as(env.token2).club.listClubs({})).clubs.find((c) => c.id === id)?.role).toBe(Role.MEMBER);
+        expect((await as(env.token2).club.getInvite({ token: invite?.token ?? '' })).clubName).toBe(`${prefix}-club`);
+        expect((await as().club.listInvites({ clubId: id })).invites.map((i) => i.token)).toContain(invite?.token);
+        await fails(as(env.token2).club.createInvite({ clubId: id }), Code.PermissionDenied);
+
+        await as().club.revokeInvite({ clubId: id, token: invite?.token ?? '' });
+        await fails(as(env.token2).club.getInvite({ token: invite?.token ?? '' }), Code.NotFound);
+      });
+
+      it('lets admins change roles but never the owner', async (ctx) => {
+        needTwo(ctx);
+
+        const { id, owner, other } = await club();
+        await fails(
+          as(env.token2).club.setRole({ clubId: id, userId: other, role: Role.ADMIN }),
+          Code.PermissionDenied
+        );
+        await fails(as().club.setRole({ clubId: id, userId: other, role: Role.OWNER }), Code.InvalidArgument);
+
+        await as().club.setRole({ clubId: id, userId: other, role: Role.ADMIN });
+        const role = async () =>
+          (await as().club.listMembers({ clubId: id })).members.find((m) => m.pilot?.id === other)?.role;
+        expect(await role()).toBe(Role.ADMIN);
+        await fails(
+          as(env.token2).club.setRole({ clubId: id, userId: owner, role: Role.MEMBER }),
+          Code.PermissionDenied
+        );
+        await fails(as(env.token2).club.removeMember({ clubId: id, userId: owner }), Code.PermissionDenied);
+
+        await as().club.setRole({ clubId: id, userId: other, role: Role.MEMBER });
+        expect(await role()).toBe(Role.MEMBER);
+      });
+
+      it('removes a member and lets a member leave', async (ctx) => {
+        needTwo(ctx);
+
+        const { id, other } = await club();
+        await as().club.removeMember({ clubId: id, userId: other });
+        await fails(as(env.token2).club.listMembers({ clubId: id }), Code.NotFound);
+        expect((await as(env.token2).club.listClubs({})).clubs.map((c) => c.id)).not.toContain(id);
+
+        const invite = (await as().club.createInvite({ clubId: id })).invite;
+        await as(env.token2).club.joinClub({ token: invite?.token ?? '' });
+        await as(env.token2).club.leaveClub({ clubId: id });
+        await fails(as(env.token2).club.listMembers({ clubId: id }), Code.NotFound);
+      });
+
+      it('keeps the owner in the club until the club is transferred', async (ctx) => {
+        needTwo(ctx);
+
+        const { id, owner, other } = await club();
+        await fails(as().club.leaveClub({ clubId: id }), Code.FailedPrecondition);
+        await fails(as(env.token2).club.transferOwnership({ clubId: id, userId: owner }), Code.PermissionDenied);
+
+        await as().club.transferOwnership({ clubId: id, userId: other });
+        const roles = (await as().club.listMembers({ clubId: id })).members.map((m) => [m.pilot?.id, m.role]);
+        expect(roles).toEqual(
+          expect.arrayContaining([
+            [other, Role.OWNER],
+            [owner, Role.ADMIN]
+          ])
+        );
+        await fails(as().club.deleteClub({ clubId: id }), Code.PermissionDenied);
+
+        await as(env.token2).club.deleteClub({ clubId: id });
+        await fails(as().club.listMembers({ clubId: id }), Code.NotFound);
+      });
+
+      it('hides the original file unless the owner allows it', async (ctx) => {
+        needTwo(ctx);
+
+        const { id } = await club();
+        const flight = newId();
+        const data = { hasTrack: true, clubs: [id], club: { tag: flight } };
+        const shared = await put(flight, data, {}, undefined, env.token2);
+        await as(env.token2).sync.putOriginal({
+          flightId: flight,
+          content: bytesOf('igc'),
+          contentType: 'text/plain',
+          name: 'a.igc'
+        });
+
+        const key = (await feed(id)).items[0]?.key ?? '';
+        await fails(as().feed.getClubOriginal({ clubId: id, key }), Code.PermissionDenied);
+
+        await put(flight, { ...data, allowOriginal: true }, {}, shared.version, env.token2);
+        const file = await as().feed.getClubOriginal({ clubId: id, key });
+        expect(new TextDecoder().decode(file.content)).toBe('igc');
+      });
+    });
+  });
+}

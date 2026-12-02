@@ -1,0 +1,357 @@
+import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect';
+import { createConnectTransport } from '@connectrpc/connect-web';
+
+import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
+import { ClubService } from '../gen/updraft/v1alpha1/club_pb';
+import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
+import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
+import type { SyncCollection } from '../types';
+import { retryDelayMs, RetryInfoSchema } from './retry';
+
+export type Collection = SyncCollection;
+export type Fields = Record<string, unknown>;
+export interface Item {
+  id: string;
+  version: string;
+  deleted: boolean;
+  data?: Fields;
+  times?: Record<string, number>;
+}
+export interface ItemWrite {
+  data: Fields;
+  times: Record<string, number>;
+}
+export interface ItemPage {
+  items: Item[];
+  cursor: string | null;
+  more: boolean;
+}
+export interface Session {
+  token: string;
+  user: { id: string; name: string };
+}
+export interface Club {
+  id: string;
+  name: string;
+}
+export interface ClubFlight {
+  key: string;
+  owner: string;
+  mine: boolean;
+  version: string;
+  deleted: boolean;
+  hasTrack: boolean;
+  summary?: Fields | null;
+}
+export interface ClubFlightPage {
+  items: ClubFlight[];
+  cursor: string | null;
+  more: boolean;
+}
+export interface Capabilities {
+  auth: { password: boolean; signup: boolean; oauth: { id: string; label: string }[] };
+  features: Feature[];
+  limits: { maxPage: number; maxItemBytes: number; maxTrackBytes: number };
+}
+/** A GPS fix as the app stores it, `t` in ms. */
+export interface TrackFix {
+  t: number;
+  lat: number;
+  lon: number;
+  alt: number;
+}
+
+const MAX_TRIES = 4;
+const MAX_WAIT_MS = 30_000;
+
+export const NOT_SYNC = 'This server does not speak the updraft sync API.';
+
+const COLLECTIONS: Record<Collection, Col> = {
+  flights: Col.FLIGHTS,
+  'camera-paths': Col.CAMERA_PATHS,
+  routes: Col.ROUTES
+};
+
+/** An answer the caller can act on, such as INVALID_ARGUMENT for a stale cursor. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code: Code
+  ) {
+    super(message);
+  }
+}
+
+export interface ApiOptions {
+  /** Server address, any path prefix stays. */
+  url: string;
+  /** The bearer token, null when signed out. */
+  token?: () => string | null;
+  /** Called on UNAUTHENTICATED of a signed in request. */
+  onUnauthorized?: () => void;
+  fetch?: typeof fetch;
+  /** Replaced in tests, so a retry delay does not slow them down. */
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** A write that lost the race hands back the current item, so the caller can merge. */
+export type WriteResult = { ok: true; item: Item } | { ok: false; item: Item };
+
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const decoder = new TextDecoder();
+const encoder = new TextEncoder();
+
+function jsonObject(bytes: Uint8Array): Fields | null {
+  try {
+    const v: unknown = JSON.parse(decoder.decode(bytes));
+    return isObject(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The server is not trusted to match the spec, so an item is checked before anything uses it. */
+function toItem(raw: ItemPb): Item | null {
+  if (!raw.id || !raw.version) return null;
+  if (raw.deleted) return { id: raw.id, version: raw.version, deleted: true };
+
+  const data = jsonObject(raw.data);
+  if (!data) return null;
+
+  const times: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw.times)) if (Number.isFinite(v)) times[k] = v;
+  return { id: raw.id, version: raw.version, deleted: false, data, times };
+}
+
+/** The current item that FAILED_PRECONDITION and ALREADY_EXISTS carry. */
+function conflictItem(e: unknown): Item | null {
+  if (!(e instanceof ConnectError) || (e.code !== Code.FailedPrecondition && e.code !== Code.AlreadyExists)) {
+    return null;
+  }
+
+  const [raw] = e.findDetails(ItemSchema);
+  return (raw && toItem(raw)) || null;
+}
+
+const toFixes = (fixes: { time: number; lat: number; lon: number; alt: number }[]): TrackFix[] =>
+  fixes.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }));
+
+function session(s: { token: string; user?: { id: string; name: string } } | undefined): Session {
+  if (!s?.token || !s.user?.name) throw new Error('The server sent an invalid sign in answer.');
+  return { token: s.token, user: { id: s.user.id, name: s.user.name } };
+}
+
+/** Typed calls of the Connect sync spec. Turns Connect errors into `ApiError`. */
+export class SyncApi {
+  private readonly meta;
+  private readonly auth;
+  private readonly sync;
+  private readonly club;
+  private readonly feed;
+
+  constructor(private readonly opts: ApiOptions) {
+    const bearer: Interceptor = (next) => (req) => {
+      const token = opts.token?.();
+      if (token) req.header.set('authorization', `Bearer ${token}`);
+      return next(req);
+    };
+
+    const transport = createConnectTransport({
+      baseUrl: opts.url,
+      useBinaryFormat: true,
+      interceptors: [bearer],
+      fetch: opts.fetch ?? ((input, init) => fetch(input, init))
+    });
+    this.meta = createClient(MetaService, transport);
+    this.auth = createClient(AuthService, transport);
+    this.sync = createClient(SyncService, transport);
+    this.club = createClient(ClubService, transport);
+    this.feed = createClient(FeedService, transport);
+  }
+
+  /** Where the OAuth popup starts. */
+  redirectUrl(provider: string, appState: string): string {
+    const q = new URLSearchParams({ origin: location.origin, app_state: appState });
+    return `${this.opts.url}/auth/redirect/${encodeURIComponent(provider)}?${q}`;
+  }
+
+  async capabilities(): Promise<Capabilities> {
+    let res;
+    try {
+      res = await this.run(() => this.meta.getCapabilities({}));
+    } catch (e) {
+      // A server of another kind answers 404 or a page that is not Connect.
+      if (e instanceof ApiError && [Code.Unimplemented, Code.Unknown, Code.NotFound, Code.Internal].includes(e.code)) {
+        throw new Error(NOT_SYNC, { cause: e });
+      }
+
+      throw e;
+    }
+
+    const num = (v: bigint | number | undefined, d: number) => (v && Number(v) > 0 ? Number(v) : d);
+    return {
+      auth: {
+        password: res.auth?.password === true,
+        signup: res.auth?.signup === true,
+        oauth: (res.auth?.oauth ?? []).map((p) => ({ id: p.id, label: p.label }))
+      },
+      features: res.features,
+      limits: {
+        maxPage: num(res.limits?.maxPage, 100),
+        maxItemBytes: num(res.limits?.maxItemBytes, 1_000_000),
+        maxTrackBytes: num(res.limits?.maxTrackBytes, 5_000_000)
+      }
+    };
+  }
+
+  signInWithPassword(identity: string, password: string): Promise<Session> {
+    return this.run(async () => session((await this.auth.signIn({ email: identity, password })).session));
+  }
+
+  signUp(email: string, password: string): Promise<Session> {
+    return this.run(async () => session((await this.auth.signUp({ email, password })).session));
+  }
+
+  /** Reads the whole stream, one page per message. The cursor is the one of the last page. */
+  listChanges(collection: Collection, since: string | null, limit: number): Promise<ItemPage> {
+    return this.run(async () => {
+      const items: Item[] = [];
+      let cursor = since;
+      const req = { collection: COLLECTIONS[collection], cursor: since ?? '', pageSize: limit };
+      for await (const page of this.sync.listChanges(req)) {
+        for (const raw of page.items) {
+          const item = toItem(raw);
+          if (item) items.push(item);
+        }
+
+        cursor = page.cursor || cursor;
+      }
+
+      return { items, cursor, more: false };
+    });
+  }
+
+  putItem(collection: Collection, id: string, write: ItemWrite, version: string | null): Promise<WriteResult> {
+    return this.run(async () => {
+      try {
+        const res = await this.sync.putItem({
+          collection: COLLECTIONS[collection],
+          id,
+          data: encoder.encode(JSON.stringify(write.data)),
+          times: write.times,
+          precondition: {
+            kind: version === null ? { case: 'create', value: true } : { case: 'version', value: version }
+          }
+        });
+        return { ok: true, item: { id, version: res.version, deleted: false, data: write.data, times: write.times } };
+      } catch (e) {
+        const item = conflictItem(e);
+        if (item) return { ok: false, item };
+        throw e;
+      }
+    });
+  }
+
+  /** `gone` means the item never existed, so there is nothing left to delete. */
+  deleteItem(collection: Collection, id: string, version: string): Promise<WriteResult | 'gone'> {
+    return this.run(async () => {
+      try {
+        const res = await this.sync.deleteItem({ collection: COLLECTIONS[collection], id, version });
+        return { ok: true, item: { id, version: res.version, deleted: true } };
+      } catch (e) {
+        const item = conflictItem(e);
+        if (item) return { ok: false, item };
+        if (e instanceof ConnectError && e.code === Code.NotFound) return 'gone';
+        throw e;
+      }
+    });
+  }
+
+  /** `exists` means the file is already there, `gone` that the flight is not. Both count as done. */
+  putTrack(id: string, bytes: ArrayBuffer | Uint8Array, type: string): Promise<'ok' | 'exists' | 'gone'> {
+    return this.once(() =>
+      this.sync.putOriginal({ flightId: id, content: new Uint8Array(bytes), contentType: type, name: id })
+    );
+  }
+
+  putFixes(id: string, fixes: TrackFix[]): Promise<'ok' | 'exists' | 'gone'> {
+    const sent = fixes.map((f) => ({ time: f.t, lat: f.lat, lon: f.lon, alt: f.alt }));
+    return this.once(() => this.sync.putFixes({ flightId: id, fixes: sent }));
+  }
+
+  getFixes(id: string): Promise<TrackFix[]> {
+    return this.run(async () => toFixes((await this.sync.getFixes({ flightId: id })).fixes));
+  }
+
+  listClubs(): Promise<Club[]> {
+    return this.run(async () => (await this.club.listClubs({})).clubs.map((c) => ({ id: c.id, name: c.name })));
+  }
+
+  listClubFlights(clubId: string, since: string | null, limit: number): Promise<ClubFlightPage> {
+    return this.run(async () => {
+      const items: ClubFlight[] = [];
+      let cursor = since;
+      for await (const page of this.feed.listClubFlights({ clubId, cursor: since ?? '', pageSize: limit })) {
+        for (const f of page.flights) {
+          items.push({
+            key: f.key,
+            owner: f.ownerId,
+            mine: f.mine,
+            version: f.version,
+            deleted: f.deleted,
+            hasTrack: f.hasTrack,
+            ...(f.deleted ? {} : { summary: jsonObject(f.summary) })
+          });
+        }
+
+        cursor = page.cursor || cursor;
+      }
+
+      return { items, cursor, more: false };
+    });
+  }
+
+  getClubFixes(clubId: string, key: string): Promise<TrackFix[]> {
+    return this.run(async () => toFixes((await this.feed.getClubFixes({ clubId, key })).fixes));
+  }
+
+  private async once(call: () => Promise<unknown>): Promise<'ok' | 'exists' | 'gone'> {
+    try {
+      await this.run(call);
+      return 'ok';
+    } catch (e) {
+      if (e instanceof ApiError && e.code === Code.AlreadyExists) return 'exists';
+      if (e instanceof ApiError && e.code === Code.NotFound) return 'gone';
+      throw e;
+    }
+  }
+
+  /**
+   * An unreachable server fails `fetch` with a TypeError, which callers use to tell offline from refused.
+   * RESOURCE_EXHAUSTED with a RetryInfo is a rate limit, so it waits and tries again. Without one it is an account limit.
+   */
+  private async run<T>(call: () => Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await call();
+      } catch (e) {
+        if (!(e instanceof ConnectError)) throw e;
+        if (e.cause instanceof TypeError) throw e.cause;
+
+        const delay = e.code === Code.ResourceExhausted ? retryDelayMs(e.findDetails(RetryInfoSchema)) : null;
+        if (delay !== null && attempt < MAX_TRIES) {
+          await (this.opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))(Math.min(delay, MAX_WAIT_MS));
+          continue;
+        }
+
+        if (e.code === Code.Unauthenticated && this.opts.token?.()) {
+          this.opts.onUnauthorized?.();
+          throw new ApiError('Signed out, sign in again.', e.code);
+        }
+
+        throw new ApiError(e.rawMessage || `The server answered ${Code[e.code]}.`, e.code);
+      }
+    }
+  }
+}

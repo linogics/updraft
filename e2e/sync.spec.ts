@@ -56,7 +56,7 @@ test('says so when the server does not speak v2', async ({ page }) => {
   await sync.getByLabel('Server address').fill(SERVER);
   await sync.getByRole('button', { name: 'Connect' }).click();
 
-  await expect(sync.getByRole('alert')).toHaveText('This server does not speak sync v2.');
+  await expect(sync.getByRole('alert')).toHaveText('This server does not speak the updraft sync API.');
 });
 
 test('creates an account on a server that allows signup', async ({ page }) => {
@@ -69,11 +69,11 @@ test('creates an account on a server that allows signup', async ({ page }) => {
   await sync.getByRole('button', { name: 'Connect' }).click();
 
   await sync.getByRole('button', { name: 'Create account' }).click();
-  await sync.getByLabel('Email', { exact: true }).fill(EMAIL);
+  await sync.getByLabel('Email', { exact: true }).fill('new-pilot@test.local');
   await sync.getByLabel('Password').fill(PASSWORD);
   await sync.getByRole('button', { name: 'Create account' }).last().click();
 
-  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(sync.getByText('Signed in as new-pilot@test.local')).toBeVisible();
 });
 
 test('is read-only while the server cannot be reached', async ({ page }) => {
@@ -99,23 +99,22 @@ test('is read-only while the server cannot be reached', async ({ page }) => {
 
 test('asks which copy stays when both sides hold data, and wipes on sign out', async ({ page }) => {
   const server = await mockServer(page);
-  await server.handle(
-    new Request(`${SERVER}/api/updraft/v2/flights/server-flight`, {
-      method: 'PUT',
-      headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json', 'if-none-match': '*' },
-      body: JSON.stringify({
-        data: {
-          date: '2026-07-01',
-          pilot: 'Server Pilot',
-          sourceName: 'manual',
-          hasTrack: false,
-          fixCount: 0,
-          startTime: 0,
-          endTime: 0
-        },
-        times: { pilot: 1 }
-      })
-    })
+  await server.me.putItem(
+    'flights',
+    'server-flight',
+    {
+      data: {
+        date: '2026-07-01',
+        pilot: 'Server Pilot',
+        sourceName: 'manual',
+        hasTrack: false,
+        fixCount: 0,
+        startTime: 0,
+        endTime: 0
+      },
+      times: { pilot: 1 }
+    },
+    null
   );
 
   await page.goto('/');

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { SyncClient } from './client.svelte';
-import { newServer, serverFetch, stubBrowser, TOKEN_A } from './testing';
+import { feedOf, newServer, serverFetch, stubBrowser, TOKEN_A } from './testing';
 
 const flight = (id: string): Flight => ({
   id,
@@ -26,7 +26,7 @@ const setup = (handle = newServer({ clubs: { c1: { name: 'One', members: ['acc-a
   const client = new SyncClient({
     repo,
     engine: { cooldownMs: 0 },
-    api: { fetch: serverFetch(handle), sleep: async () => {} }
+    api: { fetch: serverFetch(handle) }
   });
   return { repo, client, handle };
 };
@@ -69,7 +69,7 @@ describe('SyncClient', () => {
 
     await bad.connect(CONFIG);
 
-    expect(bad.error).toBe('This server does not speak sync v2.');
+    expect(bad.error).toBe('This server does not speak the updraft sync API.');
     expect(bad.session).toBeNull();
     expect(client.error).toBeNull();
   });
@@ -116,7 +116,7 @@ describe('SyncClient', () => {
     expect(client.session).toBeNull();
   });
 
-  it('starts the sign in request synchronously', async () => {
+  it('signs in through the auth service', async () => {
     const { client, handle } = setup();
     configure();
     await client.init();
@@ -129,9 +129,8 @@ describe('SyncClient', () => {
     await spy.connect(CONFIG);
     calls.length = 0;
 
-    const done = spy.signIn({ kind: 'password' }, LOGIN);
-    expect(calls.some((c) => c.endsWith('/auth/password'))).toBe(true);
-    await done;
+    await spy.signIn({ kind: 'password' }, LOGIN);
+    expect(calls.some((c) => c.endsWith('/updraft.v1alpha1.AuthService/SignIn'))).toBe(true);
     await spy.disconnect();
   });
 
@@ -143,10 +142,7 @@ describe('SyncClient', () => {
 
     await client.signIn({ kind: 'password' }, LOGIN);
 
-    const res = await handle(
-      new Request('http://x/api/updraft/v2/flights', { headers: { authorization: `Bearer ${TOKEN_A}` } })
-    );
-    expect(((await res.json()) as { items: { id: string }[] }).items.map((i) => i.id)).toEqual(['f']);
+    expect((await feedOf(handle)).map((i) => i.id)).toEqual(['f']);
     expect((await repo.getSyncState()).account).toBe(`${CONFIG.url}|a@example.org`);
     await client.syncNow();
     expect((await repo.getSyncState()).cursors.flights).toBeTruthy();
@@ -195,15 +191,7 @@ describe('SyncClient', () => {
 
   describe('connect prompt', () => {
     const feed = async (handle: ReturnType<typeof newServer>) =>
-      (
-        (await (
-          await handle(
-            new Request('http://x/api/updraft/v2/flights', { headers: { authorization: `Bearer ${TOKEN_A}` } })
-          )
-        ).json()) as { items: { id: string; deleted: boolean }[] }
-      ).items
-        .filter((i) => !i.deleted)
-        .map((i) => i.id);
+      (await feedOf(handle)).filter((i) => !i.deleted).map((i) => i.id);
 
     /** A server that already holds flight `s` of this account. */
     const withServerFlight = async () => {

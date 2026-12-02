@@ -24,10 +24,13 @@
     "lint": "npm run sync && prettier --check . && eslint .",
     "format": "npm run sync && prettier --write . && eslint --fix .",
     "contract": "node scripts/contract.mjs",
-    "docs:api": "node scripts/gen-plugin-docs.mjs src/lib/plugins/api.d.ts docs/plugins src/lib/plugins/schemas && node scripts/gen-server-docs.mjs docs/server/openapi.yaml docs/server/reference.md && openapi-typescript docs/server/openapi.yaml -o src/lib/sync/v2/openapi.d.ts",
-    "docs:diagrams": "node scripts/render-diagrams.mjs"
+    "docs:api": "node scripts/gen-plugin-docs.mjs src/lib/plugins/api.d.ts docs/plugins src/lib/plugins/schemas && npm run proto",
+    "docs:diagrams": "node scripts/render-diagrams.mjs",
+    "proto": "buf generate"
   },
   "devDependencies": {
+    "@bufbuild/buf": "^1.75.0",
+    "@bufbuild/protoc-gen-es": "^2.17.0",
     "@eslint/js": "^10.0.1",
     "@fontsource/geist-mono": "^5.3.0",
     "@fontsource/sora": "^5.3.0",
@@ -48,7 +51,6 @@
     "eslint-plugin-svelte": "^3.24.1",
     "fake-indexeddb": "^6.2.8",
     "globals": "^17.14.0",
-    "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.1",
     "prettier-plugin-svelte": "^4.2.0",
     "svelte": "^5.59.2",
@@ -60,6 +62,9 @@
     "yaml": "^2.9.1"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@connectrpc/connect": "^2.3.0",
+    "@connectrpc/connect-web": "^2.3.0",
     "@linogics/updraft-analysis": "*",
     "@lucide/svelte": "^1.83.0",
     "@mapbox/vector-tile": "^3.0.0",
@@ -73,10 +78,5 @@
     "polyclip-ts": "^0.16.8",
     "qrcode-generator": "2.0.4",
     "uplot": "^1.6.32"
-  },
-  "overrides": {
-    "openapi-typescript": {
-      "typescript": "$typescript"
-    }
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ClubFlight } from '../sync/v2/http';
+import type { ClubFlight } from '../sync/api/http';
 import { clubFlightOf, clubStudioHref, loadClubFeed } from './index';
 
 const good = {

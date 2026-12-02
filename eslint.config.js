@@ -23,7 +23,7 @@ export default ts.config(
       'playwright-report',
       '.codegraph',
       'docs',
-      'src/lib/sync/v2/openapi.d.ts',
+      'src/lib/sync/gen',
       'server/pb_migrations',
       'server/pb_hooks'
     ]

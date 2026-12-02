@@ -1,24 +1,33 @@
 # Server for updraft. Start it with: docker compose -f server/compose.yaml up -d --build
-# This listens on localhost port 8090 only (plain HTTP). Put a reverse proxy with HTTPS on the same host in front of it, the app needs HTTPS in production.
+# Caddy listens on localhost port 8090 (plain HTTP) and passes streams without buffering. PocketBase has no published port.
+# For production, put your own reverse proxy with HTTPS in front. The app needs HTTPS in production.
 services:
   pocketbase:
     build:
       context: .
     restart: unless-stopped
     environment:
-      # Set to true to let anyone create an account through POST /api/updraft/v2/auth/signup.
+      # Set to true to let anyone create an account through AuthService.SignUp or an OAuth sign in.
       UPDRAFT_SIGNUP: ${UPDRAFT_SIGNUP:-false}
+      # Set to true to create the test pilots pilot-a@test.local and pilot-b@test.local (password secret-pass-1) in an empty server. For local tests only.
+      UPDRAFT_SEED: ${UPDRAFT_SEED:-false}
       # OAuth sign in for the popup flow. Both must be set, or it stays off.
       # Comma separated app origins that may receive the token, exact match, for example https://updraft.example.org.
       UPDRAFT_APP_ORIGINS: ${UPDRAFT_APP_ORIGINS:-}
-      # The public https address of this server. The provider redirects back to <this>/api/updraft/v2/auth/callback, so register that URL there.
+      # The public https address of this server. The provider redirects back to <this>/auth/callback, so register that URL there.
       UPDRAFT_PUBLIC_URL: ${UPDRAFT_PUBLIC_URL:-}
-    ports:
-      - '127.0.0.1:8090:8090'
     volumes:
       - pb_data:/pb/pb_data
-      - ./pb_migrations:/pb/pb_migrations
-      - ./pb_hooks:/pb/pb_hooks
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - pocketbase
+    ports:
+      - '127.0.0.1:8090:8080'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
 
 volumes:
   pb_data:
