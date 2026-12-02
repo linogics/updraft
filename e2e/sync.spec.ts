@@ -99,23 +99,22 @@ test('is read-only while the server cannot be reached', async ({ page }) => {
 
 test('asks which copy stays when both sides hold data, and wipes on sign out', async ({ page }) => {
   const server = await mockServer(page);
-  await server.handle(
-    new Request(`${SERVER}/api/updraft/v2/flights/server-flight`, {
-      method: 'PUT',
-      headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json', 'if-none-match': '*' },
-      body: JSON.stringify({
-        data: {
-          date: '2026-07-01',
-          pilot: 'Server Pilot',
-          sourceName: 'manual',
-          hasTrack: false,
-          fixCount: 0,
-          startTime: 0,
-          endTime: 0
-        },
-        times: { pilot: 1 }
-      })
-    })
+  await server.other.putItem(
+    'flights',
+    'server-flight',
+    {
+      data: {
+        date: '2026-07-01',
+        pilot: 'Server Pilot',
+        sourceName: 'manual',
+        hasTrack: false,
+        fixCount: 0,
+        startTime: 0,
+        endTime: 0
+      },
+      times: { pilot: 1 }
+    },
+    null
   );
 
   await page.goto('/');

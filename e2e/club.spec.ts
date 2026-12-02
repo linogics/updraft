@@ -35,14 +35,18 @@ async function mockClubServer(
   }
 ) {
   const server = await mockServer(page, { clubs });
-  const put = (path: string, body: unknown) => server.asOther(path, 'PUT', body, { 'if-none-match': '*' });
 
   const first = Object.keys(clubs)[0];
-  await put('/flights/shared-flight', {
-    data: { pilot: 'Ranked Pilot', hasTrack: true, clubs: [first], club: STATS },
-    times: { pilot: 1, hasTrack: 1, clubs: 1, club: 1 }
-  });
-  await put('/flights/shared-flight/track.json', { fixes: FIXES });
+  await server.other.putItem(
+    'flights',
+    'shared-flight',
+    {
+      data: { pilot: 'Ranked Pilot', hasTrack: true, clubs: [first], club: STATS },
+      times: { pilot: 1, hasTrack: 1, clubs: 1, club: 1 }
+    },
+    null
+  );
+  await server.other.putFixes('shared-flight', FIXES);
   return server;
 }
 
