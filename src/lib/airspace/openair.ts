@@ -111,7 +111,7 @@ export function parseOpenAir(text: string): { features: AirspaceFeature[]; error
   };
 
   text
-    .replace(/^﻿/, '')
+    .replace(/^\uFEFF/, '')
     .split(/\r\n|\r|\n/)
     .forEach((raw, i) => {
       const line = i + 1;
@@ -149,16 +149,26 @@ export function parseOpenAir(text: string): { features: AirspaceFeature[]; error
         r.bad = true;
         errors.push({ line, message });
       };
+
       const point = (t: string) => {
         const p = parseCoord(t);
         if (!p) fail(`bad coordinate "${t}"`);
         return p;
       };
+
       const number = (t: string) => {
         const n = Number(t);
         if (!t || !Number.isFinite(n) || n <= 0) fail(`bad number "${t}"`);
         return n;
       };
+
+      if (key === 'AL' || key === 'AH') {
+        const l = parseLimit(arg);
+        if (!l) return fail(`bad limit "${arg}"`);
+        if (key === 'AL') r.lower = l;
+        else r.upper = l;
+        return;
+      }
 
       switch (key) {
         case 'AN':
@@ -173,14 +183,6 @@ export function parseOpenAir(text: string): { features: AirspaceFeature[]; error
         case 'AG':
           r.props.station = arg;
           break;
-        case 'AL':
-        case 'AH': {
-          const l = parseLimit(arg);
-          if (!l) return fail(`bad limit "${arg}"`);
-          if (key === 'AL') r.lower = l;
-          else r.upper = l;
-          break;
-        }
 
         case 'DP': {
           const p = point(arg);
