@@ -20,3 +20,4 @@ src/lib/paraglide/
 # Playwright
 /test-results/
 /playwright-report/
+/sdk/

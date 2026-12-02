@@ -1,0 +1,18 @@
+# Code this repository uses. The .proto files carry no language options, managed mode sets them here.
+version: v2
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/linogics/updraft/server/gen
+plugins:
+  - local: protoc-gen-es
+    out: src/lib/sync/gen
+    opt: target=ts
+  - local: protoc-gen-go
+    out: server/gen
+    opt: paths=source_relative
+  - local: protoc-gen-connect-go
+    out: server/gen
+    opt: paths=source_relative

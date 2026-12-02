@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+import "updraft/v1alpha1/sync.proto";
+
+// FEATURE_CLUBS. The flights shared with a club. Members read, nobody writes here.
+service FeedService {
+  // Streams the club feed since `cursor`, one page per message, and ends when caught up.
+  rpc ListClubFlights(ListClubFlightsRequest) returns (stream ListClubFlightsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc GetClubFixes(GetClubFixesRequest) returns (GetClubFixesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // PERMISSION_DENIED unless the owner set `allowOriginal` on the flight.
+  rpc GetClubOriginal(GetClubOriginalRequest) returns (GetClubOriginalResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first.
+  rpc ListFlyDays(ListFlyDaysRequest) returns (ListFlyDaysResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// A flight shared with a club. It carries a summary, never the flight data.
+message ClubFlight {
+  // Opaque id within the club. It is not the id of the owner's item.
+  string key = 1;
+  // Opaque account id of the owner.
+  string owner_id = 2;
+  // True when the signed in pilot owns the flight.
+  bool mine = 3;
+  // Opaque. It changes whenever the entry changes.
+  string version = 4;
+  // True after an unshare, a delete, or when the owner left the club. A deleted entry has no other fields.
+  bool deleted = 5;
+  // The `club` field of the flight data as UTF-8 JSON. Empty when absent.
+  bytes summary = 6;
+  bool has_track = 7;
+  bool allow_original = 8;
+  // FEATURE_CLUB_TAGS.
+  repeated string tags = 9;
+  // FEATURE_SOCIAL.
+  int32 kudos_count = 10;
+  int32 comment_count = 11;
+  bool kudos_given = 12;
+}
+
+message ListClubFlightsRequest {
+  string club_id = 1;
+  string cursor = 2;
+  int32 page_size = 3;
+}
+
+message ListClubFlightsResponse {
+  repeated ClubFlight flights = 1;
+  string cursor = 2;
+}
+
+message GetClubFixesRequest {
+  string club_id = 1;
+  string key = 2;
+}
+
+message GetClubFixesResponse {
+  repeated Fix fixes = 1;
+}
+
+message GetClubOriginalRequest {
+  string club_id = 1;
+  string key = 2;
+}
+
+message GetClubOriginalResponse {
+  bytes content = 1;
+  string content_type = 2;
+  string name = 3;
+}
+
+message FlyDay {
+  // Local date of the takeoff site, YYYY-MM-DD.
+  string date = 1;
+  // Name of the takeoff site, as the server found it.
+  string site = 2;
+  double lat = 3;
+  double lon = 4;
+  // Keys of the club flights of that day and site.
+  repeated string keys = 5;
+}
+
+message ListFlyDaysRequest {
+  string club_id = 1;
+  // Empty starts at the newest day.
+  string page_token = 2;
+  int32 page_size = 3;
+}
+
+message ListFlyDaysResponse {
+  repeated FlyDay fly_days = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}

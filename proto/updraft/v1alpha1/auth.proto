@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+import "updraft/v1alpha1/meta.proto";
+
+// Sign in and account creation. OAuth uses the HTTP routes named in meta.proto.
+service AuthService {
+  // No token needed. Wrong email or password answers UNAUTHENTICATED.
+  rpc SignIn(SignInRequest) returns (SignInResponse);
+  // No token needed. Only when AuthMethods.signup is true. A taken email answers ALREADY_EXISTS.
+  rpc SignUp(SignUpRequest) returns (SignUpResponse);
+  // Ends the session of the token.
+  rpc SignOut(SignOutRequest) returns (SignOutResponse);
+  // No token needed. FEATURE_SSO_DISCOVERY. Says how the owner of an email address signs in.
+  rpc DiscoverSignIn(DiscoverSignInRequest) returns (DiscoverSignInResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message SignInRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message SignInResponse {
+  Session session = 1;
+}
+
+message SignUpRequest {
+  string email = 1;
+  // At least 8 characters.
+  string password = 2;
+}
+
+message SignUpResponse {
+  Session session = 1;
+}
+
+message SignOutRequest {}
+
+message SignOutResponse {}
+
+message DiscoverSignInRequest {
+  string email = 1;
+}
+
+message DiscoverSignInResponse {
+  // True when the address may sign in with a password.
+  bool password = 1;
+  // The provider of the organization of the address, if any. Use it with GET /auth/redirect/{provider}.
+  OAuthProvider provider = 2;
+}
+
+// The answer of a sign in. The server chooses the token lifetime. There is no refresh.
+message Session {
+  // Opaque. The client sends it as `Authorization: Bearer <token>`.
+  string token = 1;
+  User user = 2;
+}
+
+message User {
+  string id = 1;
+  // A label for the account, such as the email.
+  string name = 2;
+}

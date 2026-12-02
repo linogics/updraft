@@ -1,0 +1,186 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+// The collections of an account, their change feed and the track files of flights.
+service SyncService {
+  // Streams the changes since `cursor`, one page per message, and ends when the client is caught up.
+  // A bad or unknown cursor answers INVALID_ARGUMENT. A broken stream resumes from the last cursor received.
+  rpc ListChanges(ListChangesRequest) returns (stream ListChangesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc GetItem(GetItemRequest) returns (GetItemResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Creates or changes an item. See Precondition for the errors.
+  rpc PutItem(PutItemRequest) returns (PutItemResponse);
+  // Leaves a tombstone. A stale version answers FAILED_PRECONDITION with the current Item.
+  rpc DeleteItem(DeleteItemRequest) returns (DeleteItemResponse);
+  // Stores the original file of a flight once. A second upload answers ALREADY_EXISTS.
+  // A missing or deleted flight answers NOT_FOUND. A file over Limits.max_track_bytes answers INVALID_ARGUMENT.
+  rpc PutOriginal(PutOriginalRequest) returns (PutOriginalResponse);
+  rpc GetOriginal(GetOriginalRequest) returns (GetOriginalResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Stores the parsed fixes of a flight once. Same errors as PutOriginal.
+  rpc PutFixes(PutFixesRequest) returns (PutFixesResponse);
+  rpc GetFixes(GetFixesRequest) returns (GetFixesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // FEATURE_WATCH. Tells the client that a feed of the account or of one of its clubs changed. Carries no data,
+  // the client then pulls. The server may end the stream after a few minutes. The client then calls again.
+  rpc WatchChanges(WatchChangesRequest) returns (stream WatchChangesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// A collection that the server stores per account.
+enum Collection {
+  COLLECTION_UNSPECIFIED = 0;
+  COLLECTION_FLIGHTS = 1;
+  COLLECTION_CAMERA_PATHS = 2;
+  COLLECTION_ROUTES = 3;
+  // Account preferences. The app writes one item with the id `account`.
+  COLLECTION_PREFS = 4;
+}
+
+// One stored record of a collection, or its tombstone.
+message Item {
+  // Chosen by the client, 1 to 200 characters.
+  string id = 1;
+  // Opaque. It changes on every write, also on a delete.
+  string version = 2;
+  // True for a tombstone. A tombstone has no data and no times.
+  bool deleted = 3;
+  // The record as UTF-8 JSON. The server stores it as is.
+  // For `flights`, a server reads these fields. Every other field is opaque. The server does not enforce them.
+  // - `clubs`: ids of the clubs the flight is shared with. Writing it shares and unshares.
+  // - `club`: an opaque summary that club feeds show, for example {"km": 42.1}.
+  // - `hasTrack`: false for a manual flight without a track.
+  // - `allowOriginal`: true lets club members download the original file.
+  // - `tags`: club tags, with FEATURE_CLUB_TAGS.
+  bytes data = 4;
+  // Each top level field of `data` mapped to the client clock time of its last change, in milliseconds.
+  map<string, double> times = 5;
+}
+
+message ListChangesRequest {
+  Collection collection = 1;
+  // The cursor of the last page received. Empty starts at the beginning.
+  string cursor = 2;
+  // Items per page, 1 to Limits.max_page. 0 means Limits.max_page.
+  int32 page_size = 3;
+}
+
+message ListChangesResponse {
+  // Changed and deleted items in server order.
+  repeated Item items = 1;
+  // Send it back to continue after this page.
+  string cursor = 2;
+}
+
+message GetItemRequest {
+  Collection collection = 1;
+  string id = 2;
+}
+
+message GetItemResponse {
+  Item item = 1;
+}
+
+// The condition of a write.
+message Precondition {
+  oneof kind {
+    // The item must have this version. A stale version answers FAILED_PRECONDITION with the current Item.
+    string version = 1;
+    // The item must not exist. An existing item or tombstone answers ALREADY_EXISTS with the current Item.
+    // To revive a tombstone, send its version.
+    bool create = 2;
+  }
+}
+
+message PutItemRequest {
+  Collection collection = 1;
+  string id = 2;
+  // UTF-8 JSON, at most Limits.max_item_bytes.
+  bytes data = 3;
+  map<string, double> times = 4;
+  Precondition precondition = 5;
+}
+
+message PutItemResponse {
+  string version = 1;
+}
+
+message DeleteItemRequest {
+  Collection collection = 1;
+  string id = 2;
+  string version = 3;
+}
+
+message DeleteItemResponse {
+  string version = 1;
+}
+
+message PutOriginalRequest {
+  string flight_id = 1;
+  // The uploaded file, for example IGC or GPX.
+  bytes content = 2;
+  // The media type of the file.
+  string content_type = 3;
+  // The file name, used for downloads.
+  string name = 4;
+}
+
+message PutOriginalResponse {}
+
+message GetOriginalRequest {
+  string flight_id = 1;
+}
+
+message GetOriginalResponse {
+  bytes content = 1;
+  string content_type = 2;
+  string name = 3;
+}
+
+// One GPS fix.
+message Fix {
+  // Unix time in milliseconds, UTC.
+  double time = 1;
+  // Latitude in decimal degrees.
+  double lat = 2;
+  // Longitude in decimal degrees.
+  double lon = 3;
+  // Altitude in metres as recorded. GPS altitude when the file has one, else pressure altitude.
+  double alt = 4;
+}
+
+message PutFixesRequest {
+  string flight_id = 1;
+  // At least one fix.
+  repeated Fix fixes = 2;
+}
+
+message PutFixesResponse {}
+
+message GetFixesRequest {
+  string flight_id = 1;
+}
+
+message GetFixesResponse {
+  repeated Fix fixes = 1;
+}
+
+message WatchChangesRequest {}
+
+message WatchChangesResponse {
+  oneof feed {
+    // A collection of the account changed.
+    Collection collection = 1;
+    // The feed of this club changed.
+    string club_id = 2;
+  }
+  // The newest cursor of that feed. The client pulls when it has not seen it.
+  string cursor = 3;
+}

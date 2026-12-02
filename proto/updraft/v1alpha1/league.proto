@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+import "updraft/v1alpha1/auth.proto";
+
+// Scores computed by the server from shared flights, with the built-in leagues and badges only.
+// Every result names the analysis version that computed it.
+service LeagueService {
+  // FEATURE_LEAGUE.
+  rpc GetLeaderboard(GetLeaderboardRequest) returns (GetLeaderboardResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // FEATURE_BADGES.
+  rpc ListPilotBadges(ListPilotBadgesRequest) returns (ListPilotBadgesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetLeaderboardRequest {
+  string club_id = 1;
+  // A built-in league id, for example `xcontest`.
+  string league = 2;
+  // The calendar year.
+  int32 season = 3;
+}
+
+message LeaderboardEntry {
+  int32 rank = 1;
+  User pilot = 2;
+  double points = 3;
+  double distance_km = 4;
+  // Flights that count.
+  repeated string keys = 5;
+}
+
+message GetLeaderboardResponse {
+  repeated LeaderboardEntry entries = 1;
+  string analysis_version = 2;
+}
+
+message ListPilotBadgesRequest {
+  string club_id = 1;
+  string user_id = 2;
+}
+
+message Badge {
+  // A built-in badge id.
+  string id = 1;
+  // Reached tier, for example `bronze`.
+  string tier = 2;
+  double value = 3;
+  // The club flight that set it.
+  string key = 4;
+}
+
+message ListPilotBadgesResponse {
+  repeated Badge badges = 1;
+  string analysis_version = 2;
+}

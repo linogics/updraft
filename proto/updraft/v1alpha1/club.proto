@@ -1,0 +1,272 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+import "google/protobuf/timestamp.proto";
+import "updraft/v1alpha1/auth.proto";
+
+// FEATURE_CLUBS. Clubs and their members. A pilot shares a flight by listing the club in the `clubs` field of
+// the flight data, see Item.
+//
+// Roles: one owner, any number of admins and members. Admins cannot change or remove the owner.
+// A role that may not do a call answers PERMISSION_DENIED. Every call on a club the pilot is not a member of
+// answers NOT_FOUND.
+service ClubService {
+  // The clubs of the signed in pilot.
+  rpc ListClubs(ListClubsRequest) returns (ListClubsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The pilot becomes the owner.
+  rpc CreateClub(CreateClubRequest) returns (CreateClubResponse);
+  // Admins and the owner.
+  rpc UpdateClub(UpdateClubRequest) returns (UpdateClubResponse);
+  // Owner only.
+  rpc DeleteClub(DeleteClubRequest) returns (DeleteClubResponse);
+
+  // Admins and the owner.
+  rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse);
+  rpc ListInvites(ListInvitesRequest) returns (ListInvitesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc RevokeInvite(RevokeInviteRequest) returns (RevokeInviteResponse);
+  // Works before joining. An unknown, revoked or expired token answers NOT_FOUND.
+  rpc GetInvite(GetInviteRequest) returns (GetInviteResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Joins with an invite. When the club asks questions (FEATURE_CLUB_APPLICATIONS), this files an application.
+  rpc JoinClub(JoinClubRequest) returns (JoinClubResponse);
+
+  // FEATURE_CLUB_APPLICATIONS. Admins and the owner. Answers are never shown to members.
+  rpc ListApplications(ListApplicationsRequest) returns (ListApplicationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc AcceptApplication(AcceptApplicationRequest) returns (AcceptApplicationResponse);
+  rpc RejectApplication(RejectApplicationRequest) returns (RejectApplicationResponse);
+
+  rpc ListMembers(ListMembersRequest) returns (ListMembersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Admins and the owner. Cannot set ROLE_OWNER, use TransferOwnership.
+  rpc SetRole(SetRoleRequest) returns (SetRoleResponse);
+  // Admins and the owner. Removes the pilot and their shared flights from the club feed.
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+  // The owner answers FAILED_PRECONDITION and must transfer the club first.
+  rpc LeaveClub(LeaveClubRequest) returns (LeaveClubResponse);
+  // Owner only. The old owner becomes an admin.
+  rpc TransferOwnership(TransferOwnershipRequest) returns (TransferOwnershipResponse);
+
+  // FEATURE_CLUB_TAGS. Members read, admins and the owner write.
+  rpc ListClubTags(ListClubTagsRequest) returns (ListClubTagsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc PutClubTag(PutClubTagRequest) returns (PutClubTagResponse);
+  rpc DeleteClubTag(DeleteClubTagRequest) returns (DeleteClubTagResponse);
+}
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_MEMBER = 1;
+  ROLE_ADMIN = 2;
+  ROLE_OWNER = 3;
+}
+
+message Club {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  // The role of the signed in pilot.
+  Role role = 4;
+  // Questions a new member answers. Empty means an invite joins at once.
+  repeated string questions = 5;
+}
+
+message ListClubsRequest {}
+
+message ListClubsResponse {
+  repeated Club clubs = 1;
+}
+
+message CreateClubRequest {
+  string name = 1;
+  string description = 2;
+  repeated string questions = 3;
+}
+
+message CreateClubResponse {
+  Club club = 1;
+}
+
+message UpdateClubRequest {
+  string club_id = 1;
+  string name = 2;
+  string description = 3;
+  repeated string questions = 4;
+}
+
+message UpdateClubResponse {
+  Club club = 1;
+}
+
+message DeleteClubRequest {
+  string club_id = 1;
+}
+
+message DeleteClubResponse {}
+
+message Invite {
+  // Secret. The app builds the join link from it.
+  string token = 1;
+  google.protobuf.Timestamp expire_time = 2;
+}
+
+message CreateInviteRequest {
+  string club_id = 1;
+  // Empty means the server default.
+  google.protobuf.Timestamp expire_time = 2;
+}
+
+message CreateInviteResponse {
+  Invite invite = 1;
+}
+
+message ListInvitesRequest {
+  string club_id = 1;
+}
+
+message ListInvitesResponse {
+  repeated Invite invites = 1;
+}
+
+message RevokeInviteRequest {
+  string club_id = 1;
+  string token = 2;
+}
+
+message RevokeInviteResponse {}
+
+message GetInviteRequest {
+  string token = 1;
+}
+
+message GetInviteResponse {
+  string club_name = 1;
+  string club_description = 2;
+  repeated string questions = 3;
+}
+
+message JoinClubRequest {
+  string token = 1;
+  // One answer per question, in order.
+  repeated string answers = 2;
+}
+
+message JoinClubResponse {
+  oneof result {
+    // Joined at once.
+    Club club = 1;
+    // Waiting for an admin.
+    string application_id = 2;
+  }
+}
+
+message Application {
+  string id = 1;
+  User pilot = 2;
+  repeated string questions = 3;
+  repeated string answers = 4;
+  google.protobuf.Timestamp create_time = 5;
+}
+
+message ListApplicationsRequest {
+  string club_id = 1;
+}
+
+message ListApplicationsResponse {
+  repeated Application applications = 1;
+}
+
+message AcceptApplicationRequest {
+  string club_id = 1;
+  string application_id = 2;
+}
+
+message AcceptApplicationResponse {}
+
+message RejectApplicationRequest {
+  string club_id = 1;
+  string application_id = 2;
+}
+
+message RejectApplicationResponse {}
+
+message Member {
+  User pilot = 1;
+  Role role = 2;
+  google.protobuf.Timestamp join_time = 3;
+}
+
+message ListMembersRequest {
+  string club_id = 1;
+}
+
+message ListMembersResponse {
+  repeated Member members = 1;
+}
+
+message SetRoleRequest {
+  string club_id = 1;
+  string user_id = 2;
+  // ROLE_MEMBER or ROLE_ADMIN.
+  Role role = 3;
+}
+
+message SetRoleResponse {}
+
+message RemoveMemberRequest {
+  string club_id = 1;
+  string user_id = 2;
+}
+
+message RemoveMemberResponse {}
+
+message LeaveClubRequest {
+  string club_id = 1;
+}
+
+message LeaveClubResponse {}
+
+message TransferOwnershipRequest {
+  string club_id = 1;
+  // Must be a member.
+  string user_id = 2;
+}
+
+message TransferOwnershipResponse {}
+
+message ClubTag {
+  string name = 1;
+}
+
+message ListClubTagsRequest {
+  string club_id = 1;
+}
+
+message ListClubTagsResponse {
+  repeated ClubTag tags = 1;
+}
+
+message PutClubTagRequest {
+  string club_id = 1;
+  string name = 2;
+  // Set to rename an existing tag.
+  string previous_name = 3;
+}
+
+message PutClubTagResponse {}
+
+message DeleteClubTagRequest {
+  string club_id = 1;
+  string name = 2;
+}
+
+message DeleteClubTagResponse {}
