@@ -24,7 +24,7 @@ function inRing(ring: Ring, x: number, y: number): boolean {
 const inPolygon = (rings: Ring[], x: number, y: number) =>
   inRing(rings[0], x, y) && !rings.slice(1).some((h) => inRing(h, x, y));
 
-/** Horizontal track crossings of the visible airspaces. Fir and uir are skipped like in the 3D view. */
+/** Horizontal track crossings of the visible airspaces. Fir and uir are skipped like in the 3D view. Own OpenAir features (with a `color`) skip the openAIP class and floor filters. */
 export function findCrossings(
   fixes: ArrayLike<{ lat: number; lon: number }>,
   features: AirspaceFeature[],
@@ -34,7 +34,7 @@ export function findCrossings(
   for (const feature of features) {
     if (
       SKIPPED_TYPES.includes(String(feature.properties.type).toLowerCase()) ||
-      !isVisible(feature.properties, prefs)
+      (typeof feature.properties.color !== 'string' && !isVisible(feature.properties, prefs))
     ) {
       continue;
     }

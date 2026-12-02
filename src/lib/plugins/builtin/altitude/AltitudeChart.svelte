@@ -4,11 +4,10 @@
   import { onMount, untrack } from 'svelte';
   import uPlot from 'uplot';
 
-  import { findCrossings } from '#lib/airspace/crossings';
-  import { airspaceLabel, CLASS_COLORS, classOf, type Limit, limitHeight, limitsOf } from '#lib/airspace/model';
-  import { airspacePrefs } from '#lib/airspace/prefs.svelte';
+  import { airspaceChecks } from '#lib/airspace/airspaceChecks.svelte';
+  import { airspaceLabel, featureColor, type Limit, limitHeight, limitsOf } from '#lib/airspace/model';
   import { qnhState } from '#lib/airspace/qnh.svelte';
-  import { studioAirspaces, useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
+  import { useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
   import { indexAt, resampleSeries } from '#lib/domain/timeline';
   import { m } from '#lib/paraglide/messages';
   import { altRefPrefs } from '#lib/state/altRefPrefs.svelte';
@@ -35,13 +34,8 @@
     () => chartModePrefs.mode === 'alt'
   );
 
-  // Once per flight, feature set and prefs, not per redraw.
-  const crossings = $derived.by(() => {
-    const sel = studio.selected;
-    const { show, key, classes, maxFloor } = airspacePrefs;
-    if (!sel || !show || !key) return [];
-    return findCrossings(sel.flight.fixes, studioAirspaces.features, { classes, maxFloor });
-  });
+  // Shared with the airspace panel, computed once per flight, feature set and prefs.
+  const crossings = $derived(airspaceChecks.crossings);
 
   const MIN_WINDOW = 60;
 
@@ -66,6 +60,7 @@
   } | null>(null);
 
   const INK = '#8b8599';
+  const VIOLATION = '#e53935';
   const GRID = 'rgba(255,255,255,0.06)';
 
   /** Phase bands of the selected flight, drawn behind the series. */
@@ -119,7 +114,7 @@
     ctx.lineWidth = uPlot.pxRatio;
     for (const { feature, ranges } of crossings) {
       const { lower, upper } = limitsOf(feature.properties);
-      const color = CLASS_COLORS[classOf(feature.properties.icao_class)];
+      const color = featureColor(feature.properties);
       for (const [a, b] of ranges) {
         if (fixes[b].t / 1000 < lo || fixes[a].t / 1000 > hi) continue;
         const width = u.valToPos(fixes[b].t / 1000, 'x', true) - u.valToPos(fixes[a].t / 1000, 'x', true);
@@ -163,8 +158,26 @@
       .filter((c) => c.ranges.some(([a, b]) => i >= a && i <= b))
       .map((c) => ({
         label: airspaceLabel(c.feature.properties, unitPrefs.units),
-        color: CLASS_COLORS[classOf(c.feature.properties.icao_class)]
+        color: featureColor(c.feature.properties)
       }));
+  }
+
+  /** A red band along the bottom of the plot for each span where the selected track is inside an airspace. */
+  function drawViolations(u: uPlot) {
+    const sel = studio.selected;
+    if (mode !== 'alt' || !sel?.visible || !airspaceChecks.violations.length) return;
+    const { ctx, bbox } = u;
+    const { fixes } = sel.flight;
+    const h = 5 * uPlot.pxRatio;
+    ctx.save();
+    ctx.fillStyle = VIOLATION;
+    for (const { start, end } of airspaceChecks.violations) {
+      const x0 = u.valToPos(fixes[start].t / 1000, 'x', true);
+      const x1 = u.valToPos(fixes[end].t / 1000, 'x', true);
+      ctx.fillRect(x0, bbox.top + bbox.height - h, Math.max(2 * uPlot.pxRatio, x1 - x0), h);
+    }
+
+    ctx.restore();
   }
 
   /**
@@ -346,7 +359,7 @@
         ],
         hooks: {
           drawClear: [drawPhases, drawAirspaces, drawWorkingBand],
-          draw: [drawZeroLine, drawTransitionMarks],
+          draw: [drawZeroLine, drawTransitionMarks, drawViolations],
           setScale: [
             (u, key) => {
               if (key !== 'x') return;
@@ -433,6 +446,7 @@
   // Redraw the boxes when features, prefs, QNH or ground heights change.
   $effect(() => {
     void crossings;
+    void airspaceChecks.violations;
     void qnhState.hpa;
     void studio.selected?.ground;
     untrack(() => plot?.redraw(false));

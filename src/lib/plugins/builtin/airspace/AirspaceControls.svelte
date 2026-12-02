@@ -1,17 +1,20 @@
 <script lang="ts">
   import Trash2 from '@lucide/svelte/icons/trash-2';
 
-  import { AIRSPACE_CLASSES } from '#lib/airspace/model';
+  import { airspaceChecks } from '#lib/airspace/airspaceChecks.svelte';
+  import { AIRSPACE_CLASSES, airspaceLabel, featureColor } from '#lib/airspace/model';
   import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
   import { MAX_FLOOR_LIMIT } from '#lib/airspace/prefs';
   import { airspacePrefs as prefs } from '#lib/airspace/prefs.svelte';
   import { qnhState } from '#lib/airspace/qnh.svelte';
   import { m } from '#lib/paraglide/messages';
   import { unitPrefs } from '#lib/state/units.svelte';
-  import { fromAlt, toAlt, UNIT_LABELS } from '#lib/ui/units';
+  import { formatClock } from '#lib/ui/format';
+  import { formatAlt, fromAlt, toAlt, UNIT_LABELS } from '#lib/ui/units';
 
   const alt = $derived(unitPrefs.units.alt);
   let dragging = $state(false);
+  const studio = $derived(airspaceChecks.studio);
 
   function addFiles(list: FileList | null) {
     for (const f of list ?? []) void openAirFiles.add(f);
@@ -165,7 +168,63 @@
   {/if}
 </div>
 
+{#if studio}
+  <div class="violations">
+    <h4>{m.airspace_violations_title()}</h4>
+    {#if !studio.selected}
+      <p class="hint">{m.airspace_violations_no_flight()}</p>
+    {:else if !airspaceChecks.violations.length}
+      <p class="hint">{m.airspace_violations_none()}</p>
+    {:else}
+      <ul>
+        {#each airspaceChecks.violations as v, i (i)}
+          {@const fix = studio.selected.flight.fixes[v.start]}
+          <li>
+            <button type="button" onclick={() => studio.seek(fix.t)}>
+              <span class="dot" style:background={featureColor(v.feature.properties)}></span>
+              <span>
+                {formatClock(fix.t)}
+                {formatAlt(fix.alt, unitPrefs.units)}
+                {airspaceLabel(v.feature.properties, unitPrefs.units)}
+              </span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <p class="hint">{m.airspace_violations_hint()}</p>
+  </div>
+{/if}
+
 <style>
+  .violations {
+    margin-top: var(--space-3);
+    padding: var(--space-2);
+  }
+  .violations h4 {
+    margin: 0 0 var(--space-1);
+  }
+  .violations ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--space-1);
+  }
+  .violations button {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    width: 100%;
+    text-align: left;
+    font-size: var(--text-sm);
+  }
+  .dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
   .own {
     margin-top: var(--space-3);
     padding: var(--space-2);

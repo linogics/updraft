@@ -36,6 +36,10 @@ export const CLASS_COLORS: Record<AirspaceClass, string> = {
   other: '#757575'
 };
 
+/** Own OpenAir features carry their file colour in `color`, openAIP ones use the class colour. */
+export const featureColor = (p: AirspaceProps): string =>
+  typeof p.color === 'string' ? p.color : CLASS_COLORS[classOf(p.icao_class)];
+
 export function formatLimit(limit: Limit, units: Units): string {
   if (limit.ref === 'STD') return `FL ${Math.round(limit.value / (100 * FOOT))}`;
   if (limit.ref === 'GND') return limit.value === 0 ? 'GND' : `${formatAlt(limit.value, units)} AGL`;

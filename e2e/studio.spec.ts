@@ -538,3 +538,37 @@ test('chart mode switch persists and the wheel zooms the time axis', async ({ pa
   await page.locator('.u-over').dblclick();
   await expect(page.getByRole('button', { name: 'Reset zoom' })).toHaveCount(0);
 });
+
+test('an OpenAir airspace lists a violation that seeks playback', async ({ page }) => {
+  const flight = newFlight();
+  await page.route('https://tracks.test/a.igc', (route) =>
+    route.fulfill({ body: flight.buffer, headers: { 'access-control-allow-origin': '*' } })
+  );
+  await page.goto('/studio?track=' + encodeURIComponent('https://tracks.test/a.igc'));
+  await expect(pilotRows(page)).toHaveCount(1, { timeout: 30_000 });
+
+  const region = page.getByRole('region', { name: 'Airspace' });
+  await region.getByRole('button', { name: 'Airspace', exact: true }).click();
+
+  // The flight climbs north along 8.1 E from 46.5 N. The zone holds its later part, so the entry is not the start.
+  const text = [
+    'AC R',
+    'AN Test Zone',
+    'AL GND',
+    'AH FL999',
+    'DP 46:30:18 N 008:00:00 E',
+    'DP 46:30:18 N 008:12:00 E',
+    'DP 46:45:00 N 008:12:00 E',
+    'DP 46:45:00 N 008:00:00 E'
+  ].join('\n');
+  await region
+    .getByLabel('Add OpenAir file')
+    .setInputFiles({ name: 'zone.txt', mimeType: 'text/plain', buffer: Buffer.from(text) });
+
+  const clock = page.locator('.clock');
+  const before = await clock.textContent();
+  const entry = region.getByRole('button', { name: /Test Zone/ });
+  await expect(entry).toBeVisible();
+  await entry.click();
+  await expect(clock).not.toHaveText(before!);
+});

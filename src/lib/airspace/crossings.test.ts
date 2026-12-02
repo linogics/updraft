@@ -27,6 +27,15 @@ describe('findCrossings', () => {
     expect(findCrossings(track([-1, 0.2, 0.5, 2]), [box], prefs)[0].ranges).toEqual([[1, 2]]);
   });
 
+  it('skips the openAIP filters for own features with a colour', () => {
+    const own = feat([sq(0, 0, 1, 1)], 'Polygon', { color: '#f00', icao_class: 'G' });
+    const only = { classes: ['A' as const], maxFloor: 0 };
+    expect(findCrossings(track([0.5]), [own], only)).toHaveLength(1);
+    expect(
+      findCrossings(track([0.5]), [{ ...own, properties: { ...own.properties, color: undefined } }], only)
+    ).toEqual([]);
+  });
+
   it('ignores a track outside', () => {
     expect(findCrossings(track([2, 3]), [box], prefs)).toEqual([]);
   });
