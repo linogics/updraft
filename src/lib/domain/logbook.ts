@@ -40,25 +40,19 @@ export interface BreakdownRow {
   label: string;
   flights: number;
   hours: number;
-  points: number;
   maxAlt?: number;
   longestMin: number;
 }
 
 /** Flights grouped by year, site or glider. Years sort newest first, the rest by hours. */
-export function breakdown(
-  flights: Logged[],
-  key: 'year' | 'site' | 'glider',
-  points: Record<string, number> = {}
-): BreakdownRow[] {
+export function breakdown(flights: Logged[], key: 'year' | 'site' | 'glider'): BreakdownRow[] {
   const rows = new Map<string, BreakdownRow>();
   for (const f of flights) {
     const label = key === 'year' ? f.date.slice(0, 4) : (f[key] ?? '') || m.common_unknown();
-    const row = rows.get(label) ?? { label, flights: 0, hours: 0, points: 0, longestMin: 0 };
+    const row = rows.get(label) ?? { label, flights: 0, hours: 0, longestMin: 0 };
     const min = (f.endTime - f.startTime) / 60_000;
     row.flights++;
     row.hours += min / 60;
-    row.points += f.id ? (points[f.id] ?? 0) : 0;
     row.longestMin = Math.max(row.longestMin, min);
     if (f.maxAlt !== undefined) row.maxAlt = Math.max(row.maxAlt ?? -Infinity, f.maxAlt);
     rows.set(label, row);
