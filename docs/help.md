@@ -294,7 +294,7 @@ When you are signed in, the Sync section shows your account.
 
 ## Club
 
-A club is a group on your server. The server admin creates clubs and adds the members, see [Clubs](self-hosting.md#clubs). You can be in several clubs. The club page is empty until you are a member. It needs [Sync](#sync). The app shares nothing until you choose to share.
+A club is a group on your server. You can create clubs, invite pilots and be in several clubs. The club page needs [Sync](#sync) and a server with clubs, see [Clubs](self-hosting.md#clubs). The app shares nothing until you choose to share.
 
 - To share a flight, click **Share** on a flight with a track in the logbook.
   - If you are in one club, the button changes to **Shared**. The flight goes to that club at once. Click the button again to unshare.
@@ -305,8 +305,23 @@ A club is a group on your server. The server admin creates clubs and adds the me
   - **Rankings** show gold, silver and bronze for these categories: XC points in your league, free distance, XC speed, longest flight, total airtime, most flights, highest altitude, biggest gain above takeoff, highest above ground, strongest thermal and biggest thermal gain.
   - **Flights** lists everything that is shared, newest first. Click a pilot name in a flight to open the flight in the studio. In total airtime and most flights, click the pilot name to see only the flights of that pilot. Click "Show all" to clear the filter.
   - **Badges** shows, for each pilot, a medal for every badge reached from Bronze up. Hover over a medal or focus it to see the tier and the value. The tab sorts pilots by their badge score. Only flights shared with the club count. Only the badges that you installed count.
+  - **Manage** shows the club, its members and what your role allows. See below.
 - Rankings count all time. Categories for single flights show each pilot once with their best flight. The app marks your own entries with **You**.
 - When you unshare a flight, the app removes it at once from the club list and the rankings. Nobody can open it any more. When you delete a flight, the same happens.
+
+### Manage clubs
+
+Roles are owner, admin and member. A club has one owner. Admins cannot change or remove the owner.
+
+- **New club** creates a club. You become the owner. Enter a name and an optional description. If the server supports applications, you can also enter questions for new members, one per line.
+- **Invite link** (owner and admins): **Create invite link** shows a link, a QR code and the day it expires. Send the link or let a pilot scan the code.
+- To join, open the link. If you are signed out, sign in with **Sync** first. The page then shows the club. Click **Join**. If the club asks questions, answer them and click **Send application**. An admin of the club reviews it, see below.
+- **Members** lists all pilots. Owner and admins can change the role of a member between member and admin, or remove a member. Removing a pilot also removes the shared flights of that pilot from the club list. The owner can hand off the club with **Make ... the owner**. The old owner becomes an admin.
+- **Applications** (owner and admins, servers with applications): each application shows the answers. **Accept** adds the pilot as a member. **Reject** closes the application. Members never see the answers.
+- **Club tags** (servers with club tags): admins add, rename and delete tags. Members see the list. The tag field of a flight in the logbook suggests these tags. In **Flights**, the **Tag** list shows only the flights with a tag.
+- **Edit club** (owner and admins) changes name, description and questions.
+- **Leave club** removes you from the club and your shared flights from its list. The owner cannot leave. Hand off the club first or delete it.
+- **Delete club** (owner) removes the club for all members and cannot be undone.
 
 ## Settings
 

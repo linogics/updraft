@@ -140,7 +140,7 @@ The server links the provider to the account whose email matches the primary ema
 
 A pilot can share single flights with a club. Club members see the summary of a shared flight and its track. They cannot change them. The original file is visible only when the pilot allows it. The summary has pilot, date, site, glider, duration, distance, altitude, thermals and XC score. Nothing else leaves the logbook.
 
-Pilots create and manage clubs in the app. The owner creates an invite link, and a pilot who opens it joins the club. Roles are owner, admin and member. Do not add rows to `club_members` in the dashboard. A club then misses the entries of the flights that the new member shared. The server keeps them in step only when the app calls the club methods.
+Pilots create and manage clubs in the app. An owner or admin creates an invite link, and a pilot who opens it joins the club. Roles are owner, admin and member. Do not add rows to `club_members` in the dashboard. A club then misses the entries of the flights that the new member shared. The server keeps them in step only when the app calls the club methods.
 
 A pilot shares a flight when the pilot lists the club in `data.clubs` of the flight. The server keeps the summary (`data.club`), `hasTrack` and `allowOriginal` in `club_entries`. So a club feed never loads the heavy flight data. A pilot can only share with a club the pilot belongs to. When a pilot leaves a club or is removed, the flights of this pilot show as deleted in the feed of the other members. Every call on a club that the pilot does not belong to answers `NOT_FOUND`.
 
