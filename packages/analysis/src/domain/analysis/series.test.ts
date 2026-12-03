@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { chain, straight } from '../testing/tracks';
-import { computeSeries } from './series';
+import { chain, straight } from '../testing/tracks.ts';
+import { computeSeries } from './series.ts';
 
 describe('computeSeries', () => {
   it('reports constant vario for a constant climb', () => {

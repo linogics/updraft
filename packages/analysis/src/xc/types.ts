@@ -1,4 +1,4 @@
-import type { LatLon } from '../domain/geo';
+import type { LatLon } from '../domain/geo.ts';
 
 export interface XcScore {
   league: string;

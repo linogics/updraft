@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Thermal } from '../model';
-import { DEFAULT_FILTER, filterThermals } from './filter';
+import type { Thermal } from '../model.ts';
+import { DEFAULT_FILTER, filterThermals } from './filter.ts';
 
 const thermal = (gain: number, avgClimb: number, start = 0): Thermal => ({
   start,

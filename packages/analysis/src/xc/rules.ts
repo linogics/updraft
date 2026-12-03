@@ -1,6 +1,6 @@
 import { scoringRules } from 'igc-xc-score';
 
-import type { LeagueRule } from './types';
+import type { LeagueRule } from './types.ts';
 
 type Rule = Record<string, unknown>;
 

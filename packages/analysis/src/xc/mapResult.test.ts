@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { mapResult, type RawSolution } from './mapResult';
+import { mapResult, type RawSolution } from './mapResult.ts';
 
 const p = (x: number, y: number) => ({ x, y });
 

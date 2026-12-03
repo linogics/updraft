@@ -1,4 +1,4 @@
-import type { Thermal } from '../model';
+import type { Thermal } from '../model.ts';
 
 export interface ThermalFilter {
   /** Minimum altitude gain, metres. */

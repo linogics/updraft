@@ -1,4 +1,4 @@
-import type { Fix, Phase, Thermal } from '../model';
+import type { Fix, Phase, Thermal } from '../model.ts';
 
 /** One thermal per thermalling phase, with climb figures and the circling centre. */
 export function extractThermals(fixes: Fix[], vario: number[], phases: Phase[]): Thermal[] {

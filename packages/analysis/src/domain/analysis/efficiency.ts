@@ -1,5 +1,5 @@
-import { distance } from '../geo';
-import type { Fix, FlightEfficiency, Phase, PhaseKind, Thermal } from '../model';
+import { distance } from '../geo.ts';
+import type { Fix, FlightEfficiency, Phase, PhaseKind, Thermal } from '../model.ts';
 
 /** Highest average climb above 0 over all lists, null if there is none. */
 export function bestClimbOf(lists: Thermal[][]): number | null {

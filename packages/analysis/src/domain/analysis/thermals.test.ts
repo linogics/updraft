@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Phase } from '../model';
-import { chain, circle, straight } from '../testing/tracks';
-import { extractThermals } from './thermals';
+import type { Phase } from '../model.ts';
+import { chain, circle, straight } from '../testing/tracks.ts';
+import { extractThermals } from './thermals.ts';
 
 describe('extractThermals', () => {
   const fixes = chain(

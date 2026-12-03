@@ -1,5 +1,5 @@
-import type { LatLon } from '../domain/geo';
-import type { XcScore } from './types';
+import type { LatLon } from '../domain/geo.ts';
+import type { XcScore } from './types.ts';
 
 interface Pt {
   x: number;

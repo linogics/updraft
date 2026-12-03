@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ClubStats } from '../club/stats';
-import { type BadgeDef, type BadgeFlight, badgeProgress, toBadgeFlight } from './progress';
+import type { ClubStats } from '../club/stats.ts';
+import { type BadgeDef, type BadgeFlight, badgeProgress, toBadgeFlight } from './progress.ts';
 
 const flight = (maxGain: number): BadgeFlight => ({
   date: '',

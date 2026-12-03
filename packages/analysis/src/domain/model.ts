@@ -1,7 +1,7 @@
 // Framework-free domain types. Everything here is plain JSON so it can be stored
 // in IndexedDB now and sent to / computed on a server later.
 
-import type { ClubStats } from '../club/stats';
+import type { ClubStats } from '../club/stats.ts';
 
 // Fix and Flight are declared again here so the package stands alone.
 // The app checks that they equal the plugin API shapes.

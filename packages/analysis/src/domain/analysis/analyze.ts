@@ -1,8 +1,8 @@
-import type { Flight, FlightAnalysis } from '../model';
-import { detectPhases } from './phases';
-import { computeSeries } from './series';
-import { computeStats } from './stats';
-import { extractThermals } from './thermals';
+import type { Flight, FlightAnalysis } from '../model.ts';
+import { detectPhases } from './phases.ts';
+import { computeSeries } from './series.ts';
+import { computeStats } from './stats.ts';
+import { extractThermals } from './thermals.ts';
 
 /** Runs the full analysis pipeline for one flight. Pure: safe to run in a worker or on a server. */
 export function analyzeFlight(flight: Flight): FlightAnalysis {

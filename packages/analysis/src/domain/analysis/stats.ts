@@ -1,5 +1,5 @@
-import { distance } from '../geo';
-import type { Fix, FlightStats, Phase, PhaseKind } from '../model';
+import { distance } from '../geo.ts';
+import type { Fix, FlightStats, Phase, PhaseKind } from '../model.ts';
 
 function seconds(a: Fix, b: Fix): number {
   return (b.t - a.t) / 1000;

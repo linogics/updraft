@@ -1,5 +1,5 @@
-import { distance } from '../geo';
-import type { Fix, PhaseKind, Thermal } from '../model';
+import { distance } from '../geo.ts';
+import type { Fix, PhaseKind, Thermal } from '../model.ts';
 
 /** launch: takeoff to first climb; glide: climb to climb; final: last climb to landing. */
 export type TransitionKind = 'launch' | 'glide' | 'final';

@@ -1,5 +1,5 @@
-import { bearing, distance } from '../geo';
-import type { Fix } from '../model';
+import { bearing, distance } from '../geo.ts';
+import type { Fix } from '../model.ts';
 
 /** Half-width of the centred altitude smoothing window, seconds. */
 const ALT_SMOOTH_HALF_WINDOW = 2;

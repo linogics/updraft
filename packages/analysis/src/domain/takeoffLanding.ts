@@ -1,5 +1,5 @@
-import { distance } from './geo';
-import type { Fix } from './model';
+import { distance } from './geo.ts';
+import type { Fix } from './model.ts';
 
 const MOVE_SPEED = 4; // m/s
 const MOVE_VARIO = 1.5; // m/s

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Phase, Thermal } from '../model';
-import { chain, straight } from '../testing/tracks';
-import { bestClimbOf, computeEfficiency } from './efficiency';
+import type { Phase, Thermal } from '../model.ts';
+import { chain, straight } from '../testing/tracks.ts';
+import { bestClimbOf, computeEfficiency } from './efficiency.ts';
 
 const thermal = (avgClimb: number, gain: number, duration: number): Thermal => ({
   start: 0,

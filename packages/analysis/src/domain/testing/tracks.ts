@@ -1,5 +1,5 @@
 // Test-only synthetic track generators on a local flat-earth approximation.
-import type { Fix } from '../model';
+import type { Fix } from '../model.ts';
 
 const M_PER_DEG_LAT = 111_320;
 

@@ -1,5 +1,5 @@
-import { headingDelta } from '../geo';
-import type { Fix, Phase, PhaseKind } from '../model';
+import { headingDelta } from '../geo.ts';
+import type { Fix, Phase, PhaseKind } from '../model.ts';
 
 /** Half-width of the centred turn-accumulation window, seconds. */
 const TURN_HALF_WINDOW = 15;

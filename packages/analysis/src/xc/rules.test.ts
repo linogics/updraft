@@ -1,11 +1,11 @@
 import { scoringRules, solver } from 'igc-xc-score';
 import { describe, expect, it } from 'vitest';
 
-import { chain, straight } from '../domain/testing/tracks';
-import { BUILTIN_LEAGUES } from './builtinLeagues';
-import { mapResult } from './mapResult';
-import { toSolverRules } from './rules';
-import { solveFlight, toSolverFlight } from './solve';
+import { chain, straight } from '../domain/testing/tracks.ts';
+import { BUILTIN_LEAGUES } from './builtinLeagues.ts';
+import { mapResult } from './mapResult.ts';
+import { toSolverRules } from './rules.ts';
+import { solveFlight, toSolverFlight } from './solve.ts';
 
 const lib = scoringRules as Record<string, Record<string, unknown>[]>;
 

@@ -1,4 +1,4 @@
-import type { ClubStats } from '../club/stats';
+import type { ClubStats } from '../club/stats.ts';
 
 // Declared again here so the package stands alone. The app checks that it equals the plugin API shape.
 /** One flight as badges see it. All values are SI. Convert them for display only. */
