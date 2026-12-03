@@ -48,15 +48,16 @@ async function unlimited<T>(call: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Expects the call to fail with `code`. Returns the error for a look at its details. */
 /** A cursor no server has handed out: unknown text, and a number far above any counter. */
 const UNKNOWN_CURSORS = ['contract~unknown~cursor', String(Number.MAX_SAFE_INTEGER)];
 
+/** Expects INVALID_ARGUMENT with the reason CURSOR_EXPIRED. */
 async function expired(call: Promise<unknown>) {
   const e = await fails(call, Code.InvalidArgument);
   expect(e.findDetails(ErrorInfoSchema)[0]?.reason).toBe(CURSOR_EXPIRED);
 }
 
+/** Expects the call to fail with `code`. Returns the error for a look at its details. */
 async function fails(call: Promise<unknown>, code: Code): Promise<ConnectError> {
   const e: unknown = await call.then(
     () => null,

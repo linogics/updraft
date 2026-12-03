@@ -36,7 +36,7 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
 - `COLLECTION_PREFS` holds one item per account, with the id `account`. Any other id answers `INVALID_ARGUMENT`.
 - `User.name` is only the name the pilot set. A server never derives it from the email. It is empty when not set.
 - `ExportAccount` streams the app backup file. The mapping from items to the file is in `account.proto`. A restore of the joined chunks works in the app as is.
-- A server never hands out a version or cursor twice, also not after a restore from a backup. One way is to number from the clock: the next number is `max(last + 1, now in microseconds)`. The kit does this.
+- A server never hands out a version or cursor twice, also not after a restore from a backup. One way is to number from the clock: the next number is `max(last + 1, now in microseconds)`. The kit does this. A host clock that jumps ahead once keeps the numbers ahead until real time catches up, which is harmless.
 - A cursor the server cannot serve answers `INVALID_ARGUMENT` with an `ErrorInfo` of reason `CURSOR_EXPIRED` and domain `updraft`. That is a bad cursor, one the server never handed out, or one older than the deletes it still keeps. The app then pulls again from the start.
 - `AuthService.SignOut` ends the session when the server can. A server with stateless tokens may only check the token.
 
