@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { EMAIL, mockServer, PASSWORD, SERVER, TOKEN } from './server';
+import { EMAIL, mockServer, NAME, PASSWORD, SERVER, TOKEN } from './server';
 
 test('connect, sign in and sync a record to a server', async ({ page }) => {
   const server = await mockServer(page);
@@ -19,7 +19,7 @@ test('connect, sign in and sync a record to a server', async ({ page }) => {
   await sync.getByLabel('Password').fill(PASSWORD);
   await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
   await expect.poll(async () => (await server.feed('flights')).map((i) => i.data?.pilot)).toContain('Sync Pilot');
   const [item] = await server.feed('flights');
   expect(item.data).toMatchObject({ hasTrack: false });
@@ -73,7 +73,7 @@ test('creates an account on a server that allows signup', async ({ page }) => {
   await sync.getByLabel('Password').fill(PASSWORD);
   await sync.getByRole('button', { name: 'Create account' }).last().click();
 
-  await expect(sync.getByText('Signed in as new-pilot@test.local')).toBeVisible();
+  await expect(sync.getByText('Signed in as Pilot')).toBeVisible();
 });
 
 test('is read-only while the server cannot be reached', async ({ page }) => {
@@ -86,7 +86,7 @@ test('is read-only while the server cannot be reached', async ({ page }) => {
   await sync.getByLabel('Email or username').fill(EMAIL);
   await sync.getByLabel('Password').fill(PASSWORD);
   await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
 
   await page.context().setOffline(true);
 
@@ -136,14 +136,14 @@ test('asks which copy stays when both sides hold data, and wipes on sign out', a
   await expect(choose).toContainText('Uploads 1, deletes 1 on the server.');
   await choose.getByRole('button', { name: 'Keep the server' }).click();
 
-  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Server Pilot', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Local Pilot', exact: true })).toHaveCount(0);
 
   await sync.getByRole('button', { name: 'Sign out' }).click();
   const out = page.getByRole('dialog', { name: 'Sign out?' });
   await out.getByRole('button', { name: 'Cancel' }).click();
-  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
 
   await sync.getByRole('button', { name: 'Sign out' }).click();
   await out.getByRole('button', { name: 'Sign out' }).click();

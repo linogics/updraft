@@ -6,6 +6,7 @@ import { createMemoryServer, type MemoryServerOptions } from '../src/lib/sync/ap
 export const SERVER = 'http://localhost:8090';
 export const EMAIL = 'pilot@test.local';
 export const PASSWORD = 'secret-pass-1';
+export const NAME = 'Test Pilot';
 export const TOKEN = 'token-a';
 export const OTHER_TOKEN = 'token-b';
 
@@ -23,7 +24,7 @@ const CORS = {
 export async function mockServer(page: Page, extra: Partial<MemoryServerOptions> = {}) {
   const handle = createMemoryServer({
     tokens: { [TOKEN]: 'account-a', [OTHER_TOKEN]: 'account-b' },
-    password: { identity: EMAIL, password: PASSWORD, token: TOKEN },
+    password: { identity: EMAIL, password: PASSWORD, token: TOKEN, name: NAME },
     ...extra
   });
   const writes: string[] = [];

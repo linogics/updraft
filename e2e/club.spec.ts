@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { EMAIL, mockServer, PASSWORD, SERVER } from './server';
+import { EMAIL, mockServer, NAME, PASSWORD, SERVER } from './server';
 
 const CLUB = 'club1';
 
@@ -58,7 +58,7 @@ async function signIn(page: Page) {
   await sync.getByLabel('Email or username').fill(EMAIL);
   await sync.getByLabel('Password').fill(PASSWORD);
   await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(sync.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
 }
 
 test('shows the club rankings and opens a shared flight read-only', async ({ page }) => {
