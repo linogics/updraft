@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TASK } from '../domain/task';
 import type { SavedPlan } from '../plan/saved';
 import type { Item } from '../sync/api/http';
-import { connect, newServer } from '../sync/testing';
+import { changesOf, connect, newServer } from '../sync/testing';
 import { flightData, IndexedDbFlightRepository } from './indexeddb';
 
 const flight = (id: string): Flight => ({
@@ -98,7 +98,7 @@ describe('sync metadata', () => {
     await repo.importAll(backup, 'replace');
 
     expect((await repo.list()).map((s) => s.id)).toEqual(['kept']);
-    const items = (await api.listChanges('flights', null, 100)).items;
+    const items = await changesOf(api);
     expect(items.find((i) => i.id === 'gone')?.deleted).toBe(true);
     expect(items.find((i) => i.id === 'kept')?.deleted).toBe(false);
   });

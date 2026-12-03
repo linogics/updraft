@@ -41,7 +41,8 @@ enum Collection {
   COLLECTION_FLIGHTS = 1;
   COLLECTION_CAMERA_PATHS = 2;
   COLLECTION_ROUTES = 3;
-  // Account preferences. The app writes one item with the id `account`.
+  // Account preferences. Exactly one item per account, with the id `account`. PutItem, DeleteItem and GetItem
+  // with any other id answer INVALID_ARGUMENT.
   COLLECTION_PREFS = 4;
 }
 

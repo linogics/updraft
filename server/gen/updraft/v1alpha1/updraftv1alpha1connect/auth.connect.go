@@ -51,7 +51,8 @@ type AuthServiceClient interface {
 	// No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
 	// PERMISSION_DENIED.
 	SignUp(context.Context, *v1alpha1.SignUpRequest) (*v1alpha1.SignUpResponse, error)
-	// Ends the session of the token.
+	// Ends the session of the token when the server can. The client always drops the token itself. A server
+	// with stateless tokens may only check the token.
 	SignOut(context.Context, *v1alpha1.SignOutRequest) (*v1alpha1.SignOutResponse, error)
 	// No token needed. FEATURE_SSO_DISCOVERY. Says how the owner of an email address signs in.
 	DiscoverSignIn(context.Context, *v1alpha1.DiscoverSignInRequest) (*v1alpha1.DiscoverSignInResponse, error)
@@ -147,7 +148,8 @@ type AuthServiceHandler interface {
 	// No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
 	// PERMISSION_DENIED.
 	SignUp(context.Context, *v1alpha1.SignUpRequest) (*v1alpha1.SignUpResponse, error)
-	// Ends the session of the token.
+	// Ends the session of the token when the server can. The client always drops the token itself. A server
+	// with stateless tokens may only check the token.
 	SignOut(context.Context, *v1alpha1.SignOutRequest) (*v1alpha1.SignOutResponse, error)
 	// No token needed. FEATURE_SSO_DISCOVERY. Says how the owner of an email address signs in.
 	DiscoverSignIn(context.Context, *v1alpha1.DiscoverSignInRequest) (*v1alpha1.DiscoverSignInResponse, error)

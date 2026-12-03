@@ -25,6 +25,7 @@ const (
 type ClubFlight struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Opaque id within the club. It is not the id of the owner's item.
+	// A new share of a flight whose entry was deleted may reuse the old key, or get a new one.
 	Key string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
 	// Opaque account id of the owner.
 	OwnerId string `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`

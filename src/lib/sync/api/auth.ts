@@ -2,7 +2,10 @@ import type { SyncApi } from './http';
 
 export interface StoredSession {
   token: string;
+  /** The name the pilot set, may be empty. */
   user: string;
+  /** Stable account id, the name is not unique. */
+  id: string;
 }
 
 const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000;
@@ -28,8 +31,13 @@ export class SessionStore {
   get(): StoredSession | null {
     try {
       const raw: unknown = JSON.parse(localStorage.getItem(this.key) ?? 'null');
-      if (isObject(raw) && typeof raw.token === 'string' && typeof raw.user === 'string') {
-        return { token: raw.token, user: raw.user };
+      if (
+        isObject(raw) &&
+        typeof raw.token === 'string' &&
+        typeof raw.user === 'string' &&
+        typeof raw.id === 'string'
+      ) {
+        return { token: raw.token, user: raw.user, id: raw.id };
       }
     } catch {
       // Fall back to the page copy.
@@ -77,9 +85,10 @@ export function signInWithPopup(api: SyncApi, provider: string): Promise<StoredS
       if (!isObject(d) || d.type !== 'updraft-auth' || d.state !== state) return;
 
       const name = isObject(d.user) ? d.user.name : undefined;
+      const id = isObject(d.user) ? d.user.id : undefined;
       if (typeof d.error === 'string') done(() => reject(new Error(d.error as string)));
-      else if (typeof d.token === 'string' && d.token && typeof name === 'string' && name) {
-        done(() => resolve({ token: d.token as string, user: name }));
+      else if (typeof d.token === 'string' && d.token && typeof name === 'string' && typeof id === 'string' && id) {
+        done(() => resolve({ token: d.token as string, user: name, id }));
       } else done(() => reject(new Error('The server sent an invalid sign in answer.')));
     };
   });

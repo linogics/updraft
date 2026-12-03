@@ -32,19 +32,15 @@ describe('club feed', () => {
     const pages = [
       {
         items: [row('1'), row('2', { summary: { ...good, durationS: 'x' } }), row('3', { summary: null })],
-        cursor: 'a',
-        more: true
+        cursor: 'a'
       },
-      { items: [row('4'), row('1', { deleted: true, summary: undefined })], cursor: 'b', more: false }
+      { items: [row('4'), row('1', { deleted: true, summary: undefined })], cursor: 'b' }
     ];
-    const seen: (string | null)[] = [];
 
-    const entries = await loadClubFeed(async (since) => {
-      seen.push(since);
-      return pages[seen.length - 1];
+    const entries = await loadClubFeed(async (onPage) => {
+      for (const p of pages) onPage(p);
     });
 
-    expect(seen).toEqual([null, 'a']);
     expect(entries.map((e) => e.key)).toEqual(['4']);
   });
 

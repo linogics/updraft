@@ -144,7 +144,7 @@ A pilot shares a flight when the pilot lists the club in `data.clubs` of the fli
 
 The records API of PocketBase is closed for all of these collections. The handlers run as the server and check ownership and membership in code.
 
-Not in the kit: kudos, comments, notifications, club applications with questions, club tags, league scores, fly days, badges, usage limits, account export and watch streams. These calls answer `UNIMPLEMENTED` and the server does not announce them.
+Not in the kit: kudos, comments, notifications, club applications with questions, club tags, league scores, fly days, badges, usage limits and watch streams. Account export and account delete work. These calls answer `UNIMPLEMENTED` and the server does not announce them.
 
 ## Limits and conflicts
 

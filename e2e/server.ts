@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { SyncApi } from '../src/lib/sync/api/http';
+import { type Item, SyncApi } from '../src/lib/sync/api/http';
 import { createMemoryServer, type MemoryServerOptions } from '../src/lib/sync/api/memory-server';
 
 export const SERVER = 'http://localhost:8090';
@@ -60,8 +60,11 @@ export async function mockServer(page: Page, extra: Partial<MemoryServerOptions>
   const me = api(TOKEN);
 
   /** What the signed in pilot has stored, for checks. */
-  const feed = async (collection: 'flights' | 'camera-paths' | 'routes') =>
-    (await me.listChanges(collection, null, 100)).items;
+  const feed = async (collection: 'flights' | 'camera-paths' | 'routes') => {
+    const items: Item[] = [];
+    await me.listChanges(collection, null, 100, (p) => void items.push(...p.items));
+    return items;
+  };
 
   return { handle, writes, other, me, feed };
 }

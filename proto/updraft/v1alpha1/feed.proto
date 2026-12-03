@@ -26,6 +26,7 @@ service FeedService {
 // A flight shared with a club. It carries a summary, never the flight data.
 message ClubFlight {
   // Opaque id within the club. It is not the id of the owner's item.
+  // A new share of a flight whose entry was deleted may reuse the old key, or get a new one.
   string key = 1;
   // Opaque account id of the owner.
   string owner_id = 2;

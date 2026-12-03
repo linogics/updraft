@@ -276,12 +276,21 @@ With a server, the server holds the main copy. Your browser keeps a copy for rea
 What syncs:
 
 - Flights, manual entries, camera keys and saved plans.
+- Some preferences: units, XC league and XC switch, altitude reference, glide inputs, thermal settings, airspace settings and thermal overlay settings. A change on one device shows on the others after their next sync. If two devices changed the same setting, the newer change wins. A server that cannot store preferences is skipped without a message.
 
-What does not sync: your preferences stay on each device. This includes the settings for units, thermals, airspaces, XC league, altitude reference and glide inputs. It also includes your API keys, the layouts and the list of installed plugins. A backup includes them, so you can move them to another device.
+What does not sync: your layouts, the language, the sync settings, your API keys and the list of installed plugins stay on each device. A backup includes them, so you can move them to another device.
 
 **Sign out** removes your flights, camera keys and plans from this device. They stay on the server. The app asks first. Click **Export backup** in the question if you want a copy. **Disconnect** forgets the server. Your data stays on this device as local data.
 
 When you sign in, the app compares this device with the server. If only one side has data, the app uploads or downloads it. If both sides have data, the app asks which copy to keep. **Keep this device** uploads your data and deletes the other items on the server. **Keep the server** removes the data on this device and downloads the server copy. There is no merge. **Cancel** signs you out and keeps the data on this device. If another device changed a record first, the app loads that version and you apply your change again.
+
+### Your account
+
+When you are signed in, the Sync section shows your account.
+
+- **Usage:** If the server reports it, the app shows how much storage and how many flights you use. It also shows the limit. No limit is shown when the server has none. When a write goes over a limit, the app does not retry. It shows "Server storage limit reached" and keeps your flights on this device. Delete flights on the server or ask the server admin for more room.
+- **Export account data:** Click it to save everything the server holds for you as `updraft-account-<date>.json`. It is the same format as a backup, so you can import it in the logbook. A server may not offer it. Then the app says so.
+- **Delete account:** Type your email to confirm. The server deletes your account and all your data, including shared flights and comments. The app signs you out and keeps all data on this device as local data. If you own a club, hand it off or delete it first. The app shows a message until you do.
 
 ## Club
 

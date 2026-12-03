@@ -37,6 +37,18 @@ func collName(c pb.Collection) (string, error) {
 	return "", fail(connect.CodeInvalidArgument, "unknown collection")
 }
 
+// itemRef checks the collection and id of a single item call. The prefs collection holds one item, `account`.
+func itemRef(c pb.Collection, id string) (string, error) {
+	coll, err := collName(c)
+	if err != nil {
+		return "", err
+	}
+	if coll == "prefs" && id != "account" {
+		return "", fail(connect.CodeInvalidArgument, "the prefs item has the id account")
+	}
+	return coll, nil
+}
+
 func checkID(id string) error {
 	if n := utf8.RuneCountInString(id); n < 1 || n > 200 {
 		return fail(connect.CodeInvalidArgument, "id must be 1 to 200 characters")
@@ -97,7 +109,7 @@ func (s *syncSvc) GetItem(ctx context.Context, req *pb.GetItemRequest) (*pb.GetI
 	if err != nil {
 		return nil, err
 	}
-	coll, err := collName(req.Collection)
+	coll, err := itemRef(req.Collection, req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +192,7 @@ func (s *syncSvc) PutItem(ctx context.Context, req *pb.PutItemRequest) (*pb.PutI
 	if err != nil {
 		return nil, err
 	}
-	coll, err := collName(req.Collection)
+	coll, err := itemRef(req.Collection, req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +220,7 @@ func (s *syncSvc) DeleteItem(ctx context.Context, req *pb.DeleteItemRequest) (*p
 	if err != nil {
 		return nil, err
 	}
-	coll, err := collName(req.Collection)
+	coll, err := itemRef(req.Collection, req.Id)
 	if err != nil {
 		return nil, err
 	}

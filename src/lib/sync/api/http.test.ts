@@ -2,9 +2,9 @@ import { Code, ConnectError } from '@connectrpc/connect';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MetaService } from '../gen/updraft/v1alpha1/meta_pb';
-import { ApiError, SyncApi } from './http';
+import { ApiError, QuotaError, SyncApi } from './http';
 import { fetchHandler } from './memory-server';
-import { RetryInfoSchema } from './retry';
+import { QuotaFailureSchema, RetryInfoSchema } from './retry';
 
 const limited = (retryDelay?: { seconds: bigint }) =>
   new ConnectError(
@@ -59,6 +59,21 @@ describe('SyncApi rate limits', () => {
     await client.capabilities().catch(fail);
 
     expect(fail.mock.calls[0][0]).toMatchObject({ message: 'Slow down', code: Code.ResourceExhausted });
+    expect(calls()).toBe(1);
+    expect(sleeps).toEqual([]);
+  });
+
+  it('does not retry a quota failure and says the limit is reached', async () => {
+    const quota = new ConnectError('over', Code.ResourceExhausted, undefined, [
+      { desc: QuotaFailureSchema, value: { violations: [{ subject: 'storage', description: 'full' }] } },
+      { desc: RetryInfoSchema, value: { retryDelay: { seconds: 1n } } }
+    ]);
+    const { client, sleeps, calls } = api(quota, 99);
+
+    const err = await client.capabilities().catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(QuotaError);
+    expect((err as QuotaError).message).toContain('storage limit');
     expect(calls()).toBe(1);
     expect(sleeps).toEqual([]);
   });

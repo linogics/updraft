@@ -56,13 +56,18 @@ function installedPlugins() {
 /** Saves a backup file through the browser. Returns the number of flights in it. */
 export async function downloadBackup(includeToken: boolean): Promise<number> {
   const backup = await buildBackup(includeToken);
-  const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
+  saveJson(new Blob([JSON.stringify(backup)], { type: 'application/json' }), 'backup');
+  return backup.flights.length + backup.manual.length;
+}
+
+/** Saves a JSON file through the browser as `updraft-<kind>-<date>.json`. */
+export function saveJson(blob: Blob, kind: string) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `updraft-backup-${localDate(Date.now())}.json`;
+  a.download = `updraft-${kind}-${localDate(Date.now())}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return backup.flights.length + backup.manual.length;
 }
 
 export async function buildBackup(includeToken: boolean): Promise<Backup> {

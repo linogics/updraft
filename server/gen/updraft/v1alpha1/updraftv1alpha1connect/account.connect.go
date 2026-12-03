@@ -46,6 +46,17 @@ const (
 // AccountServiceClient is a client for the updraft.v1alpha1.AccountService service.
 type AccountServiceClient interface {
 	// All data of the account in the app backup file format, streamed in chunks. Join them in order.
+	// The joined chunks are one JSON file, the same file the app saves as a backup:
+	// {"app":"updraft","version":1,"exportedAt":<ISO time>,"flights":[...],"manual":[...],"cameraPaths":[...],
+	// "routes":[...],"prefs":{...}}
+	// - `flights`: one entry for each flight item with `hasTrack` true that has stored fixes. It is the item `data`
+	//   plus `id` (the item id) and `fixes`, the fixes as [{"t":<time>,"lat":..,"lon":..,"alt":..}].
+	//   A flight without stored fixes is left out.
+	// - `manual`: one entry for each other flight item, the item `data` plus `id`, `hasTrack` false and `manual` true.
+	// - `cameraPaths`: one {"key":<item id>,"tracks":<`tracks` of the item data>} for each camera path item.
+	// - `routes`: one entry for each route item, the item `data` plus `id`.
+	// - `prefs`: the `data` of the `account` prefs item, or {} when there is none.
+	// Tombstones are left out. The file holds no secrets, no password and no token.
 	ExportAccount(context.Context, *v1alpha1.ExportAccountRequest) (*connect.ServerStreamForClient[v1alpha1.ExportAccountResponse], error)
 	// Deletes the account and all its data at once, including comments, kudos and shared flights.
 	// A pilot who owns a club answers FAILED_PRECONDITION.
@@ -121,6 +132,17 @@ func (c *accountServiceClient) GetUsage(ctx context.Context, req *v1alpha1.GetUs
 // AccountServiceHandler is an implementation of the updraft.v1alpha1.AccountService service.
 type AccountServiceHandler interface {
 	// All data of the account in the app backup file format, streamed in chunks. Join them in order.
+	// The joined chunks are one JSON file, the same file the app saves as a backup:
+	// {"app":"updraft","version":1,"exportedAt":<ISO time>,"flights":[...],"manual":[...],"cameraPaths":[...],
+	// "routes":[...],"prefs":{...}}
+	// - `flights`: one entry for each flight item with `hasTrack` true that has stored fixes. It is the item `data`
+	//   plus `id` (the item id) and `fixes`, the fixes as [{"t":<time>,"lat":..,"lon":..,"alt":..}].
+	//   A flight without stored fixes is left out.
+	// - `manual`: one entry for each other flight item, the item `data` plus `id`, `hasTrack` false and `manual` true.
+	// - `cameraPaths`: one {"key":<item id>,"tracks":<`tracks` of the item data>} for each camera path item.
+	// - `routes`: one entry for each route item, the item `data` plus `id`.
+	// - `prefs`: the `data` of the `account` prefs item, or {} when there is none.
+	// Tombstones are left out. The file holds no secrets, no password and no token.
 	ExportAccount(context.Context, *v1alpha1.ExportAccountRequest, *connect.ServerStream[v1alpha1.ExportAccountResponse]) error
 	// Deletes the account and all its data at once, including comments, kudos and shared flights.
 	// A pilot who owns a club answers FAILED_PRECONDITION.

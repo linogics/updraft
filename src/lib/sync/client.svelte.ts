@@ -1,15 +1,19 @@
+import { Code } from '@connectrpc/connect';
 import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
 
 import { clubFlightOf, loadClubFeed, type ValidClubEntry } from '#lib/club';
 import { m } from '#lib/paraglide/messages';
 import { flightRepository } from '#lib/storage';
+import { saveJson } from '#lib/storage/backup';
 import type { IndexedDbFlightRepository } from '#lib/storage/indexeddb';
 
 import { SessionStore, signInWithPopup, type StoredSession } from './api/auth';
-import { type Capabilities, type Club, SyncApi } from './api/http';
+import { ApiError, type Capabilities, type Club, SyncApi, type Usage } from './api/http';
 import { loadSyncConfig, parseSyncConfig, type SyncConfig, writeOverride } from './config';
 import { SyncEngine, type SyncOptions } from './engine.svelte';
 import { Feature } from './gen/updraft/v1alpha1/meta_pb';
+import { PrefsSync } from './prefs';
+import { localPrefs, watchPrefs } from './prefs.svelte';
 import { createRemote } from './remote';
 import { type AuthMethod, SYNC_COLLECTIONS, type SyncCollection } from './types';
 
@@ -74,6 +78,8 @@ export class SyncClient {
   capabilities = $state.raw<Capabilities | null>(null);
   /** The clubs of the signed in pilot. Empty without club support. */
   clubs = $state.raw<Club[]>([]);
+  /** What the account uses on the server. Null without the usage feature or before it was read. */
+  usage = $state.raw<Usage | null>(null);
   /** Reactive status of the running engine. */
   engine = $state.raw<SyncEngine | null>(null);
   error = $state<string | null>(null);
@@ -88,6 +94,7 @@ export class SyncClient {
   private api: SyncApi | null = null;
   private store: SessionStore | null = null;
   private started: Promise<void> | undefined;
+  private stopPrefs: (() => void) | null = null;
   private answer: ((choice: LinkChoice) => void) | null = null;
   private listeners: ((count: number) => void)[] = [];
   private readonly repo: IndexedDbFlightRepository;
@@ -127,6 +134,37 @@ export class SyncClient {
   /** True when signed in to a server that offers clubs. The pilot may still belong to none. */
   get hasClub(): boolean {
     return !!this.session && this.capabilities?.features.includes(Feature.CLUBS) === true;
+  }
+
+  /** True when signed in to a server that reports usage. */
+  get hasUsage(): boolean {
+    return !!this.session && this.capabilities?.features.includes(Feature.USAGE) === true;
+  }
+
+  /** Reads the usage again. A failure only hides the numbers. */
+  async refreshUsage() {
+    this.usage = this.hasUsage ? await this.api!.getUsage().catch(() => null) : null;
+  }
+
+  /** Saves all account data of the server as a file. Throws a readable error when the server cannot export. */
+  async exportAccount(): Promise<void> {
+    try {
+      saveJson(await this.signedInApi().exportAccount(), 'account');
+    } catch (e) {
+      throw e instanceof ApiError && e.code === Code.Unimplemented ? new Error(m.sync_export_unsupported()) : e;
+    }
+  }
+
+  /** Deletes the account on the server, then signs out here. The records of this device stay as local records. */
+  async deleteAccount(confirmEmail: string): Promise<void> {
+    try {
+      await this.signedInApi().deleteAccount(confirmEmail);
+    } catch (e) {
+      throw e instanceof ApiError && e.code === Code.FailedPrecondition ? new Error(m.sync_delete_blocked()) : e;
+    }
+
+    this.leave();
+    await this.repo.clearSync();
   }
 
   /** Never throws, call once at startup. */
@@ -225,7 +263,7 @@ export class SyncClient {
   /** The shared flights of one club, read from the start. Throws when not signed in. */
   clubEntries(clubId: string): Promise<ValidClubEntry[]> {
     const api = this.signedInApi();
-    return loadClubFeed((since) => api.listClubFlights(clubId, since, this.maxPage()));
+    return loadClubFeed((onPage) => api.listClubFlights(clubId, null, this.maxPage(), onPage));
   }
 
   /** One shared flight with its track, for the studio. */
@@ -281,7 +319,7 @@ export class SyncClient {
    * pilot cancelled. The account is stored last, so an interrupted run asks again.
    */
   private async link(session: StoredSession): Promise<boolean> {
-    const account = `${this.config!.url}|${session.user}`;
+    const account = `${this.config!.url}|${session.id}`;
     if ((await this.repo.getSyncState()).account === account) return true;
 
     const api = this.api!;
@@ -337,18 +375,13 @@ export class SyncClient {
     for (const c of SYNC_COLLECTIONS) {
       // eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain data for the repository, not UI state
       const seen = (versions[c] = new Map<string, string>());
-      let cursor: string | null = null;
-      for (;;) {
-        const page = await this.api!.listChanges(c, cursor, this.maxPage());
+      await this.api!.listChanges(c, null, this.maxPage(), (page) => {
         for (const i of page.items) {
           seen.set(i.id, i.version);
           if (i.deleted) live[c] = live[c].filter((id) => id !== i.id);
           else if (!live[c].includes(i.id)) live[c].push(i.id);
         }
-
-        cursor = page.cursor;
-        if (!page.more) break;
-      }
+      });
     }
 
     return { live, versions: versions as Record<SyncCollection, Map<string, string>> };
@@ -376,6 +409,7 @@ export class SyncClient {
     this.store?.set(null);
     this.session = null;
     this.clubs = [];
+    this.usage = null;
   }
 
   private reset(config: SyncConfig | null) {
@@ -451,8 +485,16 @@ export class SyncClient {
 
   private startEngine() {
     this.stopEngine();
+    const prefs = new PrefsSync(this.api!, localPrefs);
+    const unwatch = watchPrefs(prefs);
+    this.stopPrefs = () => {
+      unwatch();
+      prefs.dispose();
+    };
+
     this.engine = new SyncEngine(this.repo, this.api!, {
       maxPage: this.maxPage(),
+      prefs,
       ...this.engineOpts,
       onApplied: (n) => this.listeners.forEach((fn) => fn(n))
     });
@@ -461,15 +503,18 @@ export class SyncClient {
   }
 
   private stopEngine() {
+    this.stopPrefs?.();
+    this.stopPrefs = null;
     this.engine?.stop();
     this.engine = null;
     this.repo.setRemote(null);
   }
 }
 
-const toStored = (s: { token: string; user: { name: string } }): StoredSession => ({
+const toStored = (s: { token: string; user: { id: string; name: string } }): StoredSession => ({
   token: s.token,
-  user: s.user.name
+  user: s.user.name,
+  id: s.user.id
 });
 
 export const syncClient = new SyncClient();

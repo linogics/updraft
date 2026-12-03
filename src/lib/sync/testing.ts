@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
-import { SyncApi } from './api/http';
+import { type Item, SyncApi } from './api/http';
 import { createMemoryServer, type MemoryServerOptions } from './api/memory-server';
 import { createRemote } from './remote';
 import type { SyncCollection } from './types';
@@ -48,6 +48,11 @@ export const feedOf = async (
   handle: ReturnType<typeof newServer>,
   token = TOKEN_A,
   collection: SyncCollection = 'flights'
-) =>
-  (await new SyncApi({ url: BASE, token: () => token, fetch: serverFetch(handle) }).listChanges(collection, null, 100))
-    .items;
+) => changesOf(new SyncApi({ url: BASE, token: () => token, fetch: serverFetch(handle) }), collection);
+
+/** All items of a collection, read from the start. */
+export async function changesOf(api: SyncApi, collection: SyncCollection = 'flights') {
+  const items: Item[] = [];
+  await api.listChanges(collection, null, 100, (page) => void items.push(...page.items));
+  return items;
+}

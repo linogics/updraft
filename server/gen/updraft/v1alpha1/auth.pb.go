@@ -441,7 +441,8 @@ func (x *Session) GetUser() *User {
 type User struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// A label for the account, such as the email.
+	// The name the pilot set. Never derived from the email or any other private field. Empty when not set,
+	// then the client shows a neutral fallback.
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
