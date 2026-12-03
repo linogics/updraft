@@ -1040,6 +1040,8 @@ export const ClubService: GenService<{
   /**
    * Joins with an invite. When the club asks questions (FEATURE_CLUB_APPLICATIONS), this files an application.
    * A server without FEATURE_CLUB_APPLICATIONS stores no questions and joins at once.
+   * A member gets the club back. Answers that do not match the questions one to one answer INVALID_ARGUMENT.
+   * A new application of the same pilot replaces the open one.
    *
    * @generated from rpc updraft.v1alpha1.ClubService.JoinClub
    */
@@ -1059,6 +1061,8 @@ export const ClubService: GenService<{
     output: typeof ListApplicationsResponseSchema;
   },
   /**
+   * Accept and reject close the application. A closed or unknown one answers NOT_FOUND.
+   *
    * @generated from rpc updraft.v1alpha1.ClubService.AcceptApplication
    */
   acceptApplication: {
@@ -1133,6 +1137,9 @@ export const ClubService: GenService<{
     output: typeof ListClubTagsResponseSchema;
   },
   /**
+   * Adds a tag, or renames `previous_name`. An unknown `previous_name` answers NOT_FOUND, a rename onto a
+   * tag that exists answers ALREADY_EXISTS. Adding a tag that exists changes nothing.
+   *
    * @generated from rpc updraft.v1alpha1.ClubService.PutClubTag
    */
   putClubTag: {
@@ -1141,6 +1148,8 @@ export const ClubService: GenService<{
     output: typeof PutClubTagResponseSchema;
   },
   /**
+   * An unknown tag answers NOT_FOUND.
+   *
    * @generated from rpc updraft.v1alpha1.ClubService.DeleteClubTag
    */
   deleteClubTag: {

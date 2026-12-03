@@ -32,13 +32,15 @@ type ClubFlight struct {
 	Mine bool `protobuf:"varint,3,opt,name=mine,proto3" json:"mine,omitempty"`
 	// Opaque. It changes whenever the entry changes.
 	Version string `protobuf:"bytes,4,opt,name=version,proto3" json:"version,omitempty"`
-	// True after an unshare, a delete, or when the owner left the club. A deleted entry has no other fields.
+	// True after an unshare, a delete, or when the owner left the club. A deleted entry carries only key,
+	// owner_id, mine, version and deleted.
 	Deleted bool `protobuf:"varint,5,opt,name=deleted,proto3" json:"deleted,omitempty"`
 	// The `club` field of the flight data as UTF-8 JSON. Empty when absent.
 	Summary       []byte `protobuf:"bytes,6,opt,name=summary,proto3" json:"summary,omitempty"`
 	HasTrack      bool   `protobuf:"varint,7,opt,name=has_track,json=hasTrack,proto3" json:"has_track,omitempty"`
 	AllowOriginal bool   `protobuf:"varint,8,opt,name=allow_original,json=allowOriginal,proto3" json:"allow_original,omitempty"`
-	// FEATURE_CLUB_TAGS.
+	// FEATURE_CLUB_TAGS. The `tags` field of the flight data as written. The server does not check them against
+	// the club tag list.
 	Tags []string `protobuf:"bytes,9,rep,name=tags,proto3" json:"tags,omitempty"`
 	// FEATURE_SOCIAL.
 	KudosCount    int32 `protobuf:"varint,10,opt,name=kudos_count,json=kudosCount,proto3" json:"kudos_count,omitempty"`

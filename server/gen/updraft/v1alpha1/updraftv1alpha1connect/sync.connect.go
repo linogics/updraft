@@ -60,7 +60,8 @@ type SyncServiceClient interface {
 	// A bad or unknown cursor answers INVALID_ARGUMENT. A broken stream resumes from the last cursor received.
 	ListChanges(context.Context, *v1alpha1.ListChangesRequest) (*connect.ServerStreamForClient[v1alpha1.ListChangesResponse], error)
 	GetItem(context.Context, *v1alpha1.GetItemRequest) (*v1alpha1.GetItemResponse, error)
-	// Creates or changes an item. See Precondition for the errors.
+	// Creates or changes an item. See Precondition for the errors. A missing precondition or `data` over
+	// Limits.max_item_bytes answers INVALID_ARGUMENT. A version precondition on a missing item answers NOT_FOUND.
 	PutItem(context.Context, *v1alpha1.PutItemRequest) (*v1alpha1.PutItemResponse, error)
 	// Leaves a tombstone. A stale version answers FAILED_PRECONDITION with the current Item.
 	DeleteItem(context.Context, *v1alpha1.DeleteItemRequest) (*v1alpha1.DeleteItemResponse, error)
@@ -241,7 +242,8 @@ type SyncServiceHandler interface {
 	// A bad or unknown cursor answers INVALID_ARGUMENT. A broken stream resumes from the last cursor received.
 	ListChanges(context.Context, *v1alpha1.ListChangesRequest, *connect.ServerStream[v1alpha1.ListChangesResponse]) error
 	GetItem(context.Context, *v1alpha1.GetItemRequest) (*v1alpha1.GetItemResponse, error)
-	// Creates or changes an item. See Precondition for the errors.
+	// Creates or changes an item. See Precondition for the errors. A missing precondition or `data` over
+	// Limits.max_item_bytes answers INVALID_ARGUMENT. A version precondition on a missing item answers NOT_FOUND.
 	PutItem(context.Context, *v1alpha1.PutItemRequest) (*v1alpha1.PutItemResponse, error)
 	// Leaves a tombstone. A stale version answers FAILED_PRECONDITION with the current Item.
 	DeleteItem(context.Context, *v1alpha1.DeleteItemRequest) (*v1alpha1.DeleteItemResponse, error)

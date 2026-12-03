@@ -9,7 +9,8 @@ const transport = createRouterTransport(
   memoryRoutes({
     tokens: { 'token-a': 'account-a', 'token-b': 'account-b' },
     password: { identity: 'pilot@example.org', password: 'secret-pass', token: 'token-a' },
-    clubs: { 'club-1': { name: 'Test club', members: ['account-a', 'account-b'] } }
+    clubs: { 'club-1': { name: 'Test club', members: ['account-a', 'account-b'] } },
+    clubExtras: true
   })
 );
 

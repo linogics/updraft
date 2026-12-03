@@ -96,6 +96,7 @@ type Item struct {
 	// - `tags`: club tags, with FEATURE_CLUB_TAGS.
 	Data []byte `protobuf:"bytes,4,opt,name=data,proto3" json:"data,omitempty"`
 	// Each top level field of `data` mapped to the client clock time of its last change, in milliseconds.
+	// The server stores it as is and does not check the keys.
 	Times         map[string]float64 `protobuf:"bytes,5,rep,name=times,proto3" json:"times,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"fixed64,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -694,9 +695,9 @@ type PutOriginalRequest struct {
 	FlightId string                 `protobuf:"bytes,1,opt,name=flight_id,json=flightId,proto3" json:"flight_id,omitempty"`
 	// The uploaded file, for example IGC or GPX.
 	Content []byte `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
-	// The media type of the file.
+	// The media type of the file, at most 200 characters.
 	ContentType string `protobuf:"bytes,3,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
-	// The file name, used for downloads.
+	// The file name, used for downloads, at most 200 characters.
 	Name          string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
