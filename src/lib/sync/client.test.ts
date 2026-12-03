@@ -1,11 +1,13 @@
 import 'fake-indexeddb/auto';
 
+import { Code } from '@connectrpc/connect';
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
+import { SyncApi } from './api/http';
 import { SyncClient } from './client.svelte';
-import { feedOf, newServer, serverFetch, stubBrowser, TOKEN_A } from './testing';
+import { feedOf, newServer, serverFetch, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
 
 const flight = (id: string): Flight => ({
   id,
@@ -86,7 +88,7 @@ describe('SyncClient', () => {
     await client.signIn({ kind: 'password' }, LOGIN);
 
     expect(client.hasClub).toBe(true);
-    expect(client.clubs).toEqual([{ id: 'c1', name: 'One' }]);
+    expect(client.clubs).toMatchObject([{ id: 'c1', name: 'One', role: 'owner' }]);
     expect(await client.clubEntries('c1')).toEqual([]);
     void client.disconnect();
 
@@ -378,5 +380,74 @@ describe('SyncClient', () => {
     expect(client.config).toBeNull();
     expect(client.error).not.toBeNull();
     expect(localStorage.getItem('syncConfig')).toBeNull();
+  });
+});
+
+describe('SyncClient clubs', () => {
+  const signedIn = async (extras = false) => {
+    const s = setup(newServer({ clubs: {}, clubExtras: extras }));
+    configure();
+    await s.client.init();
+    await s.client.signIn({ kind: 'password' }, LOGIN);
+    return s;
+  };
+
+  it('announces applications and tags only when the server has them', async () => {
+    const plain = await signedIn();
+    expect([plain.client.hasApplications, plain.client.hasClubTags]).toEqual([false, false]);
+    await plain.client.disconnect();
+
+    const extra = await signedIn(true);
+    expect([extra.client.hasApplications, extra.client.hasClubTags]).toEqual([true, true]);
+    await extra.client.disconnect();
+  });
+
+  it('keeps the club list in step with create, update, leave rules and delete', async () => {
+    const { client } = await signedIn();
+
+    const club = await client.createClub({ name: 'A', description: '', questions: [] });
+    expect(client.clubs.map((c) => c.id)).toEqual([club.id]);
+
+    await client.updateClub(club.id, { name: 'B', description: '', questions: [] });
+    expect(client.clubs[0].name).toBe('B');
+
+    await expect(client.leaveClub(club.id)).rejects.toMatchObject({ code: Code.FailedPrecondition });
+    expect(client.clubs).toHaveLength(1);
+
+    await client.deleteClub(club.id);
+    expect(client.clubs).toEqual([]);
+    await client.disconnect();
+  });
+
+  it('joins with a link, transfers and leaves', async () => {
+    const handle = newServer({ clubs: { c1: { name: 'One', members: ['acc-b', 'acc-a'] } }, clubExtras: true });
+    const { client } = setup(handle);
+    configure();
+    await client.init();
+    await client.signIn({ kind: 'password' }, LOGIN);
+    expect(client.clubs.map((c) => c.role)).toEqual(['member']);
+
+    const owner = new SyncApi({ url: CONFIG.url, token: () => TOKEN_B, fetch: serverFetch(handle) });
+    const made = await owner.createClub({ name: 'Two', description: '', questions: [] });
+    const { token } = await owner.createInvite(made.id);
+
+    expect(await client.joinClub(token, [])).toMatchObject({ kind: 'joined' });
+    expect(client.clubs.map((c) => c.name)).toEqual(['One', 'Two']);
+
+    await client.leaveClub(made.id);
+    expect(client.clubs.map((c) => c.name)).toEqual(['One']);
+    await client.disconnect();
+  });
+
+  it('lists the tags of all clubs once, sorted', async () => {
+    const { client } = await signedIn(true);
+    const a = await client.createClub({ name: 'A', description: '', questions: [] });
+    const b = await client.createClub({ name: 'B', description: '', questions: [] });
+    await client.clubsApi().putClubTag(a.id, 'xc');
+    await client.clubsApi().putClubTag(b.id, 'xc');
+    await client.clubsApi().putClubTag(b.id, 'air');
+
+    expect(await client.allClubTags()).toEqual(['air', 'xc']);
+    await client.disconnect();
   });
 });

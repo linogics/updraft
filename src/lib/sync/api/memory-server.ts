@@ -521,6 +521,15 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         clubs.set(c.id, c);
         return { club: clubPb(c, account) };
       },
+      updateClub(req, ctx) {
+        const c = admin(who(ctx), req.clubId);
+        if (!req.name) throw fail(Code.InvalidArgument, 'A club needs a name');
+
+        c.name = req.name;
+        c.description = req.description;
+        if (extras) c.questions = req.questions;
+        return { club: clubPb(c, who(ctx)) };
+      },
       deleteClub(req, ctx) {
         const c = club(who(ctx), req.clubId);
         if (c.role !== Role.OWNER) throw fail(Code.PermissionDenied, 'Owner only');

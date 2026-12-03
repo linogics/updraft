@@ -11,6 +11,8 @@ export interface ValidClubEntry {
   /** Opaque account id. All flights of one pilot share it. */
   owner: string;
   mine: boolean;
+  /** The tags of the flight as its owner wrote them. */
+  tags: string[];
   stats: ClubStats;
 }
 
@@ -31,6 +33,7 @@ export async function loadClubFeed(feed: Feed): Promise<ValidClubEntry[]> {
             key: row.key,
             owner: row.owner,
             mine: row.mine,
+            tags: row.tags,
             stats: { ...row.summary, pilot: row.summary.pilot || m.sync_pilot_fallback() }
           }
         ]
@@ -46,3 +49,9 @@ export function clubFlightOf(entry: ValidClubEntry, fixes: Flight['fixes']): Fli
 
 /** Studio URL that opens one club flight read-only. */
 export const clubStudioHref = (clubId: string, key: string) => `/studio?${new URLSearchParams({ club: clubId, key })}`;
+
+/** The link an admin hands out. The app opens it on the club page. */
+export const inviteLink = (origin: string, token: string) => `${origin}/club?${new URLSearchParams({ join: token })}`;
+
+/** The invite token of a location search string, empty when there is none. */
+export const inviteToken = (search: string) => new URLSearchParams(search).get('join') ?? '';

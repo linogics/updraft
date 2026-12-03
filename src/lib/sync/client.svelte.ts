@@ -8,7 +8,15 @@ import { saveJson } from '#lib/storage/backup';
 import type { IndexedDbFlightRepository } from '#lib/storage/indexeddb';
 
 import { SessionStore, signInWithPopup, type StoredSession } from './api/auth';
-import { ApiError, type Capabilities, type Club, SyncApi, type Usage } from './api/http';
+import {
+  ApiError,
+  type Capabilities,
+  type Club,
+  type ClubInput,
+  type JoinResult,
+  SyncApi,
+  type Usage
+} from './api/http';
 import { loadSyncConfig, parseSyncConfig, type SyncConfig, writeOverride } from './config';
 import { SyncEngine, type SyncOptions } from './engine.svelte';
 import { Feature } from './gen/updraft/v1alpha1/meta_pb';
@@ -134,6 +142,16 @@ export class SyncClient {
   /** True when signed in to a server that offers clubs. The pilot may still belong to none. */
   get hasClub(): boolean {
     return !!this.session && this.capabilities?.features.includes(Feature.CLUBS) === true;
+  }
+
+  /** True when signed in to a server that has club applications. */
+  get hasApplications(): boolean {
+    return this.hasClub && this.capabilities?.features.includes(Feature.CLUB_APPLICATIONS) === true;
+  }
+
+  /** True when signed in to a server that has club tags. */
+  get hasClubTags(): boolean {
+    return this.hasClub && this.capabilities?.features.includes(Feature.CLUB_TAGS) === true;
   }
 
   /** True when signed in to a server that reports usage. */
@@ -266,6 +284,45 @@ export class SyncClient {
     return loadClubFeed((onPage) => api.listClubFlights(clubId, null, this.maxPage(), onPage));
   }
 
+  /** The club calls that do not change the club list. Throws when not signed in. */
+  clubsApi(): SyncApi {
+    return this.signedInApi();
+  }
+
+  /** Every tag of every club of the pilot, sorted. A club that fails only drops its tags. */
+  async allClubTags(): Promise<string[]> {
+    if (!this.hasClubTags) return [];
+
+    const api = this.signedInApi();
+    const lists = await Promise.all(this.clubs.map((c) => api.listClubTags(c.id).catch(() => [])));
+    return [...new Set(lists.flat())].sort();
+  }
+
+  async createClub(input: ClubInput): Promise<Club> {
+    return this.changeClubs(async (api) => await api.createClub(input));
+  }
+
+  async updateClub(clubId: string, input: ClubInput): Promise<Club> {
+    return this.changeClubs(async (api) => await api.updateClub(clubId, input));
+  }
+
+  async deleteClub(clubId: string): Promise<void> {
+    await this.changeClubs((api) => api.deleteClub(clubId));
+  }
+
+  async leaveClub(clubId: string): Promise<void> {
+    await this.changeClubs((api) => api.leaveClub(clubId));
+  }
+
+  async transferOwnership(clubId: string, userId: string): Promise<void> {
+    await this.changeClubs((api) => api.transferOwnership(clubId, userId));
+  }
+
+  /** Joins with the token of an invite link. `applied` means an admin still has to accept. */
+  async joinClub(token: string, answers: string[]): Promise<JoinResult> {
+    return this.changeClubs((api) => api.joinClub(token, answers));
+  }
+
   /** One shared flight with its track, for the studio. */
   async clubFlight(clubId: string, key: string): Promise<Flight> {
     const api = this.signedInApi();
@@ -280,6 +337,13 @@ export class SyncClient {
     const fixes = parseFixes(await this.signedInApi().getFixes(id));
     await this.repo.storeTrack(id, fixes);
     return fixes;
+  }
+
+  /** Runs a call that changes the clubs or the role of the pilot, then reads the list again. */
+  private async changeClubs<T>(call: (api: SyncApi) => Promise<T>): Promise<T> {
+    const result = await call(this.signedInApi());
+    await this.refreshClubs();
+    return result;
   }
 
   private signedInApi(): SyncApi {
