@@ -61,8 +61,10 @@
     <table>
       <thead>
         <tr>
-          <th class="num">{m.club_leaderboard_rank()}</th><th>{m.export_row_pilot()}</th>
-          <th class="num">{m.club_leaderboard_points()}</th><th class="num">{m.logbook_col_distance()}</th>
+          <th scope="col" class="num">{m.club_leaderboard_rank()}</th><th scope="col">{m.export_row_pilot()}</th>
+          <th scope="col" class="num">{m.club_leaderboard_points()}</th><th scope="col" class="num">
+            {m.logbook_col_distance()}
+          </th>
         </tr>
       </thead>
       <tbody>

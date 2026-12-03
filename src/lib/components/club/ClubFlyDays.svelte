@@ -16,18 +16,22 @@
   const owners = $derived(new Map(entries.map((e) => [e.key, e.owner])));
 
   async function more(token: string) {
+    const club = clubId;
     busy = true;
     error = '';
 
     try {
-      const page = await syncClient.clubsApi().listFlyDays(clubId, token);
+      const page = await syncClient.clubsApi().listFlyDays(club, token);
+      // The pilot switched clubs while the page loaded.
+      if (club !== clubId) return;
+
       days = [...days, ...page.days];
       next = page.next;
       loaded = true;
     } catch (e) {
-      error = clubError(e);
+      if (club === clubId) error = clubError(e);
     } finally {
-      busy = false;
+      if (club === clubId) busy = false;
     }
   }
 
@@ -59,7 +63,10 @@
           })}
         </span>
       </span>
-      <a href={clubStudioHref(clubId, ...d.keys)} aria-label={m.club_fly_days_open_aria({ date: d.date, site })}>
+      <a
+        href={clubStudioHref(clubId, ...d.keys)}
+        aria-label={`${m.club_fly_days_open({ count: d.keys.length })}, ${m.club_fly_days_open_aria({ date: d.date, site })}`}
+      >
         {m.club_fly_days_open({ count: d.keys.length })}
       </a>
     </li>

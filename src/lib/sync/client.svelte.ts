@@ -25,6 +25,9 @@ import { localPrefs, watchPrefs } from './prefs.svelte';
 import { createRemote } from './remote';
 import { type AuthMethod, SYNC_COLLECTIONS, type SyncCollection } from './types';
 
+/** The studio compares this many club flights at most, a fly day can hold more. */
+const MAX_STUDIO_FLIGHTS = 20;
+
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const SIGNED_OUT = 'Signed out, sign in again.';
 
@@ -344,19 +347,14 @@ export class SyncClient {
     return this.changeClubs((api) => api.joinClub(token, answers));
   }
 
-  /** Shared flights with their tracks, for the studio. */
+  /** Shared flights with their tracks, for the studio. A key no longer shared is left out, at most 20 load. */
   async clubFlights(clubId: string, keys: string[]): Promise<Flight[]> {
     const api = this.signedInApi();
     const entries = await this.clubEntries(clubId);
+    const found = keys.flatMap((key) => entries.filter((e) => e.key === key)).slice(0, MAX_STUDIO_FLIGHTS);
+    if (!found.length) throw new Error('The shared flight was not found.');
 
-    return Promise.all(
-      keys.map(async (key) => {
-        const entry = entries.find((e) => e.key === key);
-        if (!entry) throw new Error('The shared flight was not found.');
-
-        return clubFlightOf(entry, parseFixes(await api.getClubFixes(clubId, key)));
-      })
-    );
+    return Promise.all(found.map(async (e) => clubFlightOf(e, parseFixes(await api.getClubFixes(clubId, e.key)))));
   }
 
   /** Downloads the track of a flight that came from another device and keeps it. Throws when it cannot. */
