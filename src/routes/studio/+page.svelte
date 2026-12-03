@@ -126,7 +126,8 @@
   const docked = (d: 'left' | 'right' | 'bottom') => layout.docks[d].length > 0;
   // Set for a flight opened from the club. It is never saved and the URL keeps pointing at the server copy.
   const clubId = page.url.searchParams.get('club');
-  const clubKey = page.url.searchParams.get('key');
+  const clubKeys = page.url.searchParams.getAll('key');
+  const clubQuery = clubId ? new URLSearchParams([['club', clubId], ...clubKeys.map((k) => ['key', k])]) : null;
   const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
 
   onMount(async () => {
@@ -148,7 +149,7 @@
     studio.terrain = resolveTerrain(scene.terrain, studio.ionAvailable);
 
     let flights: Flight[];
-    if (clubId && clubKey) {
+    if (clubId && clubKeys.length) {
       studio.readOnly = true;
       await syncClient.init();
       if (!syncClient.hasClub) {
@@ -157,7 +158,7 @@
       }
 
       try {
-        flights = [await syncClient.clubFlight(clubId, clubKey)];
+        flights = await syncClient.clubFlights(clubId, clubKeys);
       } catch (err) {
         console.error('Could not load club flight', err);
         error = m.club_studio_not_found();
@@ -260,7 +261,7 @@
       lighting: studio.lighting,
       labels: studio.labels
     });
-    void goto(`?${query}${clubId && clubKey ? `&${new URLSearchParams({ club: clubId, key: clubKey })}` : ''}`, {
+    void goto(`?${query}${clubQuery && clubKeys.length ? `&${clubQuery}` : ''}`, {
       shallow: true,
       replace: true,
       reset: false

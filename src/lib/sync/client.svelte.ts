@@ -159,6 +159,21 @@ export class SyncClient {
     return this.hasClub && this.capabilities?.features.includes(Feature.CLUB_TAGS) === true;
   }
 
+  /** True when signed in to a server that scores the shared flights. */
+  get hasLeague(): boolean {
+    return this.hasClub && this.capabilities?.features.includes(Feature.LEAGUE) === true;
+  }
+
+  /** True when signed in to a server that groups the shared flights by fly day. */
+  get hasFlyDays(): boolean {
+    return this.hasClub && this.capabilities?.features.includes(Feature.FLY_DAYS) === true;
+  }
+
+  /** True when signed in to a server that computes the badges of the members. */
+  get hasBadges(): boolean {
+    return this.hasClub && this.capabilities?.features.includes(Feature.BADGES) === true;
+  }
+
   /** True when signed in to a server that reports usage. */
   get hasUsage(): boolean {
     return !!this.session && this.capabilities?.features.includes(Feature.USAGE) === true;
@@ -329,13 +344,19 @@ export class SyncClient {
     return this.changeClubs((api) => api.joinClub(token, answers));
   }
 
-  /** One shared flight with its track, for the studio. */
-  async clubFlight(clubId: string, key: string): Promise<Flight> {
+  /** Shared flights with their tracks, for the studio. */
+  async clubFlights(clubId: string, keys: string[]): Promise<Flight[]> {
     const api = this.signedInApi();
-    const entry = (await this.clubEntries(clubId)).find((e) => e.key === key);
-    if (!entry) throw new Error('The shared flight was not found.');
+    const entries = await this.clubEntries(clubId);
 
-    return clubFlightOf(entry, parseFixes(await api.getClubFixes(clubId, key)));
+    return Promise.all(
+      keys.map(async (key) => {
+        const entry = entries.find((e) => e.key === key);
+        if (!entry) throw new Error('The shared flight was not found.');
+
+        return clubFlightOf(entry, parseFixes(await api.getClubFixes(clubId, key)));
+      })
+    );
   }
 
   /** Downloads the track of a flight that came from another device and keeps it. Throws when it cannot. */

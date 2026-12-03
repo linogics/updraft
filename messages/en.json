@@ -930,5 +930,19 @@
   "logbook_filter_tag": "Tag",
   "logbook_tags": "Tags",
   "logbook_tag_remove": "Remove tag {tag}",
-  "logbook_tag_add_hint": "Type a tag and press Enter"
+  "logbook_tag_add_hint": "Type a tag and press Enter",
+  "club_tab_fly_days": "Fly days",
+  "club_season": "Season",
+  "club_leaderboard_empty": "No scored flights in this season yet.",
+  "club_leaderboard_builtin_only": "The server ranks the built-in leagues only. The device rankings below use your league.",
+  "club_leaderboard_version": "Scored with analysis {version}",
+  "club_leaderboard_rank": "Rank",
+  "club_leaderboard_points": "Points",
+  "club_device_rankings": "Rankings on this device",
+  "club_fly_days_empty": "No fly days yet.",
+  "club_fly_days_stats": "{flights} flights, {pilots} pilots",
+  "club_fly_days_open": "Open {count} flights in the studio",
+  "club_fly_days_open_aria": "Open the flights of {date} at {site} in the studio",
+  "club_fly_days_more": "Load more",
+  "club_fly_days_no_site": "Unknown site"
 }

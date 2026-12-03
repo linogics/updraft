@@ -1,3 +1,4 @@
+import { straight } from '@linogics/updraft-analysis/domain/testing/tracks';
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
@@ -362,4 +363,51 @@ test('club tags are managed by an admin and filter the club feed', async ({ page
   await page.getByLabel('Tag', { exact: true }).selectOption('xc');
   await expect(page.getByRole('row')).toHaveCount(2);
   await expect(page.getByRole('cell', { name: 'fun' })).toHaveCount(0);
+});
+
+test('a server with the league shows the season leaderboard and the fly days', async ({ page }) => {
+  // The server scores the track on the first call.
+  test.setTimeout(150_000);
+  const server = await mockServer(page, {
+    clubs: { [CLUB]: { name: 'Annecy club', members: ['account-a', 'account-b'] } },
+    league: true
+  });
+  const fixes = straight(
+    { t: Date.UTC(2026, 6, 15, 10), lat: 45.9, lon: 6.2, alt: 1500 },
+    { headingDeg: 90, speed: 10, climb: 0, duration: 1800, dt: 60 }
+  );
+  const data = {
+    pilot: 'Ranked Pilot',
+    date: '2026-07-15',
+    site: 'Annecy',
+    sourceName: 'a.igc',
+    hasTrack: true,
+    clubs: [CLUB]
+  };
+  await server.other.putItem(
+    'flights',
+    'shared-flight',
+    {
+      data: { ...data, club: STATS },
+      times: { pilot: 1, date: 1, site: 1, sourceName: 1, hasTrack: 1, clubs: 1, club: 1 }
+    },
+    null
+  );
+  await server.other.putFixes('shared-flight', fixes);
+
+  await page.goto('/');
+  await signIn(page);
+  await page.getByRole('link', { name: /^Club/ }).click();
+
+  const season = page.getByLabel('Season');
+  await season.selectOption('2026');
+  const row = page.getByRole('region', { name: /^XC points/ }).getByRole('row', { name: /^1 .* 18\.04/ });
+  await expect(row).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/^Scored with analysis/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Fly days' }).click();
+  await expect(page.getByText('2026-07-15')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('1 flights, 1 pilots')).toBeVisible();
+  await page.getByRole('link', { name: /Open the flights of 2026-07-15/ }).click();
+  await page.waitForURL(/\/studio\?.*club=club1&key=/);
 });

@@ -66,3 +66,9 @@ describe('club feed', () => {
     expect(inviteToken('?x=1')).toBe('');
   });
 });
+
+describe('clubStudioHref with several flights', () => {
+  it('repeats the key parameter', () => {
+    expect(clubStudioHref('c1', 'a', 'b')).toBe('/studio?club=c1&key=a&key=b');
+  });
+});

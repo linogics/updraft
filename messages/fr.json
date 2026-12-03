@@ -930,5 +930,19 @@
   "logbook_filter_tag": "Tag",
   "logbook_tags": "Tags",
   "logbook_tag_remove": "Retirer le tag {tag}",
-  "logbook_tag_add_hint": "Saisir un tag puis appuyer sur Entrée"
+  "logbook_tag_add_hint": "Saisir un tag puis appuyer sur Entrée",
+  "club_tab_fly_days": "Jours de vol",
+  "club_season": "Saison",
+  "club_leaderboard_empty": "Aucun vol classé pour cette saison.",
+  "club_leaderboard_builtin_only": "Le serveur ne classe que les ligues intégrées. Les classements de l'appareil ci-dessous utilisent votre ligue.",
+  "club_leaderboard_version": "Calculé avec l'analyse {version}",
+  "club_leaderboard_rank": "Rang",
+  "club_leaderboard_points": "Points",
+  "club_device_rankings": "Classements sur cet appareil",
+  "club_fly_days_empty": "Aucun jour de vol pour le moment.",
+  "club_fly_days_stats": "{flights} vols, {pilots} pilotes",
+  "club_fly_days_open": "Ouvrir {count} vols dans le studio",
+  "club_fly_days_open_aria": "Ouvrir les vols du {date} à {site} dans le studio",
+  "club_fly_days_more": "Charger plus",
+  "club_fly_days_no_site": "Site inconnu"
 }
