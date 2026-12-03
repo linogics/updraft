@@ -86,6 +86,7 @@ export class SyncEngine {
       }
 
       await this.prefs?.sync();
+      await this.repo.retryPending();
       await this.retryUploads();
 
       if (applied) this.onApplied?.(applied);

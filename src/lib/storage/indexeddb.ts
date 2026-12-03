@@ -7,8 +7,8 @@ import { type CameraTracks, parseTracks } from '../domain/cameraPath';
 import { cleanTags } from '../domain/logbook';
 import { parseSavedPlan, type SavedPlan } from '../plan/saved';
 import { toast } from '../state/toast.svelte';
-import type { Item } from '../sync/api/http';
-import { ConflictError } from '../sync/errors';
+import { type Item, QuotaError } from '../sync/api/http';
+import { ConflictError, OfflineError } from '../sync/errors';
 import type { RemoteWriter } from '../sync/remote';
 import { EMPTY_SYNC_STATE, type Original, type SyncCollection, type SyncMeta, type SyncState } from '../sync/types';
 import { leagueCacheId } from '../xc/leagues';
@@ -184,9 +184,12 @@ export class IndexedDbFlightRepository {
     const meta = base !== undefined ? undefined : await (await this.db).get('sync', key);
     if (!change.next) {
       // An item the server never had has nothing to delete there.
-      if (meta) {
+      if (meta?.version) {
         const res = await remote.delete(collection, id, meta.version);
-        if (res !== 'gone' && !res.ok) await this.lost(collection, res.item);
+        if (res !== 'gone' && !res.ok) {
+          await this.unpend(key);
+          await this.lost(collection, res.item);
+        }
       }
 
       await this.write(async (tx) => {
@@ -197,10 +200,36 @@ export class IndexedDbFlightRepository {
     }
 
     const times = nextTimes(meta, meta ? change.prev : undefined, change.next);
-    const res = await remote.put(collection, id, { data: change.next, times }, base ?? meta?.version ?? null);
-    if (!res.ok) await this.lost(collection, res.item);
-
+    const res = await remote
+      .put(collection, id, { data: change.next, times }, base ?? (meta?.version || null))
+      .catch((e) => {
+        if (e instanceof QuotaError || e instanceof OfflineError) return e;
+        throw e;
+      });
     const tracksPushed = meta?.tracksPushed ?? (change.hasTrack ? { original: false, json: false } : undefined);
+    if (res instanceof Error) {
+      // The write stays local and is pushed by a later sync run, in the order it was refused.
+      const pending = meta?.pending ?? (await this.nextPending());
+      await this.write(async (tx) => {
+        await local(tx);
+        await tx.objectStore('sync').put({
+          key,
+          collection,
+          id,
+          version: meta?.version ?? '',
+          times,
+          pending,
+          ...(tracksPushed ? { tracksPushed } : {})
+        });
+      });
+      return;
+    }
+
+    if (!res.ok) {
+      await this.unpend(key);
+      await this.lost(collection, res.item);
+    }
+
     await this.write(async (tx) => {
       await local(tx);
       await tx.objectStore('sync').put({
@@ -215,6 +244,60 @@ export class IndexedDbFlightRepository {
 
     // The item is safe on the server. A failed upload is retried by the next pull.
     if (tracksPushed) await remote.uploadTracks(id).catch(() => {});
+  }
+
+  /** Pushes the writes the server did not take yet, oldest first. A quota or offline failure stops the run. */
+  async retryPending(): Promise<void> {
+    const remote = this.remote;
+    if (!remote) return;
+
+    const db = await this.db;
+    const queue = (await db.getAll('sync')).filter((x) => x.pending !== undefined);
+    for (const snap of queue.sort((x, y) => x.pending! - y.pending!)) {
+      // The meta is read before the data, so an edit in between only leaves the item pending for another run.
+      const data = await this.readData(snap.collection, snap.id);
+      if (!data) {
+        await db.delete('sync', snap.key);
+        continue;
+      }
+
+      const res = await remote.put(snap.collection, snap.id, { data, times: snap.times }, snap.version || null);
+      // An edit made while the request was in flight keeps the item pending with its newer times.
+      const unchanged = await this.write(async (tx) => {
+        const sync = tx.objectStore('sync');
+        const cur = await sync.get(snap.key);
+        if (!cur) return false;
+
+        const same = cur.pending === snap.pending && JSON.stringify(cur.times) === JSON.stringify(snap.times);
+        const { pending: _p, ...settled } = cur;
+        if (res.ok) {
+          await sync.put(same ? { ...settled, version: res.item.version } : { ...cur, version: res.item.version });
+        } else if (same) await sync.put(settled);
+        return same;
+      });
+
+      if (!res.ok && unchanged) {
+        // Not pending any more, so the server copy replaces the local one like for a lost race.
+        await this.lost(snap.collection, res.item).catch((e) => {
+          if (!(e instanceof ConflictError)) throw e;
+        });
+      }
+    }
+  }
+
+  /** Strictly increasing, so the refusal order survives equal clock readings. */
+  private async nextPending() {
+    const all = await (await this.db).getAll('sync');
+    return Math.max(0, ...all.map((x) => x.pending ?? 0)) + 1;
+  }
+
+  private async unpend(key: string) {
+    const db = await this.db;
+    const meta = await db.get('sync', key);
+    if (meta) {
+      const { pending: _p, ...rest } = meta;
+      await db.put('sync', rest);
+    }
   }
 
   /** The server holds another version, so the cache takes it and the user applies the change again. */
@@ -602,6 +685,8 @@ export class IndexedDbFlightRepository {
       const meta = await sync.get(key);
       // Our own write comes back in the feed, there is nothing new in it.
       if (meta?.version === item.version) return 'skipped';
+      // A write the server did not take yet is newer than the feed, retryPending settles it.
+      if (meta?.pending !== undefined) return 'skipped';
 
       if (item.deleted) {
         if (collection === 'flights') await removeFlightRecords(tx, item.id);
