@@ -16,7 +16,8 @@ export const file_updraft_v1alpha1_league: GenFile = /*@__PURE__*/
 
 /**
  * The pilots of the club ranked by the sum of the points of their best 6 flights of the season.
- * Pilots without points are left out. Equal sums share a rank.
+ * Pilots without points are left out. Equal sums share a rank. Entries come by points, then by pilot id. Of flights
+ * with equal points the one with the smaller key counts first. Text is compared by code unit.
  *
  * @generated from message updraft.v1alpha1.GetLeaderboardRequest
  */
@@ -68,12 +69,14 @@ export type LeaderboardEntry = Message<"updraft.v1alpha1.LeaderboardEntry"> & {
   points: number;
 
   /**
+   * Sum over the flights that count.
+   *
    * @generated from field: double distance_km = 4;
    */
   distanceKm: number;
 
   /**
-   * Flights that count.
+   * Flights that count, best first.
    *
    * @generated from field: repeated string keys = 5;
    */
@@ -203,7 +206,8 @@ export const ListPilotBadgesResponseSchema: GenMessage<ListPilotBadgesResponse> 
  * A server scores each club entry that has a track: the stored fixes, and `date`, `pilot`, `site` and `glider`
  * of the flight data. It never trusts the `club` summary of the flight. The rules are those of
  * `packages/analysis/src/club/league.ts`, a server in Node uses that package and any other server ports it.
- * Scores may come later than the share, a server may compute them in the background.
+ * Scores may come later than the share, a server may compute them in the background. A flight that cannot be
+ * scored, or whose `date` is not YYYY-MM-DD, is left out and never fails the call.
  *
  * @generated from service updraft.v1alpha1.LeagueService
  */

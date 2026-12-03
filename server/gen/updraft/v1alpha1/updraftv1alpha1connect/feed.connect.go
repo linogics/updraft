@@ -55,7 +55,9 @@ type FeedServiceClient interface {
 	// PERMISSION_DENIED unless the owner set `allowOriginal` on the flight.
 	GetClubOriginal(context.Context, *v1alpha1.GetClubOriginalRequest) (*v1alpha1.GetClubOriginalResponse, error)
 	// FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first. Flights with a track only.
-	// A flight joins a day when its `date` matches and its takeoff is at most 2 km from the first takeoff of the day.
+	// Flights are taken in takeoff time order, then by key. A flight joins the first day with its `date` whose first
+	// takeoff is at most 2 km away, else it starts a new day. The page token is an offset, a bad one answers
+	// INVALID_ARGUMENT. Pages are computed per call, so a share between two calls may move a day to the next page.
 	// Within one date the bigger group comes first. Like the league, it may lag behind the share.
 	ListFlyDays(context.Context, *v1alpha1.ListFlyDaysRequest) (*v1alpha1.ListFlyDaysResponse, error)
 }
@@ -151,7 +153,9 @@ type FeedServiceHandler interface {
 	// PERMISSION_DENIED unless the owner set `allowOriginal` on the flight.
 	GetClubOriginal(context.Context, *v1alpha1.GetClubOriginalRequest) (*v1alpha1.GetClubOriginalResponse, error)
 	// FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first. Flights with a track only.
-	// A flight joins a day when its `date` matches and its takeoff is at most 2 km from the first takeoff of the day.
+	// Flights are taken in takeoff time order, then by key. A flight joins the first day with its `date` whose first
+	// takeoff is at most 2 km away, else it starts a new day. The page token is an offset, a bad one answers
+	// INVALID_ARGUMENT. Pages are computed per call, so a share between two calls may move a day to the next page.
 	// Within one date the bigger group comes first. Like the league, it may lag behind the share.
 	ListFlyDays(context.Context, *v1alpha1.ListFlyDaysRequest) (*v1alpha1.ListFlyDaysResponse, error)
 }

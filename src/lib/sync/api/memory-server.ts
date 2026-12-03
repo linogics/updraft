@@ -188,7 +188,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       const cacheKey = `${c.id}/${e.key}/${e.seq}/${track.length}/${league}`;
       let found = scored.get(cacheKey);
       if (!found) {
-        const d = JSON.parse(decoder.decode(item.data)) as Record<string, unknown>;
+        const d = item.deleted ? {} : (JSON.parse(decoder.decode(item.data)) as Record<string, unknown>);
         const text = (v: unknown) => (typeof v === 'string' ? v : null);
         const flight = {
           id: e.flight,
@@ -199,8 +199,16 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
           date: text(d.date) ?? '',
           fixes: track.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }))
         };
-        const { scoreSharedFlight } = await analysis();
-        found = { key: e.key, owner: e.owner, ...(await scoreSharedFlight(flight, league)) };
+
+        try {
+          const { scoreSharedFlight } = await analysis();
+          found = { key: e.key, owner: e.owner, ...(await scoreSharedFlight(flight, league)) };
+        } catch (err) {
+          // A flight that cannot be scored is left out, it must not break the league of the whole club.
+          console.warn(`Could not score ${e.key}`, err);
+          continue;
+        }
+
         scored.set(cacheKey, found);
       }
 
@@ -759,8 +767,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         leagueOn();
         const c = club(who(ctx), req.clubId);
         const size = pageSize(req.pageSize);
-        const start = req.pageToken ? Number(req.pageToken) : 0;
-        if (!Number.isInteger(start) || start < 0) throw fail(Code.InvalidArgument, 'Bad page token');
+        if (req.pageToken && !/^[0-9]+$/.test(req.pageToken)) throw fail(Code.InvalidArgument, 'Bad page token');
+
+        const start = Number(req.pageToken || 0);
 
         const { BADGE_LEAGUE, flyDays } = await analysis();
         const days = flyDays(await scoredFlights(c, BADGE_LEAGUE));

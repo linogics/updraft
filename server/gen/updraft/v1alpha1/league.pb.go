@@ -22,7 +22,8 @@ const (
 )
 
 // The pilots of the club ranked by the sum of the points of their best 6 flights of the season.
-// Pilots without points are left out. Equal sums share a rank.
+// Pilots without points are left out. Equal sums share a rank. Entries come by points, then by pilot id. Of flights
+// with equal points the one with the smaller key counts first. Text is compared by code unit.
 type GetLeaderboardRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	ClubId string                 `protobuf:"bytes,1,opt,name=club_id,json=clubId,proto3" json:"club_id,omitempty"`
@@ -86,12 +87,13 @@ func (x *GetLeaderboardRequest) GetSeason() int32 {
 }
 
 type LeaderboardEntry struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	Rank       int32                  `protobuf:"varint,1,opt,name=rank,proto3" json:"rank,omitempty"`
-	Pilot      *User                  `protobuf:"bytes,2,opt,name=pilot,proto3" json:"pilot,omitempty"`
-	Points     float64                `protobuf:"fixed64,3,opt,name=points,proto3" json:"points,omitempty"`
-	DistanceKm float64                `protobuf:"fixed64,4,opt,name=distance_km,json=distanceKm,proto3" json:"distance_km,omitempty"`
-	// Flights that count.
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Rank   int32                  `protobuf:"varint,1,opt,name=rank,proto3" json:"rank,omitempty"`
+	Pilot  *User                  `protobuf:"bytes,2,opt,name=pilot,proto3" json:"pilot,omitempty"`
+	Points float64                `protobuf:"fixed64,3,opt,name=points,proto3" json:"points,omitempty"`
+	// Sum over the flights that count.
+	DistanceKm float64 `protobuf:"fixed64,4,opt,name=distance_km,json=distanceKm,proto3" json:"distance_km,omitempty"`
+	// Flights that count, best first.
 	Keys          []string `protobuf:"bytes,5,rep,name=keys,proto3" json:"keys,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

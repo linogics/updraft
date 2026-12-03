@@ -25,7 +25,8 @@ const scored = (key: string, owner: string, o: Partial<ClubStats> = {}, lat = 47
   key,
   owner,
   stats: stats(o),
-  takeoff: { lat, lon: 11.1 }
+  takeoff: { lat, lon: 11.1 },
+  takeoffAt: 0
 });
 
 const xc = (points: number, distanceKm = points) => ({ league: 'XContest', points, distanceKm, kind: 'free' });
@@ -80,7 +81,8 @@ describe('flyDays', () => {
       scored('b', 'y', { site: ' hill ' }, 47.505),
       scored('c', 'y', { site: 'Hill' }),
       scored('far', 'x', { site: 'Far' }, 47.7),
-      scored('next', 'x', { date: '2026-07-16', site: null })
+      scored('next', 'x', { date: '2026-07-16', site: null }),
+      scored('nodate', 'x', { date: '' })
     ]);
 
     expect(days.map((d) => [d.date, d.site, d.keys])).toEqual([

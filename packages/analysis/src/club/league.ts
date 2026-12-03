@@ -24,7 +24,13 @@ export interface ScoredFlight {
   owner: string;
   stats: ClubStats;
   takeoff: LatLon;
+  /** Takeoff time, Unix milliseconds. Orders the flights of a fly day. */
+  takeoffAt: number;
 }
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Plain code unit order, the same in every language. */
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The figures of a flight for one built-in league. No ground heights, so `maxAgl` stays empty. */
 export async function scoreSharedFlight(flight: Flight, league: string): Promise<Omit<ScoredFlight, 'key' | 'owner'>> {
@@ -32,14 +38,14 @@ export async function scoreSharedFlight(flight: Flight, league: string): Promise
   if (!rules) throw new Error(`Unknown league "${league}".`);
   if (!flight.fixes.length) throw new Error('The flight has no fixes.');
 
-
   const score = (fixes: Flight['fixes'], id: string, freeOnly = false) => {
     const use = freeOnly ? rules.filter((r) => r.type === 'free') : rules;
     return Promise.resolve(use.length ? solveFlight(fixes, id, use) : null);
   };
+
   const stats = await computeClubStats(flight, { league, score });
   const fix = flight.fixes[detectTakeoffLanding(flight.fixes).start];
-  return { stats, takeoff: { lat: fix.lat, lon: fix.lon } };
+  return { stats, takeoff: { lat: fix.lat, lon: fix.lon }, takeoffAt: fix.t };
 }
 
 export interface LeaderboardRow {
@@ -56,12 +62,17 @@ export interface LeaderboardRow {
 export function leaderboard(flights: readonly ScoredFlight[], season: number): LeaderboardRow[] {
   const byOwner = new Map<string, ScoredFlight[]>();
   for (const f of flights) {
-    if (!f.stats.date.startsWith(`${season}-`) || !(f.stats.xc && f.stats.xc.points > 0)) continue;
+    if (!DATE.test(f.stats.date) || !f.stats.date.startsWith(`${season}-`) || !(f.stats.xc && f.stats.xc.points > 0)) {
+      continue;
+    }
+
     byOwner.set(f.owner, [...(byOwner.get(f.owner) ?? []), f]);
   }
 
   const rows = [...byOwner].map(([owner, list]) => {
-    const best = list.sort((a, b) => b.stats.xc!.points - a.stats.xc!.points).slice(0, LEADERBOARD_FLIGHTS);
+    const best = list
+      .sort((a, b) => b.stats.xc!.points - a.stats.xc!.points || byText(a.key, b.key))
+      .slice(0, LEADERBOARD_FLIGHTS);
     return {
       rank: 0,
       owner,
@@ -70,7 +81,7 @@ export function leaderboard(flights: readonly ScoredFlight[], season: number): L
       keys: best.map((f) => f.key)
     };
   });
-  rows.sort((a, b) => b.points - a.points || a.owner.localeCompare(b.owner));
+  rows.sort((a, b) => b.points - a.points || byText(a.owner, b.owner));
   for (const r of rows) r.rank = rows.filter((o) => o.points > r.points).length + 1;
   return rows;
 }
@@ -84,10 +95,17 @@ export interface FlyDay {
   keys: string[];
 }
 
-/** Flights of one day whose takeoffs are close together. Newest day first, the bigger group first within a day. */
+/**
+ * Flights of one day whose takeoffs are close together. Flights are taken in takeoff time order and join the first
+ * group of their date within the radius. Newest day first, the bigger group first within a day.
+ */
 export function flyDays(flights: readonly ScoredFlight[]): FlyDay[] {
   const groups: { date: string; takeoff: LatLon; list: ScoredFlight[] }[] = [];
-  for (const f of flights) {
+  const sorted = flights
+    .filter((f) => DATE.test(f.stats.date))
+    .sort((a, b) => a.takeoffAt - b.takeoffAt || byText(a.key, b.key));
+
+  for (const f of sorted) {
     const g = groups.find((x) => x.date === f.stats.date && distance(x.takeoff, f.takeoff) <= FLY_DAY_RADIUS_M);
     if (g) g.list.push(f);
     else groups.push({ date: f.stats.date, takeoff: f.takeoff, list: [f] });
