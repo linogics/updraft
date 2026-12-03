@@ -1,7 +1,6 @@
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
 
-import { m } from '../../paraglide/messages';
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService } from '../gen/updraft/v1alpha1/club_pb';
@@ -95,7 +94,8 @@ export class ApiError extends Error {
 /** The account is over a limit of the server. Retrying does not help, the pilot has to free space. */
 export class QuotaError extends ApiError {
   constructor() {
-    super(m.sync_quota_exceeded(), Code.ResourceExhausted);
+    // Plain text, callers show the translated message. This file runs in plain Node too.
+    super('Server storage limit reached.', Code.ResourceExhausted);
   }
 }
 

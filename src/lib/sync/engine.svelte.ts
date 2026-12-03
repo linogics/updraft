@@ -1,7 +1,8 @@
 import { Code } from '@connectrpc/connect';
 
+import { m } from '../paraglide/messages';
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
-import { ApiError, type Item, type SyncApi } from './api/http';
+import { ApiError, type Item, QuotaError, type SyncApi } from './api/http';
 import { uploadTracks } from './remote';
 import { SYNC_COLLECTIONS, type SyncCollection } from './types';
 
@@ -93,7 +94,7 @@ export class SyncEngine {
       this.lastError = null;
     } catch (e) {
       this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error';
-      this.lastError = e instanceof Error ? e.message : String(e);
+      this.lastError = e instanceof QuotaError ? m.sync_quota_exceeded() : e instanceof Error ? e.message : String(e);
     }
   }
 
