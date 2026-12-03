@@ -1,6 +1,7 @@
 import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
 
+import { m } from '../paraglide/messages';
 import { isClubStats } from '../storage/validate';
 import type { ClubFlight, ClubFlightPage } from '../sync/api/http';
 
@@ -13,23 +14,26 @@ export interface ValidClubEntry {
   stats: ClubStats;
 }
 
-type Feed = (since: string | null) => Promise<ClubFlightPage>;
+type Feed = (onPage: (page: ClubFlightPage) => void) => Promise<void>;
 
-/** Reads the whole club feed from the start. Deleted rows and rows with a bad summary are dropped. */
+/** Reads the whole club feed from the start, page by page. Deleted rows and rows with a bad summary are dropped. */
 export async function loadClubFeed(feed: Feed): Promise<ValidClubEntry[]> {
   const rows = new Map<string, ClubFlight>();
-  let since: string | null = null;
-  for (;;) {
-    const page = await feed(since);
-    // Later rows replace earlier ones, a flight that was unshared after being shared ends as deleted.
+  // Later rows replace earlier ones, a flight that was unshared after being shared ends as deleted.
+  await feed((page) => {
     for (const row of page.items) rows.set(row.key, row);
-    since = page.cursor;
-    if (!page.more) break;
-  }
+  });
 
   return [...rows.values()].flatMap((row) =>
     !row.deleted && isClubStats(row.summary)
-      ? [{ key: row.key, owner: row.owner, mine: row.mine, stats: row.summary }]
+      ? [
+          {
+            key: row.key,
+            owner: row.owner,
+            mine: row.mine,
+            stats: { ...row.summary, pilot: row.summary.pilot || m.sync_pilot_fallback() }
+          }
+        ]
       : []
   );
 }

@@ -32,7 +32,8 @@ const setup = (handle = newServer({ clubs: { c1: { name: 'One', members: ['acc-a
 };
 
 const configure = () => localStorage.setItem('syncConfig', JSON.stringify(CONFIG));
-const stored = () => localStorage.setItem(STORED, JSON.stringify({ token: TOKEN_A, user: 'a@example.org' }));
+const stored = () =>
+  localStorage.setItem(STORED, JSON.stringify({ token: TOKEN_A, user: 'a@example.org', id: 'acc-a' }));
 
 beforeEach(() => {
   stubBrowser();
@@ -143,7 +144,7 @@ describe('SyncClient', () => {
     await client.signIn({ kind: 'password' }, LOGIN);
 
     expect((await feedOf(handle)).map((i) => i.id)).toEqual(['f']);
-    expect((await repo.getSyncState()).account).toBe(`${CONFIG.url}|a@example.org`);
+    expect((await repo.getSyncState()).account).toBe(`${CONFIG.url}|acc-a`);
     await client.syncNow();
     expect((await repo.getSyncState()).cursors.flights).toBeTruthy();
 
@@ -287,7 +288,7 @@ describe('SyncClient', () => {
 
       expect((await repo.list()).map((f) => f.id)).toEqual(['s']);
       expect(await feed(handle)).toEqual(['s']);
-      expect((await repo.getSyncState()).account).toBe(`${CONFIG.url}|a@example.org`);
+      expect((await repo.getSyncState()).account).toBe(`${CONFIG.url}|acc-a`);
       await client.disconnect();
     });
 
@@ -360,7 +361,7 @@ describe('SyncClient', () => {
   it('forgets the token when the server refuses it', async () => {
     const { client } = setup();
     configure();
-    localStorage.setItem(STORED, JSON.stringify({ token: 'expired', user: 'a@example.org' }));
+    localStorage.setItem(STORED, JSON.stringify({ token: 'expired', user: 'a@example.org', id: 'acc-a' }));
     await client.init();
 
     await client.syncNow();

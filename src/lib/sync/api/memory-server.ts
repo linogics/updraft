@@ -13,6 +13,7 @@ import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection, type Fix, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
+import { QuotaFailureSchema } from './retry';
 
 export interface MemoryServerOptions {
   /** Maps a bearer token to an account id. */
@@ -25,6 +26,8 @@ export interface MemoryServerOptions {
   signup?: { token: string };
   /** Turns on FEATURE_CLUB_APPLICATIONS and FEATURE_CLUB_TAGS. */
   clubExtras?: boolean;
+  /** Turns on FEATURE_USAGE and the account limits. 0 or missing means no limit. */
+  limits?: { storageBytes?: number; flights?: number };
 }
 
 interface Stored {
@@ -76,6 +79,8 @@ interface MemoryClub {
 const LIMITS = { maxPage: 100, maxItemBytes: 1_000_000, maxTrackBytes: 5_000_000 };
 const INVITE_MS = 7 * 24 * 3600 * 1000;
 const decoder = new TextDecoder();
+const EXPORT_CHUNK = 64 * 1024;
+const FIX_BYTES = 32;
 
 const fail = (code: Code, message: string) => new ConnectError(message, code);
 const toPb = (s: Stored): Item => create(ItemSchema, s);
@@ -112,7 +117,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
   const items = new Map<string, Stored & { seq: number }>();
   const originals = new Map<string, Original>();
   const fixes = new Map<string, Fix[]>();
+  // Only a name the pilot set. The email is kept apart and never shown.
   const names = new Map<string, string>();
+  const accountEmails = new Map<string, string>();
   const revoked = new Set<string>();
   const emails = new Set<string>();
   let clubCount = 0;
@@ -128,7 +135,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
   const itemKey = (account: string, collection: Collection, id: string) => `${account}/${collection}/${id}`;
   const fileKey = (account: string, flight: string) => `${account}/${flight}`;
-  const nameOf = (account: string) => names.get(account) ?? account;
+  const nameOf = (account: string) => names.get(account) ?? '';
   const user = (account: string) => ({ id: account, name: nameOf(account) });
 
   function who(ctx: HandlerContext): string {
@@ -217,6 +224,75 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     }
   }
 
+  function usageOf(account: string) {
+    let storageBytes = 0;
+    let flights = 0;
+    for (const [k, v] of items) {
+      if (!k.startsWith(`${account}/`)) continue;
+      storageBytes += v.data.length;
+      if (k.startsWith(`${account}/${Collection.FLIGHTS}/`) && !v.deleted) flights++;
+    }
+
+    for (const [k, v] of originals) if (k.startsWith(`${account}/`)) storageBytes += v.content.length;
+    for (const [k, v] of fixes) if (k.startsWith(`${account}/`)) storageBytes += v.length * FIX_BYTES;
+    return { storageBytes, flights };
+  }
+
+  // Writes that would pass a limit answer RESOURCE_EXHAUSTED. Reads and deletes still work.
+  function quota(account: string, addBytes: number, newFlight = false) {
+    const { storageBytes, flights } = options.limits ?? {};
+    const used = usageOf(account);
+    const over = (subject: string, limit: number | undefined, value: number) => {
+      if (!limit || value <= limit) return;
+      throw new ConnectError('Account limit reached', Code.ResourceExhausted, undefined, [
+        {
+          desc: QuotaFailureSchema,
+          value: create(QuotaFailureSchema, { violations: [{ subject, description: `Over the limit of ${limit}` }] })
+        }
+      ]);
+    };
+
+    over('storage_bytes', storageBytes, used.storageBytes + addBytes);
+    over('flights', flights, used.flights + (newFlight ? 1 : 0));
+  }
+
+  const itemRef = (collection: Collection, id: string) => {
+    if (collection === Collection.PREFS && id !== 'account') {
+      throw fail(Code.InvalidArgument, 'The prefs item has the id account');
+    }
+  };
+
+  // The app backup file of the account, see AccountService.ExportAccount.
+  function exportJson(account: string): string {
+    const rows = (collection: Collection) =>
+      [...items.entries()]
+        .filter(([k, v]) => k.startsWith(`${account}/${collection}/`) && !v.deleted)
+        .sort((a, b) => a[1].seq - b[1].seq)
+        .map(([, v]) => ({ id: v.id, data: JSON.parse(decoder.decode(v.data)) as Record<string, unknown> }));
+    const flights: object[] = [];
+    const manual: object[] = [];
+    for (const { id, data } of rows(Collection.FLIGHTS)) {
+      const found = fixes.get(fileKey(account, id));
+      if (data.hasTrack !== true) manual.push({ ...data, id, hasTrack: false, manual: true });
+      else if (found) {
+        flights.push({ ...data, id, fixes: found.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt })) });
+      }
+    }
+
+    return JSON.stringify({
+      app: 'updraft',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      flights,
+      manual,
+      cameraPaths: rows(Collection.CAMERA_PATHS).flatMap((r) =>
+        r.data.tracks === undefined ? [] : [{ key: r.id, tracks: r.data.tracks }]
+      ),
+      routes: rows(Collection.ROUTES).map((r) => ({ ...r.data, id: r.id })),
+      prefs: rows(Collection.PREFS).find((r) => r.id === 'account')?.data ?? {}
+    });
+  }
+
   function pageSize(requested: number) {
     if (requested < 0 || requested > LIMITS.maxPage) throw fail(Code.InvalidArgument, 'Bad page size');
     return requested || LIMITS.maxPage;
@@ -255,7 +331,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         auth: { password: !!options.password, signup: !!options.signup, oauth: [] },
         features: [
           ...(options.clubs ? [Feature.CLUBS] : []),
-          ...(extras ? [Feature.CLUB_APPLICATIONS, Feature.CLUB_TAGS] : [])
+          ...(extras ? [Feature.CLUB_APPLICATIONS, Feature.CLUB_TAGS] : []),
+          ...(options.limits ? [Feature.USAGE] : [])
         ],
         limits: { ...LIMITS, maxItemBytes: BigInt(LIMITS.maxItemBytes), maxTrackBytes: BigInt(LIMITS.maxTrackBytes) }
       })
@@ -269,7 +346,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         }
 
         const account = options.tokens[p.token];
-        names.set(account, p.name ?? p.identity);
+        if (p.name) names.set(account, p.name);
+        accountEmails.set(account, p.identity);
         revoked.delete(p.token);
         return sessionOf(account, nameOf(account));
       },
@@ -286,9 +364,10 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
         emails.add(req.email);
         const account = options.tokens[options.signup.token];
-        names.set(account, req.email);
+        names.delete(account);
+        accountEmails.set(account, req.email);
         revoked.delete(options.signup.token);
-        return sessionOf(account, req.email);
+        return sessionOf(account, '');
       },
       signOut(_req, ctx) {
         who(ctx);
@@ -311,7 +390,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         }));
       },
       getItem(req, ctx) {
-        const cur = items.get(itemKey(who(ctx), req.collection, req.id));
+        const account = who(ctx);
+        itemRef(req.collection, req.id);
+        const cur = items.get(itemKey(account, req.collection, req.id));
         if (!cur) throw fail(Code.NotFound, 'Not found');
         return { item: toPb(cur) };
       },
@@ -325,6 +406,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         ) {
           throw fail(Code.InvalidArgument, 'Bad collection or id');
         }
+
+        itemRef(req.collection, req.id);
 
         if (req.data.length > LIMITS.maxItemBytes) throw fail(Code.InvalidArgument, 'Too large');
 
@@ -351,6 +434,11 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
         if (!cond || (cond.case === 'create' && !cond.value)) throw fail(Code.InvalidArgument, 'Send a precondition');
 
+        quota(
+          account,
+          req.data.length - (cur?.data.length ?? 0),
+          req.collection === Collection.FLIGHTS && (!cur || cur.deleted)
+        );
         const seq = next(account);
         const stored = { id: req.id, version: String(seq), deleted: false, data: req.data, times: req.times, seq };
         items.set(key, stored);
@@ -359,6 +447,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       },
       deleteItem(req, ctx) {
         const account = who(ctx);
+        itemRef(req.collection, req.id);
         const key = itemKey(account, req.collection, req.id);
         const cur = items.get(key);
         if (!cur) throw fail(Code.NotFound, 'Not found');
@@ -378,6 +467,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         if (originals.has(fileKey(account, req.flightId))) throw fail(Code.AlreadyExists, 'Already there');
         if (req.content.length > LIMITS.maxTrackBytes) throw fail(Code.InvalidArgument, 'Too large');
 
+        quota(account, req.content.length);
         originals.set(fileKey(account, req.flightId), req);
         return {};
       },
@@ -392,6 +482,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         if (!req.fixes.length) throw fail(Code.InvalidArgument, 'Send at least one fix');
         if (fixes.has(fileKey(account, req.flightId))) throw fail(Code.AlreadyExists, 'Already there');
 
+        quota(account, req.fixes.length * FIX_BYTES);
         fixes.set(fileKey(account, req.flightId), req.fixes);
         return {};
       },
@@ -412,7 +503,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         if (!req.name) throw fail(Code.InvalidArgument, 'A club needs a name');
 
         const c: MemoryClub = {
-          id: `club-${++clubCount}`,
+          id: `club-new-${++clubCount}`,
           name: req.name,
           description: req.description,
           // A server without applications stores no questions.
@@ -605,9 +696,25 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     });
 
     router.service(AccountService, {
+      // eslint-disable-next-line @typescript-eslint/require-await -- a stream implementation is an async generator
+      async *exportAccount(_req, ctx) {
+        const bytes = new TextEncoder().encode(exportJson(who(ctx)));
+        for (let i = 0; i < bytes.length; i += EXPORT_CHUNK) yield { chunk: bytes.slice(i, i + EXPORT_CHUNK) };
+      },
+      getUsage(_req, ctx) {
+        const account = who(ctx);
+        if (!options.limits) throw fail(Code.Unimplemented, 'Not offered');
+        const used = usageOf(account);
+        return {
+          storageBytes: BigInt(used.storageBytes),
+          storageLimitBytes: BigInt(options.limits.storageBytes ?? 0),
+          flights: BigInt(used.flights),
+          flightsLimit: BigInt(options.limits.flights ?? 0)
+        };
+      },
       deleteAccount(req, ctx) {
         const account = who(ctx);
-        if (req.confirmEmail !== nameOf(account)) throw fail(Code.InvalidArgument, 'Wrong email');
+        if (req.confirmEmail !== accountEmails.get(account)) throw fail(Code.InvalidArgument, 'Wrong email');
 
         if ([...clubs.values()].some((c) => c.members.get(account) === Role.OWNER)) {
           throw fail(Code.FailedPrecondition, 'Transfer or delete your clubs first');

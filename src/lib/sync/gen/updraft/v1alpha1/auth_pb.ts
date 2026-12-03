@@ -199,7 +199,8 @@ export type User = Message<"updraft.v1alpha1.User"> & {
   id: string;
 
   /**
-   * A label for the account, such as the email.
+   * The name the pilot set. Never derived from the email or any other private field. Empty when not set,
+   * then the client shows a neutral fallback.
    *
    * @generated from field: string name = 2;
    */
@@ -241,7 +242,8 @@ export const AuthService: GenService<{
     output: typeof SignUpResponseSchema;
   },
   /**
-   * Ends the session of the token.
+   * Ends the session of the token when the server can. The client always drops the token itself. A server
+   * with stateless tokens may only check the token.
    *
    * @generated from rpc updraft.v1alpha1.AuthService.SignOut
    */

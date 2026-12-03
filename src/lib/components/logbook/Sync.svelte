@@ -15,12 +15,69 @@
   let signOutDialog: HTMLDialogElement;
   let linkDialog: HTMLDialogElement;
   let exportNote = $state('');
+  let deleteDialog: HTMLDialogElement;
+  let deleting = $state(false);
+  let confirmEmail = $state('');
+  let accountNote = $state('');
+  let accountError = $state(false);
 
   // The client asks through `pending`, the dialog follows it.
   $effect(() => {
     if (client.pending && !linkDialog.open) linkDialog.showModal();
     else if (!client.pending && linkDialog.open) linkDialog.close();
   });
+
+  // The numbers follow the sync runs.
+  $effect(() => {
+    void client.engine?.lastSyncAt;
+    void client.refreshUsage();
+  });
+
+  const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MB`;
+  const usageLines = $derived.by(() => {
+    const u = client.usage;
+    if (!u) return [];
+
+    return [
+      u.storageLimitBytes
+        ? m.sync_usage_storage({ used: size(u.storageBytes), limit: size(u.storageLimitBytes) })
+        : m.sync_usage_storage_free({ used: size(u.storageBytes) }),
+      u.flightsLimit
+        ? m.sync_usage_flights({ count: u.flights, limit: u.flightsLimit })
+        : m.sync_usage_flights_free({ count: u.flights })
+    ];
+  });
+
+  async function account(run: () => Promise<string | void>) {
+    accountError = false;
+    try {
+      accountNote = (await run()) ?? '';
+    } catch (err) {
+      accountError = true;
+      accountNote = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  const exportAccount = () =>
+    account(async () => {
+      await client.exportAccount();
+      return m.sync_export_done();
+    });
+
+  function askDelete() {
+    accountNote = '';
+    accountError = false;
+    confirmEmail = '';
+    deleting = true;
+    deleteDialog.showModal();
+  }
+
+  async function deleteAccount(e: SubmitEvent) {
+    e.preventDefault();
+    await account(() => client.deleteAccount(confirmEmail.trim()));
+    // A failure stays in the dialog, a success has signed out.
+    if (!accountError) deleteDialog.close();
+  }
 
   function askSignOut() {
     exportNote = '';
@@ -113,7 +170,7 @@
     </p>
 
     {#if client.session}
-      <p>{m.sync_signed_in_as({ user: client.session.user })}</p>
+      <p>{m.sync_signed_in_as({ user: client.session.user || m.sync_pilot_fallback() })}</p>
       <p class:error={status === 'error'} role="status" data-status={status}>{statusText()}</p>
       <div class="row">
         <button onclick={() => client.syncNow()} disabled={status === 'syncing'}>{m.sync_now()}</button>
@@ -123,11 +180,17 @@
           {#each client.uploadErrors as e (e)}<li>{e}</li>{/each}
         </ul>
       {/if}
+      {#each usageLines as line (line)}<p class="muted" data-usage>{line}</p>{/each}
       <p class="muted">{m.sync_settings_note()}</p>
       <div class="row">
         <button onclick={askSignOut}>{m.sync_sign_out()}</button>
         <button onclick={() => client.disconnect()}>{m.sync_disconnect()}</button>
       </div>
+      <div class="row">
+        <button onclick={exportAccount}>{m.sync_export_account()}</button>
+        <button onclick={askDelete}>{m.sync_delete_account()}</button>
+      </div>
+      {#if accountNote && !deleting}<p class:error={accountError} role="status">{accountNote}</p>{/if}
     {:else if !client.methods}
       {#if !client.error}<p class="muted">{m.sync_asking_methods()}</p>{/if}
     {:else}
@@ -189,6 +252,35 @@
       <button type="button" class="primary" onclick={signOut}>{m.sync_sign_out()}</button>
       <button type="button" onclick={() => signOutDialog.close()}>{m.common_cancel()}</button>
     </div>
+  </dialog>
+
+  <dialog
+    bind:this={deleteDialog}
+    aria-labelledby="sync-delete-title"
+    closedby="any"
+    onclose={() => (deleting = false)}
+  >
+    <h1 id="sync-delete-title">{m.sync_delete_title()}</h1>
+    <form onsubmit={deleteAccount}>
+      <p>{m.sync_delete_text()}</p>
+      <label>
+        {m.sync_delete_email()}
+        <input
+          type="email"
+          name="confirm-email"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          bind:value={confirmEmail}
+        />
+      </label>
+      {#if accountNote}<p class="error" role="alert">{accountNote}</p>{/if}
+      <div class="row">
+        <button type="submit" class="primary">{m.sync_delete_account()}</button>
+        <button type="button" onclick={() => deleteDialog.close()}>{m.common_cancel()}</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Escape cancels, a click outside does not, the choice replaces data. -->

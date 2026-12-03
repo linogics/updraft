@@ -22,6 +22,7 @@ export const file_updraft_v1alpha1_feed: GenFile = /*@__PURE__*/
 export type ClubFlight = Message<"updraft.v1alpha1.ClubFlight"> & {
   /**
    * Opaque id within the club. It is not the id of the owner's item.
+   * A new share of a flight whose entry was deleted may reuse the old key, or get a new one.
    *
    * @generated from field: string key = 1;
    */

@@ -40,7 +40,7 @@ func (s *server) session(u *core.Record) (*pb.Session, error) {
 	if err != nil {
 		return nil, internal(err)
 	}
-	return &pb.Session{Token: tok, User: &pb.User{Id: u.Id, Name: u.Email()}}, nil
+	return &pb.Session{Token: tok, User: s.pbUser(u)}, nil
 }
 
 func (s *authSvc) SignIn(ctx context.Context, r *pb.SignInRequest) (*pb.SignInResponse, error) {

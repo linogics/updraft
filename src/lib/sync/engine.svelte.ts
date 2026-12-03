@@ -1,7 +1,8 @@
 import { Code } from '@connectrpc/connect';
 
+import { m } from '../paraglide/messages';
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
-import { ApiError, type Item, type SyncApi } from './api/http';
+import { ApiError, type Item, QuotaError, type SyncApi } from './api/http';
 import { uploadTracks } from './remote';
 import { SYNC_COLLECTIONS, type SyncCollection } from './types';
 
@@ -14,6 +15,8 @@ export interface SyncOptions {
   onApplied?: (count: number) => void;
   /** Largest feed page the server allows. */
   maxPage?: number;
+  /** Synced account prefs, read on each run. */
+  prefs?: { sync(): Promise<void> };
 }
 
 export class SyncEngine {
@@ -27,6 +30,7 @@ export class SyncEngine {
   private readonly cooldownMs: number;
   private readonly onApplied?: (count: number) => void;
   private readonly maxPage: number;
+  private readonly prefs?: { sync(): Promise<void> };
 
   constructor(
     private repo: IndexedDbFlightRepository,
@@ -36,6 +40,7 @@ export class SyncEngine {
     this.cooldownMs = opts.cooldownMs ?? 5000;
     this.onApplied = opts.onApplied;
     this.maxPage = Math.min(opts.maxPage ?? 100, 200);
+    this.prefs = opts.prefs;
   }
 
   /** Pulls the server changes and retries unfinished track uploads. Never throws, failures show up in `status` and `lastError`. */
@@ -80,6 +85,7 @@ export class SyncEngine {
         applied += await this.pull(collection);
       }
 
+      await this.prefs?.sync();
       await this.retryUploads();
 
       if (applied) this.onApplied?.(applied);
@@ -88,19 +94,24 @@ export class SyncEngine {
       this.lastError = null;
     } catch (e) {
       this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error';
-      this.lastError = e instanceof Error ? e.message : String(e);
+      this.lastError = e instanceof QuotaError ? m.sync_quota_exceeded() : e instanceof Error ? e.message : String(e);
     }
   }
 
-  /** Pages through the feed from the stored cursor. The cursor is saved per page, so an interrupted run resumes. */
+  /** Applies each streamed page and saves its cursor, so an interrupted run resumes after the last full page. */
   private async pull(collection: SyncCollection): Promise<number> {
     let cursor = (await this.repo.getSyncState()).cursors[collection] ?? null;
     let restarted = false;
     let applied = 0;
     for (;;) {
-      let page;
       try {
-        page = await this.api.listChanges(collection, cursor, this.maxPage);
+        await this.api.listChanges(collection, cursor, this.maxPage, async (page) => {
+          for (const item of page.items) if (await this.apply(collection, item)) applied++;
+
+          const state = await this.repo.getSyncState();
+          await this.repo.setSyncState({ ...state, cursors: { ...state.cursors, [collection]: page.cursor } });
+        });
+        return applied;
       } catch (e) {
         // A cursor the server does not know any more means start again from the beginning.
         if (e instanceof ApiError && e.code === Code.InvalidArgument && cursor !== null && !restarted) {
@@ -111,13 +122,6 @@ export class SyncEngine {
 
         throw e;
       }
-
-      for (const item of page.items) if (await this.apply(collection, item)) applied++;
-
-      cursor = page.cursor;
-      const state = await this.repo.getSyncState();
-      await this.repo.setSyncState({ ...state, cursors: { ...state.cursors, [collection]: cursor } });
-      if (!page.more) return applied;
     }
   }
 

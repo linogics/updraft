@@ -7,10 +7,12 @@ import { memoryRoutes } from './memory-server';
 
 const transport = createRouterTransport(
   memoryRoutes({
-    tokens: { 'token-a': 'account-a', 'token-b': 'account-b' },
+    tokens: { 'token-a': 'account-a', 'token-b': 'account-b', 'token-c': 'account-c' },
     password: { identity: 'pilot@example.org', password: 'secret-pass', token: 'token-a' },
     clubs: { 'club-1': { name: 'Test club', members: ['account-a', 'account-b'] } },
-    clubExtras: true
+    signup: { token: 'token-c' },
+    clubExtras: true,
+    limits: { storageBytes: 1_500_000 }
   })
 );
 

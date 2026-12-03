@@ -588,7 +588,8 @@ export enum Collection {
   ROUTES = 3,
 
   /**
-   * Account preferences. The app writes one item with the id `account`.
+   * Account preferences. Exactly one item per account, with the id `account`. PutItem, DeleteItem and GetItem
+   * with any other id answer INVALID_ARGUMENT.
    *
    * @generated from enum value: COLLECTION_PREFS = 4;
    */

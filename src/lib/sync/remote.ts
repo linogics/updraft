@@ -1,7 +1,9 @@
 import { Code } from '@connectrpc/connect';
 
+import { m } from '../paraglide/messages';
+import { toast } from '../state/toast.svelte';
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
-import { ApiError, type ItemWrite, type SyncApi, type WriteResult } from './api/http';
+import { ApiError, type ItemWrite, QuotaError, type SyncApi, type WriteResult } from './api/http';
 import { OfflineError } from './errors';
 import type { SyncCollection } from './types';
 
@@ -22,6 +24,7 @@ async function reachable<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (e) {
+    if (e instanceof QuotaError) toast(m.sync_quota_exceeded());
     throw e instanceof TypeError ? new OfflineError() : e;
   }
 }

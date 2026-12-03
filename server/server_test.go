@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -169,9 +170,8 @@ func TestCapabilitiesAndAuth(t *testing.T) {
 	// Features beyond the core answer UNIMPLEMENTED.
 	_, err = pbc.NewSocialServiceClient(&http.Client{Transport: bearer{p.token}}, e.url).ListNotifications(ctx, &pb.ListNotificationsRequest{})
 	wantCode(t, err, connect.CodeUnimplemented)
-	st := must(p.acc.ExportAccount(ctx, &pb.ExportAccountRequest{}))
-	st.Receive()
-	wantCode(t, st.Err(), connect.CodeUnimplemented)
+	_, err = p.acc.GetUsage(ctx, &pb.GetUsageRequest{})
+	wantCode(t, err, connect.CodeUnimplemented)
 }
 
 func TestAuthRateLimit(t *testing.T) {
@@ -526,5 +526,95 @@ func TestStreamFlushesThroughRouter(t *testing.T) {
 	close(b.release)
 	if !st.Receive() || st.Msg().Cursor != "second" {
 		t.Fatal("second message")
+	}
+}
+
+func TestPrefsAndName(t *testing.T) {
+	e := newEnv(t)
+	a := e.pilot("alice")
+	prefs := pb.Collection_COLLECTION_PREFS
+	must(put(a, prefs, "account", `{"units":"si"}`, create()))
+	_, err := put(a, prefs, "other", `{}`, create())
+	wantCode(t, err, connect.CodeInvalidArgument)
+	_, err = a.sync.GetItem(ctx, &pb.GetItemRequest{Collection: prefs, Id: "other"})
+	wantCode(t, err, connect.CodeInvalidArgument)
+	_, err = a.sync.DeleteItem(ctx, &pb.DeleteItemRequest{Collection: prefs, Id: "other", Version: "1"})
+	wantCode(t, err, connect.CodeInvalidArgument)
+
+	// The name is never taken from the email.
+	r := must(e.client("").auth.SignIn(ctx, &pb.SignInRequest{Email: "alice@test.local", Password: "secret-pass-1"}))
+	if r.Session.User.Name != "" {
+		t.Fatalf("name %q", r.Session.User.Name)
+	}
+	club := must(a.club.CreateClub(ctx, &pb.CreateClubRequest{Name: "c"})).Club
+	for _, m := range must(a.club.ListMembers(ctx, &pb.ListMembersRequest{ClubId: club.Id})).Members {
+		if m.Pilot.Name != "" {
+			t.Fatalf("member name %q", m.Pilot.Name)
+		}
+	}
+}
+
+func TestExportAccount(t *testing.T) {
+	e := newEnv(t)
+	a, b := e.pilot("a"), e.pilot("b")
+	must(put(a, flights, "f1", `{"date":"2024-05-01","hasTrack":true}`, create()))
+	must(put(a, flights, "f2", `{"date":"2024-05-02","hasTrack":true}`, create()))
+	must(put(a, flights, "m1", `{"date":"2024-05-03","hasTrack":false}`, create()))
+	gone := must(put(a, flights, "f3", `{"hasTrack":false}`, create())).Version
+	must(a.sync.DeleteItem(ctx, &pb.DeleteItemRequest{Collection: flights, Id: "f3", Version: gone}))
+	must(put(a, pb.Collection_COLLECTION_CAMERA_PATHS, "cp", `{"tracks":{"x":1}}`, create()))
+	must(put(a, pb.Collection_COLLECTION_ROUTES, "r1", `{"name":"R"}`, create()))
+	must(put(a, pb.Collection_COLLECTION_PREFS, "account", `{"units":"si"}`, create()))
+	must(put(b, flights, "other", `{"hasTrack":false}`, create()))
+	// f1 gets fixes, f2 is still waiting for its upload. Fixes are big enough for several chunks.
+	var fx []*pb.Fix
+	for i := range 3000 {
+		fx = append(fx, &pb.Fix{Time: float64(i), Lat: 47.123456, Lon: 8.123456, Alt: 1000})
+	}
+	must(a.sync.PutFixes(ctx, &pb.PutFixesRequest{FlightId: "f1", Fixes: fx}))
+
+	st := must(a.acc.ExportAccount(ctx, &pb.ExportAccountRequest{}))
+	var buf []byte
+	chunks := 0
+	for st.Receive() {
+		if len(st.Msg().Chunk) > exportChunk {
+			t.Fatal("chunk too big")
+		}
+		buf = append(buf, st.Msg().Chunk...)
+		chunks++
+	}
+	if err := st.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if chunks < 2 {
+		t.Fatalf("chunks %d", chunks)
+	}
+	var got struct {
+		App         string
+		Version     int
+		ExportedAt  string
+		Flights     []map[string]any
+		Manual      []map[string]any
+		CameraPaths []map[string]any
+		Routes      []map[string]any
+		Prefs       map[string]any
+	}
+	if err := json.Unmarshal(buf, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.App != "updraft" || got.Version != 1 || got.ExportedAt == "" {
+		t.Fatalf("header %+v", got)
+	}
+	if len(got.Flights) != 1 || got.Flights[0]["id"] != "f1" || len(got.Flights[0]["fixes"].([]any)) != 3000 {
+		t.Fatalf("flights %v", got.Flights)
+	}
+	if len(got.Manual) != 1 || got.Manual[0]["id"] != "m1" || got.Manual[0]["manual"] != true {
+		t.Fatalf("manual %v", got.Manual)
+	}
+	if len(got.CameraPaths) != 1 || got.CameraPaths[0]["key"] != "cp" || len(got.Routes) != 1 || got.Routes[0]["id"] != "r1" {
+		t.Fatalf("paths %v routes %v", got.CameraPaths, got.Routes)
+	}
+	if got.Prefs["units"] != "si" {
+		t.Fatalf("prefs %v", got.Prefs)
 	}
 }

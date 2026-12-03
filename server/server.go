@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -245,15 +244,10 @@ func (s *server) limited(ctx context.Context) error {
 		&errdetails.RetryInfo{RetryDelay: durationpb.New(time.Duration(secs) * time.Second)})
 }
 
-// label is the public name of a pilot, never the full email.
-func label(u *core.Record) string {
-	if n := u.GetString("name"); n != "" {
-		return n
-	}
-	return strings.SplitN(u.Email(), "@", 2)[0]
+// pbUser is the public view of a pilot. The name is only what the pilot set, never derived from the email.
+func (s *server) pbUser(u *core.Record) *pb.User {
+	return &pb.User{Id: u.Id, Name: u.GetString("name")}
 }
-
-func (s *server) pbUser(u *core.Record) *pb.User { return &pb.User{Id: u.Id, Name: label(u)} }
 
 func contextTimeout(e *core.RequestEvent, d time.Duration) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(e.Request.Context(), d)

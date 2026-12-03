@@ -9,7 +9,7 @@ import { SyncApi } from './api/http';
 import { SyncEngine } from './engine.svelte';
 import { ConflictError, OfflineError } from './errors';
 import { createRemote } from './remote';
-import { BASE, connect, newServer, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
+import { BASE, changesOf, connect, newServer, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
 
 const flight = (id: string, pilot = 'P'): Flight => ({
   id,
@@ -49,7 +49,7 @@ describe('write through', () => {
       bytes: new TextEncoder().encode('IGC').buffer
     });
 
-    expect((await a.api.listChanges('flights', null, 100)).items).toHaveLength(1);
+    expect(await changesOf(a.api)).toHaveLength(1);
     expect(await a.api.getFixes('f')).toHaveLength(2);
     expect(await a.repo.getMeta('flights', 'f')).toMatchObject({ tracksPushed: { original: true, json: true } });
     expect((await a.repo.get('f'))?.pilot).toBe('P');
@@ -153,7 +153,7 @@ describe('write through', () => {
     const failed = await repo.uploadAll();
 
     expect(failed).toEqual([{ collection: 'flights', id: 'bad', error: 'refused' }]);
-    expect((await api.listChanges('flights', null, 100)).items.map((i) => i.id)).toEqual(['ok']);
+    expect((await changesOf(api)).map((i) => i.id)).toEqual(['ok']);
   });
 });
 
@@ -232,6 +232,33 @@ describe('SyncEngine', () => {
 
     expect(a.engine.status).toBe('idle');
     expect(await a.repo.summary('f')).toBeDefined();
+  });
+
+  it('resumes from the saved cursor when the stream breaks after the first page', async () => {
+    const handle = newServer();
+    const a = device(handle, { maxPage: 1 });
+    await a.repo.save(flight('f1'));
+    await a.repo.save(flight('f2'));
+    const b = device(handle, { maxPage: 1, cooldownMs: 0 });
+    const list = b.api.listChanges.bind(b.api);
+    const spy = vi.spyOn(b.api, 'listChanges').mockImplementationOnce(async (c, since, limit, onPage) => {
+      await list(c, since, limit, async (page) => {
+        await onPage(page);
+        throw new Error('broken');
+      });
+    });
+
+    await b.engine.syncNow();
+
+    expect(b.engine.status).toBe('error');
+    expect((await b.repo.list()).length).toBe(1);
+    const saved = (await b.repo.getSyncState()).cursors.flights;
+    expect(saved).toBeTruthy();
+
+    await b.engine.syncNow();
+
+    expect(spy.mock.calls[1][1]).toBe(saved);
+    expect((await b.repo.list()).length).toBe(2);
   });
 
   it('is single-flight and has a cooldown', async () => {

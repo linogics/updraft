@@ -4,6 +4,7 @@ import { Code, ConnectError, createClient, type Transport } from '@connectrpc/co
 import { createConnectTransport } from '@connectrpc/connect-web';
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest';
 
+import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
@@ -65,6 +66,7 @@ export function contractSuite(env: ContractEnv) {
   const written: { token: string; collection: Collection; id: string }[] = [];
   const clubsMade: string[] = [];
   let features: Feature[] = [];
+  let signup = false;
   let limits = { maxPage: 100, maxItemBytes: 0, maxTrackBytes: 0 };
   let n = 0;
 
@@ -86,6 +88,7 @@ export function contractSuite(env: ContractEnv) {
     return {
       meta: createClient(MetaService, transport),
       auth: createClient(AuthService, transport),
+      account: createClient(AccountService, transport),
       sync: createClient(SyncService, transport),
       club: createClient(ClubService, transport),
       feed: createClient(FeedService, transport)
@@ -134,6 +137,21 @@ export function contractSuite(env: ContractEnv) {
     return items.filter((i) => i.id.startsWith(prefix));
   }
 
+  /** A throwaway account, so a test may fill it up or delete it. Skips the test when the server has no sign up. */
+  async function fresh(ctx: TestContext) {
+    if (!signup) ctx.skip();
+
+    const email = `${prefix}-${++n}@example.invalid`;
+    const res = await unlimited(() => as(null).auth.signUp({ email, password: 'contract-pass-1' }));
+    return { email, token: res.session?.token ?? '', name: res.session?.user?.name ?? '' };
+  }
+
+  /** Deletes a throwaway account after its test, best effort. */
+  const drop = (a: { email: string; token: string }) =>
+    as(a.token)
+      .account.deleteAccount({ confirmEmail: a.email })
+      .catch(() => {});
+
   const hasClubs = () => features.includes(Feature.CLUBS);
   const needClubs = (ctx: TestContext) => {
     if (!hasClubs() || !env.token2 || !env.club) ctx.skip();
@@ -146,6 +164,7 @@ export function contractSuite(env: ContractEnv) {
   beforeAll(async () => {
     const caps = await as(null).meta.getCapabilities({});
     features = caps.features;
+    signup = !!caps.auth?.signup;
     limits = {
       maxPage: caps.limits?.maxPage || 100,
       maxItemBytes: Number(caps.limits?.maxItemBytes ?? 0),
@@ -270,6 +289,85 @@ export function contractSuite(env: ContractEnv) {
     });
   });
 
+  describe('prefs', () => {
+    const PREFS = Collection.PREFS;
+    const account = async (token: string, data: object) => {
+      const cur = await get('account', token, PREFS).catch(() => null);
+      const kind = cur
+        ? ({ case: 'version', value: cur.version } as const)
+        : ({ case: 'create', value: true } as const);
+      const res = await as(token).sync.putItem({
+        collection: PREFS,
+        id: 'account',
+        data: json(data),
+        precondition: { kind }
+      });
+      return { prev: cur, version: res.version };
+    };
+
+    // Puts the item back the way it was, so the test leaves the account as it found it.
+    const restore = async (token: string, prev: Item | null) => {
+      const cur = await get('account', token, PREFS).catch(() => null);
+      if (!cur) return;
+
+      if (prev && !prev.deleted) {
+        await as(token).sync.putItem({
+          collection: PREFS,
+          id: 'account',
+          data: prev.data,
+          times: prev.times,
+          precondition: { kind: { case: 'version', value: cur.version } }
+        });
+      } else if (!cur.deleted) {
+        await as(token).sync.deleteItem({ collection: PREFS, id: 'account', version: cur.version });
+      }
+    };
+
+    it('stores the account item and checks its version', async () => {
+      const first = await account(env.token, { units: 'a' });
+      try {
+        expect(parse((await get('account', env.token, PREFS)).data)).toEqual({ units: 'a' });
+
+        const second = await account(env.token, { units: 'b' });
+        expect(second.version).not.toBe(first.version);
+
+        const stale = await fails(
+          as().sync.putItem({
+            collection: PREFS,
+            id: 'account',
+            data: json({ units: 'c' }),
+            precondition: { kind: { case: 'version', value: first.version } }
+          }),
+          Code.FailedPrecondition
+        );
+        expect(stale.findDetails(ItemSchema)[0]?.version).toBe(second.version);
+      } finally {
+        await restore(env.token, first.prev);
+      }
+    });
+
+    it('answers INVALID_ARGUMENT for any other id', async () => {
+      const id = newId();
+      await fails(put(id, {}, {}, undefined, env.token, PREFS), Code.InvalidArgument);
+      await fails(get(id, env.token, PREFS), Code.InvalidArgument);
+      await fails(as().sync.deleteItem({ collection: PREFS, id, version: '1' }), Code.InvalidArgument);
+    });
+
+    it('keeps the prefs of each account apart', async (ctx) => {
+      if (!env.token2) ctx.skip();
+
+      const a = await account(env.token, { owner: 'a' });
+      const b = await account(env.token2 ?? '', { owner: 'b' });
+      try {
+        expect(parse((await get('account', env.token, PREFS)).data)).toEqual({ owner: 'a' });
+        expect(parse((await get('account', env.token2, PREFS)).data)).toEqual({ owner: 'b' });
+      } finally {
+        await restore(env.token, a.prev);
+        await restore(env.token2 ?? '', b.prev);
+      }
+    });
+  });
+
   describe('feed', () => {
     it('streams changes in order and pages with a cursor', async () => {
       const start = await endCursor(Collection.FLIGHTS);
@@ -361,6 +459,98 @@ export function contractSuite(env: ContractEnv) {
     });
   });
 
+  describe('account', () => {
+    it('exports every item and the track fixes as an app backup', async () => {
+      const [flight, manual, path, route] = [newId(), newId(), newId(), newId()];
+      await put(flight, { hasTrack: true, date: '2024-05-01' }, {});
+      await as().sync.putFixes({ flightId: flight, fixes: [fix, { ...fix, time: 2 }] });
+      await put(manual, { hasTrack: false, date: '2024-05-02' }, {});
+      await put(path, { tracks: { a: 1 } }, {}, undefined, env.token, Collection.CAMERA_PATHS);
+      await put(route, { name: 'Alps', points: [] }, {}, undefined, env.token, Collection.ROUTES);
+
+      const chunks = await collect(as().account.exportAccount({}));
+      const text = new TextDecoder().decode(
+        chunks.reduce((all, c) => Uint8Array.from([...all, ...c.chunk]), new Uint8Array())
+      );
+      const backup = JSON.parse(text) as Record<string, { id?: string; key?: string; fixes?: unknown[] }[]> &
+        Record<string, unknown>;
+      expect(backup).toMatchObject({ app: 'updraft', version: 1 });
+      expect(typeof backup.exportedAt).toBe('string');
+      expect(typeof backup.prefs).toBe('object');
+      expect(backup.flights.find((f) => f.id === flight)?.fixes).toMatchObject([
+        { t: 1, lat: fix.lat, lon: fix.lon, alt: fix.alt },
+        { t: 2 }
+      ]);
+      expect(backup.manual.find((f) => f.id === manual)).toMatchObject({ hasTrack: false, manual: true });
+      expect(backup.cameraPaths.find((c) => c.key === path)).toMatchObject({ tracks: { a: 1 } });
+      expect(backup.routes.find((r) => r.id === route)).toMatchObject({ name: 'Alps' });
+      expect(text).not.toContain(env.token);
+    });
+
+    it('needs a token to export', async () => {
+      await fails(collect(as(null).account.exportAccount({})), Code.Unauthenticated);
+    });
+
+    it('refuses to delete a club owner and ends the session after a delete', async (ctx) => {
+      const a = await fresh(ctx);
+      await fails(as(a.token).account.deleteAccount({ confirmEmail: 'wrong@example.invalid' }), Code.InvalidArgument);
+
+      if (hasClubs()) {
+        const id = (await as(a.token).club.createClub({ name: `${prefix}-own` })).club?.id ?? '';
+        await fails(as(a.token).account.deleteAccount({ confirmEmail: a.email }), Code.FailedPrecondition);
+        await as(a.token).club.deleteClub({ clubId: id });
+      }
+
+      await as(a.token).sync.putItem({
+        collection: Collection.FLIGHTS,
+        id: newId(),
+        data: json({}),
+        precondition: { kind: { case: 'create', value: true } }
+      });
+      await as(a.token).account.deleteAccount({ confirmEmail: a.email });
+      await fails(as(a.token).sync.getItem({ collection: Collection.FLIGHTS, id: 'x' }), Code.Unauthenticated);
+    });
+
+    it('answers a usage and refuses writes over a limit', async (ctx) => {
+      if (!features.includes(Feature.USAGE)) ctx.skip();
+
+      const a = await fresh(ctx);
+      try {
+        const usage = await as(a.token).account.getUsage({});
+        const { storageLimitBytes, flightsLimit } = usage;
+        expect(usage.storageBytes).toBeGreaterThanOrEqual(0n);
+        if (!storageLimitBytes && !flightsLimit) ctx.skip();
+
+        const pad = 'x'.repeat(Math.min(limits.maxItemBytes - 100, 500_000));
+        const ids: string[] = [];
+        let refused: ConnectError | null = null;
+        for (let i = 0; i < 50 && !refused; i++) {
+          ids.push(newId());
+          refused = await as(a.token)
+            .sync.putItem({
+              collection: Collection.FLIGHTS,
+              id: ids[i],
+              data: json({ pad }),
+              precondition: { kind: { case: 'create', value: true } }
+            })
+            .then(
+              () => null,
+              (e: unknown) => e as ConnectError
+            );
+        }
+
+        expect(refused?.code).toBe(Code.ResourceExhausted);
+        // Reads still work and nothing is deleted.
+        expect((await as(a.token).sync.getItem({ collection: Collection.FLIGHTS, id: ids[0] })).item?.deleted).toBe(
+          false
+        );
+        expect((await as(a.token).account.getUsage({})).storageBytes).toBeGreaterThan(0n);
+      } finally {
+        await drop(a);
+      }
+    });
+  });
+
   describe('clubs', () => {
     const feed = async (club: string, cursor = '', token = env.token) => {
       const pages = await collect(as(token).feed.listClubFlights({ clubId: club, cursor }));
@@ -434,6 +624,30 @@ export function contractSuite(env: ContractEnv) {
       const mid = (await feed(club)).cursor;
       await del(id, shared.version, env.token2);
       expect((await feed(club, mid)).items.find((f) => f.key === key)?.deleted).toBe(true);
+    });
+
+    it('never shows the email as the name of a pilot', async (ctx) => {
+      needClubs(ctx);
+
+      for (const token of [env.token, env.token2]) {
+        const members = (await as(token).club.listMembers({ clubId: env.club ?? '' })).members;
+        for (const m of members) expect(m.pilot?.name).not.toContain('@');
+      }
+
+      const a = await fresh(ctx);
+      try {
+        const id = (await as(a.token).club.createClub({ name: `${prefix}-name` })).club?.id ?? '';
+        const names = (await as(a.token).club.listMembers({ clubId: id })).members.map((m) => m.pilot?.name);
+        const local = a.email.split('@')[0];
+        for (const name of [...names, a.name]) {
+          expect(name).not.toContain(local);
+          expect(name).not.toContain('@');
+        }
+
+        await as(a.token).club.deleteClub({ clubId: id });
+      } finally {
+        await drop(a);
+      }
     });
 
     describe('membership', () => {

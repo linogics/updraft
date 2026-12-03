@@ -1,15 +1,18 @@
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
 
+import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import type { SyncCollection } from '../types';
-import { retryDelayMs, RetryInfoSchema } from './retry';
+import { QuotaFailureSchema, retryDelayMs, RetryInfoSchema } from './retry';
 
 export type Collection = SyncCollection;
+/** The synced collections and the one item of account prefs. */
+export type ItemCollection = Collection | 'prefs';
 export type Fields = Record<string, unknown>;
 export interface Item {
   id: string;
@@ -25,7 +28,6 @@ export interface ItemWrite {
 export interface ItemPage {
   items: Item[];
   cursor: string | null;
-  more: boolean;
 }
 export interface Session {
   token: string;
@@ -47,7 +49,12 @@ export interface ClubFlight {
 export interface ClubFlightPage {
   items: ClubFlight[];
   cursor: string | null;
-  more: boolean;
+}
+export interface Usage {
+  storageBytes: number;
+  storageLimitBytes: number;
+  flights: number;
+  flightsLimit: number;
 }
 export interface Capabilities {
   auth: { password: boolean; signup: boolean; oauth: { id: string; label: string }[] };
@@ -67,7 +74,8 @@ const MAX_WAIT_MS = 30_000;
 
 export const NOT_SYNC = 'This server does not speak the updraft sync API.';
 
-const COLLECTIONS: Record<Collection, Col> = {
+const COLLECTIONS: Record<ItemCollection, Col> = {
+  prefs: Col.PREFS,
   flights: Col.FLIGHTS,
   'camera-paths': Col.CAMERA_PATHS,
   routes: Col.ROUTES
@@ -80,6 +88,14 @@ export class ApiError extends Error {
     readonly code: Code
   ) {
     super(message);
+  }
+}
+
+/** The account is over a limit of the server. Retrying does not help, the pilot has to free space. */
+export class QuotaError extends ApiError {
+  constructor() {
+    // Plain text, callers show the translated message. This file runs in plain Node too.
+    super('Server storage limit reached.', Code.ResourceExhausted);
   }
 }
 
@@ -138,7 +154,7 @@ const toFixes = (fixes: { time: number; lat: number; lon: number; alt: number }[
   fixes.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }));
 
 function session(s: { token: string; user?: { id: string; name: string } } | undefined): Session {
-  if (!s?.token || !s.user?.name) throw new Error('The server sent an invalid sign in answer.');
+  if (!s?.token || !s.user?.id) throw new Error('The server sent an invalid sign in answer.');
   return { token: s.token, user: { id: s.user.id, name: s.user.name } };
 }
 
@@ -149,6 +165,7 @@ export class SyncApi {
   private readonly sync;
   private readonly club;
   private readonly feed;
+  private readonly account;
 
   constructor(private readonly opts: ApiOptions) {
     const bearer: Interceptor = (next) => (req) => {
@@ -168,6 +185,7 @@ export class SyncApi {
     this.sync = createClient(SyncService, transport);
     this.club = createClient(ClubService, transport);
     this.feed = createClient(FeedService, transport);
+    this.account = createClient(AccountService, transport);
   }
 
   /** Where the OAuth popup starts. */
@@ -213,26 +231,38 @@ export class SyncApi {
     return this.run(async () => session((await this.auth.signUp({ email, password })).session));
   }
 
-  /** Reads the whole stream, one page per message. The cursor is the one of the last page. */
-  listChanges(collection: Collection, since: string | null, limit: number): Promise<ItemPage> {
+  /** Hands over each streamed page as it arrives, so the caller can save the cursor page by page. */
+  listChanges(
+    collection: Collection,
+    since: string | null,
+    limit: number,
+    onPage: (page: ItemPage) => void | Promise<void>
+  ): Promise<void> {
     return this.run(async () => {
-      const items: Item[] = [];
       let cursor = since;
       const req = { collection: COLLECTIONS[collection], cursor: since ?? '', pageSize: limit };
       for await (const page of this.sync.listChanges(req)) {
-        for (const raw of page.items) {
-          const item = toItem(raw);
-          if (item) items.push(item);
-        }
-
+        const items = page.items.flatMap((raw) => toItem(raw) ?? []);
         cursor = page.cursor || cursor;
+        await onPage({ items, cursor });
       }
-
-      return { items, cursor, more: false };
     });
   }
 
-  putItem(collection: Collection, id: string, write: ItemWrite, version: string | null): Promise<WriteResult> {
+  /** One item, null when the server has none. */
+  getItem(collection: ItemCollection, id: string): Promise<Item | null> {
+    return this.run(async () => {
+      try {
+        const { item } = await this.sync.getItem({ collection: COLLECTIONS[collection], id });
+        return (item && toItem(item)) || null;
+      } catch (e) {
+        if (e instanceof ConnectError && e.code === Code.NotFound) return null;
+        throw e;
+      }
+    });
+  }
+
+  putItem(collection: ItemCollection, id: string, write: ItemWrite, version: string | null): Promise<WriteResult> {
     return this.run(async () => {
       try {
         const res = await this.sync.putItem({
@@ -288,27 +318,52 @@ export class SyncApi {
     return this.run(async () => (await this.club.listClubs({})).clubs.map((c) => ({ id: c.id, name: c.name })));
   }
 
-  listClubFlights(clubId: string, since: string | null, limit: number): Promise<ClubFlightPage> {
+  listClubFlights(
+    clubId: string,
+    since: string | null,
+    limit: number,
+    onPage: (page: ClubFlightPage) => void | Promise<void>
+  ): Promise<void> {
     return this.run(async () => {
-      const items: ClubFlight[] = [];
       let cursor = since;
       for await (const page of this.feed.listClubFlights({ clubId, cursor: since ?? '', pageSize: limit })) {
-        for (const f of page.flights) {
-          items.push({
-            key: f.key,
-            owner: f.ownerId,
-            mine: f.mine,
-            version: f.version,
-            deleted: f.deleted,
-            hasTrack: f.hasTrack,
-            ...(f.deleted ? {} : { summary: jsonObject(f.summary) })
-          });
-        }
-
+        const items = page.flights.map((f) => ({
+          key: f.key,
+          owner: f.ownerId,
+          mine: f.mine,
+          version: f.version,
+          deleted: f.deleted,
+          hasTrack: f.hasTrack,
+          ...(f.deleted ? {} : { summary: jsonObject(f.summary) })
+        }));
         cursor = page.cursor || cursor;
+        await onPage({ items, cursor });
       }
+    });
+  }
 
-      return { items, cursor, more: false };
+  /** The whole account as the JSON of an app backup. */
+  exportAccount(): Promise<Blob> {
+    return this.run(async () => {
+      const chunks: Uint8Array<ArrayBuffer>[] = [];
+      for await (const part of this.account.exportAccount({})) chunks.push(part.chunk as Uint8Array<ArrayBuffer>);
+      return new Blob(chunks, { type: 'application/json' });
+    });
+  }
+
+  deleteAccount(confirmEmail: string): Promise<void> {
+    return this.run(async () => void (await this.account.deleteAccount({ confirmEmail })));
+  }
+
+  getUsage(): Promise<Usage> {
+    return this.run(async () => {
+      const u = await this.account.getUsage({});
+      return {
+        storageBytes: Number(u.storageBytes),
+        storageLimitBytes: Number(u.storageLimitBytes),
+        flights: Number(u.flights),
+        flightsLimit: Number(u.flightsLimit)
+      };
     });
   }
 
@@ -338,6 +393,8 @@ export class SyncApi {
       } catch (e) {
         if (!(e instanceof ConnectError)) throw e;
         if (e.cause instanceof TypeError) throw e.cause;
+
+        if (e.code === Code.ResourceExhausted && e.findDetails(QuotaFailureSchema).length) throw new QuotaError();
 
         const delay = e.code === Code.ResourceExhausted ? retryDelayMs(e.findDetails(RetryInfoSchema)) : null;
         if (delay !== null && attempt < MAX_TRIES) {

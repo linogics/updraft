@@ -31,6 +31,13 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
 | `RESOURCE_EXHAUSTED` | A rate limit (`RetryInfo` detail) or an account limit (`QuotaFailure` detail).                |
 | `UNIMPLEMENTED`      | The feature is not offered.                                                                   |
 
+## Notes
+
+- `COLLECTION_PREFS` holds one item per account, with the id `account`. Any other id answers `INVALID_ARGUMENT`.
+- `User.name` is only the name the pilot set. A server never derives it from the email. It is empty when not set.
+- `ExportAccount` streams the app backup file. The mapping from items to the file is in `account.proto`. A restore of the joined chunks works in the app as is.
+- `AuthService.SignOut` ends the session when the server can. A server with stateless tokens may only check the token.
+
 ## Generate stubs
 
 The app uses `npm run proto`, which needs only node. For other languages run:
@@ -52,10 +59,11 @@ npm run contract -- --url http://127.0.0.1:8090 --token <t> [--token2 <t>] [--cl
 - `--url` is the server address.
 - `--token` is the bearer token of an account the test can write to. The test creates only items with ids that start with `contract-` and a random part. It deletes them at the end. The tombstones stay.
 - `--token2` is a second account. It enables the isolation tests and the club tests.
+- The tests of account delete, usage limits and names sign up throwaway accounts. They are skipped when the server does not offer sign up.
 - `--club` is the id of a club that both accounts belong to. Without it, the test skips the tests of that club.
 
 The same suite runs in CI against `src/lib/sync/api/memory-server.ts`. This is a small in-memory server that follows the core of the spec. Read it to see a minimal implementation.
 
 ## Reference implementation
 
-The PocketBase kit in `server/` follows the old REST spec. It moves to this spec in a later change. See [self-hosting.md](../self-hosting.md) for its setup.
+The PocketBase kit in `server/` implements the core of this spec, clubs and account export. See [self-hosting.md](../self-hosting.md) for its setup.
