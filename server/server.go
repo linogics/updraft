@@ -171,10 +171,12 @@ func internal(err error) error {
 }
 
 // next takes the next number of the counter of an account or club. Call it inside a transaction.
+// The number follows the clock in microseconds, so a counter that a restore from a backup rolled back
+// never hands out a number again.
 func next(tx core.App, id string) (int64, error) {
 	var n int64
-	err := tx.DB().NewQuery("INSERT INTO counters (id, n) VALUES ({:id}, 1) ON CONFLICT(id) DO UPDATE SET n = n + 1 RETURNING n").
-		Bind(dbx.Params{"id": id}).Row(&n)
+	err := tx.DB().NewQuery("INSERT INTO counters (id, n) VALUES ({:id}, {:now}) ON CONFLICT(id) DO UPDATE SET n = max(n + 1, {:now}) RETURNING n").
+		Bind(dbx.Params{"id": id, "now": time.Now().UnixMicro()}).Row(&n)
 	return n, err
 }
 
@@ -206,7 +208,8 @@ func paging(cursor string, size int32, head int64) (after int64, limit int, err 
 	}
 	after, perr := strconv.ParseInt(cursor, 10, 64)
 	if perr != nil || after < 0 || after > head || strconv.FormatInt(after, 10) != cursor {
-		return 0, 0, fail(connect.CodeInvalidArgument, "bad cursor")
+		return 0, 0, failWith(connect.CodeInvalidArgument, "unknown cursor",
+			&errdetails.ErrorInfo{Reason: "CURSOR_EXPIRED", Domain: "updraft"})
 	}
 	return after, limit, nil
 }

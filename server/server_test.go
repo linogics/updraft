@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/apis"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -118,6 +120,37 @@ func wantCode(t *testing.T, err error, c connect.Code) *connect.Error {
 	}
 	ce, _ := err.(*connect.Error)
 	return ce
+}
+
+// wantExpired checks for INVALID_ARGUMENT with the ErrorInfo reason CURSOR_EXPIRED.
+func wantExpired(t *testing.T, err error) {
+	t.Helper()
+	ce := wantCode(t, err, connect.CodeInvalidArgument)
+	for _, d := range ce.Details() {
+		if v, derr := d.Value(); derr == nil {
+			if info, ok := v.(*errdetails.ErrorInfo); ok && info.Reason == "CURSOR_EXPIRED" {
+				return
+			}
+		}
+	}
+	t.Fatalf("want reason CURSOR_EXPIRED, got %v", err)
+}
+
+// TestVersionsNeverRepeatAfterRestore rolls the counter back as a restore from a backup would. The next write must
+// still get a version above every one handed out before.
+func TestVersionsNeverRepeatAfterRestore(t *testing.T) {
+	e := newEnv(t)
+	a := e.pilot("a")
+	first := must(put(a, flights, "f1", `{}`, create()))
+	second := must(put(a, flights, "f2", `{}`, create()))
+	if _, err := e.s.app.DB().NewQuery("UPDATE counters SET n = {:n} WHERE id = {:id}").
+		Bind(dbx.Params{"n": must(strconv.ParseInt(first.Version, 10, 64)), "id": a.id}).Execute(); err != nil {
+		t.Fatal(err)
+	}
+	third := must(put(a, flights, "f3", `{}`, create()))
+	if must(strconv.ParseInt(third.Version, 10, 64)) <= must(strconv.ParseInt(second.Version, 10, 64)) {
+		t.Fatalf("version %s after a restore repeats or goes below %s", third.Version, second.Version)
+	}
 }
 
 func detailItem(t *testing.T, err error) *pb.Item {
@@ -234,22 +267,18 @@ func TestIsolation(t *testing.T) {
 	must(put(a, flights, "f1", `{}`, create()))
 	_, err := b.sync.GetItem(ctx, &pb.GetItemRequest{Collection: flights, Id: "f1"})
 	wantCode(t, err, connect.CodeNotFound)
-	// The same id is free for the other account, and each account counts alone.
-	if v := must(put(b, flights, "f1", `{}`, create())).Version; v != "1" {
-		t.Fatalf("version %s", v)
-	}
+	// The same id is free for the other account.
+	must(put(b, flights, "f1", `{}`, create()))
 	st := must(b.sync.ListChanges(ctx, &pb.ListChangesRequest{Collection: flights}))
 	st.Receive()
 	if len(st.Msg().Items) != 1 {
 		t.Fatal("feed leaks")
 	}
 	// A cursor of another account's future is refused.
-	for range 3 {
-		must(put(a, pb.Collection_COLLECTION_ROUTES, fmt.Sprint(time.Now().UnixNano()), `{}`, create()))
-	}
-	st = must(b.sync.ListChanges(ctx, &pb.ListChangesRequest{Collection: flights, Cursor: "3"}))
+	future := must(put(a, pb.Collection_COLLECTION_ROUTES, "r1", `{}`, create())).Version
+	st = must(b.sync.ListChanges(ctx, &pb.ListChangesRequest{Collection: flights, Cursor: future}))
 	st.Receive()
-	wantCode(t, st.Err(), connect.CodeInvalidArgument)
+	wantExpired(t, st.Err())
 }
 
 func TestListChangesPagingAndResume(t *testing.T) {
@@ -263,9 +292,10 @@ func TestListChangesPagingAndResume(t *testing.T) {
 	for st.Receive() {
 		pages = append(pages, st.Msg())
 	}
-	if st.Err() != nil || len(pages) != 3 || len(pages[0].Items) != 2 || len(pages[2].Items) != 1 || pages[2].Cursor != "5" {
+	if st.Err() != nil || len(pages) != 3 || len(pages[0].Items) != 2 || len(pages[2].Items) != 1 {
 		t.Fatalf("pages %v err %v", pages, st.Err())
 	}
+	end := pages[2].Cursor
 	// Resume from the cursor of the first page.
 	st = must(a.sync.ListChanges(ctx, &pb.ListChangesRequest{Collection: flights, Cursor: pages[0].Cursor}))
 	st.Receive()
@@ -273,14 +303,15 @@ func TestListChangesPagingAndResume(t *testing.T) {
 		t.Fatalf("resume %v", st.Msg())
 	}
 	// Caught up: the stream ends without a message.
-	st = must(a.sync.ListChanges(ctx, &pb.ListChangesRequest{Collection: flights, Cursor: "5"}))
+	st = must(a.sync.ListChanges(ctx, &pb.ListChangesRequest{Collection: flights, Cursor: end}))
 	if st.Receive() || st.Err() != nil {
 		t.Fatal("caught up")
 	}
-	for _, c := range []string{"abc", "-1", "6", "05"} {
+	ahead := fmt.Sprint(must(strconv.ParseInt(end, 10, 64)) + 1)
+	for _, c := range []string{"abc", "-1", ahead, "0" + end} {
 		st = must(a.sync.ListChanges(ctx, &pb.ListChangesRequest{Collection: flights, Cursor: c}))
 		st.Receive()
-		wantCode(t, st.Err(), connect.CodeInvalidArgument)
+		wantExpired(t, st.Err())
 	}
 	st = must(a.sync.ListChanges(ctx, &pb.ListChangesRequest{Collection: flights, PageSize: 201}))
 	st.Receive()

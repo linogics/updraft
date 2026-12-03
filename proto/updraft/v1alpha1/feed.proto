@@ -6,7 +6,8 @@ import "updraft/v1alpha1/sync.proto";
 
 // FEATURE_CLUBS. The flights shared with a club. Members read, nobody writes here.
 service FeedService {
-  // Streams the club feed since `cursor`, one page per message, and ends when caught up.
+  // Streams the club feed since `cursor`, one page per message, and ends when caught up. A cursor the server
+  // cannot serve answers CURSOR_EXPIRED, see the global rules.
   rpc ListClubFlights(ListClubFlightsRequest) returns (stream ListClubFlightsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

@@ -7,7 +7,7 @@ import {
   FileDescriptorSetSchema
 } from '@bufbuild/protobuf/wkt';
 
-// google.rpc.RetryInfo and QuotaFailure are not in the well-known types, so their descriptors are built here.
+// google.rpc.ErrorInfo, RetryInfo and QuotaFailure are not in the well-known types, so their descriptors are built here.
 const registry = createFileRegistry(
   create(FileDescriptorSetSchema, {
     file: [
@@ -60,31 +60,10 @@ const registry = createFileRegistry(
             ]
           },
           {
-            name: 'QuotaFailure',
+            name: 'ErrorInfo',
             field: [
-              {
-                name: 'violations',
-                number: 1,
-                label: 'LABEL_REPEATED',
-                type: 'TYPE_MESSAGE',
-                typeName: '.google.rpc.QuotaFailure.Violation',
-                jsonName: 'violations'
-              }
-            ],
-            nestedType: [
-              {
-                name: 'Violation',
-                field: [
-                  { name: 'subject', number: 1, label: 'LABEL_OPTIONAL', type: 'TYPE_STRING', jsonName: 'subject' },
-                  {
-                    name: 'description',
-                    number: 2,
-                    label: 'LABEL_OPTIONAL',
-                    type: 'TYPE_STRING',
-                    jsonName: 'description'
-                  }
-                ]
-              }
+              { name: 'reason', number: 1, label: 'LABEL_OPTIONAL', type: 'TYPE_STRING', jsonName: 'reason' },
+              { name: 'domain', number: 2, label: 'LABEL_OPTIONAL', type: 'TYPE_STRING', jsonName: 'domain' }
             ]
           }
         ]
@@ -100,6 +79,13 @@ export const RetryInfoSchema = registry.getMessage('google.rpc.RetryInfo') as Ge
 type QuotaFailure = Message<'google.rpc.QuotaFailure'> & { violations: { subject: string; description: string }[] };
 
 export const QuotaFailureSchema = registry.getMessage('google.rpc.QuotaFailure') as GenMessage<QuotaFailure>;
+
+type ErrorInfo = Message<'google.rpc.ErrorInfo'> & { reason: string; domain: string };
+
+export const ErrorInfoSchema = registry.getMessage('google.rpc.ErrorInfo') as GenMessage<ErrorInfo>;
+
+/** The ErrorInfo reason of a cursor the server cannot serve. The client then pulls again from the start. */
+export const CURSOR_EXPIRED = 'CURSOR_EXPIRED';
 
 /** The wait in ms that a RetryInfo detail asks for, or null without one. */
 export function retryDelayMs(details: { retryDelay?: Duration }[]): number | null {

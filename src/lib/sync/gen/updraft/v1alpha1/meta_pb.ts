@@ -12,6 +12,11 @@
 //   FAILED_PRECONDITION or ALREADY_EXISTS with the current Item as an error detail.
 // - Versions and cursors are opaque strings. A server numbers the writes of each account and of each club
 //   with its own counter, so the commit order equals the number order.
+// - A server never hands out a version or cursor twice, also not after a restore from a backup. One way is
+//   to number from the clock: the next number is max(last + 1, now in microseconds).
+// - A cursor the server cannot serve answers INVALID_ARGUMENT with a google.rpc.ErrorInfo of reason
+//   CURSOR_EXPIRED and domain updraft. That is a bad cursor, one the server never handed out, or one older
+//   than the deletes it still keeps. The client then pulls again from the start.
 // - Rate limits answer RESOURCE_EXHAUSTED with a google.rpc.RetryInfo detail. Account limits answer
 //   RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure detail.
 // - OAuth sign in uses two plain HTTP routes, because a browser redirect cannot be an RPC:

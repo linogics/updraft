@@ -10,6 +10,7 @@ import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
+import { CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
 
 export interface ContractEnv {
   /** Server address, any path prefix stays. Not needed with a `transport`. */
@@ -45,6 +46,15 @@ async function unlimited<T>(call: () => Promise<T>): Promise<T> {
       await new Promise((r) => setTimeout(r, 1500));
     }
   }
+}
+
+/** A cursor no server has handed out: unknown text, and a number far above any counter. */
+const UNKNOWN_CURSORS = ['contract~unknown~cursor', String(Number.MAX_SAFE_INTEGER)];
+
+/** Expects INVALID_ARGUMENT with the reason CURSOR_EXPIRED. */
+async function expired(call: Promise<unknown>) {
+  const e = await fails(call, Code.InvalidArgument);
+  expect(e.findDetails(ErrorInfoSchema)[0]?.reason).toBe(CURSOR_EXPIRED);
 }
 
 /** Expects the call to fail with `code`. Returns the error for a look at its details. */
@@ -398,8 +408,8 @@ export function contractSuite(env: ContractEnv) {
       expect(await changes(Collection.FLIGHTS, end)).toEqual([]);
     });
 
-    it('answers INVALID_ARGUMENT for a bad or unknown cursor and a bad page size', async () => {
-      await fails(changes(Collection.FLIGHTS, 'contract~unknown~cursor'), Code.InvalidArgument);
+    it('answers CURSOR_EXPIRED for an unknown cursor and INVALID_ARGUMENT for a bad page size', async () => {
+      for (const cursor of UNKNOWN_CURSORS) await expired(changes(Collection.FLIGHTS, cursor));
       await fails(changes(Collection.FLIGHTS, '', limits.maxPage + 1), Code.InvalidArgument);
       await fails(changes(Collection.FLIGHTS, '', -1), Code.InvalidArgument);
     });
@@ -585,6 +595,12 @@ export function contractSuite(env: ContractEnv) {
 
       await fails(feed(`${prefix}-nope`), Code.NotFound);
       await fails(as().feed.getClubFixes({ clubId: `${prefix}-nope`, key: 'k' }), Code.NotFound);
+    });
+
+    it('answers CURSOR_EXPIRED for an unknown club feed cursor', async (ctx) => {
+      needClubs(ctx);
+
+      for (const cursor of UNKNOWN_CURSORS) await expired(feed(env.club ?? '', cursor));
     });
 
     it('shows a shared flight to the other member and an unshare as deleted', async (ctx) => {
