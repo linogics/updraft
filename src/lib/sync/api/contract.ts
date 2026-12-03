@@ -2,12 +2,16 @@
 // clients, so it works with any implementation. A group is skipped when the server does not announce its feature.
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
+import { straight } from '@linogics/updraft-analysis/domain/testing/tracks';
+import { BUILTIN_LEAGUES } from '@linogics/updraft-analysis/xc/builtinLeagues';
+import { solveFlight } from '@linogics/updraft-analysis/xc/solve';
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest';
 
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import { CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
@@ -34,6 +38,19 @@ async function collect<T>(stream: AsyncIterable<T>): Promise<T[]> {
   const out: T[] = [];
   for await (const m of stream) out.push(m);
   return out;
+}
+
+/** A server may score in the background, so a check is tried again until it passes or the time is up. */
+async function eventually<T>(check: () => Promise<T>, ms = 90_000): Promise<T> {
+  const end = Date.now() + ms;
+  for (;;) {
+    try {
+      return await check();
+    } catch (e) {
+      if (Date.now() > end) throw e;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
 }
 
 /** Auth calls are rate limited on real servers, so a RESOURCE_EXHAUSTED answer waits and tries again. */
@@ -101,7 +118,8 @@ export function contractSuite(env: ContractEnv) {
       account: createClient(AccountService, transport),
       sync: createClient(SyncService, transport),
       club: createClient(ClubService, transport),
-      feed: createClient(FeedService, transport)
+      feed: createClient(FeedService, transport),
+      league: createClient(LeagueService, transport)
     };
   };
 
@@ -856,6 +874,113 @@ export function contractSuite(env: ContractEnv) {
         await put(flight, { ...data, allowOriginal: true }, {}, shared.version, env.token2);
         const file = await as().feed.getClubOriginal({ clubId: id, key });
         expect(new TextDecoder().decode(file.content)).toBe('igc');
+      });
+
+      describe('league', () => {
+        const SLOW = 120_000;
+        // A short, sparse track the solver finishes fast.
+        const track = (lat: number) =>
+          straight(
+            { t: Date.UTC(2026, 6, 15, 10), lat, lon: 11.1, alt: 1500 },
+            { headingDeg: 90, speed: 10, climb: 0, duration: 1800, dt: 60 }
+          );
+
+        /** Shares a flight with a track with the club. Returns its club key and its fixes. */
+        async function shareTrack(clubId: string, token: string, o: { lat?: number; date?: string } = {}) {
+          const flight = newId();
+          const fixes = track(o.lat ?? 47.5);
+          const data = {
+            date: o.date ?? '2026-07-15',
+            pilot: 'Contract',
+            site: 'Contract Hill',
+            glider: 'Contract Wing',
+            sourceName: 'a.igc',
+            hasTrack: true,
+            clubs: [clubId],
+            club: { tag: flight }
+          };
+          await put(flight, data, {}, undefined, token);
+          await as(token).sync.putFixes({
+            flightId: flight,
+            fixes: fixes.map((f) => ({ time: f.t, lat: f.lat, lon: f.lon, alt: f.alt }))
+          });
+          const key = (await feed(clubId, '', token)).items.find((f) => summaryOf(f).tag === flight)?.key ?? '';
+          return { key, fixes };
+        }
+
+        it(
+          'ranks a shared flight with the score of the analysis package',
+          async (ctx) => {
+            needTwo(ctx, Feature.LEAGUE);
+
+            const { id, other } = await club();
+            const { key, fixes } = await shareTrack(id, env.token2!);
+            const rules = BUILTIN_LEAGUES.find((l) => l.id === 'XContest')!.rules;
+            const points = solveFlight(fixes, 'XContest', rules)?.points ?? 0;
+
+            const board = await eventually(async () => {
+              const r = await as().league.getLeaderboard({ clubId: id, league: 'XContest', season: 2026 });
+              expect(r.entries).toHaveLength(1);
+              return r;
+            });
+            expect(board.entries[0]).toMatchObject({ rank: 1, keys: [key], pilot: { id: other } });
+            expect(board.entries[0].points).toBeCloseTo(points, 1);
+            expect(board.analysisVersion).not.toBe('');
+
+            const other2025 = await as().league.getLeaderboard({ clubId: id, league: 'XContest', season: 2025 });
+            expect(other2025.entries).toEqual([]);
+            await fails(as().league.getLeaderboard({ clubId: id, league: 'nope', season: 2026 }), Code.InvalidArgument);
+            await fails(
+              as().league.getLeaderboard({ clubId: `${prefix}-nope`, league: 'XContest', season: 2026 }),
+              Code.NotFound
+            );
+          },
+          SLOW
+        );
+
+        it(
+          'groups flights of one day and site into a fly day',
+          async (ctx) => {
+            needTwo(ctx, Feature.FLY_DAYS);
+
+            const { id } = await club();
+            const a = await shareTrack(id, env.token);
+            const b = await shareTrack(id, env.token2!, { lat: 47.505 });
+            const c = await shareTrack(id, env.token2!, { date: '2026-07-16' });
+
+            const days = await eventually(async () => {
+              const r = await as().feed.listFlyDays({ clubId: id });
+              expect(r.flyDays.flatMap((d) => d.keys)).toHaveLength(3);
+              return r.flyDays;
+            });
+            expect(days.map((d) => [d.date, [...d.keys].sort()])).toEqual([
+              ['2026-07-16', [c.key]],
+              ['2026-07-15', [a.key, b.key].sort()]
+            ]);
+            expect(days[1].site).toBe('Contract Hill');
+          },
+          SLOW
+        );
+
+        it(
+          'lists the badges a member reached',
+          async (ctx) => {
+            needTwo(ctx, Feature.BADGES);
+
+            const { id, other } = await club();
+            const { key } = await shareTrack(id, env.token2!);
+
+            const badges = await eventually(async () => {
+              const r = await as().league.listPilotBadges({ clubId: id, userId: other });
+              expect(r.badges.find((x) => x.id === 'sites')).toBeDefined();
+              return r;
+            });
+            expect(badges.badges.find((x) => x.id === 'sites')).toMatchObject({ tier: 'bronze', value: 1, key });
+            expect(badges.analysisVersion).not.toBe('');
+            await fails(as().league.listPilotBadges({ clubId: id, userId: `${prefix}-nobody` }), Code.NotFound);
+          },
+          SLOW
+        );
       });
     });
   });

@@ -6,6 +6,12 @@ import "updraft/v1alpha1/auth.proto";
 
 // Scores computed by the server from shared flights, with the built-in leagues and badges only.
 // Every result names the analysis version that computed it.
+//
+// A server scores each club entry that has a track: the stored fixes, and `date`, `pilot`, `site` and `glider`
+// of the flight data. It never trusts the `club` summary of the flight. The rules are those of
+// `packages/analysis/src/club/league.ts`, a server in Node uses that package and any other server ports it.
+// Scores may come later than the share, a server may compute them in the background. A flight that cannot be
+// scored, or whose `date` is not YYYY-MM-DD, is left out and never fails the call.
 service LeagueService {
   // FEATURE_LEAGUE.
   rpc GetLeaderboard(GetLeaderboardRequest) returns (GetLeaderboardResponse) {
@@ -17,11 +23,14 @@ service LeagueService {
   }
 }
 
+// The pilots of the club ranked by the sum of the points of their best 6 flights of the season.
+// Pilots without points are left out. Equal sums share a rank. Entries come by points, then by pilot id. Of flights
+// with equal points the one with the smaller key counts first. Text is compared by code unit.
 message GetLeaderboardRequest {
   string club_id = 1;
-  // A built-in league id, for example `xcontest`.
+  // A built-in league id, for example `XContest`. Any other id answers INVALID_ARGUMENT.
   string league = 2;
-  // The calendar year.
+  // The calendar year of the flight `date`.
   int32 season = 3;
 }
 
@@ -29,8 +38,9 @@ message LeaderboardEntry {
   int32 rank = 1;
   User pilot = 2;
   double points = 3;
+  // Sum over the flights that count.
   double distance_km = 4;
-  // Flights that count.
+  // Flights that count, best first.
   repeated string keys = 5;
 }
 
@@ -39,8 +49,11 @@ message GetLeaderboardResponse {
   string analysis_version = 2;
 }
 
+// The built-in badges a member reached with the flights shared with this club. The XC figures come from the
+// `XContest` league. Only badges with a tier are listed.
 message ListPilotBadgesRequest {
   string club_id = 1;
+  // A member of the club. Anyone else answers NOT_FOUND.
   string user_id = 2;
 }
 

@@ -3,7 +3,9 @@ import pkg from '../package.json' with { type: 'json' };
 /** Version of the package. A result can name the code that computed it. */
 export const ANALYSIS_VERSION: string = pkg.version;
 
+export * from './badges/builtin.ts';
 export * from './badges/progress.ts';
+export * from './club/league.ts';
 export * from './club/stats.ts';
 export * from './domain/analysis/analyze.ts';
 export * from './domain/geo.ts';
