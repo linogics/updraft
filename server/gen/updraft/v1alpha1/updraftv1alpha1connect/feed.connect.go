@@ -54,7 +54,9 @@ type FeedServiceClient interface {
 	GetClubFixes(context.Context, *v1alpha1.GetClubFixesRequest) (*v1alpha1.GetClubFixesResponse, error)
 	// PERMISSION_DENIED unless the owner set `allowOriginal` on the flight.
 	GetClubOriginal(context.Context, *v1alpha1.GetClubOriginalRequest) (*v1alpha1.GetClubOriginalResponse, error)
-	// FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first.
+	// FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first. Flights with a track only.
+	// A flight joins a day when its `date` matches and its takeoff is at most 2 km from the first takeoff of the day.
+	// Within one date the bigger group comes first. Like the league, it may lag behind the share.
 	ListFlyDays(context.Context, *v1alpha1.ListFlyDaysRequest) (*v1alpha1.ListFlyDaysResponse, error)
 }
 
@@ -148,7 +150,9 @@ type FeedServiceHandler interface {
 	GetClubFixes(context.Context, *v1alpha1.GetClubFixesRequest) (*v1alpha1.GetClubFixesResponse, error)
 	// PERMISSION_DENIED unless the owner set `allowOriginal` on the flight.
 	GetClubOriginal(context.Context, *v1alpha1.GetClubOriginalRequest) (*v1alpha1.GetClubOriginalResponse, error)
-	// FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first.
+	// FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first. Flights with a track only.
+	// A flight joins a day when its `date` matches and its takeoff is at most 2 km from the first takeoff of the day.
+	// Within one date the bigger group comes first. Like the league, it may lag behind the share.
 	ListFlyDays(context.Context, *v1alpha1.ListFlyDaysRequest) (*v1alpha1.ListFlyDaysResponse, error)
 }
 

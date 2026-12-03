@@ -249,20 +249,22 @@ export const GetClubOriginalResponseSchema: GenMessage<GetClubOriginalResponse> 
  */
 export type FlyDay = Message<"updraft.v1alpha1.FlyDay"> & {
   /**
-   * Local date of the takeoff site, YYYY-MM-DD.
+   * The `date` of the flights, YYYY-MM-DD.
    *
    * @generated from field: string date = 1;
    */
   date: string;
 
   /**
-   * Name of the takeoff site, as the server found it.
+   * The `site` most flights of the group carry, compared without case. Empty when none has one.
    *
    * @generated from field: string site = 2;
    */
   site: string;
 
   /**
+   * Takeoff of the first flight of the group.
+   *
    * @generated from field: double lat = 3;
    */
   lat: number;
@@ -376,7 +378,9 @@ export const FeedService: GenService<{
     output: typeof GetClubOriginalResponseSchema;
   },
   /**
-   * FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first.
+   * FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first. Flights with a track only.
+   * A flight joins a day when its `date` matches and its takeoff is at most 2 km from the first takeoff of the day.
+   * Within one date the bigger group comes first. Like the league, it may lag behind the share.
    *
    * @generated from rpc updraft.v1alpha1.FeedService.ListFlyDays
    */

@@ -1,16 +1,20 @@
 // A minimal in-memory implementation of the core of the Connect sync spec. It is a test fixture that proves the spec
 // can be implemented and runs the contract suite in normal CI. Only password sign in of one fixed account and a
 // sign up that gives a fixed token are there. OAuth, CORS and most optional features are left out on purpose, so
-// their RPCs answer UNIMPLEMENTED. Club applications and club tags are opt-in, so the contract suite covers them.
+// their RPCs answer UNIMPLEMENTED. Club applications, club tags and the league are opt-in, so the contract suite
+// covers them.
 import { create } from '@bufbuild/protobuf';
 import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, type ConnectRouter, createConnectRouter, type HandlerContext } from '@connectrpc/connect';
 import { createFetchHandler } from '@connectrpc/connect/protocol';
+import type { ScoredFlight } from '@linogics/updraft-analysis/club/league';
+import { BUILTIN_LEAGUES } from '@linogics/updraft-analysis/xc/builtinLeagues';
 
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection, type Fix, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import { CURSOR_EXPIRED, ErrorInfoSchema, QuotaFailureSchema } from './retry';
@@ -28,6 +32,8 @@ export interface MemoryServerOptions {
   clubExtras?: boolean;
   /** Turns on FEATURE_USAGE and the account limits. 0 or missing means no limit. */
   limits?: { storageBytes?: number; flights?: number };
+  /** Turns on FEATURE_LEAGUE, FEATURE_FLY_DAYS and FEATURE_BADGES. Scores are computed when asked for. */
+  league?: boolean;
 }
 
 interface Stored {
@@ -160,6 +166,49 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
   const extra = () => {
     if (!extras) throw fail(Code.Unimplemented, 'Not offered');
   };
+
+  const leagueOn = () => {
+    if (!options.league) throw fail(Code.Unimplemented, 'Not offered');
+  };
+
+  // Loaded on first use. The solver changes built-in prototypes, which breaks fake IndexedDB in tests without a league.
+  const analysis = () => import('@linogics/updraft-analysis');
+
+  // By club, entry key, entry version, track length and league, so a new track or share scores again.
+  const scored = new Map<string, ScoredFlight>();
+
+  /** The shared flights of a club that have a track, scored with `league`. */
+  async function scoredFlights(c: MemoryClub, league: string): Promise<ScoredFlight[]> {
+    const out: ScoredFlight[] = [];
+    for (const e of c.entries) {
+      const track = fixes.get(fileKey(e.owner, e.flight));
+      const item = items.get(itemKey(e.owner, Collection.FLIGHTS, e.flight));
+      if (e.deleted || !e.hasTrack || !track?.length || !item) continue;
+
+      const cacheKey = `${c.id}/${e.key}/${e.seq}/${track.length}/${league}`;
+      let found = scored.get(cacheKey);
+      if (!found) {
+        const d = JSON.parse(decoder.decode(item.data)) as Record<string, unknown>;
+        const text = (v: unknown) => (typeof v === 'string' ? v : null);
+        const flight = {
+          id: e.flight,
+          sourceName: text(d.sourceName) ?? '',
+          pilot: text(d.pilot) ?? '',
+          glider: text(d.glider),
+          site: text(d.site),
+          date: text(d.date) ?? '',
+          fixes: track.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }))
+        };
+        const { scoreSharedFlight } = await analysis();
+        found = { key: e.key, owner: e.owner, ...(await scoreSharedFlight(flight, league)) };
+        scored.set(cacheKey, found);
+      }
+
+      out.push(found);
+    }
+
+    return out;
+  }
 
   const admin = (account: string, id: string) => {
     const c = club(account, id);
@@ -335,7 +384,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         features: [
           ...(options.clubs ? [Feature.CLUBS] : []),
           ...(extras ? [Feature.CLUB_APPLICATIONS, Feature.CLUB_TAGS] : []),
-          ...(options.limits ? [Feature.USAGE] : [])
+          ...(options.limits ? [Feature.USAGE] : []),
+          ...(options.league ? [Feature.LEAGUE, Feature.FLY_DAYS, Feature.BADGES] : [])
         ],
         limits: { ...LIMITS, maxItemBytes: BigInt(LIMITS.maxItemBytes), maxTrackBytes: BigInt(LIMITS.maxTrackBytes) }
       })
@@ -704,6 +754,42 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         const file = originals.get(fileKey(e.owner, e.flight));
         if (!file) throw fail(Code.NotFound, 'No original');
         return file;
+      },
+      async listFlyDays(req, ctx) {
+        leagueOn();
+        const c = club(who(ctx), req.clubId);
+        const size = pageSize(req.pageSize);
+        const start = req.pageToken ? Number(req.pageToken) : 0;
+        if (!Number.isInteger(start) || start < 0) throw fail(Code.InvalidArgument, 'Bad page token');
+
+        const { BADGE_LEAGUE, flyDays } = await analysis();
+        const days = flyDays(await scoredFlights(c, BADGE_LEAGUE));
+        const end = start + size;
+        return { flyDays: days.slice(start, end), nextPageToken: end < days.length ? String(end) : '' };
+      }
+    });
+
+    router.service(LeagueService, {
+      async getLeaderboard(req, ctx) {
+        leagueOn();
+        const c = club(who(ctx), req.clubId);
+        if (!BUILTIN_LEAGUES.some((l) => l.id === req.league)) throw fail(Code.InvalidArgument, 'Unknown league');
+
+        const { ANALYSIS_VERSION, leaderboard } = await analysis();
+        const rows = leaderboard(await scoredFlights(c, req.league), req.season);
+        return {
+          entries: rows.map(({ owner, ...r }) => ({ ...r, pilot: user(owner) })),
+          analysisVersion: ANALYSIS_VERSION
+        };
+      },
+      async listPilotBadges(req, ctx) {
+        leagueOn();
+        const c = club(who(ctx), req.clubId);
+        if (!c.members.has(req.userId)) throw fail(Code.NotFound, 'Not found');
+
+        const { ANALYSIS_VERSION, BADGE_LEAGUE, pilotBadges } = await analysis();
+        const mine = (await scoredFlights(c, BADGE_LEAGUE)).filter((f) => f.owner === req.userId);
+        return { badges: pilotBadges(mine), analysisVersion: ANALYSIS_VERSION };
       }
     });
 

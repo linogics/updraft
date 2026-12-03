@@ -15,6 +15,9 @@ export const file_updraft_v1alpha1_league: GenFile = /*@__PURE__*/
   fileDesc("Ch11cGRyYWZ0L3YxYWxwaGExL2xlYWd1ZS5wcm90bxIQdXBkcmFmdC52MWFscGhhMSJIChVHZXRMZWFkZXJib2FyZFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRIOCgZsZWFndWUYAiABKAkSDgoGc2Vhc29uGAMgASgFInoKEExlYWRlcmJvYXJkRW50cnkSDAoEcmFuaxgBIAEoBRIlCgVwaWxvdBgCIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuVXNlchIOCgZwb2ludHMYAyABKAESEwoLZGlzdGFuY2Vfa20YBCABKAESDAoEa2V5cxgFIAMoCSJnChZHZXRMZWFkZXJib2FyZFJlc3BvbnNlEjMKB2VudHJpZXMYASADKAsyIi51cGRyYWZ0LnYxYWxwaGExLkxlYWRlcmJvYXJkRW50cnkSGAoQYW5hbHlzaXNfdmVyc2lvbhgCIAEoCSI6ChZMaXN0UGlsb3RCYWRnZXNSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCSI9CgVCYWRnZRIKCgJpZBgBIAEoCRIMCgR0aWVyGAIgASgJEg0KBXZhbHVlGAMgASgBEgsKA2tleRgEIAEoCSJcChdMaXN0UGlsb3RCYWRnZXNSZXNwb25zZRInCgZiYWRnZXMYASADKAsyFy51cGRyYWZ0LnYxYWxwaGExLkJhZGdlEhgKEGFuYWx5c2lzX3ZlcnNpb24YAiABKAky5gEKDUxlYWd1ZVNlcnZpY2USaAoOR2V0TGVhZGVyYm9hcmQSJy51cGRyYWZ0LnYxYWxwaGExLkdldExlYWRlcmJvYXJkUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuR2V0TGVhZGVyYm9hcmRSZXNwb25zZSIDkAIBEmsKD0xpc3RQaWxvdEJhZGdlcxIoLnVwZHJhZnQudjFhbHBoYTEuTGlzdFBpbG90QmFkZ2VzUmVxdWVzdBopLnVwZHJhZnQudjFhbHBoYTEuTGlzdFBpbG90QmFkZ2VzUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_updraft_v1alpha1_auth]);
 
 /**
+ * The pilots of the club ranked by the sum of the points of their best 6 flights of the season.
+ * Pilots without points are left out. Equal sums share a rank.
+ *
  * @generated from message updraft.v1alpha1.GetLeaderboardRequest
  */
 export type GetLeaderboardRequest = Message<"updraft.v1alpha1.GetLeaderboardRequest"> & {
@@ -24,14 +27,14 @@ export type GetLeaderboardRequest = Message<"updraft.v1alpha1.GetLeaderboardRequ
   clubId: string;
 
   /**
-   * A built-in league id, for example `xcontest`.
+   * A built-in league id, for example `XContest`. Any other id answers INVALID_ARGUMENT.
    *
    * @generated from field: string league = 2;
    */
   league: string;
 
   /**
-   * The calendar year.
+   * The calendar year of the flight `date`.
    *
    * @generated from field: int32 season = 3;
    */
@@ -107,6 +110,9 @@ export const GetLeaderboardResponseSchema: GenMessage<GetLeaderboardResponse> = 
   messageDesc(file_updraft_v1alpha1_league, 2);
 
 /**
+ * The built-in badges a member reached with the flights shared with this club. The XC figures come from the
+ * `XContest` league. Only badges with a tier are listed.
+ *
  * @generated from message updraft.v1alpha1.ListPilotBadgesRequest
  */
 export type ListPilotBadgesRequest = Message<"updraft.v1alpha1.ListPilotBadgesRequest"> & {
@@ -116,6 +122,8 @@ export type ListPilotBadgesRequest = Message<"updraft.v1alpha1.ListPilotBadgesRe
   clubId: string;
 
   /**
+   * A member of the club. Anyone else answers NOT_FOUND.
+   *
    * @generated from field: string user_id = 2;
    */
   userId: string;
@@ -191,6 +199,11 @@ export const ListPilotBadgesResponseSchema: GenMessage<ListPilotBadgesResponse> 
 /**
  * Scores computed by the server from shared flights, with the built-in leagues and badges only.
  * Every result names the analysis version that computed it.
+ *
+ * A server scores each club entry that has a track: the stored fixes, and `date`, `pilot`, `site` and `glider`
+ * of the flight data. It never trusts the `club` summary of the flight. The rules are those of
+ * `packages/analysis/src/club/league.ts`, a server in Node uses that package and any other server ports it.
+ * Scores may come later than the share, a server may compute them in the background.
  *
  * @generated from service updraft.v1alpha1.LeagueService
  */

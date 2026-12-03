@@ -12,7 +12,8 @@ const transport = createRouterTransport(
     clubs: { 'club-1': { name: 'Test club', members: ['account-a', 'account-b'] } },
     signup: { token: 'token-c' },
     clubExtras: true,
-    limits: { storageBytes: 1_500_000 }
+    limits: { storageBytes: 1_500_000 },
+    league: true
   })
 );
 

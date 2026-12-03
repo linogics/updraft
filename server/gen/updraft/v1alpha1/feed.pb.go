@@ -487,12 +487,13 @@ func (x *GetClubOriginalResponse) GetName() string {
 
 type FlyDay struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Local date of the takeoff site, YYYY-MM-DD.
+	// The `date` of the flights, YYYY-MM-DD.
 	Date string `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`
-	// Name of the takeoff site, as the server found it.
-	Site string  `protobuf:"bytes,2,opt,name=site,proto3" json:"site,omitempty"`
-	Lat  float64 `protobuf:"fixed64,3,opt,name=lat,proto3" json:"lat,omitempty"`
-	Lon  float64 `protobuf:"fixed64,4,opt,name=lon,proto3" json:"lon,omitempty"`
+	// The `site` most flights of the group carry, compared without case. Empty when none has one.
+	Site string `protobuf:"bytes,2,opt,name=site,proto3" json:"site,omitempty"`
+	// Takeoff of the first flight of the group.
+	Lat float64 `protobuf:"fixed64,3,opt,name=lat,proto3" json:"lat,omitempty"`
+	Lon float64 `protobuf:"fixed64,4,opt,name=lon,proto3" json:"lon,omitempty"`
 	// Keys of the club flights of that day and site.
 	Keys          []string `protobuf:"bytes,5,rep,name=keys,proto3" json:"keys,omitempty"`
 	unknownFields protoimpl.UnknownFields

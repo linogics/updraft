@@ -21,12 +21,14 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The pilots of the club ranked by the sum of the points of their best 6 flights of the season.
+// Pilots without points are left out. Equal sums share a rank.
 type GetLeaderboardRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	ClubId string                 `protobuf:"bytes,1,opt,name=club_id,json=clubId,proto3" json:"club_id,omitempty"`
-	// A built-in league id, for example `xcontest`.
+	// A built-in league id, for example `XContest`. Any other id answers INVALID_ARGUMENT.
 	League string `protobuf:"bytes,2,opt,name=league,proto3" json:"league,omitempty"`
-	// The calendar year.
+	// The calendar year of the flight `date`.
 	Season        int32 `protobuf:"varint,3,opt,name=season,proto3" json:"season,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -212,10 +214,13 @@ func (x *GetLeaderboardResponse) GetAnalysisVersion() string {
 	return ""
 }
 
+// The built-in badges a member reached with the flights shared with this club. The XC figures come from the
+// `XContest` league. Only badges with a tier are listed.
 type ListPilotBadgesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ClubId        string                 `protobuf:"bytes,1,opt,name=club_id,json=clubId,proto3" json:"club_id,omitempty"`
-	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	ClubId string                 `protobuf:"bytes,1,opt,name=club_id,json=clubId,proto3" json:"club_id,omitempty"`
+	// A member of the club. Anyone else answers NOT_FOUND.
+	UserId        string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
