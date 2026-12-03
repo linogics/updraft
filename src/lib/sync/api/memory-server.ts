@@ -273,10 +273,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     const manual: object[] = [];
     for (const { id, data } of rows(Collection.FLIGHTS)) {
       const found = fixes.get(fileKey(account, id));
-      if (data.hasTrack !== true) manual.push({ ...data, id, hasTrack: false, manual: true });
-      else if (found) {
-        flights.push({ ...data, id, fixes: found.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt })) });
-      }
+      if (data.hasTrack !== true || !found) manual.push({ ...data, id, hasTrack: false, manual: true });
+      else flights.push({ ...data, id, fixes: found.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt })) });
     }
 
     return JSON.stringify({

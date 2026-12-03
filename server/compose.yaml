@@ -16,6 +16,9 @@ services:
       UPDRAFT_APP_ORIGINS: ${UPDRAFT_APP_ORIGINS:-}
       # The public https address of this server. The provider redirects back to <this>/auth/callback, so register that URL there.
       UPDRAFT_PUBLIC_URL: ${UPDRAFT_PUBLIC_URL:-}
+      # Optional limits per account, 0 means no limit. Storage counts the items and the track files.
+      UPDRAFT_LIMIT_STORAGE_BYTES: ${UPDRAFT_LIMIT_STORAGE_BYTES:-0}
+      UPDRAFT_LIMIT_FLIGHTS: ${UPDRAFT_LIMIT_FLIGHTS:-0}
     volumes:
       - pb_data:/pb/pb_data
 

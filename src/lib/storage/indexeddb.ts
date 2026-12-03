@@ -439,12 +439,15 @@ export class IndexedDbFlightRepository {
       this.listPlans()
     ]);
     const flights = (await Promise.all(tracks.map((t) => this.get(t.id)))).filter((f): f is Flight => !!f);
+    const withTrack = new Set(tracks.map((t) => t.id));
     return {
       app: 'updraft',
       version: 1,
       exportedAt: new Date().toISOString(),
       flights,
-      manual: summaries.filter((s) => !s.hasTrack),
+      manual: summaries
+        .filter((s) => !s.hasTrack || !withTrack.has(s.id))
+        .map((s): FlightSummary => ({ ...s, hasTrack: false, manual: true })),
       cameraPaths,
       routes,
       prefs: {}

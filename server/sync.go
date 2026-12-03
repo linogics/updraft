@@ -12,6 +12,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/filesystem"
 	"github.com/pocketbase/pocketbase/tools/types"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/proto"
 
 	pb "github.com/linogics/updraft/server/gen/updraft/v1alpha1"
@@ -120,6 +121,38 @@ func (s *syncSvc) GetItem(ctx context.Context, req *pb.GetItemRequest) (*pb.GetI
 	return &pb.GetItemResponse{Item: itemOf(r)}, nil
 }
 
+// usage is the storage in bytes (items and track files) and the number of flights of an account.
+func usage(app core.App, owner string) (bytes, flights int64, err error) {
+	err = app.DB().NewQuery(`SELECT
+		COALESCE((SELECT SUM(LENGTH(CAST(data AS BLOB))) FROM items WHERE owner = {:o}), 0) + COALESCE((SELECT SUM(size) FROM tracks WHERE owner = {:o}), 0),
+		(SELECT COUNT(*) FROM items WHERE owner = {:o} AND coll = 'flights' AND deleted = false)`).
+		Bind(dbx.Params{"o": owner}).Row(&bytes, &flights)
+	return
+}
+
+// over refuses a write that grows the usage past a limit. Writes that shrink it always pass.
+func (s *server) over(app core.App, owner string, addBytes int64, addFlight bool) error {
+	// The usage query scans the account, so skip it when this write cannot cross a limit.
+	if !(s.limitBytes > 0 && addBytes > 0) && !(s.limitFlights > 0 && addFlight) {
+		return nil
+	}
+	b, f, err := usage(app, owner)
+	if err != nil {
+		return err
+	}
+	var v []*errdetails.QuotaFailure_Violation
+	if l := s.limitBytes; l > 0 && addBytes > 0 && b+addBytes > l {
+		v = append(v, &errdetails.QuotaFailure_Violation{Subject: "storage_bytes", Description: "the storage limit of " + strconv.FormatInt(l, 10) + " bytes is reached"})
+	}
+	if l := s.limitFlights; l > 0 && addFlight && f+1 > l {
+		v = append(v, &errdetails.QuotaFailure_Violation{Subject: "flights", Description: "the limit of " + strconv.FormatInt(l, 10) + " flights is reached"})
+	}
+	if len(v) > 0 {
+		return failWith(connect.CodeResourceExhausted, "quota exceeded", &errdetails.QuotaFailure{Violations: v})
+	}
+	return nil
+}
+
 // write is the conditional write of PutItem (data not nil) and DeleteItem (data nil). It never merges.
 func (s *server) write(u *core.Record, coll, id string, data []byte, times map[string]float64, pre *pb.Precondition) (string, error) {
 	var ver string
@@ -153,6 +186,13 @@ func (s *server) write(u *core.Record, coll, id string, data []byte, times map[s
 			rec.Set("data", nil)
 			rec.Set("times", nil)
 		} else {
+			var old int
+			if cur != nil {
+				old = len(cur.GetString("data"))
+			}
+			if err := s.over(tx, u.Id, int64(len(data)-old), coll == "flights" && (cur == nil || cur.GetBool("deleted"))); err != nil {
+				return err
+			}
 			_ = json.Unmarshal(data, &body)
 			t, _ := json.Marshal(times)
 			rec.Set("deleted", false)
@@ -244,6 +284,9 @@ func (s *server) putTrack(u *core.Record, flight, kind, mime, name string, conte
 		if find(tx, "tracks", "owner = {:o} && flight = {:f} && kind = {:k}", dbx.Params{"o": u.Id, "f": flight, "k": kind}) != nil {
 			return fail(connect.CodeAlreadyExists, "track exists")
 		}
+		if err := s.over(tx, u.Id, int64(len(content)), false); err != nil {
+			return err
+		}
 		file, err := filesystem.NewFileFromBytes(content, kind)
 		if err != nil {
 			return err
@@ -255,6 +298,7 @@ func (s *server) putTrack(u *core.Record, flight, kind, mime, name string, conte
 		t.Set("name", name)
 		t.Set("mime", mime)
 		t.Set("file", file)
+		t.Set("size", len(content))
 		return tx.Save(t)
 	}))
 }

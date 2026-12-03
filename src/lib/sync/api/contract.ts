@@ -487,6 +487,19 @@ export function contractSuite(env: ContractEnv) {
       expect(text).not.toContain(env.token);
     });
 
+    it('exports a flight without uploaded fixes as manual', async () => {
+      const id = newId();
+      await put(id, { hasTrack: true, date: '2024-05-04' }, {});
+
+      const chunks = await collect(as().account.exportAccount({}));
+      const text = new TextDecoder().decode(
+        chunks.reduce((all, c) => Uint8Array.from([...all, ...c.chunk]), new Uint8Array())
+      );
+      const backup = JSON.parse(text) as Record<string, { id?: string }[]>;
+      expect(backup.flights.find((f) => f.id === id)).toBeUndefined();
+      expect(backup.manual.find((f) => f.id === id)).toMatchObject({ hasTrack: false, manual: true });
+    });
+
     it('needs a token to export', async () => {
       await fails(collect(as(null).account.exportAccount({})), Code.Unauthenticated);
     });
