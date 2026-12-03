@@ -6,6 +6,7 @@ import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import type { SyncCollection } from '../types';
@@ -83,6 +84,39 @@ export interface ClubFlight {
 export interface ClubFlightPage {
   items: ClubFlight[];
   cursor: string | null;
+}
+export interface LeaderboardRow {
+  rank: number;
+  pilot: { id: string; name: string };
+  points: number;
+  distanceKm: number;
+  /** Keys of the flights that count, best first. */
+  keys: string[];
+}
+export interface Leaderboard {
+  entries: LeaderboardRow[];
+  analysisVersion: string;
+}
+export interface ServerBadge {
+  id: string;
+  tier: string;
+  value: number;
+  /** The club flight that set it. */
+  key: string;
+}
+export interface PilotBadges {
+  badges: ServerBadge[];
+  analysisVersion: string;
+}
+export interface FlyDay {
+  date: string;
+  site: string;
+  keys: string[];
+}
+export interface FlyDayPage {
+  days: FlyDay[];
+  /** Empty on the last page. */
+  next: string;
 }
 export interface Usage {
   storageBytes: number;
@@ -221,6 +255,7 @@ export class SyncApi {
   private readonly sync;
   private readonly club;
   private readonly feed;
+  private readonly league;
   private readonly account;
 
   constructor(private readonly opts: ApiOptions) {
@@ -241,6 +276,7 @@ export class SyncApi {
     this.sync = createClient(SyncService, transport);
     this.club = createClient(ClubService, transport);
     this.feed = createClient(FeedService, transport);
+    this.league = createClient(LeagueService, transport);
     this.account = createClient(AccountService, transport);
   }
 
@@ -469,6 +505,45 @@ export class SyncApi {
 
   deleteClubTag(clubId: string, name: string): Promise<void> {
     return this.run(async () => void (await this.club.deleteClubTag({ clubId, name })));
+  }
+
+  /** FEATURE_LEAGUE. A league id that is not built in answers INVALID_ARGUMENT. */
+  getLeaderboard(clubId: string, league: string, season: number): Promise<Leaderboard> {
+    return this.run(async () => {
+      const res = await this.league.getLeaderboard({ clubId, league, season });
+      return {
+        analysisVersion: res.analysisVersion,
+        entries: res.entries.map((e) => ({
+          rank: e.rank,
+          pilot: { id: e.pilot?.id ?? '', name: e.pilot?.name ?? '' },
+          points: e.points,
+          distanceKm: e.distanceKm,
+          keys: e.keys
+        }))
+      };
+    });
+  }
+
+  /** FEATURE_BADGES. */
+  listPilotBadges(clubId: string, userId: string): Promise<PilotBadges> {
+    return this.run(async () => {
+      const res = await this.league.listPilotBadges({ clubId, userId });
+      return {
+        analysisVersion: res.analysisVersion,
+        badges: res.badges.map(({ id, tier, value, key }) => ({ id, tier, value, key }))
+      };
+    });
+  }
+
+  /** FEATURE_FLY_DAYS. Newest day first, pass `next` of a page to get the following one. */
+  listFlyDays(clubId: string, pageToken = '', pageSize = 20): Promise<FlyDayPage> {
+    return this.run(async () => {
+      const res = await this.feed.listFlyDays({ clubId, pageToken, pageSize });
+      return {
+        days: res.flyDays.map(({ date, site, keys }) => ({ date, site, keys })),
+        next: res.nextPageToken
+      };
+    });
   }
 
   listClubFlights(

@@ -9,8 +9,11 @@
   import { clubStudioHref, inviteToken, type ValidClubEntry } from '#lib/club';
   import { formatCategory } from '#lib/club/format';
   import { CATEGORIES, type Category, type Medal, rankings } from '#lib/club/rankings';
+  import { loadServerBadges, type ServerBadgeRow } from '#lib/club/serverBadges';
   import TierMedal from '#lib/components/badges/TierMedal.svelte';
   import ClubDialog from '#lib/components/club/ClubDialog.svelte';
+  import ClubFlyDays from '#lib/components/club/ClubFlyDays.svelte';
+  import ClubLeaderboard from '#lib/components/club/ClubLeaderboard.svelte';
   import ClubManage from '#lib/components/club/ClubManage.svelte';
   import JoinClub from '#lib/components/club/JoinClub.svelte';
   import { m } from '#lib/paraglide/messages';
@@ -27,7 +30,7 @@
   let entries = $state.raw<ValidClubEntry[]>([]);
   let loading = $state(true);
   let error = $state('');
-  let view = $state<'rankings' | 'flights' | 'badges' | 'manage'>('rankings');
+  let view = $state<'rankings' | 'flights' | 'badges' | 'flydays' | 'manage'>('rankings');
   // The token of an invite link. A signed out pilot signs in in the logbook, so it waits in the session until then.
   let joinToken = $state('');
   let clubDialog: ClubDialog;
@@ -59,7 +62,25 @@
 
   // Only the viewer's own badge plugins count, labels are translated for the bundled ones.
   let defs = $state.raw<BadgeDef[]>([]);
-  const pilots = $derived(clubBadges(entries, defs));
+  const devicePilots = $derived(clubBadges(entries, defs));
+  // The badges the server computed, null while the server does not offer them or the call failed.
+  let serverPilots = $state.raw<ServerBadgeRow[] | null>(null);
+  const pilots = $derived(serverPilots ?? devicePilots);
+
+  $effect(() => {
+    const [id, ds, offered] = [clubId, defs, syncClient.hasBadges];
+    let current = true;
+    serverPilots = null;
+    if (!offered || !id || !ds.length) return;
+
+    void loadServerBadges(syncClient.clubsApi(), id, syncClient.userId, ds).then(
+      (r) => current && (serverPilots = r),
+      () => {
+        // The device badges stay.
+      }
+    );
+    return () => (current = false);
+  });
 
   $effect(() => {
     let current = true;
@@ -91,6 +112,7 @@
     rankings: () => m.club_tab_rankings(),
     flights: () => m.club_tab_flights(),
     badges: () => m.club_tab_badges(),
+    flydays: () => m.club_tab_fly_days(),
     manage: () => m.club_tab_manage()
   };
 
@@ -194,8 +216,13 @@
       <div class="bar">
         {#if clubs.length}
           <div class="seg" role="group" aria-label={m.club_views()}>
-            {#each ['rankings', 'flights', 'badges', 'manage'] as const as k (k)}
-              <button aria-pressed={view === k} onclick={() => (view = k)}>{VIEWS[k]()}</button>
+            {#each ['rankings', 'flights', 'badges', 'flydays', 'manage'] as const as k (k)}
+              {#if k !== 'flydays' || syncClient.hasFlyDays}<button
+                  aria-pressed={view === k}
+                  onclick={() => (view = k)}
+                >
+                  {VIEWS[k]()}
+                </button>{/if}
             {/each}
           </div>
         {/if}
@@ -227,9 +254,15 @@
     <p class="muted">{m.club_none()}</p>
   {:else if view === 'manage' && club}
     <ClubManage {club} onedit={() => clubDialog.open(club)} ontags={reloadTags} />
+  {:else if view === 'flydays' && syncClient.hasFlyDays}
+    <ClubFlyDays {clubId} {entries} />
   {:else if !entries.length}
     <p class="muted">{m.club_empty()}</p>
   {:else if view === 'rankings'}
+    {#if syncClient.hasLeague}
+      <ClubLeaderboard {clubId} onpilot={showFlightsOf} />
+      <h2>{m.club_device_rankings()}</h2>
+    {/if}
     <p class="muted">{m.club_all_time()}</p>
     <div class="cards">
       {#each CATEGORIES.filter((c) => ranks[c].length) as cat (cat)}

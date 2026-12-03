@@ -47,8 +47,9 @@ export function clubFlightOf(entry: ValidClubEntry, fixes: Flight['fixes']): Fli
   return { id: entry.key, sourceName: '', pilot, glider, site, date, fixes };
 }
 
-/** Studio URL that opens one club flight read-only. */
-export const clubStudioHref = (clubId: string, key: string) => `/studio?${new URLSearchParams({ club: clubId, key })}`;
+/** Studio URL that opens club flights read-only. */
+export const clubStudioHref = (clubId: string, ...keys: string[]) =>
+  `/studio?${new URLSearchParams([['club', clubId], ...keys.map((k) => ['key', k])])}`;
 
 /** The link an admin hands out. The app opens it on the club page. */
 export const inviteLink = (origin: string, token: string) => `${origin}/club?${new URLSearchParams({ join: token })}`;
