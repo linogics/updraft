@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Fix, Phase } from '../model';
-import { chain, circle, straight } from '../testing/tracks';
-import { detectPhases } from './phases';
-import { computeSeries } from './series';
+import type { Fix, Phase } from '../model.ts';
+import { chain, circle, straight } from '../testing/tracks.ts';
+import { detectPhases } from './phases.ts';
+import { computeSeries } from './series.ts';
 
 function phasesOf(fixes: Fix[]): Phase[] {
   return detectPhases(fixes, computeSeries(fixes).heading);

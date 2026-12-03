@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Fix } from './model';
-import { detectTakeoffLanding } from './takeoffLanding';
+import type { Fix } from './model.ts';
+import { detectTakeoffLanding } from './takeoffLanding.ts';
 
 const rep = (v: boolean, n: number) => Array<boolean>(n).fill(v);
 

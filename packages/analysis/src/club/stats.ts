@@ -1,6 +1,6 @@
-import { analyzeFlight } from '../domain/analysis/analyze';
-import type { Fix, Flight } from '../domain/model';
-import type { XcScore } from '../xc/types';
+import { analyzeFlight } from '../domain/analysis/analyze.ts';
+import type { Fix, Flight } from '../domain/model.ts';
+import type { XcScore } from '../xc/types.ts';
 
 /** What a shared flight tells the club without its track. Every ranking reads from here. */
 export interface ClubStats {

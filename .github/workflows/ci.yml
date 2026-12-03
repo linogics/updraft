@@ -37,6 +37,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Analysis package loads in plain Node
+        run: node -e "import('@linogics/updraft-analysis')"
 
   e2e:
     runs-on: ubuntu-latest

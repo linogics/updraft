@@ -4,6 +4,7 @@
   "exclude": ["src/service-worker.ts"],
   "compilerOptions": {
     "allowJs": true,
+    "allowImportingTsExtensions": true,
     "checkJs": true,
     "strict": true,
     "skipLibCheck": true,

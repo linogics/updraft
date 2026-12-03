@@ -1,11 +1,13 @@
 import IGCParser from 'igc-parser';
 
-import type { Fix, Flight } from './model';
+import type { Fix, Flight } from './model.ts';
 
 /** Thrown when the file has no usable fix. The app turns it into a translated message. */
 export class NoFixesError extends Error {
-  constructor(readonly sourceName: string) {
+  readonly sourceName: string;
+  constructor(sourceName: string) {
     super(`${sourceName}: no valid fixes found`);
+    this.sourceName = sourceName;
   }
 }
 

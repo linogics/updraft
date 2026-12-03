@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseIgc } from './igc';
-import { buildIgc } from './testing/igc-builder';
+import { parseIgc } from './igc.ts';
+import { buildIgc } from './testing/igc-builder.ts';
 
 const base = { lat: 47.5, lon: 11.1 };
 

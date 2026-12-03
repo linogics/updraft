@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Flight } from '../model';
-import { chain, circle, straight } from '../testing/tracks';
-import { analyzeFlight } from './analyze';
+import type { Flight } from '../model.ts';
+import { chain, circle, straight } from '../testing/tracks.ts';
+import { analyzeFlight } from './analyze.ts';
 
 describe('analyzeFlight', () => {
   const fixes = chain(

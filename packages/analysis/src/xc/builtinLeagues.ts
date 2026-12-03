@@ -1,4 +1,4 @@
-import type { LeagueRule } from './types';
+import type { LeagueRule } from './types.ts';
 
 /** A bundled league. Its id is the plain name stored since before leagues were plugins. */
 export interface BuiltinLeague {

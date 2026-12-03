@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Flight } from '../domain/model';
-import { chain, circle, straight } from '../domain/testing/tracks';
-import type { XcScore } from '../xc/types';
-import { computeClubStats } from './stats';
+import type { Flight } from '../domain/model.ts';
+import { chain, circle, straight } from '../domain/testing/tracks.ts';
+import type { XcScore } from '../xc/types.ts';
+import { computeClubStats } from './stats.ts';
 
 const { scoreFlight } = vi.hoisted(() => ({ scoreFlight: vi.fn() }));
 

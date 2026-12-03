@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Thermal } from '../model';
-import { chain, straight } from '../testing/tracks';
-import { climbKinds, extractTransitions, summarizeTransitions, transitionAlts } from './transitions';
+import type { Thermal } from '../model.ts';
+import { chain, straight } from '../testing/tracks.ts';
+import { climbKinds, extractTransitions, summarizeTransitions, transitionAlts } from './transitions.ts';
 
 /** Only the index range matters for transitions. */
 const th = (start: number, end: number) => ({ start, end }) as Thermal;
