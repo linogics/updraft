@@ -144,6 +144,11 @@ export class SyncClient {
     return !!this.session && this.capabilities?.features.includes(Feature.CLUBS) === true;
   }
 
+  /** The account id of the signed in pilot, empty when signed out. The members of a club list carry the same ids. */
+  get userId(): string {
+    return (this.session && this.store?.get()?.id) || '';
+  }
+
   /** True when signed in to a server that has club applications. */
   get hasApplications(): boolean {
     return this.hasClub && this.capabilities?.features.includes(Feature.CLUB_APPLICATIONS) === true;
@@ -295,6 +300,7 @@ export class SyncClient {
 
     const api = this.signedInApi();
     const lists = await Promise.all(this.clubs.map((c) => api.listClubTags(c.id).catch(() => [])));
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain data, not UI state
     return [...new Set(lists.flat())].sort();
   }
 

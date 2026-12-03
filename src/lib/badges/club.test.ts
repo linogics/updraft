@@ -23,6 +23,7 @@ const entry = (owner: string, pilot: string, date: string, durationS: number, mi
   owner,
   key: `${owner}${date}`,
   mine,
+  tags: [],
   stats: stats(pilot, date, durationS)
 });
 

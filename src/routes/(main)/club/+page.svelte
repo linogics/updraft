@@ -1,13 +1,18 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { replaceState } from '$app/navigation';
+  import { page } from '$app/state';
 
   import { clubBadges } from '#lib/badges/club';
   import { formatBadgeValue, labelOf, TIER_LABELS } from '#lib/badges/labels';
   import { loadBadgeGroups } from '#lib/badges/registry';
-  import { clubStudioHref, type ValidClubEntry } from '#lib/club';
+  import { clubStudioHref, inviteToken, type ValidClubEntry } from '#lib/club';
   import { formatCategory } from '#lib/club/format';
   import { CATEGORIES, type Category, type Medal, rankings } from '#lib/club/rankings';
   import TierMedal from '#lib/components/badges/TierMedal.svelte';
+  import ClubDialog from '#lib/components/club/ClubDialog.svelte';
+  import ClubManage from '#lib/components/club/ClubManage.svelte';
+  import JoinClub from '#lib/components/club/JoinClub.svelte';
   import { m } from '#lib/paraglide/messages';
   import type { BadgeDef } from '#lib/plugins/badgeKind';
   import { pluginPrefs } from '#lib/plugins/pluginPrefs.svelte';
@@ -15,19 +20,27 @@
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime, formatNumber } from '#lib/ui/format';
+  import { tagColor } from '#lib/ui/tagColor';
   import { formatDistance } from '#lib/ui/units';
   import { leagueLabel } from '#lib/xc/leagues';
 
   let entries = $state.raw<ValidClubEntry[]>([]);
   let loading = $state(true);
   let error = $state('');
-  let view = $state<'rankings' | 'flights' | 'badges'>('rankings');
+  let view = $state<'rankings' | 'flights' | 'badges' | 'manage'>('rankings');
+  // The token of an invite link. A signed out pilot signs in in the logbook, so it waits in the session until then.
+  let joinToken = $state('');
+  let clubDialog: ClubDialog;
+  // The club tags the Flights tab can filter by, next to the tags the flights carry.
+  let clubTags = $state.raw<string[]>([]);
+  let tag = $state('');
   // Owner id the Flights tab is limited to, empty for all pilots.
   let owner = $state('');
   // The club shown, the first one until the pilot picks another.
   let picked = $state('');
   const clubs = $derived(syncClient.clubs);
   const clubId = $derived(clubs.some((c) => c.id === picked) ? picked : (clubs[0]?.id ?? ''));
+  const club = $derived(clubs.find((c) => c.id === clubId));
 
   const u = $derived(unitPrefs.units);
   const league = $derived(leagueLabel(xcPrefs.league));
@@ -37,10 +50,11 @@
   // Newest flight first, the date alone is not unique, so the server order breaks ties.
   const newest = $derived(
     [...entries]
-      .filter((e) => !owner || e.owner === owner)
+      .filter((e) => (!owner || e.owner === owner) && (!tag || e.tags.includes(tag)))
       .reverse()
       .sort((a, b) => b.stats.date.localeCompare(a.stats.date))
   );
+  const tagChoices = $derived([...new Set([...clubTags, ...entries.flatMap((e) => e.tags)])].sort());
   const ownerName = $derived(entries.find((e) => e.owner === owner)?.stats.pilot ?? '');
 
   // Only the viewer's own badge plugins count, labels are translated for the bundled ones.
@@ -76,27 +90,55 @@
   const VIEWS = {
     rankings: () => m.club_tab_rankings(),
     flights: () => m.club_tab_flights(),
-    badges: () => m.club_tab_badges()
+    badges: () => m.club_tab_badges(),
+    manage: () => m.club_tab_manage()
   };
 
-  async function load() {
+  const PENDING = 'updraft_join';
+
+  // A slow answer of a club the pilot left again must not replace the current one.
+  let run = 0;
+
+  async function loadEntries(id: string) {
+    const mine = ++run;
     loading = true;
     error = '';
+
     try {
-      await syncClient.init();
-      if (syncClient.hasClub) await syncClient.refreshClubs();
-      entries = clubId ? await syncClient.clubEntries(clubId) : [];
+      const list = id && syncClient.hasClub ? await syncClient.clubEntries(id) : [];
+      const tags = id && syncClient.hasClubTags ? await syncClient.clubsApi().listClubTags(id) : [];
+      if (mine === run) {
+        entries = list;
+        clubTags = tags;
+      }
     } catch (e) {
-      error = m.club_error({ error: e instanceof Error ? e.message : String(e) });
+      if (mine === run) error = m.club_error({ error: e instanceof Error ? e.message : String(e) });
     } finally {
-      loading = false;
+      if (mine === run) loading = false;
     }
+  }
+
+  async function refresh() {
+    if (syncClient.hasClub) await syncClient.refreshClubs();
+    await loadEntries(clubId);
   }
 
   function pickClub(id: string) {
     picked = id;
     owner = '';
-    void load();
+    tag = '';
+  }
+
+  function created(c: { id: string }) {
+    pickClub(c.id);
+    view = 'manage';
+  }
+
+  function joined(id: string | null) {
+    // The token must not join again on a reload, the card stays to show the result.
+    sessionStorage.removeItem(PENDING);
+    void replaceState(page.url.pathname, {});
+    if (id) pickClub(id);
   }
 
   function showFlightsOf(o: string) {
@@ -104,7 +146,18 @@
     view = 'flights';
   }
 
-  onMount(() => void load());
+  // Reloads when the pilot picks, creates, joins or leaves a club, or signs in.
+  $effect(() => {
+    const id = clubId;
+    void syncClient.hasClub;
+    untrack(() => void loadEntries(id));
+  });
+
+  onMount(() => {
+    joinToken = inviteToken(location.search) || sessionStorage.getItem(PENDING) || '';
+    if (joinToken) sessionStorage.setItem(PENDING, joinToken);
+    void syncClient.init().then(() => syncClient.refreshClubs());
+  });
 </script>
 
 <svelte:head>
@@ -116,11 +169,13 @@
     <h1 class="sr">{m.club_title()}</h1>
     {#if syncClient.hasClub}
       <div class="bar">
-        <div class="seg" role="group" aria-label={m.club_views()}>
-          {#each ['rankings', 'flights', 'badges'] as const as k (k)}
-            <button aria-pressed={view === k} onclick={() => (view = k)}>{VIEWS[k]()}</button>
-          {/each}
-        </div>
+        {#if clubs.length}
+          <div class="seg" role="group" aria-label={m.club_views()}>
+            {#each ['rankings', 'flights', 'badges', 'manage'] as const as k (k)}
+              <button aria-pressed={view === k} onclick={() => (view = k)}>{VIEWS[k]()}</button>
+            {/each}
+          </div>
+        {/if}
         {#if clubs.length > 1}
           <span class="clubs">
             <label for="club-pick">{m.club_pick()}</label>
@@ -131,12 +186,15 @@
             </select>
           </span>
         {/if}
-        <button onclick={load} disabled={loading}>{m.club_refresh()}</button>
+        <button onclick={refresh} disabled={loading}>{m.club_refresh()}</button>
+        <button onclick={() => clubDialog.open()} disabled={syncClient.readOnly}>{m.club_new()}</button>
       </div>
     {/if}
   </header>
 
   <div role="alert">{error}</div>
+
+  {#if joinToken}<JoinClub token={joinToken} ondone={joined} />{/if}
 
   {#if !syncClient.ready || loading}
     <p class="muted" role="status">{m.club_loading()}</p>
@@ -144,6 +202,8 @@
     <p class="muted">{m.home_club_signin()}</p>
   {:else if !clubs.length}
     <p class="muted">{m.club_none()}</p>
+  {:else if view === 'manage' && club}
+    <ClubManage {club} onedit={() => clubDialog.open(club)} />
   {:else if !entries.length}
     <p class="muted">{m.club_empty()}</p>
   {:else if view === 'rankings'}
@@ -201,12 +261,21 @@
         <button onclick={() => (owner = '')}>{m.club_filter_clear()}</button>
       </p>
     {/if}
+    {#if syncClient.hasClubTags && tagChoices.length}
+      <p class="filter">
+        <label for="club-tag">{m.club_tag_filter()}</label>
+        <select id="club-tag" bind:value={tag}>
+          <option value="">{m.club_tag_all()}</option>
+          {#each tagChoices as t (t)}<option value={t}>{t}</option>{/each}
+        </select>
+      </p>
+    {/if}
     <table>
       <thead>
         <tr>
           <th>{m.export_row_pilot()}</th><th>{m.export_row_date()}</th><th class="hide">{m.export_row_site()}</th>
           <th class="num">{m.export_row_duration()}</th><th class="num hide">{m.logbook_col_distance()}</th>
-          <th class="num hide">{m.logbook_col_points()}</th>
+          <th class="num hide">{m.logbook_col_points()}</th><th class="hide">{m.logbook_tags()}</th>
         </tr>
       </thead>
       <tbody>
@@ -226,12 +295,17 @@
             <td class="num hide">
               {e.stats.xc?.league === xcPrefs.league ? formatNumber(e.stats.xc.points, 2) : '–'}
             </td>
+            <td class="hide">
+              {#each e.tags as t (t)}<span class="tag" style:--tag={tagColor(t)}>{t}</span>{/each}
+            </td>
           </tr>
         {/each}
       </tbody>
     </table>
   {/if}
 </div>
+
+<ClubDialog bind:this={clubDialog} onsaved={created} />
 
 <style>
   .club {
@@ -395,6 +469,14 @@
   td {
     padding: 6px var(--space-2);
     border-bottom: 1px solid var(--border);
+  }
+  .tag {
+    margin-right: 4px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--tag);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tag) 18%, transparent);
+    font-size: var(--text-sm);
   }
   .num {
     text-align: right;
