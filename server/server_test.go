@@ -151,7 +151,7 @@ func TestCapabilitiesAndAuth(t *testing.T) {
 	e := newEnv(t)
 	c := e.client("")
 	caps := must(pbc.NewMetaServiceClient(http.DefaultClient, e.url).GetCapabilities(ctx, &pb.GetCapabilitiesRequest{}))
-	if len(caps.Features) != 1 || caps.Features[0] != pb.Feature_FEATURE_CLUBS || caps.Limits.MaxPage != 200 || !caps.Auth.Signup {
+	if len(caps.Features) != 2 || caps.Features[0] != pb.Feature_FEATURE_CLUBS || caps.Features[1] != pb.Feature_FEATURE_USAGE || caps.Limits.MaxPage != 200 || !caps.Auth.Signup {
 		t.Fatalf("caps %v", caps)
 	}
 	p := e.pilot("a")
@@ -169,8 +169,6 @@ func TestCapabilitiesAndAuth(t *testing.T) {
 	wantCode(t, err, 0)
 	// Features beyond the core answer UNIMPLEMENTED.
 	_, err = pbc.NewSocialServiceClient(&http.Client{Transport: bearer{p.token}}, e.url).ListNotifications(ctx, &pb.ListNotificationsRequest{})
-	wantCode(t, err, connect.CodeUnimplemented)
-	_, err = p.acc.GetUsage(ctx, &pb.GetUsageRequest{})
 	wantCode(t, err, connect.CodeUnimplemented)
 }
 
@@ -608,7 +606,7 @@ func TestExportAccount(t *testing.T) {
 	if len(got.Flights) != 1 || got.Flights[0]["id"] != "f1" || len(got.Flights[0]["fixes"].([]any)) != 3000 {
 		t.Fatalf("flights %v", got.Flights)
 	}
-	if len(got.Manual) != 1 || got.Manual[0]["id"] != "m1" || got.Manual[0]["manual"] != true {
+	if len(got.Manual) != 2 || got.Manual[0]["id"] != "f2" || got.Manual[1]["id"] != "m1" || got.Manual[1]["manual"] != true {
 		t.Fatalf("manual %v", got.Manual)
 	}
 	if len(got.CameraPaths) != 1 || got.CameraPaths[0]["key"] != "cp" || len(got.Routes) != 1 || got.Routes[0]["id"] != "r1" {
@@ -616,5 +614,129 @@ func TestExportAccount(t *testing.T) {
 	}
 	if got.Prefs["units"] != "si" {
 		t.Fatalf("prefs %v", got.Prefs)
+	}
+}
+
+func TestExportMissingFixesAsManual(t *testing.T) {
+	e := newEnv(t)
+	a := e.pilot("a")
+	must(put(a, flights, "lost", `{"date":"2024-05-01","hasTrack":true}`, create()))
+	must(put(a, flights, "kept", `{"date":"2024-05-02","hasTrack":true}`, create()))
+	must(a.sync.PutFixes(ctx, &pb.PutFixesRequest{FlightId: "kept", Fixes: []*pb.Fix{{Time: 1, Lat: 47, Lon: 8, Alt: 1000}}}))
+
+	st := must(a.acc.ExportAccount(ctx, &pb.ExportAccountRequest{}))
+	var buf []byte
+	for st.Receive() {
+		buf = append(buf, st.Msg().Chunk...)
+	}
+	if err := st.Err(); err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Flights []map[string]any
+		Manual  []map[string]any
+	}
+	if err := json.Unmarshal(buf, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Flights) != 1 || got.Flights[0]["id"] != "kept" {
+		t.Fatalf("flights %v", got.Flights)
+	}
+	if len(got.Manual) != 1 || got.Manual[0]["id"] != "lost" || got.Manual[0]["hasTrack"] != false || got.Manual[0]["manual"] != true {
+		t.Fatalf("manual %v", got.Manual)
+	}
+	if _, ok := got.Manual[0]["fixes"]; ok {
+		t.Fatal("manual entry has fixes")
+	}
+}
+
+// violations lists the QuotaFailure subjects of a refused write.
+func violations(t *testing.T, err error) []string {
+	t.Helper()
+	ce := wantCode(t, err, connect.CodeResourceExhausted)
+	var out []string
+	for _, d := range ce.Details() {
+		m, err := d.Value()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, v := range m.(*errdetails.QuotaFailure).Violations {
+			out = append(out, v.Subject)
+		}
+	}
+	return out
+}
+
+func TestUsageCounts(t *testing.T) {
+	e := newEnv(t)
+	a := e.pilot("a")
+	u := must(a.acc.GetUsage(ctx, &pb.GetUsageRequest{}))
+	if u.StorageBytes != 0 || u.Flights != 0 || u.StorageLimitBytes != 0 || u.FlightsLimit != 0 {
+		t.Fatalf("empty %v", u)
+	}
+	v := must(put(a, flights, "f1", `{"a":1}`, create())).Version
+	must(put(a, pb.Collection_COLLECTION_ROUTES, "r1", `{"b":2}`, create()))
+	must(a.sync.PutOriginal(ctx, &pb.PutOriginalRequest{FlightId: "f1", Content: []byte("igc")}))
+	u = must(a.acc.GetUsage(ctx, &pb.GetUsageRequest{}))
+	if u.StorageBytes != 7+7+3 || u.Flights != 1 {
+		t.Fatalf("usage %v", u)
+	}
+	// Another pilot does not count, a deleted flight and its track do not either.
+	must(put(e.pilot("b"), flights, "x", `{}`, create()))
+	must(a.sync.DeleteItem(ctx, &pb.DeleteItemRequest{Collection: flights, Id: "f1", Version: v}))
+	u = must(a.acc.GetUsage(ctx, &pb.GetUsageRequest{}))
+	if u.StorageBytes != 7 || u.Flights != 0 {
+		t.Fatalf("after delete %v", u)
+	}
+	_, err := e.client("").acc.GetUsage(ctx, &pb.GetUsageRequest{})
+	wantCode(t, err, connect.CodeUnauthenticated)
+}
+
+func TestStorageLimit(t *testing.T) {
+	e := newEnv(t)
+	e.s.limitBytes = 20
+	a := e.pilot("a")
+	v := must(put(a, flights, "f1", `{"a":"xxxxxxxx"}`, create())).Version // 16 bytes
+	_, err := put(a, flights, "f2", `{"a":"xxxxxxxx"}`, create())
+	if got := violations(t, err); len(got) != 1 || got[0] != "storage_bytes" {
+		t.Fatalf("violations %v", got)
+	}
+	_, err = a.sync.PutOriginal(ctx, &pb.PutOriginalRequest{FlightId: "f1", Content: []byte("12345")})
+	violations(t, err)
+	if u := must(a.acc.GetUsage(ctx, &pb.GetUsageRequest{})); u.StorageBytes != 16 || u.StorageLimitBytes != 20 {
+		t.Fatalf("usage %v", u)
+	}
+	// Writes that shrink the size pass, a grow past the limit does not.
+	v = must(put(a, flights, "f1", `{"a":"xxxx"}`, ver(v))).Version
+	_, err = put(a, flights, "f1", `{"a":"xxxxxxxxxxxxxxxxxxxxxxxx"}`, ver(v))
+	violations(t, err)
+	must(a.sync.DeleteItem(ctx, &pb.DeleteItemRequest{Collection: flights, Id: "f1", Version: v}))
+	must(put(a, flights, "f2", `{"a":"xxxxxxxx"}`, create()))
+	// The limit is per account.
+	must(put(e.pilot("b"), flights, "f1", `{"a":"xxxxxxxx"}`, create()))
+}
+
+func TestFlightsLimit(t *testing.T) {
+	e := newEnv(t)
+	e.s.limitFlights = 1
+	a := e.pilot("a")
+	v := must(put(a, flights, "f1", `{}`, create())).Version
+	_, err := put(a, flights, "f2", `{}`, create())
+	if got := violations(t, err); len(got) != 1 || got[0] != "flights" {
+		t.Fatalf("violations %v", got)
+	}
+	// Other collections and updates of the flight are not new flights.
+	must(put(a, pb.Collection_COLLECTION_ROUTES, "r1", `{}`, create()))
+	v = must(put(a, flights, "f1", `{"a":1}`, ver(v))).Version
+	// A deleted flight frees its place.
+	must(a.sync.DeleteItem(ctx, &pb.DeleteItemRequest{Collection: flights, Id: "f1", Version: v}))
+	must(put(a, flights, "f2", `{}`, create()))
+}
+
+func TestNoLimitNoRefusal(t *testing.T) {
+	e := newEnv(t)
+	a := e.pilot("a")
+	for i := range 5 {
+		must(put(a, flights, fmt.Sprint("f", i), `{"a":"xxxxxxxx"}`, create()))
 	}
 }

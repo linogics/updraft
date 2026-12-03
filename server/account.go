@@ -19,10 +19,21 @@ import (
 // exportChunk is the size of one ExportAccountResponse.
 const exportChunk = 64 << 10
 
-// accountSvc leaves GetUsage to the UNIMPLEMENTED default, the kit has no account limits.
 type accountSvc struct {
 	*server
 	pbc.UnimplementedAccountServiceHandler
+}
+
+func (s *accountSvc) GetUsage(ctx context.Context, _ *pb.GetUsageRequest) (*pb.GetUsageResponse, error) {
+	u, err := s.user(ctx)
+	if err != nil {
+		return nil, err
+	}
+	b, f, err := usage(s.app, u.Id)
+	if err != nil {
+		return nil, internal(err)
+	}
+	return &pb.GetUsageResponse{StorageBytes: b, StorageLimitBytes: s.limitBytes, Flights: f, FlightsLimit: s.limitFlights}, nil
 }
 
 func (s *accountSvc) DeleteAccount(ctx context.Context, r *pb.DeleteAccountRequest) (*pb.DeleteAccountResponse, error) {
@@ -151,22 +162,29 @@ func (s *accountSvc) export(owner string, w *chunker) error {
 		return err
 	}
 	// A flight is split in two lists, so the flights collection is read twice.
+	// A flight flagged with a track but without uploaded fixes is exported as manual.
+	missing := map[string]bool{}
 	flight := func(wantTrack bool) func(*core.Record) (any, error) {
 		return func(r *core.Record) (any, error) {
 			m := obj(r)
 			m["id"], _ = json.Marshal(r.GetString("iid"))
 			var has bool
 			_ = json.Unmarshal(m["hasTrack"], &has)
-			if has != wantTrack {
-				return nil, nil
-			}
+
 			if !wantTrack {
+				if has && !missing[r.GetString("iid")] {
+					return nil, nil
+				}
 				m["hasTrack"], m["manual"] = json.RawMessage("false"), json.RawMessage("true")
 				return m, nil
+			}
+			if !has {
+				return nil, nil
 			}
 			f, err := s.fixes(owner, r.GetString("iid"))
 			var ce *connect.Error
 			if errors.As(err, &ce) && ce.Code() == connect.CodeNotFound {
+				missing[r.GetString("iid")] = true
 				return nil, nil
 			}
 			if err != nil {

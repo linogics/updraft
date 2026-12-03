@@ -247,6 +247,19 @@ describe('manual entries, meta and backup', () => {
     expect(await replaced.get('other')).toBeUndefined();
   });
 
+  it('exports a flight whose track is missing as manual', async () => {
+    const name = `db-${crypto.randomUUID()}`;
+    const repo = new IndexedDbFlightRepository(name);
+    await repo.save(flight('a'));
+    const raw = await openDB(name);
+    await raw.delete('tracks', 'a');
+    raw.close();
+
+    const backup = await repo.exportAll();
+    expect(backup.flights).toEqual([]);
+    expect(backup.manual).toMatchObject([{ id: 'a', hasTrack: false, manual: true }]);
+  });
+
   it('caches xc scores per league and drops them with the flight or on replace', async () => {
     const score: XcScore = { league: 'FFVL', type: 'free', distance: 1000, multiplier: 1, points: 1, turnpoints: [] };
     const repo = fresh();

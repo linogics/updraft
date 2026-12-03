@@ -80,7 +80,7 @@ jobs:
       - run: docker build -t updraft-server server
       - name: Smoke test
         run: |
-          docker run -d --name pb -p 8090:8090 -e UPDRAFT_SIGNUP=true updraft-server
+          docker run -d --name pb -p 8090:8090 -e UPDRAFT_SIGNUP=true -e UPDRAFT_LIMIT_STORAGE_BYTES=2000000 updraft-server
           caps() { curl -fsS -X POST -H 'content-type: application/json' -d '{}' http://localhost:8090/updraft.v1alpha1.MetaService/GetCapabilities; }
           for i in $(seq 30); do caps && break; sleep 1; done
           caps

@@ -25,7 +25,7 @@ func (s *metaSvc) GetCapabilities(context.Context, *pb.GetCapabilitiesRequest) (
 	return &pb.GetCapabilitiesResponse{
 		Auth:     auth,
 		Limits:   &pb.Limits{MaxPage: maxPage, MaxItemBytes: maxItemBytes, MaxTrackBytes: maxTrackBytes},
-		Features: []pb.Feature{pb.Feature_FEATURE_CLUBS},
+		Features: []pb.Feature{pb.Feature_FEATURE_CLUBS, pb.Feature_FEATURE_USAGE},
 	}, nil
 }
 

@@ -101,6 +101,8 @@ go build -o updraft-server .
 | `UPDRAFT_SEED`        | `true` creates the test pilots `pilot-a@test.local` and `pilot-b@test.local` (password `secret-pass-1`) when the `users` collection is empty. For local tests only. |
 | `UPDRAFT_APP_ORIGINS` | The exact origins of the app, separated by commas. Required for OAuth sign in.                                                 |
 | `UPDRAFT_PUBLIC_URL`  | The public HTTPS address of the server. Required for OAuth sign in. If one of the two is missing, the app offers no provider.  |
+| `UPDRAFT_LIMIT_STORAGE_BYTES` | The storage limit per account in bytes, counted over the items and the track files. A write that grows the usage past it fails with `RESOURCE_EXHAUSTED`. The default is 0, no limit. |
+| `UPDRAFT_LIMIT_FLIGHTS` | The limit of flights per account. The default is 0, no limit. |
 
 With Docker Compose, put the variables in the shell or in a `.env` file next to `server/compose.yaml`. Then restart the server:
 
@@ -144,7 +146,7 @@ A pilot shares a flight when the pilot lists the club in `data.clubs` of the fli
 
 The records API of PocketBase is closed for all of these collections. The handlers run as the server and check ownership and membership in code.
 
-Not in the kit: kudos, comments, notifications, club applications with questions, club tags, league scores, fly days, badges, usage limits and watch streams. Account export and account delete work. These calls answer `UNIMPLEMENTED` and the server does not announce them.
+Not in the kit: kudos, comments, notifications, club applications with questions, club tags, league scores, fly days, badges and watch streams. Account export and account delete work. These calls answer `UNIMPLEMENTED` and the server does not announce them.
 
 ## Limits and conflicts
 

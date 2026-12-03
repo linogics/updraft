@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -35,6 +36,8 @@ type server struct {
 	app    core.App
 	authRL *limiter
 	signup func() bool
+	// limitBytes and limitFlights cap the usage of an account, 0 means no limit.
+	limitBytes, limitFlights int64
 }
 
 func newServer(app core.App) *server {
@@ -42,7 +45,23 @@ func newServer(app core.App) *server {
 		app:    app,
 		authRL: &limiter{window: 3 * time.Second, max: 2},
 		signup: func() bool { return os.Getenv("UPDRAFT_SIGNUP") == "true" },
+
+		limitBytes:   envInt("UPDRAFT_LIMIT_STORAGE_BYTES"),
+		limitFlights: envInt("UPDRAFT_LIMIT_FLIGHTS"),
 	}
+}
+
+// envInt reads a non-negative number. Unset means 0.
+func envInt(name string) int64 {
+	v := os.Getenv(name)
+	if v == "" {
+		return 0
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || n < 0 {
+		log.Fatalf("%s must be a number of 0 or more, got %q", name, v)
+	}
+	return n
 }
 
 type reqKey struct{}
