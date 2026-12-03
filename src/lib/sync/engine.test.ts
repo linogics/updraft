@@ -7,7 +7,7 @@ import { DEFAULT_TASK } from '../domain/task';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { SyncApi } from './api/http';
 import { SyncEngine } from './engine.svelte';
-import { ConflictError, OfflineError } from './errors';
+import { ConflictError } from './errors';
 import { createRemote } from './remote';
 import { BASE, changesOf, connect, newServer, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
 
@@ -55,23 +55,103 @@ describe('write through', () => {
     expect((await a.repo.get('f'))?.pilot).toBe('P');
   });
 
-  it('an unreachable server throws OfflineError and leaves the cache alone', async () => {
+  it('an unreachable server keeps the write local and pending', async () => {
     const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
     const api = new SyncApi({ url: BASE, token: () => TOKEN_A, fetch: () => Promise.reject(new TypeError('down')) });
     repo.setRemote(createRemote(api, repo));
 
-    await expect(repo.save(flight('f'))).rejects.toBeInstanceOf(OfflineError);
+    await repo.save(flight('f'));
 
-    expect(await repo.list()).toEqual([]);
-    expect(await repo.metas('flights')).toEqual([]);
+    expect((await repo.list()).map((f) => f.id)).toEqual(['f']);
+    expect(await repo.getMeta('flights', 'f')).toMatchObject({ version: '', pending: expect.any(Number) as number });
   });
 
-  it('navigator offline throws OfflineError without a request', async () => {
-    const a = device(newServer());
+  it('an offline write is pushed by the next sync run', async () => {
+    const handle = newServer();
+    const a = device(handle);
     vi.stubGlobal('navigator', { onLine: false });
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: true });
 
-    await expect(a.repo.save(flight('f'))).rejects.toBeInstanceOf(OfflineError);
+    await a.engine.syncNow();
+
+    expect(await changesOf(a.api)).toHaveLength(1);
+    expect(await a.api.getFixes('f')).toHaveLength(2);
+    expect((await a.repo.getMeta('flights', 'f'))?.pending).toBeUndefined();
+  });
+
+  it('a quota refused write stays local and goes up once there is room, oldest first', async () => {
+    const limits = { flights: 0 };
+    const handle = newServer({ limits });
+    const a = device(handle);
+    await a.repo.save(flight('x'));
+    limits.flights = 1;
+    await a.repo.save(flight('y'));
+    await a.repo.save(flight('z'));
+    expect((await a.repo.list()).map((f) => f.id).sort()).toEqual(['x', 'y', 'z']);
+
+    await a.engine.syncNow();
+    expect(a.engine.lastError).toBeTruthy();
+    expect(await changesOf(a.api)).toHaveLength(1);
+
+    limits.flights = 10;
+    await a.engine.syncNow();
+    expect((await changesOf(a.api)).map((i) => i.id)).toEqual(['x', 'y', 'z']);
+    expect(a.engine.lastError).toBeNull();
+  });
+
+  it('deleting a pending item the server never had stays local', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    vi.stubGlobal('navigator', { onLine: false });
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: true });
+
+    await a.repo.delete('f');
+
     expect(await a.repo.list()).toEqual([]);
+    expect(await changesOf(a.api)).toEqual([]);
+  });
+
+  it('a conflict on a pending item takes the server copy', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    const b = device(handle);
+    await a.repo.save(flight('f'));
+    await b.engine.syncNow();
+    vi.stubGlobal('navigator', { onLine: false });
+    await b.repo.updateMeta('f', { notes: 'offline' });
+    vi.stubGlobal('navigator', { onLine: true });
+    await a.repo.updateMeta('f', { pilot: 'from a' });
+
+    await expect(b.repo.updateMeta('f', { notes: 'again' })).rejects.toBeInstanceOf(ConflictError);
+
+    expect((await b.repo.summary('f'))?.pilot).toBe('from a');
+    expect((await b.repo.getMeta('flights', 'f'))?.pending).toBeUndefined();
+  });
+
+  it('an edit made while a retry is in flight stays pending and is pushed', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    vi.stubGlobal('navigator', { onLine: false });
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: true });
+
+    const put = a.api.putItem.bind(a.api);
+    vi.spyOn(a.api, 'putItem').mockImplementationOnce(async (...args) => {
+      const res = await put(...args);
+      // The edit lands while the request is still unanswered.
+      vi.stubGlobal('navigator', { onLine: false });
+      await a.repo.updateMeta('f', { notes: 'newer' });
+      vi.stubGlobal('navigator', { onLine: true });
+      return res;
+    });
+    await a.engine.syncNow();
+    expect((await a.repo.getMeta('flights', 'f'))?.pending).toBeDefined();
+    await a.engine.syncNow();
+
+    const item = (await changesOf(a.api))[0];
+    expect(item.data?.notes).toBe('newer');
   });
 
   it('a lost race loads the server item and throws ConflictError', async () => {

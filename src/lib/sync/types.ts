@@ -8,10 +8,12 @@ export interface SyncMeta {
   key: string;
   collection: SyncCollection;
   id: string;
-  /** The server version this device last saw. */
+  /** The server version this device last saw, empty when the server has no copy yet. */
   version: string;
   /** Client clock in ms per changed top level field. */
   times: Record<string, number>;
+  /** Set when the server refused the last write (quota or offline). Time it was queued, oldest is pushed first. */
+  pending?: number;
   /** Flights with a track only. The files are uploaded once. */
   tracksPushed?: { original: boolean; json: boolean };
 }
