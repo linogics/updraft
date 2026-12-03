@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 
-import { expect, type Page, test } from './fixtures';
+import type { Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
 import { EMAIL, mockServer, NAME, PASSWORD, SERVER } from './server';
 
 /** Adds one flight, connects and signs in. Returns the Sync panel. */
@@ -31,7 +33,7 @@ test('exports the account data as a backup file', async ({ page }) => {
   await sync.getByRole('button', { name: 'Export account data' }).click();
   const file = await (await download).path();
 
-  const backup = JSON.parse(await readFile(file, 'utf8'));
+  const backup = JSON.parse(await readFile(file, 'utf8')) as unknown;
   expect(backup).toMatchObject({ app: 'updraft', flights: [], manual: [{ pilot: 'Account Pilot' }] });
   await expect(sync.getByRole('status').filter({ hasText: 'Account data saved.' })).toBeVisible();
 });
