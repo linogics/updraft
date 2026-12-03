@@ -139,8 +139,8 @@ export function contractSuite(env: ContractEnv) {
     if (!hasClubs() || !env.token2 || !env.club) ctx.skip();
   };
 
-  const needTwo = (ctx: TestContext) => {
-    if (!hasClubs() || !env.token2) ctx.skip();
+  const needTwo = (ctx: TestContext, feature?: Feature) => {
+    if (!hasClubs() || !env.token2 || (feature !== undefined && !features.includes(feature))) ctx.skip();
   };
 
   beforeAll(async () => {
@@ -521,6 +521,76 @@ export function contractSuite(env: ContractEnv) {
 
         await as(env.token2).club.deleteClub({ clubId: id });
         await fails(as().club.listMembers({ clubId: id }), Code.NotFound);
+      });
+
+      it('takes the flights of a removed member out of the feed', async (ctx) => {
+        needTwo(ctx);
+
+        const { id, other } = await club();
+        const flight = newId();
+        await put(flight, { clubs: [id], club: { tag: flight } }, {}, undefined, env.token2);
+        const key = (await feed(id)).items.find((f) => summaryOf(f).tag === flight)?.key;
+        expect(key).toBeDefined();
+
+        const mid = (await feed(id)).cursor;
+        await as().club.removeMember({ clubId: id, userId: other });
+        expect((await feed(id, mid)).items.find((f) => f.key === key)?.deleted).toBe(true);
+      });
+
+      it('files an application when the club asks questions', async (ctx) => {
+        needTwo(ctx, Feature.CLUB_APPLICATIONS);
+
+        const questions = ['Your license?'];
+        const id = (await as().club.createClub({ name: `${prefix}-form`, questions })).club?.id ?? '';
+        clubsMade.push(id);
+        const token = (await as().club.createInvite({ clubId: id })).invite?.token ?? '';
+        expect((await as(env.token2).club.getInvite({ token })).questions).toEqual(questions);
+        await fails(as(env.token2).club.joinClub({ token, answers: [] }), Code.InvalidArgument);
+
+        const apply = async () => {
+          const r = await as(env.token2).club.joinClub({ token, answers: ['A'] });
+          expect(r.result.case).toBe('applicationId');
+          return r.result.value as string;
+        };
+
+        const first = await apply();
+        await fails(as(env.token2).club.listMembers({ clubId: id }), Code.NotFound);
+        const apps = (await as().club.listApplications({ clubId: id })).applications;
+        expect(apps.find((a) => a.id === first)).toMatchObject({ questions, answers: ['A'] });
+
+        await as().club.rejectApplication({ clubId: id, applicationId: first });
+        expect((await as().club.listApplications({ clubId: id })).applications).toEqual([]);
+        await fails(as(env.token2).club.listMembers({ clubId: id }), Code.NotFound);
+
+        await as().club.acceptApplication({ clubId: id, applicationId: await apply() });
+        expect((await as(env.token2).club.listClubs({})).clubs.find((c) => c.id === id)?.role).toBe(Role.MEMBER);
+        await fails(as(env.token2).club.listApplications({ clubId: id }), Code.PermissionDenied);
+        await fails(as().club.acceptApplication({ clubId: id, applicationId: first }), Code.NotFound);
+      });
+
+      it('keeps a tag list per club that admins write', async (ctx) => {
+        needTwo(ctx, Feature.CLUB_TAGS);
+
+        const { id } = await club();
+        const names = async (token = env.token) =>
+          (await as(token).club.listClubTags({ clubId: id })).tags.map((t) => t.name);
+
+        await as().club.putClubTag({ clubId: id, name: 'trip' });
+        await as().club.putClubTag({ clubId: id, name: 'cup' });
+        expect((await names(env.token2)).sort()).toEqual(['cup', 'trip']);
+        await fails(as(env.token2).club.putClubTag({ clubId: id, name: 'x' }), Code.PermissionDenied);
+        await fails(as(env.token2).club.deleteClubTag({ clubId: id, name: 'cup' }), Code.PermissionDenied);
+
+        await as().club.putClubTag({ clubId: id, name: 'tour', previousName: 'trip' });
+        await fails(as().club.putClubTag({ clubId: id, name: 'cup', previousName: 'tour' }), Code.AlreadyExists);
+        await fails(as().club.putClubTag({ clubId: id, name: 'y', previousName: 'nope' }), Code.NotFound);
+        await as().club.deleteClubTag({ clubId: id, name: 'cup' });
+        await fails(as().club.deleteClubTag({ clubId: id, name: 'cup' }), Code.NotFound);
+        expect(await names()).toEqual(['tour']);
+
+        const flight = newId();
+        await put(flight, { clubs: [id], club: { tag: flight }, tags: ['tour'] }, {}, undefined, env.token2);
+        expect((await feed(id)).items.find((f) => summaryOf(f).tag === flight)?.tags).toEqual(['tour']);
       });
 
       it('hides the original file unless the owner allows it', async (ctx) => {

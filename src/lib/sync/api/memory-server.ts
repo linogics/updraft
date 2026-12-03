@@ -1,7 +1,7 @@
 // A minimal in-memory implementation of the core of the Connect sync spec. It is a test fixture that proves the spec
 // can be implemented and runs the contract suite in normal CI. Only password sign in of one fixed account and a
-// sign up that gives a fixed token are there. OAuth, CORS and the optional features are left out on purpose, so
-// their RPCs answer UNIMPLEMENTED.
+// sign up that gives a fixed token are there. OAuth, CORS and most optional features are left out on purpose, so
+// their RPCs answer UNIMPLEMENTED. Club applications and club tags are opt-in, so the contract suite covers them.
 import { create } from '@bufbuild/protobuf';
 import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, type ConnectRouter, createConnectRouter, type HandlerContext } from '@connectrpc/connect';
@@ -23,6 +23,8 @@ export interface MemoryServerOptions {
   password?: { identity: string; password: string; token: string; name?: string };
   /** Turns on sign up, every valid sign up gets this token. The token must be one of `tokens`. */
   signup?: { token: string };
+  /** Turns on FEATURE_CLUB_APPLICATIONS and FEATURE_CLUB_TAGS. */
+  clubExtras?: boolean;
 }
 
 interface Stored {
@@ -48,6 +50,14 @@ interface ClubEntry {
   summary: Uint8Array;
   hasTrack: boolean;
   allowOriginal: boolean;
+  tags: string[];
+}
+
+interface Application {
+  id: string;
+  account: string;
+  answers: string[];
+  created: Date;
 }
 
 interface MemoryClub {
@@ -59,6 +69,8 @@ interface MemoryClub {
   invites: Map<string, Date>;
   entries: ClubEntry[];
   seq: number;
+  applications: Application[];
+  tags: string[];
 }
 
 const LIMITS = { maxPage: 100, maxItemBytes: 1_000_000, maxTrackBytes: 5_000_000 };
@@ -87,9 +99,13 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       members,
       invites: new Map(),
       entries: [],
-      seq: 0
+      seq: 0,
+      applications: [],
+      tags: []
     });
   }
+
+  const extras = options.clubExtras === true;
 
   // One counter for each account orders its writes. Its value is the cursor and the version.
   const counters = new Map<string, number>();
@@ -102,6 +118,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
   let clubCount = 0;
   let inviteCount = 0;
   let keyCount = 0;
+  let applicationCount = 0;
 
   const next = (account: string) => {
     const n = (counters.get(account) ?? 0) + 1;
@@ -127,6 +144,10 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     if (!c || !role) throw fail(Code.NotFound, 'Not found');
     return Object.assign(c, { role });
   }
+
+  const extra = () => {
+    if (!extras) throw fail(Code.Unimplemented, 'Not offered');
+  };
 
   const admin = (account: string, id: string) => {
     const c = club(account, id);
@@ -164,6 +185,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       club?: object;
       hasTrack?: boolean;
       allowOriginal?: boolean;
+      tags?: string[];
     };
     const shared = data.clubs ?? [];
 
@@ -182,7 +204,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
             deleted: true,
             summary: new Uint8Array(),
             hasTrack: false,
-            allowOriginal: false
+            allowOriginal: false,
+            tags: []
           }) - 1
         ];
       entry.seq = ++c.seq;
@@ -190,6 +213,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       entry.summary = wanted && data.club ? new TextEncoder().encode(JSON.stringify(data.club)) : new Uint8Array();
       entry.hasTrack = wanted && data.hasTrack === true;
       entry.allowOriginal = wanted && data.allowOriginal === true;
+      entry.tags = wanted && extras && Array.isArray(data.tags) ? data.tags.filter((t) => typeof t === 'string') : [];
     }
   }
 
@@ -229,7 +253,10 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     router.service(MetaService, {
       getCapabilities: () => ({
         auth: { password: !!options.password, signup: !!options.signup, oauth: [] },
-        features: options.clubs ? [Feature.CLUBS] : [],
+        features: [
+          ...(options.clubs ? [Feature.CLUBS] : []),
+          ...(extras ? [Feature.CLUB_APPLICATIONS, Feature.CLUB_TAGS] : [])
+        ],
         limits: { ...LIMITS, maxItemBytes: BigInt(LIMITS.maxItemBytes), maxTrackBytes: BigInt(LIMITS.maxTrackBytes) }
       })
     });
@@ -388,11 +415,14 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
           id: `club-${++clubCount}`,
           name: req.name,
           description: req.description,
-          questions: req.questions,
+          // A server without applications stores no questions.
+          questions: extras ? req.questions : [],
           members: new Map([[account, Role.OWNER]]),
           invites: new Map(),
           entries: [],
-          seq: 0
+          seq: 0,
+          applications: [],
+          tags: []
         };
         clubs.set(c.id, c);
         return { club: clubPb(c, account) };
@@ -427,8 +457,43 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       joinClub(req, ctx) {
         const account = who(ctx);
         const c = findInvite(req.token);
-        if (!c.members.has(account)) c.members.set(account, Role.MEMBER);
-        return { result: { case: 'club', value: clubPb(c, account) } };
+        if (c.members.has(account) || !c.questions.length) {
+          if (!c.members.has(account)) c.members.set(account, Role.MEMBER);
+          return { result: { case: 'club', value: clubPb(c, account) } };
+        }
+
+        if (req.answers.length !== c.questions.length) throw fail(Code.InvalidArgument, 'One answer per question');
+
+        // A second application replaces the first.
+        c.applications = c.applications.filter((a) => a.account !== account);
+        const id = `application-${++applicationCount}`;
+        c.applications.push({ id, account, answers: req.answers, created: new Date() });
+        return { result: { case: 'applicationId', value: id } };
+      },
+      listApplications(req, ctx) {
+        extra();
+        const c = admin(who(ctx), req.clubId);
+        return {
+          applications: c.applications.map((a) => ({
+            id: a.id,
+            pilot: user(a.account),
+            questions: c.questions,
+            answers: a.answers,
+            createTime: timestampFromDate(a.created)
+          }))
+        };
+      },
+      acceptApplication(req, ctx) {
+        extra();
+        const c = admin(who(ctx), req.clubId);
+        const a = takeApplication(c, req.applicationId);
+        if (!c.members.has(a.account)) c.members.set(a.account, Role.MEMBER);
+        return {};
+      },
+      rejectApplication(req, ctx) {
+        extra();
+        takeApplication(admin(who(ctx), req.clubId), req.applicationId);
+        return {};
       },
       listMembers(req, ctx) {
         const c = club(who(ctx), req.clubId);
@@ -473,6 +538,33 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         c.members.set(req.userId, Role.OWNER);
         c.members.set(account, Role.ADMIN);
         return {};
+      },
+      listClubTags(req, ctx) {
+        extra();
+        return { tags: club(who(ctx), req.clubId).tags.map((name) => ({ name })) };
+      },
+      putClubTag(req, ctx) {
+        extra();
+        const c = admin(who(ctx), req.clubId);
+        if (req.name.length < 1 || req.name.length > 100) throw fail(Code.InvalidArgument, 'A tag is 1 to 100 bytes');
+
+        if (req.previousName && req.previousName !== req.name) {
+          const i = c.tags.indexOf(req.previousName);
+          if (i < 0) throw fail(Code.NotFound, 'Not found');
+          if (c.tags.includes(req.name)) throw fail(Code.AlreadyExists, 'Tag exists');
+          c.tags[i] = req.name;
+        } else if (!c.tags.includes(req.name)) {
+          c.tags.push(req.name);
+        }
+
+        return {};
+      },
+      deleteClubTag(req, ctx) {
+        extra();
+        const c = admin(who(ctx), req.clubId);
+        if (!c.tags.includes(req.name)) throw fail(Code.NotFound, 'Not found');
+        c.tags = c.tags.filter((t) => t !== req.name);
+        return {};
       }
     });
 
@@ -489,7 +581,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
             mine: e.owner === account,
             version: String(e.seq),
             deleted: e.deleted,
-            ...(e.deleted ? {} : { summary: e.summary, hasTrack: e.hasTrack, allowOriginal: e.allowOriginal })
+            ...(e.deleted
+              ? {}
+              : { summary: e.summary, hasTrack: e.hasTrack, allowOriginal: e.allowOriginal, tags: e.tags })
           })),
           cursor
         }));
@@ -531,6 +625,13 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         return {};
       }
     });
+
+    function takeApplication(c: MemoryClub, id: string): Application {
+      const a = c.applications.find((x) => x.id === id);
+      if (!a) throw fail(Code.NotFound, 'Not found');
+      c.applications = c.applications.filter((x) => x !== a);
+      return a;
+    }
 
     function findInvite(token: string): MemoryClub {
       const c = [...clubs.values()].find((x) => (x.invites.get(token)?.getTime() ?? 0) > Date.now());

@@ -48,7 +48,8 @@ const (
 type AuthServiceClient interface {
 	// No token needed. Wrong email or password answers UNAUTHENTICATED.
 	SignIn(context.Context, *v1alpha1.SignInRequest) (*v1alpha1.SignInResponse, error)
-	// No token needed. Only when AuthMethods.signup is true. A taken email answers ALREADY_EXISTS.
+	// No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
+	// PERMISSION_DENIED.
 	SignUp(context.Context, *v1alpha1.SignUpRequest) (*v1alpha1.SignUpResponse, error)
 	// Ends the session of the token.
 	SignOut(context.Context, *v1alpha1.SignOutRequest) (*v1alpha1.SignOutResponse, error)
@@ -143,7 +144,8 @@ func (c *authServiceClient) DiscoverSignIn(ctx context.Context, req *v1alpha1.Di
 type AuthServiceHandler interface {
 	// No token needed. Wrong email or password answers UNAUTHENTICATED.
 	SignIn(context.Context, *v1alpha1.SignInRequest) (*v1alpha1.SignInResponse, error)
-	// No token needed. Only when AuthMethods.signup is true. A taken email answers ALREADY_EXISTS.
+	// No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
+	// PERMISSION_DENIED.
 	SignUp(context.Context, *v1alpha1.SignUpRequest) (*v1alpha1.SignUpResponse, error)
 	// Ends the session of the token.
 	SignOut(context.Context, *v1alpha1.SignOutRequest) (*v1alpha1.SignOutResponse, error)

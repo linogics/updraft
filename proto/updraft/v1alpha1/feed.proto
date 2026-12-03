@@ -40,7 +40,8 @@ message ClubFlight {
   bytes summary = 6;
   bool has_track = 7;
   bool allow_original = 8;
-  // FEATURE_CLUB_TAGS.
+  // FEATURE_CLUB_TAGS. The `tags` field of the flight data as written. The server does not check them against
+  // the club tag list.
   repeated string tags = 9;
   // FEATURE_SOCIAL.
   int32 kudos_count = 10;

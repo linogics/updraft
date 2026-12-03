@@ -35,12 +35,15 @@ service ClubService {
   }
   // Joins with an invite. When the club asks questions (FEATURE_CLUB_APPLICATIONS), this files an application.
   // A server without FEATURE_CLUB_APPLICATIONS stores no questions and joins at once.
+  // A member gets the club back. Answers that do not match the questions one to one answer INVALID_ARGUMENT.
+  // A new application of the same pilot replaces the open one.
   rpc JoinClub(JoinClubRequest) returns (JoinClubResponse);
 
   // FEATURE_CLUB_APPLICATIONS. Admins and the owner. Answers are never shown to members.
   rpc ListApplications(ListApplicationsRequest) returns (ListApplicationsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // Accept and reject close the application. A closed or unknown one answers NOT_FOUND.
   rpc AcceptApplication(AcceptApplicationRequest) returns (AcceptApplicationResponse);
   rpc RejectApplication(RejectApplicationRequest) returns (RejectApplicationResponse);
 
@@ -60,7 +63,10 @@ service ClubService {
   rpc ListClubTags(ListClubTagsRequest) returns (ListClubTagsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // Adds a tag, or renames `previous_name`. An unknown `previous_name` answers NOT_FOUND, a rename onto a
+  // tag that exists answers ALREADY_EXISTS. Adding a tag that exists changes nothing.
   rpc PutClubTag(PutClubTagRequest) returns (PutClubTagResponse);
+  // An unknown tag answers NOT_FOUND.
   rpc DeleteClubTag(DeleteClubTagRequest) returns (DeleteClubTagResponse);
 }
 

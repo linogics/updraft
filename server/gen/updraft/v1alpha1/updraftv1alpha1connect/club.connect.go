@@ -101,9 +101,13 @@ type ClubServiceClient interface {
 	// Works before joining. An unknown, revoked or expired token answers NOT_FOUND.
 	GetInvite(context.Context, *v1alpha1.GetInviteRequest) (*v1alpha1.GetInviteResponse, error)
 	// Joins with an invite. When the club asks questions (FEATURE_CLUB_APPLICATIONS), this files an application.
+	// A server without FEATURE_CLUB_APPLICATIONS stores no questions and joins at once.
+	// A member gets the club back. Answers that do not match the questions one to one answer INVALID_ARGUMENT.
+	// A new application of the same pilot replaces the open one.
 	JoinClub(context.Context, *v1alpha1.JoinClubRequest) (*v1alpha1.JoinClubResponse, error)
 	// FEATURE_CLUB_APPLICATIONS. Admins and the owner. Answers are never shown to members.
 	ListApplications(context.Context, *v1alpha1.ListApplicationsRequest) (*v1alpha1.ListApplicationsResponse, error)
+	// Accept and reject close the application. A closed or unknown one answers NOT_FOUND.
 	AcceptApplication(context.Context, *v1alpha1.AcceptApplicationRequest) (*v1alpha1.AcceptApplicationResponse, error)
 	RejectApplication(context.Context, *v1alpha1.RejectApplicationRequest) (*v1alpha1.RejectApplicationResponse, error)
 	ListMembers(context.Context, *v1alpha1.ListMembersRequest) (*v1alpha1.ListMembersResponse, error)
@@ -117,7 +121,10 @@ type ClubServiceClient interface {
 	TransferOwnership(context.Context, *v1alpha1.TransferOwnershipRequest) (*v1alpha1.TransferOwnershipResponse, error)
 	// FEATURE_CLUB_TAGS. Members read, admins and the owner write.
 	ListClubTags(context.Context, *v1alpha1.ListClubTagsRequest) (*v1alpha1.ListClubTagsResponse, error)
+	// Adds a tag, or renames `previous_name`. An unknown `previous_name` answers NOT_FOUND, a rename onto a
+	// tag that exists answers ALREADY_EXISTS. Adding a tag that exists changes nothing.
 	PutClubTag(context.Context, *v1alpha1.PutClubTagRequest) (*v1alpha1.PutClubTagResponse, error)
+	// An unknown tag answers NOT_FOUND.
 	DeleteClubTag(context.Context, *v1alpha1.DeleteClubTagRequest) (*v1alpha1.DeleteClubTagResponse, error)
 }
 
@@ -482,9 +489,13 @@ type ClubServiceHandler interface {
 	// Works before joining. An unknown, revoked or expired token answers NOT_FOUND.
 	GetInvite(context.Context, *v1alpha1.GetInviteRequest) (*v1alpha1.GetInviteResponse, error)
 	// Joins with an invite. When the club asks questions (FEATURE_CLUB_APPLICATIONS), this files an application.
+	// A server without FEATURE_CLUB_APPLICATIONS stores no questions and joins at once.
+	// A member gets the club back. Answers that do not match the questions one to one answer INVALID_ARGUMENT.
+	// A new application of the same pilot replaces the open one.
 	JoinClub(context.Context, *v1alpha1.JoinClubRequest) (*v1alpha1.JoinClubResponse, error)
 	// FEATURE_CLUB_APPLICATIONS. Admins and the owner. Answers are never shown to members.
 	ListApplications(context.Context, *v1alpha1.ListApplicationsRequest) (*v1alpha1.ListApplicationsResponse, error)
+	// Accept and reject close the application. A closed or unknown one answers NOT_FOUND.
 	AcceptApplication(context.Context, *v1alpha1.AcceptApplicationRequest) (*v1alpha1.AcceptApplicationResponse, error)
 	RejectApplication(context.Context, *v1alpha1.RejectApplicationRequest) (*v1alpha1.RejectApplicationResponse, error)
 	ListMembers(context.Context, *v1alpha1.ListMembersRequest) (*v1alpha1.ListMembersResponse, error)
@@ -498,7 +509,10 @@ type ClubServiceHandler interface {
 	TransferOwnership(context.Context, *v1alpha1.TransferOwnershipRequest) (*v1alpha1.TransferOwnershipResponse, error)
 	// FEATURE_CLUB_TAGS. Members read, admins and the owner write.
 	ListClubTags(context.Context, *v1alpha1.ListClubTagsRequest) (*v1alpha1.ListClubTagsResponse, error)
+	// Adds a tag, or renames `previous_name`. An unknown `previous_name` answers NOT_FOUND, a rename onto a
+	// tag that exists answers ALREADY_EXISTS. Adding a tag that exists changes nothing.
 	PutClubTag(context.Context, *v1alpha1.PutClubTagRequest) (*v1alpha1.PutClubTagResponse, error)
+	// An unknown tag answers NOT_FOUND.
 	DeleteClubTag(context.Context, *v1alpha1.DeleteClubTagRequest) (*v1alpha1.DeleteClubTagResponse, error)
 }
 

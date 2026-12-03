@@ -74,7 +74,8 @@ export type ClubFlight = Message<"updraft.v1alpha1.ClubFlight"> & {
   allowOriginal: boolean;
 
   /**
-   * FEATURE_CLUB_TAGS.
+   * FEATURE_CLUB_TAGS. The `tags` field of the flight data as written. The server does not check them against
+   * the club tag list.
    *
    * @generated from field: repeated string tags = 9;
    */
