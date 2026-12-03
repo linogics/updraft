@@ -1,5 +1,6 @@
 <script lang="ts">
   import { inviteLink } from '#lib/club';
+  import { clubError } from '#lib/club/errors';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
   import type { Club } from '#lib/sync/api/http';
@@ -24,7 +25,7 @@
       link = inviteLink(location.origin, invite.token);
       expires = invite.expires;
     } catch (e) {
-      error = m.club_action_error({ error: e instanceof Error ? e.message : String(e) });
+      error = clubError(e);
     } finally {
       busy = false;
     }

@@ -1,17 +1,19 @@
 <script lang="ts">
+  import { clubError } from '#lib/club/errors';
   import { m } from '#lib/paraglide/messages';
   import type { Club } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
   import { tagColor } from '#lib/ui/tagColor';
 
   /** Members read the list, admins and the owner change it. */
-  let { club }: { club: Club } = $props();
+  let { club, onchanged }: { club: Club; onchanged?: () => void } = $props();
 
   let tags = $state.raw<string[]>([]);
   // The rename field of each tag, keyed by the stored name.
   let names = $state<Record<string, string>>({});
   let added = $state('');
   let error = $state('');
+  let busy = $state(false);
   const writable = $derived(club.role !== 'member');
 
   async function load() {
@@ -19,19 +21,22 @@
       tags = await syncClient.clubsApi().listClubTags(club.id);
       names = Object.fromEntries(tags.map((t) => [t, t]));
     } catch (e) {
-      error = m.club_action_error({ error: e instanceof Error ? e.message : String(e) });
+      error = clubError(e);
     }
   }
 
   async function act(call: () => Promise<unknown>) {
     error = '';
+    busy = true;
     try {
       await call();
     } catch (e) {
-      error = m.club_action_error({ error: e instanceof Error ? e.message : String(e) });
+      error = clubError(e);
     }
 
     await load();
+    onchanged?.();
+    busy = false;
   }
 
   function add(e: SubmitEvent) {
@@ -57,7 +62,7 @@
           <button
             type="button"
             aria-label={m.club_tag_rename({ tag: t })}
-            disabled={syncClient.readOnly || !names[t]?.trim() || names[t].trim() === t}
+            disabled={syncClient.readOnly || busy || !names[t]?.trim() || names[t].trim() === t}
             onclick={() => act(() => syncClient.clubsApi().putClubTag(club.id, names[t].trim(), t))}
           >
             {m.club_tag_rename_button()}
@@ -65,7 +70,7 @@
           <button
             type="button"
             aria-label={m.club_tag_delete({ tag: t })}
-            disabled={syncClient.readOnly}
+            disabled={syncClient.readOnly || busy}
             onclick={() => act(() => syncClient.clubsApi().deleteClubTag(club.id, t))}
           >
             {m.common_delete()}
@@ -79,7 +84,7 @@
   {#if writable}
     <form onsubmit={add}>
       <input maxlength="100" autocomplete="off" aria-label={m.club_tag_new()} bind:value={added} />
-      <button type="submit" disabled={syncClient.readOnly || !added.trim()}>{m.club_tag_add()}</button>
+      <button type="submit" disabled={syncClient.readOnly || busy || !added.trim()}>{m.club_tag_add()}</button>
     </form>
   {/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}

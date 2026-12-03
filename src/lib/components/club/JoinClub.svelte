@@ -1,12 +1,24 @@
 <script lang="ts">
   import { Code } from '@connectrpc/connect';
 
+  import { clubError } from '#lib/club/errors';
   import { m } from '#lib/paraglide/messages';
   import { ApiError, type InviteInfo } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
 
   /** `ondone` runs after the pilot joined or applied, so the page can drop the token. */
-  let { token, ondone }: { token: string; ondone: (joinedClubId: string | null) => void } = $props();
+  let {
+    token,
+    ondone,
+    onclear,
+    ondismiss
+  }: {
+    token: string;
+    ondone: (joinedClubId: string | null) => void;
+    /** The token is of no use any more, so the page forgets it. */
+    onclear: () => void;
+    ondismiss: () => void;
+  } = $props();
 
   let info = $state.raw<InviteInfo | null>(null);
   let answers = $state<string[]>([]);
@@ -30,8 +42,10 @@
         },
         (e: unknown) => {
           if (!current) return;
-          if (e instanceof ApiError && e.code === Code.NotFound) invalid = true;
-          else error = m.club_action_error({ error: e instanceof Error ? e.message : String(e) });
+          if (e instanceof ApiError && e.code === Code.NotFound) {
+            invalid = true;
+            onclear();
+          } else error = clubError(e);
         }
       );
     return () => (current = false);
@@ -51,8 +65,10 @@
       info = null;
       ondone(res.kind === 'joined' ? res.club.id : null);
     } catch (err) {
-      if (err instanceof ApiError && err.code === Code.NotFound) invalid = true;
-      else error = m.club_action_error({ error: err instanceof Error ? err.message : String(err) });
+      if (err instanceof ApiError && err.code === Code.NotFound) {
+        invalid = true;
+        onclear();
+      } else error = clubError(err);
     } finally {
       busy = false;
     }
@@ -83,6 +99,7 @@
     <p class="muted" role="status">{m.club_loading()}</p>
   {/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
+  <button type="button" class="dismiss" onclick={ondismiss}>{m.common_close()}</button>
 </section>
 
 <style>
@@ -107,6 +124,9 @@
   }
   p {
     margin: 0;
+  }
+  .dismiss {
+    margin-top: var(--space-2);
   }
   .muted {
     color: var(--muted);

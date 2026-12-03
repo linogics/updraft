@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clubError } from '#lib/club/errors';
   import { m } from '#lib/paraglide/messages';
   import type { Club, ClubMember } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
@@ -14,6 +15,9 @@
 
   let members = $state.raw<ClubMember[]>([]);
   let error = $state('');
+  let busy = $state(false);
+  // Bumped after every action, so a role select shows the stored role again when the call failed.
+  let rev = $state(0);
   const sorted = $derived([...members].sort((a, b) => RANK[a.role] - RANK[b.role] || a.name.localeCompare(b.name)));
   const self = $derived(syncClient.userId);
   const name = (x: ClubMember) => x.name || m.sync_pilot_fallback();
@@ -22,19 +26,22 @@
     try {
       members = await syncClient.clubsApi().listMembers(club.id);
     } catch (e) {
-      error = m.club_action_error({ error: e instanceof Error ? e.message : String(e) });
+      error = clubError(e);
     }
   }
 
   async function act(call: () => Promise<unknown>) {
     error = '';
+    busy = true;
     try {
       await call();
     } catch (e) {
-      error = m.club_action_error({ error: e instanceof Error ? e.message : String(e) });
+      error = clubError(e);
     }
 
     await load();
+    rev++;
+    busy = false;
   }
 
   function remove(x: ClubMember) {
@@ -54,40 +61,42 @@
 
 <section aria-labelledby="club-members">
   <h2 id="club-members">{m.club_members()}</h2>
-  <ul>
-    {#each sorted as x (x.id)}
-      {@const other = x.id !== self}
-      <li>
-        <span class="who">
-          {name(x)}{#if !other}<em>{m.club_you()}</em>{/if}
-        </span>
-        {#if club.role !== 'member' && other && x.role !== 'owner'}
-          <select
-            aria-label={m.club_member_role({ pilot: name(x) })}
-            value={x.role}
-            disabled={syncClient.readOnly}
-            onchange={(e) =>
-              void act(() =>
-                syncClient.clubsApi().setRole(club.id, x.id, e.currentTarget.value === 'admin' ? 'admin' : 'member')
-              )}
-          >
-            <option value="member">{ROLES.member()}</option>
-            <option value="admin">{ROLES.admin()}</option>
-          </select>
-          <button type="button" disabled={syncClient.readOnly} onclick={() => remove(x)}>
-            {m.club_member_remove({ pilot: name(x) })}
-          </button>
-        {:else}
-          <span class="muted">{ROLES[x.role]()}</span>
-        {/if}
-        {#if club.role === 'owner' && other}
-          <button type="button" disabled={syncClient.readOnly} onclick={() => hand(x)}>
-            {m.club_member_owner({ pilot: name(x) })}
-          </button>
-        {/if}
-      </li>
-    {/each}
-  </ul>
+  {#key rev}
+    <ul>
+      {#each sorted as x (x.id)}
+        {@const other = x.id !== self}
+        <li>
+          <span class="who">
+            {name(x)}{#if !other}<em>{m.club_you()}</em>{/if}
+          </span>
+          {#if club.role !== 'member' && other && x.role !== 'owner'}
+            <select
+              aria-label={m.club_member_role({ pilot: name(x) })}
+              value={x.role}
+              disabled={syncClient.readOnly || busy}
+              onchange={(e) =>
+                void act(() =>
+                  syncClient.clubsApi().setRole(club.id, x.id, e.currentTarget.value === 'admin' ? 'admin' : 'member')
+                )}
+            >
+              <option value="member">{ROLES.member()}</option>
+              <option value="admin">{ROLES.admin()}</option>
+            </select>
+            <button type="button" disabled={syncClient.readOnly || busy} onclick={() => remove(x)}>
+              {m.club_member_remove({ pilot: name(x) })}
+            </button>
+          {:else}
+            <span class="muted">{ROLES[x.role]()}</span>
+          {/if}
+          {#if club.role === 'owner' && other}
+            <button type="button" disabled={syncClient.readOnly || busy} onclick={() => hand(x)}>
+              {m.club_member_owner({ pilot: name(x) })}
+            </button>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {/key}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </section>
 

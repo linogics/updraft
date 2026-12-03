@@ -134,17 +134,40 @@
     view = 'manage';
   }
 
-  function joined(id: string | null) {
-    // The token must not join again on a reload, the card stays to show the result.
+  // The token must not join again on a reload.
+  function clearToken() {
     sessionStorage.removeItem(PENDING);
     void replaceState(page.url.pathname, {});
+  }
+
+  // The card stays to show the result.
+  function joined(id: string | null) {
+    clearToken();
     if (id) pickClub(id);
+  }
+
+  function dismissJoin() {
+    clearToken();
+    joinToken = '';
+  }
+
+  async function reloadTags() {
+    try {
+      clubTags = await syncClient.clubsApi().listClubTags(clubId);
+    } catch {
+      // The filter keeps the tags it had.
+    }
   }
 
   function showFlightsOf(o: string) {
     owner = o;
     view = 'flights';
   }
+
+  // A tag that was deleted must not keep filtering the flights.
+  $effect(() => {
+    if (tag && !tagChoices.includes(tag)) tag = '';
+  });
 
   // Reloads when the pilot picks, creates, joins or leaves a club, or signs in.
   $effect(() => {
@@ -194,7 +217,7 @@
 
   <div role="alert">{error}</div>
 
-  {#if joinToken}<JoinClub token={joinToken} ondone={joined} />{/if}
+  {#if joinToken}<JoinClub token={joinToken} ondone={joined} onclear={clearToken} ondismiss={dismissJoin} />{/if}
 
   {#if !syncClient.ready || loading}
     <p class="muted" role="status">{m.club_loading()}</p>
@@ -203,7 +226,7 @@
   {:else if !clubs.length}
     <p class="muted">{m.club_none()}</p>
   {:else if view === 'manage' && club}
-    <ClubManage {club} onedit={() => clubDialog.open(club)} />
+    <ClubManage {club} onedit={() => clubDialog.open(club)} ontags={reloadTags} />
   {:else if !entries.length}
     <p class="muted">{m.club_empty()}</p>
   {:else if view === 'rankings'}

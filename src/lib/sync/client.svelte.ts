@@ -348,7 +348,7 @@ export class SyncClient {
   /** Runs a call that changes the clubs or the role of the pilot, then reads the list again. */
   private async changeClubs<T>(call: (api: SyncApi) => Promise<T>): Promise<T> {
     const result = await call(this.signedInApi());
-    await this.refreshClubs();
+    await this.refreshClubs(true);
     return result;
   }
 
@@ -536,15 +536,21 @@ export class SyncClient {
       .catch(() => {});
   }
 
-  /** Asks the server for the clubs of the pilot. */
-  async refreshClubs() {
+  /**
+   * Asks the server for the clubs of the pilot. A failure keeps the list that was there. It stays silent
+   * unless `strict` is set, because a server that fails here still syncs.
+   */
+  async refreshClubs(strict = false) {
     if (!this.session || !this.capabilities?.features.includes(Feature.CLUBS)) {
       this.clubs = [];
       return;
     }
 
-    // A server that fails here still syncs, the club just stays hidden.
-    this.clubs = await this.api!.listClubs().catch(() => []);
+    try {
+      this.clubs = await this.api!.listClubs();
+    } catch (e) {
+      if (strict) throw e;
+    }
   }
 
   /** Empties the cache. The listeners refresh like after a pull, so lists drop the records at once. */

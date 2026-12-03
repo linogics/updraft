@@ -439,6 +439,26 @@ describe('SyncClient clubs', () => {
     await client.disconnect();
   });
 
+  it('keeps the club list when a refresh fails and tells the caller that changed clubs', async () => {
+    let down = false;
+    const base = newServer({ clubs: { c1: { name: 'One', members: ['acc-a'] } } });
+    const handle = (req: Request) =>
+      down && req.url.endsWith('.ClubService/ListClubs') ? Response.error() : base(req);
+    const { client } = setup(handle as typeof base);
+    configure();
+    await client.init();
+    await client.signIn({ kind: 'password' }, LOGIN);
+    expect(client.clubs).toHaveLength(1);
+
+    down = true;
+    await client.refreshClubs();
+    expect(client.clubs).toHaveLength(1);
+
+    await expect(client.createClub({ name: 'Two', description: '', questions: [] })).rejects.toThrow();
+    expect(client.clubs).toHaveLength(1);
+    await client.disconnect();
+  });
+
   it('lists the tags of all clubs once, sorted', async () => {
     const { client } = await signedIn(true);
     const a = await client.createClub({ name: 'A', description: '', questions: [] });

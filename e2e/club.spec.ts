@@ -302,6 +302,10 @@ test('an invite link without questions joins at once and a bad link says so', as
 
   await page.goto('/club?join=nope');
   await expect(page.getByText('This invite link is not valid.')).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('updraft_join'))).toBeNull();
+
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByText('This invite link is not valid.')).toHaveCount(0);
 });
 
 test('an admin accepts and rejects applications', async ({ page }) => {

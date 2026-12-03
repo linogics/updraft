@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { Code } from '@connectrpc/connect';
+
+  import { clubError } from '#lib/club/errors';
   import { m } from '#lib/paraglide/messages';
-  import type { Club, ClubApplication } from '#lib/sync/api/http';
+  import { ApiError, type Club, type ClubApplication } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
 
   /** `onaccepted` runs after a pilot became a member. */
@@ -8,27 +11,31 @@
 
   let apps = $state.raw<ClubApplication[]>([]);
   let error = $state('');
+  let busy = $state(false);
   const name = (a: ClubApplication) => a.pilot.name || m.sync_pilot_fallback();
 
   async function load() {
     try {
       apps = await syncClient.clubsApi().listApplications(club.id);
     } catch (e) {
-      error = m.club_action_error({ error: e instanceof Error ? e.message : String(e) });
+      error = clubError(e);
     }
   }
 
   async function decide(a: ClubApplication, accept: boolean) {
     error = '';
+    busy = true;
     try {
       const api = syncClient.clubsApi();
       await (accept ? api.acceptApplication(club.id, a.id) : api.rejectApplication(club.id, a.id));
       if (accept) onaccepted?.();
     } catch (e) {
-      error = m.club_action_error({ error: e instanceof Error ? e.message : String(e) });
+      // Another admin closed it first, the reload shows that.
+      if (!(e instanceof ApiError && e.code === Code.NotFound)) error = clubError(e);
     }
 
     await load();
+    busy = false;
   }
 
   $effect(() => void load());
@@ -54,7 +61,7 @@
               type="button"
               class="primary"
               aria-label={m.club_app_accept_aria({ pilot: name(a) })}
-              disabled={syncClient.readOnly}
+              disabled={syncClient.readOnly || busy}
               onclick={() => decide(a, true)}
             >
               {m.club_app_accept()}
@@ -62,7 +69,7 @@
             <button
               type="button"
               aria-label={m.club_app_reject_aria({ pilot: name(a) })}
-              disabled={syncClient.readOnly}
+              disabled={syncClient.readOnly || busy}
               onclick={() => decide(a, false)}
             >
               {m.club_app_reject()}

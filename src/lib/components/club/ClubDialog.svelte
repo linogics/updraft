@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clubError } from '#lib/club/errors';
   import { m } from '#lib/paraglide/messages';
   import type { Club } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
@@ -45,14 +46,14 @@
       dialog.close();
       onsaved?.(club);
     } catch (err) {
-      error = m.club_action_error({ error: err instanceof Error ? err.message : String(err) });
+      error = clubError(err);
     } finally {
       busy = false;
     }
   }
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="club-dialog-title" closedby="any">
+<dialog bind:this={dialog} aria-labelledby="club-dialog-title" closedby="closerequest">
   <h1 id="club-dialog-title">{editing ? m.club_edit_title({ club: editing.name }) : m.club_new()}</h1>
   <form onsubmit={submit}>
     <label>{m.club_name()} <input required maxlength="100" autocomplete="off" bind:value={name} /></label>
