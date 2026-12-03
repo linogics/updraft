@@ -347,7 +347,8 @@ export const ListFlyDaysResponseSchema: GenMessage<ListFlyDaysResponse> = /*@__P
  */
 export const FeedService: GenService<{
   /**
-   * Streams the club feed since `cursor`, one page per message, and ends when caught up.
+   * Streams the club feed since `cursor`, one page per message, and ends when caught up. A cursor the server
+   * cannot serve answers CURSOR_EXPIRED, see the global rules.
    *
    * @generated from rpc updraft.v1alpha1.FeedService.ListClubFlights
    */

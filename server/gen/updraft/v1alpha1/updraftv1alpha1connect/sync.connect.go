@@ -57,7 +57,8 @@ const (
 // SyncServiceClient is a client for the updraft.v1alpha1.SyncService service.
 type SyncServiceClient interface {
 	// Streams the changes since `cursor`, one page per message, and ends when the client is caught up.
-	// A bad or unknown cursor answers INVALID_ARGUMENT. A broken stream resumes from the last cursor received.
+	// A cursor the server cannot serve answers CURSOR_EXPIRED, see the global rules. A broken stream resumes
+	// from the last cursor received.
 	ListChanges(context.Context, *v1alpha1.ListChangesRequest) (*connect.ServerStreamForClient[v1alpha1.ListChangesResponse], error)
 	GetItem(context.Context, *v1alpha1.GetItemRequest) (*v1alpha1.GetItemResponse, error)
 	// Creates or changes an item. See Precondition for the errors. A missing precondition or `data` over
@@ -239,7 +240,8 @@ func (c *syncServiceClient) WatchChanges(ctx context.Context, req *v1alpha1.Watc
 // SyncServiceHandler is an implementation of the updraft.v1alpha1.SyncService service.
 type SyncServiceHandler interface {
 	// Streams the changes since `cursor`, one page per message, and ends when the client is caught up.
-	// A bad or unknown cursor answers INVALID_ARGUMENT. A broken stream resumes from the last cursor received.
+	// A cursor the server cannot serve answers CURSOR_EXPIRED, see the global rules. A broken stream resumes
+	// from the last cursor received.
 	ListChanges(context.Context, *v1alpha1.ListChangesRequest, *connect.ServerStream[v1alpha1.ListChangesResponse]) error
 	GetItem(context.Context, *v1alpha1.GetItemRequest) (*v1alpha1.GetItemResponse, error)
 	// Creates or changes an item. See Precondition for the errors. A missing precondition or `data` over

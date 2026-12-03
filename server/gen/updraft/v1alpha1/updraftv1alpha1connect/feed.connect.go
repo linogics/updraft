@@ -48,7 +48,8 @@ const (
 
 // FeedServiceClient is a client for the updraft.v1alpha1.FeedService service.
 type FeedServiceClient interface {
-	// Streams the club feed since `cursor`, one page per message, and ends when caught up.
+	// Streams the club feed since `cursor`, one page per message, and ends when caught up. A cursor the server
+	// cannot serve answers CURSOR_EXPIRED, see the global rules.
 	ListClubFlights(context.Context, *v1alpha1.ListClubFlightsRequest) (*connect.ServerStreamForClient[v1alpha1.ListClubFlightsResponse], error)
 	GetClubFixes(context.Context, *v1alpha1.GetClubFixesRequest) (*v1alpha1.GetClubFixesResponse, error)
 	// PERMISSION_DENIED unless the owner set `allowOriginal` on the flight.
@@ -141,7 +142,8 @@ func (c *feedServiceClient) ListFlyDays(ctx context.Context, req *v1alpha1.ListF
 
 // FeedServiceHandler is an implementation of the updraft.v1alpha1.FeedService service.
 type FeedServiceHandler interface {
-	// Streams the club feed since `cursor`, one page per message, and ends when caught up.
+	// Streams the club feed since `cursor`, one page per message, and ends when caught up. A cursor the server
+	// cannot serve answers CURSOR_EXPIRED, see the global rules.
 	ListClubFlights(context.Context, *v1alpha1.ListClubFlightsRequest, *connect.ServerStream[v1alpha1.ListClubFlightsResponse]) error
 	GetClubFixes(context.Context, *v1alpha1.GetClubFixesRequest) (*v1alpha1.GetClubFixesResponse, error)
 	// PERMISSION_DENIED unless the owner set `allowOriginal` on the flight.

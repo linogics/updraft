@@ -27,7 +27,7 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
 | `NOT_FOUND`          | Unknown item, flight or file. Also a club the pilot is not a member of.                       |
 | `ALREADY_EXISTS`     | A create found the item, or a file was uploaded twice. An item write carries the current `Item`. |
 | `FAILED_PRECONDITION`| A stale version. It carries the current `Item`. Also an owner who leaves a club.              |
-| `INVALID_ARGUMENT`   | A bad cursor, page size, id, role or a file over the limit.                                   |
+| `INVALID_ARGUMENT`   | A bad page size, id, role or a file over the limit. A cursor the server cannot serve carries an `ErrorInfo` with the reason `CURSOR_EXPIRED`. |
 | `RESOURCE_EXHAUSTED` | A rate limit (`RetryInfo` detail) or an account limit (`QuotaFailure` detail).                |
 | `UNIMPLEMENTED`      | The feature is not offered.                                                                   |
 
@@ -36,6 +36,8 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
 - `COLLECTION_PREFS` holds one item per account, with the id `account`. Any other id answers `INVALID_ARGUMENT`.
 - `User.name` is only the name the pilot set. A server never derives it from the email. It is empty when not set.
 - `ExportAccount` streams the app backup file. The mapping from items to the file is in `account.proto`. A restore of the joined chunks works in the app as is.
+- A server never hands out a version or cursor twice, also not after a restore from a backup. One way is to number from the clock: the next number is `max(last + 1, now in microseconds)`. The kit does this.
+- A cursor the server cannot serve answers `INVALID_ARGUMENT` with an `ErrorInfo` of reason `CURSOR_EXPIRED` and domain `updraft`. That is a bad cursor, one the server never handed out, or one older than the deletes it still keeps. The app then pulls again from the start.
 - `AuthService.SignOut` ends the session when the server can. A server with stateless tokens may only check the token.
 
 ## Generate stubs

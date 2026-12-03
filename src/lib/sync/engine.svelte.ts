@@ -1,8 +1,7 @@
-import { Code } from '@connectrpc/connect';
-
 import { m } from '../paraglide/messages';
 import type { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { ApiError, type Item, QuotaError, type SyncApi } from './api/http';
+import { CURSOR_EXPIRED } from './api/retry';
 import { uploadTracks } from './remote';
 import { SYNC_COLLECTIONS, type SyncCollection } from './types';
 
@@ -114,8 +113,8 @@ export class SyncEngine {
         });
         return applied;
       } catch (e) {
-        // A cursor the server does not know any more means start again from the beginning.
-        if (e instanceof ApiError && e.code === Code.InvalidArgument && cursor !== null && !restarted) {
+        // A cursor the server cannot serve any more means start again from the beginning.
+        if (e instanceof ApiError && e.reason === CURSOR_EXPIRED && cursor !== null && !restarted) {
           cursor = null;
           restarted = true;
           continue;

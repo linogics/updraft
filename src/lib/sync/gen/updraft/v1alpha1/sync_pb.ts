@@ -610,7 +610,8 @@ export const CollectionSchema: GenEnum<Collection> = /*@__PURE__*/
 export const SyncService: GenService<{
   /**
    * Streams the changes since `cursor`, one page per message, and ends when the client is caught up.
-   * A bad or unknown cursor answers INVALID_ARGUMENT. A broken stream resumes from the last cursor received.
+   * A cursor the server cannot serve answers CURSOR_EXPIRED, see the global rules. A broken stream resumes
+   * from the last cursor received.
    *
    * @generated from rpc updraft.v1alpha1.SyncService.ListChanges
    */

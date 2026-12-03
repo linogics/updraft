@@ -13,7 +13,7 @@ import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection, type Fix, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
-import { QuotaFailureSchema } from './retry';
+import { CURSOR_EXPIRED, ErrorInfoSchema, QuotaFailureSchema } from './retry';
 
 export interface MemoryServerOptions {
   /** Maps a bearer token to an account id. */
@@ -86,6 +86,11 @@ const fail = (code: Code, message: string) => new ConnectError(message, code);
 const toPb = (s: Stored): Item => create(ItemSchema, s);
 const conflict = (code: Code, s: Stored) =>
   new ConnectError('Version conflict', code, undefined, [{ desc: ItemSchema, value: toPb(s) }]);
+
+const expired = () =>
+  new ConnectError('Unknown cursor', Code.InvalidArgument, undefined, [
+    { desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: CURSOR_EXPIRED, domain: 'updraft' }) }
+  ]);
 
 function isCounter(cursor: string, max: number) {
   return cursor === '' || (/^[0-9]+$/.test(cursor) && Number(cursor) <= max);
@@ -303,7 +308,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     max: number,
     map: (r: T[], c: string) => R
   ) {
-    if (!isCounter(cursor, max)) throw fail(Code.InvalidArgument, 'Bad cursor');
+    if (!isCounter(cursor, max)) throw expired();
 
     const found = rows.filter((r) => r.seq > Number(cursor || 0)).sort((a, b) => a.seq - b.seq);
     for (let i = 0; i < found.length; i += size) {

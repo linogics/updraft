@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto';
 
+import { Code } from '@connectrpc/connect';
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TASK } from '../domain/task';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
-import { SyncApi } from './api/http';
+import { ApiError, SyncApi } from './api/http';
 import { SyncEngine } from './engine.svelte';
 import { ConflictError } from './errors';
 import { createRemote } from './remote';
@@ -312,6 +313,19 @@ describe('SyncEngine', () => {
 
     expect(a.engine.status).toBe('idle');
     expect(await a.repo.summary('f')).toBeDefined();
+  });
+
+  it('keeps the cursor on an INVALID_ARGUMENT that is no expired cursor', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    await a.repo.setSyncState({ cursors: { flights: '1' } });
+    const spy = vi.spyOn(a.api, 'listChanges').mockRejectedValue(new ApiError('Bad page size', Code.InvalidArgument));
+
+    await a.engine.syncNow();
+
+    expect(a.engine.status).toBe('error');
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect((await a.repo.getSyncState()).cursors.flights).toBe('1');
   });
 
   it('resumes from the saved cursor when the stream breaks after the first page', async () => {

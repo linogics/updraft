@@ -8,7 +8,7 @@ import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import type { SyncCollection } from '../types';
-import { QuotaFailureSchema, retryDelayMs, RetryInfoSchema } from './retry';
+import { ErrorInfoSchema, QuotaFailureSchema, retryDelayMs, RetryInfoSchema } from './retry';
 
 export type Collection = SyncCollection;
 /** The synced collections and the one item of account prefs. */
@@ -81,11 +81,13 @@ const COLLECTIONS: Record<ItemCollection, Col> = {
   routes: Col.ROUTES
 };
 
-/** An answer the caller can act on, such as INVALID_ARGUMENT for a stale cursor. */
+/** An answer the caller can act on, such as INVALID_ARGUMENT with the reason CURSOR_EXPIRED. */
 export class ApiError extends Error {
   constructor(
     message: string,
-    readonly code: Code
+    readonly code: Code,
+    /** The google.rpc.ErrorInfo reason, when the server sent one. */
+    readonly reason?: string
   ) {
     super(message);
   }
@@ -407,7 +409,8 @@ export class SyncApi {
           throw new ApiError('Signed out, sign in again.', e.code);
         }
 
-        throw new ApiError(e.rawMessage || `The server answered ${Code[e.code]}.`, e.code);
+        const reason = e.findDetails(ErrorInfoSchema)[0]?.reason;
+        throw new ApiError(e.rawMessage || `The server answered ${Code[e.code]}.`, e.code, reason);
       }
     }
   }
