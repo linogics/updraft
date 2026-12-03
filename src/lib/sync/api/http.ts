@@ -1,9 +1,10 @@
+import { timestampDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
 
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
-import { ClubService } from '../gen/updraft/v1alpha1/club_pb';
+import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
@@ -33,9 +34,41 @@ export interface Session {
   token: string;
   user: { id: string; name: string };
 }
+export type ClubRole = 'member' | 'admin' | 'owner';
 export interface Club {
   id: string;
   name: string;
+  description: string;
+  /** The role of the signed in pilot. */
+  role: ClubRole;
+  /** Empty means an invite joins at once. */
+  questions: string[];
+}
+export interface ClubInput {
+  name: string;
+  description: string;
+  questions: string[];
+}
+export interface ClubMember {
+  id: string;
+  name: string;
+  role: ClubRole;
+}
+export interface Invite {
+  token: string;
+  expires: Date | null;
+}
+export interface InviteInfo {
+  name: string;
+  description: string;
+  questions: string[];
+}
+export type JoinResult = { kind: 'joined'; club: Club } | { kind: 'applied'; id: string };
+export interface ClubApplication {
+  id: string;
+  pilot: { id: string; name: string };
+  questions: string[];
+  answers: string[];
 }
 export interface ClubFlight {
   key: string;
@@ -44,6 +77,7 @@ export interface ClubFlight {
   version: string;
   deleted: boolean;
   hasTrack: boolean;
+  tags: string[];
   summary?: Fields | null;
 }
 export interface ClubFlightPage {
@@ -150,6 +184,26 @@ function conflictItem(e: unknown): Item | null {
 
   const [raw] = e.findDetails(ItemSchema);
   return (raw && toItem(raw)) || null;
+}
+
+const ROLES: Partial<Record<Role, ClubRole>> = {
+  [Role.MEMBER]: 'member',
+  [Role.ADMIN]: 'admin',
+  [Role.OWNER]: 'owner'
+};
+const ROLE_PB = { member: Role.MEMBER, admin: Role.ADMIN, owner: Role.OWNER } as const;
+
+const toClub = (c: { id: string; name: string; description: string; role: Role; questions: string[] }): Club => ({
+  id: c.id,
+  name: c.name,
+  description: c.description,
+  role: ROLES[c.role] ?? 'member',
+  questions: c.questions
+});
+
+function toClubRequired(c: Parameters<typeof toClub>[0] | undefined): Club {
+  if (!c?.id) throw new Error('The server sent an invalid club.');
+  return toClub(c);
 }
 
 const toFixes = (fixes: { time: number; lat: number; lon: number; alt: number }[]): TrackFix[] =>
@@ -317,7 +371,104 @@ export class SyncApi {
   }
 
   listClubs(): Promise<Club[]> {
-    return this.run(async () => (await this.club.listClubs({})).clubs.map((c) => ({ id: c.id, name: c.name })));
+    return this.run(async () => (await this.club.listClubs({})).clubs.map(toClub));
+  }
+
+  createClub(input: ClubInput): Promise<Club> {
+    return this.run(async () => toClubRequired((await this.club.createClub(input)).club));
+  }
+
+  updateClub(clubId: string, input: ClubInput): Promise<Club> {
+    return this.run(async () => toClubRequired((await this.club.updateClub({ clubId, ...input })).club));
+  }
+
+  deleteClub(clubId: string): Promise<void> {
+    return this.run(async () => void (await this.club.deleteClub({ clubId })));
+  }
+
+  createInvite(clubId: string): Promise<Invite> {
+    return this.run(async () => {
+      const { invite } = await this.club.createInvite({ clubId });
+      if (!invite?.token) throw new Error('The server sent an invalid invite.');
+      return { token: invite.token, expires: invite.expireTime ? timestampDate(invite.expireTime) : null };
+    });
+  }
+
+  /** Works before joining. NOT_FOUND for an unknown, revoked or expired token. */
+  getInvite(token: string): Promise<InviteInfo> {
+    return this.run(async () => {
+      const i = await this.club.getInvite({ token });
+      return { name: i.clubName, description: i.clubDescription, questions: i.questions };
+    });
+  }
+
+  /** `applied` means an admin has to accept first. */
+  joinClub(token: string, answers: string[]): Promise<JoinResult> {
+    return this.run(async () => {
+      const { result } = await this.club.joinClub({ token, answers });
+      if (result.case === 'club') return { kind: 'joined', club: toClubRequired(result.value) };
+      if (result.case === 'applicationId') return { kind: 'applied', id: result.value };
+      throw new Error('The server sent an invalid join answer.');
+    });
+  }
+
+  listApplications(clubId: string): Promise<ClubApplication[]> {
+    return this.run(async () =>
+      (await this.club.listApplications({ clubId })).applications.map((a) => ({
+        id: a.id,
+        pilot: { id: a.pilot?.id ?? '', name: a.pilot?.name ?? '' },
+        questions: a.questions,
+        answers: a.answers
+      }))
+    );
+  }
+
+  acceptApplication(clubId: string, applicationId: string): Promise<void> {
+    return this.run(async () => void (await this.club.acceptApplication({ clubId, applicationId })));
+  }
+
+  rejectApplication(clubId: string, applicationId: string): Promise<void> {
+    return this.run(async () => void (await this.club.rejectApplication({ clubId, applicationId })));
+  }
+
+  listMembers(clubId: string): Promise<ClubMember[]> {
+    return this.run(async () =>
+      (await this.club.listMembers({ clubId })).members.map((x) => ({
+        id: x.pilot?.id ?? '',
+        name: x.pilot?.name ?? '',
+        role: ROLES[x.role] ?? 'member'
+      }))
+    );
+  }
+
+  setRole(clubId: string, userId: string, role: 'member' | 'admin'): Promise<void> {
+    return this.run(async () => void (await this.club.setRole({ clubId, userId, role: ROLE_PB[role] })));
+  }
+
+  removeMember(clubId: string, userId: string): Promise<void> {
+    return this.run(async () => void (await this.club.removeMember({ clubId, userId })));
+  }
+
+  /** The owner gets FAILED_PRECONDITION and must transfer the club first. */
+  leaveClub(clubId: string): Promise<void> {
+    return this.run(async () => void (await this.club.leaveClub({ clubId })));
+  }
+
+  transferOwnership(clubId: string, userId: string): Promise<void> {
+    return this.run(async () => void (await this.club.transferOwnership({ clubId, userId })));
+  }
+
+  listClubTags(clubId: string): Promise<string[]> {
+    return this.run(async () => (await this.club.listClubTags({ clubId })).tags.map((t) => t.name));
+  }
+
+  /** Adds a tag, or renames `previousName`. */
+  putClubTag(clubId: string, name: string, previousName = ''): Promise<void> {
+    return this.run(async () => void (await this.club.putClubTag({ clubId, name, previousName })));
+  }
+
+  deleteClubTag(clubId: string, name: string): Promise<void> {
+    return this.run(async () => void (await this.club.deleteClubTag({ clubId, name })));
   }
 
   listClubFlights(
@@ -336,6 +487,7 @@ export class SyncApi {
           version: f.version,
           deleted: f.deleted,
           hasTrack: f.hasTrack,
+          tags: f.tags,
           ...(f.deleted ? {} : { summary: jsonObject(f.summary) })
         }));
         cursor = page.cursor || cursor;

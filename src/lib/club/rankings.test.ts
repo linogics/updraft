@@ -9,6 +9,7 @@ const entry = (owner: string, over: Partial<ClubStats> = {}): ValidClubEntry => 
   key: `k${++n}`,
   owner,
   mine: false,
+  tags: [],
   stats: {
     v: 1,
     pilot: owner.toUpperCase(),

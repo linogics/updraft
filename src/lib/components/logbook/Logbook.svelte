@@ -63,6 +63,8 @@
   let editTrack: EditTrackDialog;
   let editing = $state<string | null>(null);
   let draft = $state({ date: '', pilot: '', site: '', glider: '', notes: '', tags: [] as string[] });
+  // Tags the clubs of the pilot offer, read when an edit starts.
+  let clubTags = $state.raw<string[]>([]);
   let adding = $state(false);
   const manual = $state({
     date: localDate(Date.now()),
@@ -84,6 +86,7 @@
   const highest = $derived(Math.max(0, ...shown.map((f) => f.maxAlt ?? 0)));
   const sites = $derived([...new Set(flights.flatMap((f) => (f.site ? [f.site] : [])))].sort());
   const allTags = $derived([...new Set(flights.flatMap((f) => f.tags ?? []))].sort());
+  const tagChoices = $derived([...new Set([...allTags, ...clubTags])].sort());
   const byKeys = $derived(
     allTags.length ? (['year', 'site', 'glider', 'tag'] as const) : (['year', 'site', 'glider'] as const)
   );
@@ -270,6 +273,11 @@
 
   function edit(f: FlightSummary) {
     editing = f.id;
+    // Tags are a hint only, a failed read leaves the pilot with their own tags.
+    void syncClient
+      .allClubTags()
+      .then((t) => (clubTags = t))
+      .catch(() => {});
     draft = {
       date: f.date,
       pilot: f.pilot,
@@ -631,7 +639,7 @@
                     </label>
                     <div class="wide">
                       {m.logbook_tags()}
-                      <TagInput bind:tags={draft.tags} suggestions={allTags} />
+                      <TagInput bind:tags={draft.tags} suggestions={tagChoices} />
                     </div>
                     <div class="actions">
                       <button type="submit">{m.common_save()}</button><button

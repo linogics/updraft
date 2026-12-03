@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ClubFlight } from '../sync/api/http';
-import { clubFlightOf, clubStudioHref, loadClubFeed } from './index';
+import { clubFlightOf, clubStudioHref, inviteLink, inviteToken, loadClubFeed } from './index';
 
 const good = {
   v: 1,
@@ -23,6 +23,7 @@ const row = (key: string, extra: Partial<ClubFlight> = {}): ClubFlight => ({
   version: '1',
   deleted: false,
   hasTrack: true,
+  tags: [],
   summary: good,
   ...extra
 });
@@ -45,9 +46,23 @@ describe('club feed', () => {
   });
 
   it('builds a studio flight and a link with both ids', () => {
-    const entry = { key: 'k 1', owner: 'o', mine: false, stats: { ...good, v: 1 as const } };
+    const entry = { key: 'k 1', owner: 'o', mine: false, tags: [], stats: { ...good, v: 1 as const } };
 
     expect(clubFlightOf(entry, [{ t: 0, lat: 1, lon: 1, alt: 1 }])).toMatchObject({ id: 'k 1', pilot: 'P' });
     expect(clubStudioHref('c1', 'k 1')).toBe('/studio?club=c1&key=k+1');
+  });
+
+  it('keeps the tags of an entry', async () => {
+    const [entry] = await loadClubFeed(async (onPage) => onPage({ items: [row('1', { tags: ['xc'] })], cursor: 'a' }));
+
+    expect(entry.tags).toEqual(['xc']);
+  });
+
+  it('builds an invite link and reads the token back', () => {
+    const link = inviteLink('https://app.test', 'a b');
+
+    expect(link).toBe('https://app.test/club?join=a+b');
+    expect(inviteToken(new URL(link).search)).toBe('a b');
+    expect(inviteToken('?x=1')).toBe('');
   });
 });

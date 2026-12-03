@@ -142,6 +142,8 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Club page with all-time rankings (gold, silver, bronze) in eleven categories and a list of shared flights.
 - Badges tab: every pilot with shared flights and a medal for each badge reached (Bronze or better, from your installed badge plugins). The tab sorts pilots by badge score. Only shared flights count.
 - Shared flights open read-only in the studio. The app saves nothing locally.
+- Club management: create a club, invite with a link and QR code, join from a link, member list, change roles, remove members, hand off ownership, leave and delete. A pilot in several clubs picks one at the top.
+- With servers that offer them: questions for new members and applications that admins accept or reject, and club tags (admins manage them, suggested in the logbook, filter in the club flight list).
 
 ## Settings and app
 
