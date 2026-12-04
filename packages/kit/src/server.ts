@@ -210,28 +210,34 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
   const scored = new Map<string, ScoredFlight>();
 
   /** The shared flights of a club that have a track, scored with `league`. */
-  async function scoredFlights(c: MemoryClub, league: string): Promise<ScoredFlight[]> {
-    const out: ScoredFlight[] = [];
+  /** The club entries with a track, as flights of the analysis package. */
+  function* entryFlights(c: MemoryClub) {
     for (const e of c.entries) {
       const track = fixes.get(fileKey(e.owner, e.flight));
       const item = items.get(itemKey(e.owner, Collection.FLIGHTS, e.flight));
       if (e.deleted || !e.hasTrack || !track?.length || !item) continue;
 
-      const cacheKey = `${c.id}/${e.key}/${e.seq}/${track.length}/${league}`;
+      const d = item.deleted ? {} : (JSON.parse(decoder.decode(item.data)) as Record<string, unknown>);
+      const text = (v: unknown) => (typeof v === 'string' ? v : null);
+      const flight = {
+        id: e.flight,
+        sourceName: text(d.sourceName) ?? '',
+        pilot: text(d.pilot) ?? '',
+        glider: text(d.glider),
+        site: text(d.site),
+        date: text(d.date) ?? '',
+        fixes: track.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }))
+      };
+      yield { e, flight, cacheKey: `${c.id}/${e.key}/${e.seq}/${track.length}` };
+    }
+  }
+
+  async function scoredFlights(c: MemoryClub, league: string): Promise<ScoredFlight[]> {
+    const out: ScoredFlight[] = [];
+    for (const { e, flight, cacheKey: base } of entryFlights(c)) {
+      const cacheKey = `${base}/${league}`;
       let found = scored.get(cacheKey);
       if (!found) {
-        const d = item.deleted ? {} : (JSON.parse(decoder.decode(item.data)) as Record<string, unknown>);
-        const text = (v: unknown) => (typeof v === 'string' ? v : null);
-        const flight = {
-          id: e.flight,
-          sourceName: text(d.sourceName) ?? '',
-          pilot: text(d.pilot) ?? '',
-          glider: text(d.glider),
-          site: text(d.site),
-          date: text(d.date) ?? '',
-          fixes: track.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }))
-        };
-
         try {
           const { scoreSharedFlight } = await analysis();
           found = { key: e.key, owner: e.owner, ...(await scoreSharedFlight(flight, league)) };
@@ -847,8 +853,11 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
         const start = Number(req.pageToken || 0);
 
-        const { BADGE_LEAGUE, flyDays } = await analysis();
-        const days = flyDays(await scoredFlights(c, BADGE_LEAGUE));
+        // Fly days need the takeoff and the date only, never a solve.
+        const { flyDays, takeoffOf } = await analysis();
+        const days = flyDays(
+          [...entryFlights(c)].map(({ e, flight }) => ({ key: e.key, owner: e.owner, ...takeoffOf(flight) }))
+        );
         const end = start + size;
         return { flyDays: days.slice(start, end), nextPageToken: end < days.length ? String(end) : '' };
       }
