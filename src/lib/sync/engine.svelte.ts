@@ -103,26 +103,52 @@ export class SyncEngine {
     let cursor = (await this.repo.getSyncState()).cursors[collection] ?? null;
     let restarted = false;
     let applied = 0;
+    // Set on a restart: the versions held before the full pull, and the ids it lists.
+    let before: Map<string, string> | undefined;
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain data, not UI state
+    const seen = new Set<string>();
     for (;;) {
       try {
         await this.api.listChanges(collection, cursor, this.maxPage, async (page) => {
-          for (const item of page.items) if (await this.apply(collection, item)) applied++;
+          for (const item of page.items) {
+            seen.add(item.id);
+            if (await this.apply(collection, item)) applied++;
+          }
 
           const state = await this.repo.getSyncState();
           await this.repo.setSyncState({ ...state, cursors: { ...state.cursors, [collection]: page.cursor } });
         });
+
+        if (before) applied += await this.dropUnlisted(collection, before, seen);
         return applied;
       } catch (e) {
         // A cursor the server cannot serve any more means start again from the beginning.
         if (e instanceof ApiError && e.reason === CURSOR_EXPIRED && cursor !== null && !restarted) {
           cursor = null;
           restarted = true;
+          // eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain data, not UI state
+          before = new Map((await this.repo.metas(collection)).map((m) => [m.id, m.version]));
           continue;
         }
 
         throw e;
       }
     }
+  }
+
+  /**
+   * The server may have purged the tombstones of old deletes, so a full pull is silent about them. An item the server
+   * had, that the pull did not list and that nobody changed here meanwhile, was deleted there.
+   */
+  private async dropUnlisted(collection: SyncCollection, before: Map<string, string>, seen: Set<string>) {
+    let dropped = 0;
+    for (const meta of await this.repo.metas(collection)) {
+      if (!meta.version || seen.has(meta.id) || before.get(meta.id) !== meta.version) continue;
+
+      if (await this.apply(collection, { id: meta.id, version: '', deleted: true })) dropped++;
+    }
+
+    return dropped;
   }
 
   private async apply(collection: SyncCollection, item: Item): Promise<boolean> {

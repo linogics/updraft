@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TASK } from '../domain/task';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { ApiError, QuotaError, SyncApi } from './api/http';
+import { CURSOR_EXPIRED } from './api/retry';
 import { SyncEngine } from './engine.svelte';
 import { ConflictError } from './errors';
 import { createRemote } from './remote';
@@ -223,6 +224,52 @@ describe('write through', () => {
     expect((await a.repo.getMeta('flights', 'f'))?.pending).toBeUndefined();
   });
 
+  it('a re-create while the queued delete is in flight revives the item', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: false });
+    await a.repo.delete('f');
+    vi.stubGlobal('navigator', { onLine: true });
+    const del = a.api.deleteItem.bind(a.api);
+    vi.spyOn(a.api, 'deleteItem').mockImplementationOnce(async (...args) => {
+      const res = await del(...args);
+      await a.repo.save(flight('f', 'again'));
+      return res;
+    });
+
+    await a.engine.syncNow();
+
+    const live = (await changesOf(a.api)).filter((i) => !i.deleted);
+    expect(live.map((i) => i.data?.pilot)).toEqual(['again']);
+    expect((await a.repo.summary('f'))?.pilot).toBe('again');
+  });
+
+  it('an offline re-create while the queued delete is in flight goes up on the next run', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: false });
+    await a.repo.delete('f');
+    vi.stubGlobal('navigator', { onLine: true });
+    const del = a.api.deleteItem.bind(a.api);
+    vi.spyOn(a.api, 'deleteItem').mockImplementationOnce(async (...args) => {
+      const res = await del(...args);
+      vi.stubGlobal('navigator', { onLine: false });
+      await a.repo.save(flight('f', 'again'));
+      vi.stubGlobal('navigator', { onLine: true });
+      return res;
+    });
+
+    await a.engine.syncNow();
+    await a.engine.syncNow();
+
+    const live = (await changesOf(a.api)).filter((i) => !i.deleted);
+    expect(live.map((i) => i.data?.pilot)).toEqual(['again']);
+    expect((await a.repo.summary('f'))?.pilot).toBe('again');
+    expect((await a.repo.getMeta('flights', 'f'))?.pending).toBeUndefined();
+  });
+
   it('a conflict on a queued delete takes the server copy back', async () => {
     const handle = newServer();
     const a = device(handle);
@@ -399,6 +446,28 @@ describe('SyncEngine', () => {
 
     expect(a.engine.status).toBe('idle');
     expect(await a.repo.summary('f')).toBeDefined();
+  });
+
+  it('drops synced items the full pull after an expired cursor no longer lists', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    const b = device(handle);
+    await a.repo.save(flight('gone'));
+    await a.repo.save(flight('kept'));
+    await b.engine.syncNow();
+    await a.repo.delete('gone');
+    // The server purged the tombstone of `gone`, so the full pull does not list it.
+    const list = b.api.listChanges.bind(b.api);
+    vi.spyOn(b.api, 'listChanges').mockImplementation(async (c, since, limit, onPage) => {
+      if (since !== null) throw new ApiError('expired', Code.InvalidArgument, CURSOR_EXPIRED);
+
+      await list(c, since, limit, (page) => onPage({ ...page, items: page.items.filter((i) => !i.deleted) }));
+    });
+
+    await b.engine.syncNow();
+
+    expect(b.engine.status).toBe('idle');
+    expect((await b.repo.list()).map((f) => f.id)).toEqual(['kept']);
   });
 
   it('keeps the cursor on an INVALID_ARGUMENT that is no expired cursor', async () => {
