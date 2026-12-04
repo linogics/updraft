@@ -41,6 +41,9 @@
   $effect(() => void load());
 </script>
 
+<!-- Changes by other admins show when the pilot comes back to the tab. -->
+<svelte:window onfocus={() => !busy && void load()} />
+
 <section aria-labelledby="club-apps">
   <h2 id="club-apps">{m.club_applications()}</h2>
   {#if !apps.length}
