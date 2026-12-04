@@ -46,7 +46,12 @@ describe('SyncApi clubs', () => {
     const { id } = await a.createClub({ name: 'Ask', description: '', questions: ['Glider?'] });
     const invite = await a.createInvite(id);
 
-    expect(await b.getInvite(invite.token)).toEqual({ name: 'Ask', description: '', questions: ['Glider?'] });
+    expect(await b.getInvite(invite.token)).toEqual({
+      name: 'Ask',
+      description: '',
+      questions: ['Glider?'],
+      clubId: ''
+    });
     const joined = await b.joinClub(invite.token, ['Delta']);
     expect(joined.kind).toBe('applied');
 

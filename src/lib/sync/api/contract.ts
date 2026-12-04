@@ -718,7 +718,10 @@ export function contractSuite(env: ContractEnv) {
         const { id, made, invite } = await club();
         expect(made?.role).toBe(Role.OWNER);
         expect((await as(env.token2).club.listClubs({})).clubs.find((c) => c.id === id)?.role).toBe(Role.MEMBER);
-        expect((await as(env.token2).club.getInvite({ token: invite?.token ?? '' })).clubName).toBe(`${prefix}-club`);
+        const seen = await as(env.token2).club.getInvite({ token: invite?.token ?? '' });
+        expect(seen.clubName).toBe(`${prefix}-club`);
+        // A member gets the club id, so the app opens the club instead of the join form.
+        expect(seen.clubId).toBe(id);
         const listed = (await as().club.listInvites({ clubId: id })).invites.find((i) => i.id === invite?.id);
         expect(invite?.id).toBeTruthy();
         expect(listed?.token).toBe('');
@@ -829,7 +832,9 @@ export function contractSuite(env: ContractEnv) {
         const id = (await as().club.createClub({ name: `${prefix}-form`, questions })).club?.id ?? '';
         clubsMade.push(id);
         const token = (await as().club.createInvite({ clubId: id })).invite?.token ?? '';
-        expect((await as(env.token2).club.getInvite({ token })).questions).toEqual(questions);
+        const before = await as(env.token2).club.getInvite({ token });
+        expect(before.questions).toEqual(questions);
+        expect(before.clubId).toBe('');
         await fails(as(env.token2).club.joinClub({ token, answers: [] }), Code.InvalidArgument);
 
         const apply = async () => {

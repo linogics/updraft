@@ -681,9 +681,14 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         return {};
       },
       getInvite(req, ctx) {
-        who(ctx);
+        const account = who(ctx);
         const c = findInvite(req.token);
-        return { clubName: c.name, clubDescription: c.description, questions: c.questions };
+        return {
+          clubName: c.name,
+          clubDescription: c.description,
+          questions: c.questions,
+          clubId: c.members.has(account) ? c.id : ''
+        };
       },
       joinClub(req, ctx) {
         const account = who(ctx);

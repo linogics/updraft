@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+
+  import { PENDING_JOIN } from '#lib/club';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
   import { downloadBackup } from '#lib/storage/backup';
@@ -25,6 +28,11 @@
   $effect(() => {
     if (client.pending && !linkDialog.open) linkDialog.showModal();
     else if (!client.pending && linkDialog.open) linkDialog.close();
+  });
+
+  // A pilot who opened an invite while signed out goes back to its join card once signed in.
+  $effect(() => {
+    if (client.session && sessionStorage.getItem(PENDING_JOIN)) void goto('/club');
   });
 
   // The numbers follow the sync runs.

@@ -367,6 +367,13 @@ export declare type GetInviteResponse = Message<"updraft.v1alpha1.GetInviteRespo
    * @generated from field: repeated string questions = 3;
    */
   questions: string[];
+
+  /**
+   * Set only when the signed in pilot is already a member of the club. The app then opens the club, no join form.
+   *
+   * @generated from field: string club_id = 4;
+   */
+  clubId: string;
 };
 
 /**

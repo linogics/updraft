@@ -226,6 +226,7 @@
   "club_join_button": "Join",
   "club_join_apply": "Send application",
   "club_join_applied": "Application sent. An admin of {club} reviews it.",
+  "club_join_member": "You are already a member of {club}.",
   "club_join_joined": "You joined {club}.",
   "club_join_invalid": "This invite link is not valid. It may have expired or been revoked.",
   "common_any": "any",

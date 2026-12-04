@@ -56,3 +56,6 @@ export const inviteLink = (origin: string, token: string) => `${origin}/club?${n
 
 /** The invite token of a location search string, empty when there is none. */
 export const inviteToken = (search: string) => new URLSearchParams(search).get('join') ?? '';
+
+/** sessionStorage key of an invite the pilot opened but did not join or dismiss yet. */
+export const PENDING_JOIN = 'updraft_join';
