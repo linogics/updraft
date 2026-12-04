@@ -202,7 +202,8 @@ export declare const DeleteClubResponseSchema: GenMessage<DeleteClubResponse>;
  */
 export declare type Invite = Message<"updraft.v1alpha1.Invite"> & {
   /**
-   * Secret. The app builds the join link from it.
+   * Secret. The app builds the join link from it. Only the CreateInvite answer sets it.
+   * ListInvites leaves it empty, so a server may store only a hash of the token.
    *
    * @generated from field: string token = 1;
    */
@@ -212,6 +213,13 @@ export declare type Invite = Message<"updraft.v1alpha1.Invite"> & {
    * @generated from field: google.protobuf.Timestamp expire_time = 2;
    */
   expireTime?: Timestamp | undefined;
+
+  /**
+   * Names the invite for ListInvites and RevokeInvite.
+   *
+   * @generated from field: string id = 3;
+   */
+  id: string;
 };
 
 /**
@@ -230,7 +238,8 @@ export declare type CreateInviteRequest = Message<"updraft.v1alpha1.CreateInvite
   clubId: string;
 
   /**
-   * Empty means the server default.
+   * Empty means the server default (7 days). The server caps it at 30 days after now
+   * and answers with the time it stored. A time in the past answers INVALID_ARGUMENT.
    *
    * @generated from field: google.protobuf.Timestamp expire_time = 2;
    */
@@ -301,9 +310,9 @@ export declare type RevokeInviteRequest = Message<"updraft.v1alpha1.RevokeInvite
   clubId: string;
 
   /**
-   * @generated from field: string token = 2;
+   * @generated from field: string id = 3;
    */
-  token: string;
+  id: string;
 };
 
 /**
@@ -962,6 +971,8 @@ export declare const ClubService: GenService<{
     output: typeof CreateInviteResponseSchema;
   },
   /**
+   * Open invites only (not expired, not revoked). The kit lists the newest first. The token is empty.
+   *
    * @generated from rpc updraft.v1alpha1.ClubService.ListInvites
    */
   listInvites: {
