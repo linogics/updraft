@@ -90,6 +90,7 @@ describe('flyDays', () => {
       ['2026-07-15', 'Hill', ['a', 'b', 'c']],
       ['2026-07-15', 'Far', ['far']]
     ]);
+    expect(days.map((d) => d.pilotCount)).toEqual([1, 2, 1]);
     expect(days[1].lat).toBe(47.5);
   });
 });

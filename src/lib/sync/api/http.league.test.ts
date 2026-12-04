@@ -40,7 +40,7 @@ describe('SyncApi league', () => {
     expect(board.entries[0].distanceKm).toBeGreaterThan(0);
 
     const days = await api.listFlyDays('c1');
-    expect(days).toMatchObject({ days: [{ date: '2026-07-15', site: 'Hill' }], next: '' });
+    expect(days).toMatchObject({ days: [{ date: '2026-07-15', site: 'Hill', pilotCount: 1 }], next: '' });
     expect(days.days[0].keys).toEqual(board.entries[0].keys);
 
     const badges = await api.listPilotBadges('c1', 'acc-a');

@@ -93,6 +93,8 @@ export interface FlyDay {
   lat: number;
   lon: number;
   keys: string[];
+  /** The number of different pilots among the flights of `keys`. */
+  pilotCount: number;
 }
 
 /**
@@ -119,7 +121,8 @@ export function flyDays(flights: readonly ScoredFlight[]): FlyDay[] {
       site: siteOf(g.list),
       lat: g.takeoff.lat,
       lon: g.takeoff.lon,
-      keys: g.list.map((f) => f.key)
+      keys: g.list.map((f) => f.key),
+      pilotCount: new Set(g.list.map((f) => f.owner)).size
     }));
 }
 
