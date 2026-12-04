@@ -93,7 +93,7 @@ interface MemoryClub {
   description: string;
   questions: string[];
   members: Map<string, Role>;
-  invites: Map<string, Date>;
+  invites: Map<string, { token: string; expire: Date }>;
   entries: ClubEntry[];
   seq: number;
   applications: Application[];
@@ -102,6 +102,7 @@ interface MemoryClub {
 
 const LIMITS = { maxPage: 100, maxItemBytes: 1_000_000, maxTrackBytes: 5_000_000 };
 const INVITE_MS = 7 * 24 * 3600 * 1000;
+const INVITE_MAX_MS = 30 * 24 * 3600 * 1000;
 const decoder = new TextDecoder();
 const EXPORT_CHUNK = 64 * 1024;
 const FIX_BYTES = 32;
@@ -649,19 +650,27 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       },
       createInvite(req, ctx) {
         const c = admin(who(ctx), req.clubId);
-        const token = `invite-${nextId('invite')}`;
-        const expire = req.expireTime ? timestampDate(req.expireTime) : new Date(Date.now() + INVITE_MS);
-        c.invites.set(token, expire);
+        const now = Date.now();
+        const asked = req.expireTime ? timestampDate(req.expireTime).getTime() : now + INVITE_MS;
+        if (asked <= now) throw fail(Code.InvalidArgument, 'Expiry is in the past');
+
+        const id = String(nextId('invite'));
+        const token = `invite-${id}`;
+        const expire = new Date(Math.min(asked, now + INVITE_MAX_MS));
+        c.invites.set(id, { token, expire });
         clubs.set(c.id, c);
-        return { invite: { token, expireTime: timestampFromDate(expire) } };
+        return { invite: { id, token, expireTime: timestampFromDate(expire) } };
       },
       listInvites(req, ctx) {
         const c = admin(who(ctx), req.clubId);
-        return { invites: [...c.invites].map(([token, d]) => ({ token, expireTime: timestampFromDate(d) })) };
+        const open = [...c.invites].filter(([, i]) => i.expire.getTime() > Date.now());
+        return {
+          invites: open.reverse().map(([id, i]) => ({ id, token: '', expireTime: timestampFromDate(i.expire) }))
+        };
       },
       revokeInvite(req, ctx) {
         const c = admin(who(ctx), req.clubId);
-        if (!c.invites.delete(req.token)) throw fail(Code.NotFound, 'Not found');
+        if (!c.invites.delete(req.id)) throw fail(Code.NotFound, 'Not found');
         clubs.set(c.id, c);
         return {};
       },
@@ -924,7 +933,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     }
 
     function findInvite(token: string): MemoryClub {
-      const c = [...clubs.values()].find((x) => (x.invites.get(token)?.getTime() ?? 0) > Date.now());
+      const c = [...clubs.values()].find((x) =>
+        [...x.invites.values()].some((i) => i.token === token && i.expire.getTime() > Date.now())
+      );
       if (!c) throw fail(Code.NotFound, 'Not found');
       return c;
     }

@@ -25,6 +25,7 @@ service ClubService {
 
   // Admins and the owner.
   rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse);
+  // Open invites only (not expired, not revoked). The kit lists the newest first. The token is empty.
   rpc ListInvites(ListInvitesRequest) returns (ListInvitesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -121,14 +122,18 @@ message DeleteClubRequest {
 message DeleteClubResponse {}
 
 message Invite {
-  // Secret. The app builds the join link from it.
+  // Secret. The app builds the join link from it. Only the CreateInvite answer sets it.
+  // ListInvites leaves it empty, so a server may store only a hash of the token.
   string token = 1;
   google.protobuf.Timestamp expire_time = 2;
+  // Names the invite for ListInvites and RevokeInvite.
+  string id = 3;
 }
 
 message CreateInviteRequest {
   string club_id = 1;
-  // Empty means the server default.
+  // Empty means the server default (7 days). The server caps it at 30 days after now
+  // and answers with the time it stored. A time in the past answers INVALID_ARGUMENT.
   google.protobuf.Timestamp expire_time = 2;
 }
 
@@ -145,8 +150,10 @@ message ListInvitesResponse {
 }
 
 message RevokeInviteRequest {
+  reserved 2;
+  reserved "token";
   string club_id = 1;
-  string token = 2;
+  string id = 3;
 }
 
 message RevokeInviteResponse {}
