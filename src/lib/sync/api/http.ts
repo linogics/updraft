@@ -1,4 +1,4 @@
-import { timestampDate } from '@bufbuild/protobuf/wkt';
+import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
 
@@ -56,6 +56,8 @@ export interface ClubMember {
   role: ClubRole;
 }
 export interface Invite {
+  id: string;
+  /** Empty in a list, the server keeps only the CreateInvite answer secret. */
   token: string;
   expires: Date | null;
 }
@@ -422,12 +424,33 @@ export class SyncApi {
     return this.run(async () => void (await this.club.deleteClub({ clubId })));
   }
 
-  createInvite(clubId: string): Promise<Invite> {
+  /** `days` is the lifetime, the server default (7 days) when omitted. */
+  createInvite(clubId: string, days?: number): Promise<Invite> {
     return this.run(async () => {
-      const { invite } = await this.club.createInvite({ clubId });
+      const expireTime = days ? timestampFromDate(new Date(Date.now() + days * 86_400_000)) : undefined;
+      const { invite } = await this.club.createInvite({ clubId, expireTime });
       if (!invite?.token) throw new Error('The server sent an invalid invite.');
-      return { token: invite.token, expires: invite.expireTime ? timestampDate(invite.expireTime) : null };
+      return {
+        id: invite.id,
+        token: invite.token,
+        expires: invite.expireTime ? timestampDate(invite.expireTime) : null
+      };
     });
+  }
+
+  /** The open invites, without their tokens. */
+  listInvites(clubId: string): Promise<Invite[]> {
+    return this.run(async () =>
+      (await this.club.listInvites({ clubId })).invites.map((i) => ({
+        id: i.id,
+        token: '',
+        expires: i.expireTime ? timestampDate(i.expireTime) : null
+      }))
+    );
+  }
+
+  revokeInvite(clubId: string, id: string): Promise<void> {
+    return this.run(async () => void (await this.club.revokeInvite({ clubId, id })));
   }
 
   /** Works before joining. NOT_FOUND for an unknown, revoked or expired token. */

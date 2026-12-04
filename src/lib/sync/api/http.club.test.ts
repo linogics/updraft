@@ -32,6 +32,16 @@ describe('SyncApi clubs', () => {
     expect((await a.listClubs()).some((c) => c.id === id)).toBe(false);
   });
 
+  it('lists open invites without the token and revokes one by id', async () => {
+    const { id } = await a.createClub({ name: 'Open', description: '', questions: [] });
+    const invite = await a.createInvite(id, 1);
+
+    expect(await a.listInvites(id)).toEqual([{ id: invite.id, token: '', expires: invite.expires }]);
+    await a.revokeInvite(id, invite.id);
+    expect(await a.listInvites(id)).toEqual([]);
+    await expect(b.getInvite(invite.token)).rejects.toMatchObject({ code: Code.NotFound });
+  });
+
   it('invites, answers the question form and lets an admin accept', async () => {
     const { id } = await a.createClub({ name: 'Ask', description: '', questions: ['Glider?'] });
     const invite = await a.createInvite(id);

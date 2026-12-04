@@ -1,5 +1,6 @@
 // The contract suite of the Connect sync spec in proto/updraft/v1alpha1. It calls a server through the generated
 // clients, so it works with any implementation. A group is skipped when the server does not announce its feature.
+import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
 import { straight } from '@linogics/updraft-analysis/domain/testing/tracks';
@@ -718,11 +719,34 @@ export function contractSuite(env: ContractEnv) {
         expect(made?.role).toBe(Role.OWNER);
         expect((await as(env.token2).club.listClubs({})).clubs.find((c) => c.id === id)?.role).toBe(Role.MEMBER);
         expect((await as(env.token2).club.getInvite({ token: invite?.token ?? '' })).clubName).toBe(`${prefix}-club`);
-        expect((await as().club.listInvites({ clubId: id })).invites.map((i) => i.token)).toContain(invite?.token);
+        const listed = (await as().club.listInvites({ clubId: id })).invites.find((i) => i.id === invite?.id);
+        expect(invite?.id).toBeTruthy();
+        expect(listed?.token).toBe('');
         await fails(as(env.token2).club.createInvite({ clubId: id }), Code.PermissionDenied);
 
-        await as().club.revokeInvite({ clubId: id, token: invite?.token ?? '' });
+        await as().club.revokeInvite({ clubId: id, id: invite?.id ?? '' });
         await fails(as(env.token2).club.getInvite({ token: invite?.token ?? '' }), Code.NotFound);
+        expect((await as().club.listInvites({ clubId: id })).invites.map((i) => i.id)).not.toContain(invite?.id);
+        await fails(as().club.revokeInvite({ clubId: id, id: invite?.id ?? '' }), Code.NotFound);
+      });
+
+      it('caps the expiry of an invite and rejects a past one', async (ctx) => {
+        needTwo(ctx);
+
+        const { id } = await club();
+        const day = 86_400_000;
+        const made = await as().club.createInvite({
+          clubId: id,
+          expireTime: timestampFromDate(new Date(Date.now() + 60 * day))
+        });
+        const ms = timestampDate(made.invite?.expireTime ?? timestampFromDate(new Date(0))).getTime() - Date.now();
+        expect(ms).toBeLessThanOrEqual(30 * day + 60_000);
+        expect(ms).toBeGreaterThan(29 * day);
+
+        await fails(
+          as().club.createInvite({ clubId: id, expireTime: timestampFromDate(new Date(Date.now() - day)) }),
+          Code.InvalidArgument
+        );
       });
 
       it('lets admins change roles but never the owner', async (ctx) => {
