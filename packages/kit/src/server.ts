@@ -888,8 +888,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       },
       deleteAccount(req, ctx) {
         const account = who(ctx);
-        if (emailKey(req.confirmEmail) !== emailKey(accountEmails.get(account) ?? ''))
+        if (emailKey(req.confirmEmail) !== emailKey(accountEmails.get(account) ?? '')) {
           throw fail(Code.InvalidArgument, 'Wrong email');
+        }
 
         if ([...clubs.values()].some((c) => c.members.get(account) === Role.OWNER)) {
           throw fail(Code.FailedPrecondition, 'Transfer or delete your clubs first');
