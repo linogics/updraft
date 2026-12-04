@@ -154,6 +154,7 @@
   "club_sharing": "Einen Moment...",
   "club_studio_not_found": "Dieser Club-Flug ist nicht verfügbar. Vielleicht wird er nicht mehr geteilt.",
   "club_studio_signin": "Melde dich beim Server an, um Club-Flüge zu öffnen.",
+  "club_studio_capped": "Zeige {shown} von {total} Flügen.",
   "club_tab_badges": "Abzeichen",
   "club_tab_flights": "Flüge",
   "club_tab_rankings": "Bestenlisten",

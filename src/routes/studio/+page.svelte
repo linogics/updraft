@@ -33,7 +33,7 @@
   import { DOCK_LABELS, DOCKS } from '#lib/studio/panels';
   import { pluginPanelId } from '#lib/studio/registry.svelte';
   import { provideStudioService, provideStudioState } from '#lib/studio/studioService.svelte';
-  import { syncClient } from '#lib/sync/client.svelte';
+  import { MAX_STUDIO_FLIGHTS, syncClient } from '#lib/sync/client.svelte';
   import { trackFiles } from '#lib/ui/trackFiles';
 
   const studio = new StudioState();
@@ -127,6 +127,7 @@
   // Set for a flight opened from the club. It is never saved and the URL keeps pointing at the server copy.
   const clubId = page.url.searchParams.get('club');
   const clubKeys = page.url.searchParams.getAll('key');
+  const capped = clubKeys.length > MAX_STUDIO_FLIGHTS;
   const clubQuery = clubId ? new URLSearchParams([['club', clubId], ...clubKeys.map((k) => ['key', k])]) : null;
   const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
 
@@ -404,8 +405,11 @@
       <div class="drop-overlay" aria-hidden="true">{m.studio_drop_overlay()}</div>
     {/if}
 
-    {#if importing || dropErrors.length}
+    {#if importing || dropErrors.length || capped}
       <div class="notice" role={dropErrors.length ? 'alert' : 'status'}>
+        {#if capped}
+          <p>{m.club_studio_capped({ shown: MAX_STUDIO_FLIGHTS, total: clubKeys.length })}</p>
+        {/if}
         {#if importing}
           <p>{m.drop_processing()}</p>
         {/if}

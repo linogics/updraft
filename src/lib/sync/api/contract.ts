@@ -982,6 +982,8 @@ export function contractSuite(env: ContractEnv) {
               ['2026-07-15', [a.key, b.key].sort()]
             ]);
             expect(days[1].site).toBe('Contract Hill');
+            // Two pilots flew the first day, one the second.
+            expect(days.map((d) => d.pilotCount)).toEqual([1, 2]);
           },
           SLOW
         );

@@ -114,6 +114,7 @@ export interface FlyDay {
   date: string;
   site: string;
   keys: string[];
+  pilotCount: number;
 }
 export interface FlyDayPage {
   days: FlyDay[];
@@ -563,7 +564,7 @@ export class SyncApi {
     return this.run(async () => {
       const res = await this.feed.listFlyDays({ clubId, pageToken, pageSize });
       return {
-        days: res.flyDays.map(({ date, site, keys }) => ({ date, site, keys })),
+        days: res.flyDays.map(({ date, site, keys, pilotCount }) => ({ date, site, keys, pilotCount })),
         next: res.nextPageToken
       };
     });

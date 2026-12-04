@@ -154,6 +154,7 @@
   "club_sharing": "Working...",
   "club_studio_not_found": "This club flight is not available. It may have been unshared.",
   "club_studio_signin": "Sign in to the server to open club flights.",
+  "club_studio_capped": "Showing {shown} of {total} flights.",
   "club_tab_badges": "Badges",
   "club_tab_flights": "Flights",
   "club_tab_rankings": "Rankings",

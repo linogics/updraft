@@ -154,6 +154,7 @@
   "club_sharing": "Un instant...",
   "club_studio_not_found": "Ce vol du club n'est pas disponible. Il n'est peut-être plus partagé.",
   "club_studio_signin": "Connectez-vous au serveur pour ouvrir les vols du club.",
+  "club_studio_capped": "Affichage de {shown} vols sur {total}.",
   "club_tab_badges": "Badges",
   "club_tab_flights": "Vols",
   "club_tab_rankings": "Classements",
