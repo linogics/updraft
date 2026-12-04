@@ -11,13 +11,13 @@ import type { ScoredFlight } from '@linogics/updraft-analysis/club/league';
 import { BUILTIN_LEAGUES } from '@linogics/updraft-analysis/xc/builtinLeagues';
 
 import { CURSOR_EXPIRED, ErrorInfoSchema, QuotaFailureSchema } from './details.ts';
-import { AccountService } from './gen/updraft/v1alpha1/account_pb.ts';
-import { AuthService } from './gen/updraft/v1alpha1/auth_pb.ts';
-import { ClubService, Role } from './gen/updraft/v1alpha1/club_pb.ts';
-import { FeedService } from './gen/updraft/v1alpha1/feed_pb.ts';
-import { LeagueService } from './gen/updraft/v1alpha1/league_pb.ts';
-import { Feature, MetaService } from './gen/updraft/v1alpha1/meta_pb.ts';
-import { Collection, type Fix, type Item, ItemSchema, SyncService } from './gen/updraft/v1alpha1/sync_pb.ts';
+import { AccountService } from './gen/updraft/v1alpha1/account_pb.js';
+import { AuthService } from './gen/updraft/v1alpha1/auth_pb.js';
+import { ClubService, Role } from './gen/updraft/v1alpha1/club_pb.js';
+import { FeedService } from './gen/updraft/v1alpha1/feed_pb.js';
+import { LeagueService } from './gen/updraft/v1alpha1/league_pb.js';
+import { Feature, MetaService } from './gen/updraft/v1alpha1/meta_pb.js';
+import { Collection, type Fix, type Item, ItemSchema, SyncService } from './gen/updraft/v1alpha1/sync_pb.js';
 import { memoryStore, type Store, type StoreMap } from './store.ts';
 
 export interface MemoryServerOptions {
