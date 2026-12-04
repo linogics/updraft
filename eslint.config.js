@@ -48,7 +48,7 @@ export default ts.config(
     }
   },
   {
-    // House style, see .claude/rules/web-style.md. Prettier keeps blank lines, so these do not fight it.
+    // House style. Prettier keeps blank lines, so these do not fight it.
     plugins: { '@stylistic': stylistic },
     rules: {
       '@stylistic/padding-line-between-statements': [
