@@ -95,7 +95,7 @@ Run these commands inside the kit container, or with `node packages/kit/src/main
 | `user reset <email>`         | Sets a new password from `UPDRAFT_PASSWORD` and ends all sessions of the pilot.                  |
 | `user list`                  | Prints the id, email and name of all pilots.                                                     |
 
-Restart the server after each command, because the running server does not see the change. A command without `UPDRAFT_PASSWORD` fails with a message. An unknown command prints the usage and exits with code 1.
+The running server sees the change at once. A command without `UPDRAFT_PASSWORD` fails with a message. An unknown command prints the usage and exits with code 1.
 
 ## Environment variables
 
@@ -103,9 +103,6 @@ Restart the server after each command, because the running server does not see t
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `UPDRAFT_SIGNUP`              | `true` lets anyone create an account through `AuthService.SignUp`. The default is off.                                                  |
 | `UPDRAFT_SEED`                | `true` creates the test pilots `pilot-a@test.local` and `pilot-b@test.local` (password `secret-pass-1`) when there are no users. For local tests only. |
-| `UPDRAFT_LEAGUE`              | `true` turns on the league, the fly days and the badges. The server scores them from the stored tracks. The default is off.             |
-| `UPDRAFT_LIMIT_STORAGE_BYTES` | The storage limit per account in bytes, counted over the items and the track files. A write that grows the usage past it fails with `RESOURCE_EXHAUSTED`. The default is 0, no limit. |
-| `UPDRAFT_LIMIT_FLIGHTS`       | The limit of flights per account. The default is 0, no limit.                                                                           |
 | `UPDRAFT_DATA`                | The folder of the database `updraft.db`. The default is `./data`. The image sets `/data`.                                               |
 | `UPDRAFT_PORT`                | The port of the server. The default is 8090.                                                                                            |
 | `UPDRAFT_PASSWORD`            | The password for the CLI commands `user add` and `user reset`. The server does not read it.                                             |
@@ -146,10 +143,8 @@ A pilot shares a flight when the pilot lists the club in `data.clubs` of the fli
 | ------------------------------------------------- | ------------------------------------------------- |
 | Password sign in, sync, track files, export, clubs | Always. Clubs are `FEATURE_CLUBS`.               |
 | Sign up                                           | `UPDRAFT_SIGNUP=true`                             |
-| Usage and account limits (`FEATURE_USAGE`)        | `UPDRAFT_LIMIT_STORAGE_BYTES` or `UPDRAFT_LIMIT_FLIGHTS` is set |
-| League, fly days, badges                          | `UPDRAFT_LEAGUE=true`                             |
 
-The kit does not offer club applications with questions, club tags, kudos, comments, notifications, watch streams and OAuth. These calls answer `UNIMPLEMENTED` and the server does not announce them. Account export and account delete work.
+The kit keeps to the basics. It does not offer club applications with questions, club tags, usage and account limits, the league, fly days, badges, kudos, comments, notifications, watch streams and OAuth. These calls answer `UNIMPLEMENTED` and the server does not announce them. Account export and account delete work.
 
 ## Limits and conflicts
 

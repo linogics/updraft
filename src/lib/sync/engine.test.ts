@@ -1,15 +1,18 @@
 import 'fake-indexeddb/auto';
 
-import { Code } from '@connectrpc/connect';
+import { create } from '@bufbuild/protobuf';
+import { Code, ConnectError } from '@connectrpc/connect';
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TASK } from '../domain/task';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { ApiError, QuotaError, SyncApi } from './api/http';
-import { CURSOR_EXPIRED } from './api/retry';
+import { fetchHandler } from './api/memory-server';
+import { CURSOR_EXPIRED, QuotaFailureSchema } from './api/retry';
 import { SyncEngine } from './engine.svelte';
 import { ConflictError } from './errors';
+import { SyncService } from './gen/updraft/v1alpha1/sync_pb';
 import { createRemote } from './remote';
 import { BASE, changesOf, connect, newServer, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
 
@@ -83,11 +86,22 @@ describe('write through', () => {
   });
 
   it('a quota refused write stays local and goes up once there is room, oldest first', async () => {
-    const limits = { flights: 0 };
-    const handle = newServer({ limits });
+    const kit = newServer();
+    const refuse = fetchHandler((router) =>
+      router.rpc(SyncService.method.putItem, () => {
+        throw new ConnectError('Account limit reached', Code.ResourceExhausted, undefined, [
+          {
+            desc: QuotaFailureSchema,
+            value: create(QuotaFailureSchema, { violations: [{ subject: 'flights', description: 'Over the limit' }] })
+          }
+        ]);
+      })
+    );
+    let full = false;
+    const handle = ((req) => (full && req.url.endsWith('/PutItem') ? refuse(req) : kit(req))) as Handle;
     const a = device(handle);
     await a.repo.save(flight('x'));
-    limits.flights = 1;
+    full = true;
     await a.repo.save(flight('y'));
     await a.repo.save(flight('z'));
     expect((await a.repo.list()).map((f) => f.id).sort()).toEqual(['x', 'y', 'z']);
@@ -96,7 +110,7 @@ describe('write through', () => {
     expect(a.engine.lastError).toBeTruthy();
     expect(await changesOf(a.api)).toHaveLength(1);
 
-    limits.flights = 10;
+    full = false;
     await a.engine.syncNow();
     expect((await changesOf(a.api)).map((i) => i.id)).toEqual(['x', 'y', 'z']);
     expect(a.engine.lastError).toBeNull();

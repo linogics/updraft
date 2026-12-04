@@ -12,11 +12,6 @@ services:
       UPDRAFT_SIGNUP: ${UPDRAFT_SIGNUP:-false}
       # Set to true to create the test pilots pilot-a@test.local and pilot-b@test.local (password secret-pass-1) in an empty server. For local tests only.
       UPDRAFT_SEED: ${UPDRAFT_SEED:-false}
-      # Set to true to turn on the league, the fly days and the badges.
-      UPDRAFT_LEAGUE: ${UPDRAFT_LEAGUE:-false}
-      # Optional limits per account, 0 means no limit. Storage counts the items and the track files.
-      UPDRAFT_LIMIT_STORAGE_BYTES: ${UPDRAFT_LIMIT_STORAGE_BYTES:-0}
-      UPDRAFT_LIMIT_FLIGHTS: ${UPDRAFT_LIMIT_FLIGHTS:-0}
     volumes:
       - data:/data
 

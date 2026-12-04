@@ -1,14 +1,12 @@
 // The core of the Connect sync server. Tests run it in memory, and a Node entry point can serve it for self-hosting.
 // It keeps all state in a `Store`, the default one lives in memory. Only password sign in of one fixed account and a
 // sign up that gives a fixed token are there. OAuth, CORS and most optional features are left out on purpose, so
-// their RPCs answer UNIMPLEMENTED. Club applications, club tags and the league are opt-in, so the contract suite
-// covers them.
+// their RPCs answer UNIMPLEMENTED. The kit keeps to sync, accounts and basic clubs. Club applications, club tags,
+// usage and the league are left to full servers.
 import { create } from '@bufbuild/protobuf';
 import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, type ConnectRouter, createConnectRouter, type HandlerContext } from '@connectrpc/connect';
 import { createFetchHandler } from '@connectrpc/connect/protocol';
-import type { ScoredFlight } from '@linogics/updraft-analysis/club/league';
-import { BUILTIN_LEAGUES } from '@linogics/updraft-analysis/xc/builtinLeagues';
 
 import {
   addUser,
@@ -21,7 +19,7 @@ import {
   type UserRow,
   verifyPassword
 } from './accounts.ts';
-import { CURSOR_EXPIRED, ErrorInfoSchema, QuotaFailureSchema } from './details.ts';
+import { CURSOR_EXPIRED, ErrorInfoSchema } from './details.ts';
 import { AccountService } from './gen/updraft/v1alpha1/account_pb.js';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb.js';
 import { ClubService, Role } from './gen/updraft/v1alpha1/club_pb.js';
@@ -44,12 +42,6 @@ export interface MemoryServerOptions {
   accounts?: boolean;
   /** Numbers the versions and cursors from the clock, so none repeats after a restore from a backup. */
   clock?: boolean;
-  /** Turns on FEATURE_CLUB_APPLICATIONS and FEATURE_CLUB_TAGS. */
-  clubExtras?: boolean;
-  /** Turns on FEATURE_USAGE and the account limits. 0 or missing means no limit. */
-  limits?: { storageBytes?: number; flights?: number };
-  /** Turns on FEATURE_LEAGUE, FEATURE_FLY_DAYS and FEATURE_BADGES. Scores are computed when asked for. */
-  league?: boolean;
   /** Where the state lives. Defaults to a fresh in-memory store. */
   store?: Store;
 }
@@ -77,27 +69,16 @@ interface ClubEntry {
   summary: Uint8Array;
   hasTrack: boolean;
   allowOriginal: boolean;
-  tags: string[];
-}
-
-interface Application {
-  id: string;
-  account: string;
-  answers: string[];
-  created: Date;
 }
 
 interface MemoryClub {
   id: string;
   name: string;
   description: string;
-  questions: string[];
   members: Map<string, Role>;
   invites: Map<string, { token: string; expire: Date }>;
   entries: ClubEntry[];
   seq: number;
-  applications: Application[];
-  tags: string[];
 }
 
 const LIMITS = { maxPage: 100, maxItemBytes: 1_000_000, maxTrackBytes: 5_000_000 };
@@ -105,7 +86,6 @@ const INVITE_MS = 7 * 24 * 3600 * 1000;
 const INVITE_MAX_MS = 30 * 24 * 3600 * 1000;
 const decoder = new TextDecoder();
 const EXPORT_CHUNK = 64 * 1024;
-const FIX_BYTES = 32;
 
 const fail = (code: Code, message: string) => new ConnectError(message, code);
 const toPb = (s: Stored): Item => create(ItemSchema, s);
@@ -131,17 +111,12 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       id,
       name: c.name,
       description: '',
-      questions: [],
       members,
       invites: new Map(),
       entries: [],
-      seq: 0,
-      applications: [],
-      tags: []
+      seq: 0
     });
   }
-
-  const extras = options.clubExtras === true;
 
   // One counter for each account orders its writes. Its value is the cursor and the version.
   const counters = store.map<number>('counters');
@@ -153,7 +128,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
   const accountEmails = store.map<string>('accountEmails');
   const revoked = store.map<true>('revoked');
   const emails = store.map<true>('emails');
-  // The last number given for club, invite, key and application ids.
+  // The last number given for club, invite and key ids.
   const ids = store.map<number>('ids');
 
   const users = store.map<UserRow>('users');
@@ -195,67 +170,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     return c;
   }
 
-  const extra = () => {
-    if (!extras) throw fail(Code.Unimplemented, 'Not offered');
-  };
-
-  const leagueOn = () => {
-    if (!options.league) throw fail(Code.Unimplemented, 'Not offered');
-  };
-
-  // Loaded on first use. The solver changes built-in prototypes, which breaks fake IndexedDB in tests without a league.
-  const analysis = () => import('@linogics/updraft-analysis');
-
-  // By club, entry key, entry version, track length and league, so a new track or share scores again.
-  const scored = new Map<string, ScoredFlight>();
-
-  /** The shared flights of a club that have a track, scored with `league`. */
-  /** The club entries with a track, as flights of the analysis package. */
-  function* entryFlights(c: MemoryClub) {
-    for (const e of c.entries) {
-      const track = fixes.get(fileKey(e.owner, e.flight));
-      const item = items.get(itemKey(e.owner, Collection.FLIGHTS, e.flight));
-      if (e.deleted || !e.hasTrack || !track?.length || !item) continue;
-
-      const d = item.deleted ? {} : (JSON.parse(decoder.decode(item.data)) as Record<string, unknown>);
-      const text = (v: unknown) => (typeof v === 'string' ? v : null);
-      const flight = {
-        id: e.flight,
-        sourceName: text(d.sourceName) ?? '',
-        pilot: text(d.pilot) ?? '',
-        glider: text(d.glider),
-        site: text(d.site),
-        date: text(d.date) ?? '',
-        fixes: track.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }))
-      };
-      yield { e, flight, cacheKey: `${c.id}/${e.key}/${e.seq}/${track.length}` };
-    }
-  }
-
-  async function scoredFlights(c: MemoryClub, league: string): Promise<ScoredFlight[]> {
-    const out: ScoredFlight[] = [];
-    for (const { e, flight, cacheKey: base } of entryFlights(c)) {
-      const cacheKey = `${base}/${league}`;
-      let found = scored.get(cacheKey);
-      if (!found) {
-        try {
-          const { scoreSharedFlight } = await analysis();
-          found = { key: e.key, owner: e.owner, ...(await scoreSharedFlight(flight, league)) };
-        } catch (err) {
-          // A flight that cannot be scored is left out, it must not break the league of the whole club.
-          console.warn(`Could not score ${e.key}`, err);
-          continue;
-        }
-
-        scored.set(cacheKey, found);
-      }
-
-      out.push(found);
-    }
-
-    return out;
-  }
-
   const admin = (account: string, id: string) => {
     const c = club(account, id);
     if (roleOf(c, account) === Role.MEMBER) throw fail(Code.PermissionDenied, 'Admins only');
@@ -266,8 +180,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     id: c.id,
     name: c.name,
     description: c.description,
-    role: roleOf(c, account),
-    questions: c.questions
+    role: roleOf(c, account)
   });
 
   function openSession(id: string, name: string) {
@@ -298,7 +211,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       club?: object;
       hasTrack?: boolean;
       allowOriginal?: boolean;
-      tags?: string[];
     };
     const shared = data.clubs ?? [];
 
@@ -317,8 +229,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
             deleted: true,
             summary: new Uint8Array(),
             hasTrack: false,
-            allowOriginal: false,
-            tags: []
+            allowOriginal: false
           }) - 1
         ];
       entry.seq = c.seq = after(c.seq);
@@ -326,41 +237,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       entry.summary = wanted && data.club ? new TextEncoder().encode(JSON.stringify(data.club)) : new Uint8Array();
       entry.hasTrack = wanted && data.hasTrack === true;
       entry.allowOriginal = wanted && data.allowOriginal === true;
-      entry.tags = wanted && extras && Array.isArray(data.tags) ? data.tags.filter((t) => typeof t === 'string') : [];
       clubs.set(c.id, c);
     }
-  }
-
-  function usageOf(account: string) {
-    let storageBytes = 0;
-    let flights = 0;
-    for (const [k, v] of items) {
-      if (!k.startsWith(`${account}/`)) continue;
-      storageBytes += v.data.length;
-      if (k.startsWith(`${account}/${Collection.FLIGHTS}/`) && !v.deleted) flights++;
-    }
-
-    for (const [k, v] of originals) if (k.startsWith(`${account}/`)) storageBytes += v.content.length;
-    for (const [k, v] of fixes) if (k.startsWith(`${account}/`)) storageBytes += v.length * FIX_BYTES;
-    return { storageBytes, flights };
-  }
-
-  // Writes that would pass a limit answer RESOURCE_EXHAUSTED. Reads and deletes still work.
-  function quota(account: string, addBytes: number, newFlight = false) {
-    const { storageBytes, flights } = options.limits ?? {};
-    const used = usageOf(account);
-    const over = (subject: string, limit: number | undefined, value: number) => {
-      if (!limit || value <= limit) return;
-      throw new ConnectError('Account limit reached', Code.ResourceExhausted, undefined, [
-        {
-          desc: QuotaFailureSchema,
-          value: create(QuotaFailureSchema, { violations: [{ subject, description: `Over the limit of ${limit}` }] })
-        }
-      ]);
-    };
-
-    over('storage_bytes', storageBytes, used.storageBytes + addBytes);
-    over('flights', flights, used.flights + (newFlight ? 1 : 0));
   }
 
   const itemRef = (collection: Collection, id: string) => {
@@ -434,12 +312,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     router.service(MetaService, {
       getCapabilities: () => ({
         auth: { password: !!options.password || !!options.accounts, signup: !!options.signup, oauth: [] },
-        features: [
-          ...(options.clubs ? [Feature.CLUBS] : []),
-          ...(extras ? [Feature.CLUB_APPLICATIONS, Feature.CLUB_TAGS] : []),
-          ...(options.limits ? [Feature.USAGE] : []),
-          ...(options.league ? [Feature.LEAGUE, Feature.FLY_DAYS, Feature.BADGES] : [])
-        ],
+        features: [...(options.clubs ? [Feature.CLUBS] : [])],
         limits: { ...LIMITS, maxItemBytes: BigInt(LIMITS.maxItemBytes), maxTrackBytes: BigInt(LIMITS.maxTrackBytes) }
       })
     });
@@ -553,11 +426,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
         if (!cond || (cond.case === 'create' && !cond.value)) throw fail(Code.InvalidArgument, 'Send a precondition');
 
-        quota(
-          account,
-          req.data.length - (cur?.data.length ?? 0),
-          req.collection === Collection.FLIGHTS && (!cur || cur.deleted)
-        );
         const seq = next(account);
         const stored = { id: req.id, version: String(seq), deleted: false, data: req.data, times: req.times, seq };
         items.set(key, stored);
@@ -586,7 +454,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         if (originals.has(fileKey(account, req.flightId))) throw fail(Code.AlreadyExists, 'Already there');
         if (req.content.length > LIMITS.maxTrackBytes) throw fail(Code.InvalidArgument, 'Too large');
 
-        quota(account, req.content.length);
         originals.set(fileKey(account, req.flightId), req);
         return {};
       },
@@ -601,7 +468,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         if (!req.fixes.length) throw fail(Code.InvalidArgument, 'Send at least one fix');
         if (fixes.has(fileKey(account, req.flightId))) throw fail(Code.AlreadyExists, 'Already there');
 
-        quota(account, req.fixes.length * FIX_BYTES);
         fixes.set(fileKey(account, req.flightId), req.fixes);
         return {};
       },
@@ -625,14 +491,10 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
           id: `club-new-${nextId('club')}`,
           name: req.name,
           description: req.description,
-          // A server without applications stores no questions.
-          questions: extras ? req.questions : [],
           members: new Map([[account, Role.OWNER]]),
           invites: new Map(),
           entries: [],
-          seq: 0,
-          applications: [],
-          tags: []
+          seq: 0
         };
         clubs.set(c.id, c);
         return { club: clubPb(c, account) };
@@ -643,7 +505,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
         c.name = req.name;
         c.description = req.description;
-        if (extras) c.questions = req.questions;
         clubs.set(c.id, c);
         return { club: clubPb(c, who(ctx)) };
       },
@@ -686,56 +547,18 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         return {
           clubName: c.name,
           clubDescription: c.description,
-          questions: c.questions,
           clubId: c.members.has(account) ? c.id : ''
         };
       },
       joinClub(req, ctx) {
         const account = who(ctx);
         const c = findInvite(req.token);
-        if (c.members.has(account) || !c.questions.length) {
-          if (!c.members.has(account)) {
-            c.members.set(account, Role.MEMBER);
-            clubs.set(c.id, c);
-          }
-
-          return { result: { case: 'club', value: clubPb(c, account) } };
+        if (!c.members.has(account)) {
+          c.members.set(account, Role.MEMBER);
+          clubs.set(c.id, c);
         }
 
-        if (req.answers.length !== c.questions.length) throw fail(Code.InvalidArgument, 'One answer per question');
-
-        // A second application replaces the first.
-        c.applications = c.applications.filter((a) => a.account !== account);
-        const id = `application-${nextId('application')}`;
-        c.applications.push({ id, account, answers: req.answers, created: new Date() });
-        clubs.set(c.id, c);
-        return { result: { case: 'applicationId', value: id } };
-      },
-      listApplications(req, ctx) {
-        extra();
-        const c = admin(who(ctx), req.clubId);
-        return {
-          applications: c.applications.map((a) => ({
-            id: a.id,
-            pilot: user(a.account),
-            questions: c.questions,
-            answers: a.answers,
-            createTime: timestampFromDate(a.created)
-          }))
-        };
-      },
-      acceptApplication(req, ctx) {
-        extra();
-        const c = admin(who(ctx), req.clubId);
-        const a = takeApplication(c, req.applicationId);
-        if (!c.members.has(a.account)) c.members.set(a.account, Role.MEMBER);
-        clubs.set(c.id, c);
-        return {};
-      },
-      rejectApplication(req, ctx) {
-        extra();
-        takeApplication(admin(who(ctx), req.clubId), req.applicationId);
-        return {};
+        return { result: { case: 'club', value: clubPb(c, account) } };
       },
       listMembers(req, ctx) {
         const c = club(who(ctx), req.clubId);
@@ -784,35 +607,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         c.members.set(account, Role.ADMIN);
         clubs.set(c.id, c);
         return {};
-      },
-      listClubTags(req, ctx) {
-        extra();
-        return { tags: club(who(ctx), req.clubId).tags.map((name) => ({ name })) };
-      },
-      putClubTag(req, ctx) {
-        extra();
-        const c = admin(who(ctx), req.clubId);
-        if (req.name.length < 1 || req.name.length > 100) throw fail(Code.InvalidArgument, 'A tag is 1 to 100 bytes');
-
-        if (req.previousName && req.previousName !== req.name) {
-          const i = c.tags.indexOf(req.previousName);
-          if (i < 0) throw fail(Code.NotFound, 'Not found');
-          if (c.tags.includes(req.name)) throw fail(Code.AlreadyExists, 'Tag exists');
-          c.tags[i] = req.name;
-        } else if (!c.tags.includes(req.name)) {
-          c.tags.push(req.name);
-        }
-
-        clubs.set(c.id, c);
-        return {};
-      },
-      deleteClubTag(req, ctx) {
-        extra();
-        const c = admin(who(ctx), req.clubId);
-        if (!c.tags.includes(req.name)) throw fail(Code.NotFound, 'Not found');
-        c.tags = c.tags.filter((t) => t !== req.name);
-        clubs.set(c.id, c);
-        return {};
       }
     });
 
@@ -829,9 +623,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
             mine: e.owner === account,
             version: String(e.seq),
             deleted: e.deleted,
-            ...(e.deleted
-              ? {}
-              : { summary: e.summary, hasTrack: e.hasTrack, allowOriginal: e.allowOriginal, tags: e.tags })
+            ...(e.deleted ? {} : { summary: e.summary, hasTrack: e.hasTrack, allowOriginal: e.allowOriginal })
           })),
           cursor
         }));
@@ -849,65 +641,17 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         const file = originals.get(fileKey(e.owner, e.flight));
         if (!file) throw fail(Code.NotFound, 'No original');
         return file;
-      },
-      async listFlyDays(req, ctx) {
-        leagueOn();
-        const c = club(who(ctx), req.clubId);
-        const size = pageSize(req.pageSize);
-        if (req.pageToken && !/^[0-9]+$/.test(req.pageToken)) throw fail(Code.InvalidArgument, 'Bad page token');
-
-        const start = Number(req.pageToken || 0);
-
-        // Fly days need the takeoff and the date only, never a solve.
-        const { flyDays, takeoffOf } = await analysis();
-        const days = flyDays(
-          [...entryFlights(c)].map(({ e, flight }) => ({ key: e.key, owner: e.owner, ...takeoffOf(flight) }))
-        );
-        const end = start + size;
-        return { flyDays: days.slice(start, end), nextPageToken: end < days.length ? String(end) : '' };
       }
     });
 
-    router.service(LeagueService, {
-      async getLeaderboard(req, ctx) {
-        leagueOn();
-        const c = club(who(ctx), req.clubId);
-        if (!BUILTIN_LEAGUES.some((l) => l.id === req.league)) throw fail(Code.InvalidArgument, 'Unknown league');
-
-        const { ANALYSIS_VERSION, leaderboard } = await analysis();
-        const rows = leaderboard(await scoredFlights(c, req.league), req.season);
-        return {
-          entries: rows.map(({ owner, ...r }) => ({ ...r, pilot: user(owner) })),
-          analysisVersion: ANALYSIS_VERSION
-        };
-      },
-      async listPilotBadges(req, ctx) {
-        leagueOn();
-        const c = club(who(ctx), req.clubId);
-        if (!c.members.has(req.userId)) throw fail(Code.NotFound, 'Not found');
-
-        const { ANALYSIS_VERSION, BADGE_LEAGUE, pilotBadges } = await analysis();
-        const mine = (await scoredFlights(c, BADGE_LEAGUE)).filter((f) => f.owner === req.userId);
-        return { badges: pilotBadges(mine), analysisVersion: ANALYSIS_VERSION };
-      }
-    });
+    // Answers UNIMPLEMENTED for every RPC, as the spec asks of a feature the server does not offer.
+    router.service(LeagueService, {});
 
     router.service(AccountService, {
       // eslint-disable-next-line @typescript-eslint/require-await -- a stream implementation is an async generator
       async *exportAccount(_req, ctx) {
         const bytes = new TextEncoder().encode(exportJson(who(ctx)));
         for (let i = 0; i < bytes.length; i += EXPORT_CHUNK) yield { chunk: bytes.slice(i, i + EXPORT_CHUNK) };
-      },
-      getUsage(_req, ctx) {
-        const account = who(ctx);
-        if (!options.limits) throw fail(Code.Unimplemented, 'Not offered');
-        const used = usageOf(account);
-        return {
-          storageBytes: BigInt(used.storageBytes),
-          storageLimitBytes: BigInt(options.limits.storageBytes ?? 0),
-          flights: BigInt(used.flights),
-          flightsLimit: BigInt(options.limits.flights ?? 0)
-        };
       },
       deleteAccount(req, ctx) {
         const account = who(ctx);
@@ -937,14 +681,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         return {};
       }
     });
-
-    function takeApplication(c: MemoryClub, id: string): Application {
-      const a = c.applications.find((x) => x.id === id);
-      if (!a) throw fail(Code.NotFound, 'Not found');
-      c.applications = c.applications.filter((x) => x !== a);
-      clubs.set(c.id, c);
-      return a;
-    }
 
     function findInvite(token: string): MemoryClub {
       const c = [...clubs.values()].find((x) =>

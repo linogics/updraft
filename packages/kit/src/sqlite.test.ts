@@ -16,7 +16,7 @@ import { memoryRoutes } from './server.ts';
 import { sqliteStore } from './sqlite.ts';
 
 const file = () => join(mkdtempSync(join(tmpdir(), 'kit-')), 'kit.db');
-const flags = { accounts: true, clubs: {}, clock: true, signup: true, clubExtras: true, league: true } as const;
+const flags = { accounts: true, clubs: {}, clock: true, signup: true } as const;
 const bearer = (token: string) => ({ headers: { authorization: `Bearer ${token}` } });
 const put = (id: string, n: number) => ({
   collection: Collection.ROUTES,
@@ -25,9 +25,7 @@ const put = (id: string, n: number) => ({
   precondition: { kind: { case: 'create' as const, value: true } }
 });
 
-const transport = createRouterTransport(
-  memoryRoutes({ ...flags, tokens: {}, store: sqliteStore(file()), limits: { storageBytes: 1_500_000 } })
-);
+const transport = createRouterTransport(memoryRoutes({ ...flags, tokens: {}, store: sqliteStore(file()) }));
 const auth = createClient(AuthService, transport);
 const clubs = createClient(ClubService, transport);
 
@@ -104,5 +102,26 @@ describe('accounts', () => {
     expect(await code(client.signIn({ email: 'a@example.org', password: 'first-pass' }))).toBe(Code.Unauthenticated);
     expect((await client.signIn({ email: 'a@example.org', password: 'second-pass' })).session?.user?.name).toBe('Ann');
     store.close();
+  });
+
+  it('sees users that the CLI adds and resets while the server runs', async () => {
+    const path = file();
+    const server = sqliteStore(path);
+    const client = createClient(
+      AuthService,
+      createRouterTransport(memoryRoutes({ ...flags, tokens: {}, store: server }))
+    );
+    // The CLI opens the same file in another process.
+    const cli = sqliteStore(path);
+
+    addUser(cli, 'b@example.org', 'first-pass', 'Bea');
+    const token = (await client.signIn({ email: 'b@example.org', password: 'first-pass' })).session!.token;
+    expect(token).not.toBe('');
+
+    resetPassword(cli, 'b@example.org', 'second-pass');
+    expect(await code(client.signOut({}, bearer(token)))).toBe(Code.Unauthenticated);
+    expect((await client.signIn({ email: 'b@example.org', password: 'second-pass' })).session?.user?.name).toBe('Bea');
+    cli.close();
+    server.close();
   });
 });

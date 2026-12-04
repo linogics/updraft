@@ -1,53 +1,54 @@
-import { Code } from '@connectrpc/connect';
-import { straight } from '@linogics/updraft-analysis/domain/testing/tracks';
+import { Code, ConnectError } from '@connectrpc/connect';
 import { describe, expect, it } from 'vitest';
 
+import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
+import { Feature } from '../gen/updraft/v1alpha1/meta_pb';
+import { withFake } from './fake-features';
 import { SyncApi } from './http';
 import { createMemoryServer } from './memory-server';
 
-const handle = createMemoryServer({
-  tokens: { a: 'acc-a' },
-  clubs: { c1: { name: 'Alps', members: ['acc-a'] } },
-  league: true
+const kit = createMemoryServer({ tokens: { a: 'acc-a' }, clubs: { c1: { name: 'Alps', members: ['acc-a'] } } });
+const handle = withFake(kit, {
+  features: [Feature.LEAGUE, Feature.BADGES, Feature.FLY_DAYS],
+  routes: (router) =>
+    router
+      .rpc(LeagueService.method.getLeaderboard, (req) => {
+        if (req.league !== 'XContest') throw new ConnectError('unknown league', Code.InvalidArgument);
+
+        return {
+          analysisVersion: 'v1',
+          entries: [{ rank: 1, pilot: { id: 'acc-a', name: 'Pia' }, points: 12.5, distanceKm: 25, keys: ['k1'] }]
+        };
+      })
+      .rpc(LeagueService.method.listPilotBadges, () => ({
+        analysisVersion: 'v1',
+        badges: [{ id: 'dist', tier: 'gold', value: 25, key: 'k1' }]
+      }))
+      .rpc(FeedService.method.listFlyDays, () => ({
+        flyDays: [{ date: '2026-07-15', site: 'Hill', keys: ['k1'], pilotCount: 1 }],
+        nextPageToken: ''
+      }))
 });
 const api = new SyncApi({ url: 'http://sync.test', token: () => 'a', fetch: (i, n) => handle(new Request(i, n)) });
 
 describe('SyncApi league', () => {
-  it('scores a shared flight, groups the fly day and lists the badges', async () => {
-    const fixes = straight(
-      { t: Date.UTC(2026, 6, 15, 10), lat: 47.5, lon: 11.1, alt: 1500 },
-      { headingDeg: 90, speed: 10, climb: 0, duration: 1800, dt: 60 }
-    );
-    const data = { date: '2026-07-15', pilot: 'Pia', site: 'Hill', sourceName: 'a.igc', hasTrack: true, clubs: ['c1'] };
-    await api.putItem(
-      'flights',
-      'f1',
-      {
-        data: { ...data, club: { tag: 1 } },
-        times: Object.fromEntries(
-          Object.keys(data)
-            .concat('club')
-            .map((k) => [k, 1])
-        )
-      },
-      null
-    );
-    await api.putFixes('f1', fixes);
+  it('maps the leaderboard, the fly days and the badges', async () => {
+    expect(await api.getLeaderboard('c1', 'XContest', 2026)).toEqual({
+      analysisVersion: 'v1',
+      entries: [{ rank: 1, pilot: { id: 'acc-a', name: 'Pia' }, points: 12.5, distanceKm: 25, keys: ['k1'] }]
+    });
+    expect(await api.listFlyDays('c1')).toEqual({
+      days: [{ date: '2026-07-15', site: 'Hill', pilotCount: 1, keys: ['k1'] }],
+      next: ''
+    });
+    expect(await api.listPilotBadges('c1', 'acc-a')).toEqual({
+      analysisVersion: 'v1',
+      badges: [{ id: 'dist', tier: 'gold', value: 25, key: 'k1' }]
+    });
+  });
 
-    const board = await api.getLeaderboard('c1', 'XContest', 2026);
-    expect(board.analysisVersion).not.toBe('');
-    expect(board.entries).toMatchObject([{ rank: 1, pilot: { id: 'acc-a' } }]);
-    expect(board.entries[0].distanceKm).toBeGreaterThan(0);
-
-    const days = await api.listFlyDays('c1');
-    expect(days).toMatchObject({ days: [{ date: '2026-07-15', site: 'Hill', pilotCount: 1 }], next: '' });
-    expect(days.days[0].keys).toEqual(board.entries[0].keys);
-
-    const badges = await api.listPilotBadges('c1', 'acc-a');
-    expect(badges.badges.length).toBeGreaterThan(0);
-  }, 120_000);
-
-  it('rejects a league that is not built in', async () => {
+  it('surfaces an INVALID_ARGUMENT of the server', async () => {
     await expect(api.getLeaderboard('c1', 'my-plugin', 2026)).rejects.toMatchObject({ code: Code.InvalidArgument });
   });
 });

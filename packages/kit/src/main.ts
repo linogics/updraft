@@ -39,8 +39,6 @@ function openStore() {
 
 function serve() {
   const store = openStore();
-  const storageBytes = number(env.UPDRAFT_LIMIT_STORAGE_BYTES);
-  const flights = number(env.UPDRAFT_LIMIT_FLIGHTS);
 
   if (env.UPDRAFT_SEED === 'true' && listUsers(store).length === 0) {
     for (const email of ['pilot-a@test.local', 'pilot-b@test.local']) addUser(store, email, 'secret-pass-1');
@@ -52,9 +50,7 @@ function serve() {
     clock: true,
     tokens: {},
     clubs: {},
-    signup: env.UPDRAFT_SIGNUP === 'true' ? true : undefined,
-    league: env.UPDRAFT_LEAGUE === 'true',
-    ...(storageBytes || flights ? { limits: { storageBytes, flights } } : {})
+    signup: env.UPDRAFT_SIGNUP === 'true' ? true : undefined
   });
   const app = connectNodeAdapter({
     routes,
