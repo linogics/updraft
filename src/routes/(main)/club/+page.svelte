@@ -6,7 +6,7 @@
   import { clubBadges } from '#lib/badges/club';
   import { formatBadgeValue, labelOf, TIER_LABELS } from '#lib/badges/labels';
   import { loadBadgeGroups } from '#lib/badges/registry';
-  import { clubStudioHref, inviteToken, type ValidClubEntry } from '#lib/club';
+  import { clubStudioHref, inviteToken, PENDING_JOIN, type ValidClubEntry } from '#lib/club';
   import { formatCategory } from '#lib/club/format';
   import { CATEGORIES, type Category, type Medal, rankings } from '#lib/club/rankings';
   import { loadServerBadges, type ServerBadgeRow } from '#lib/club/serverBadges';
@@ -129,8 +129,6 @@
     manage: () => m.club_tab_manage()
   };
 
-  const PENDING = 'updraft_join';
-
   // A slow answer of a club the pilot left again must not replace the current one.
   let run = 0;
 
@@ -171,7 +169,7 @@
 
   // The token must not join again on a reload.
   function clearToken() {
-    sessionStorage.removeItem(PENDING);
+    sessionStorage.removeItem(PENDING_JOIN);
     void replaceState(page.url.pathname, {});
   }
 
@@ -212,8 +210,8 @@
   });
 
   onMount(() => {
-    joinToken = inviteToken(location.search) || sessionStorage.getItem(PENDING) || '';
-    if (joinToken) sessionStorage.setItem(PENDING, joinToken);
+    joinToken = inviteToken(location.search) || sessionStorage.getItem(PENDING_JOIN) || '';
+    if (joinToken) sessionStorage.setItem(PENDING_JOIN, joinToken);
     void syncClient.init().then(() => syncClient.refreshClubs());
   });
 </script>
