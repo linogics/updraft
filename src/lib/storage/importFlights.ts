@@ -1,7 +1,7 @@
 import { fetchTrackFile } from '../convert/fetchTrack';
 import { readTrack } from '../convert/registry';
 import { DEFAULT_SCENE, encodeScene } from '../domain/scene';
-import { type Original,ORIGINAL_TYPES } from '../sync/types';
+import { type Original, ORIGINAL_TYPES } from '../sync/types';
 import { flightRepository } from './index';
 
 /** The file as it was imported, so another device can parse it again. */

@@ -181,7 +181,7 @@ test('a member downloads the file of a shared flight only when the owner allows 
   await page.goto('/');
   await signIn(page);
   await page.getByRole('link', { name: /^Club/ }).click();
-  await page.getByRole('button', { name: 'Flights' }).click();
+  await page.getByRole('button', { name: 'Flights', exact: true }).click();
 
   await expect(page.getByRole('cell', { name: /^Ranked Pilot/ }).getByRole('button')).toHaveCount(0);
   const downloading = page.waitForEvent('download');
