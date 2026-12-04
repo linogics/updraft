@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { type Fake, withFake } from '../src/lib/sync/api/fake-features';
 import { type Item, SyncApi } from '../src/lib/sync/api/http';
 import { createMemoryServer, type MemoryServerOptions } from '../src/lib/sync/api/memory-server';
 
@@ -19,14 +20,15 @@ const CORS = {
 
 /**
  * Serves the in-memory reference server of the server spec on `SERVER`. It is spec exact, so the app is tested
- * against the same behavior as the contract suite. `writes` lists every write call of the signed in pilot.
+ * against the same behavior as the contract suite. `fake` adds RPCs of features the kit does not offer. `writes` lists every write call of the signed in pilot.
  */
-export async function mockServer(page: Page, extra: Partial<MemoryServerOptions> = {}) {
-  const handle = createMemoryServer({
+export async function mockServer(page: Page, { fake, ...extra }: Partial<MemoryServerOptions> & { fake?: Fake } = {}) {
+  const kit = createMemoryServer({
     tokens: { [TOKEN]: 'account-a', [OTHER_TOKEN]: 'account-b' },
     password: { identity: EMAIL, password: PASSWORD, token: TOKEN, name: NAME },
     ...extra
   });
+  const handle = fake ? withFake(kit, fake) : kit;
   const writes: string[] = [];
 
   await page.route(`${SERVER}/**`, async (route) => {

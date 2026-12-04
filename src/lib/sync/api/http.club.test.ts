@@ -1,24 +1,23 @@
-import { Code } from '@connectrpc/connect';
+import { Code, ConnectError } from '@connectrpc/connect';
 import { describe, expect, it } from 'vitest';
 
+import { ClubService } from '../gen/updraft/v1alpha1/club_pb';
+import { Feature } from '../gen/updraft/v1alpha1/meta_pb';
+import { withFake } from './fake-features';
 import { ApiError, SyncApi } from './http';
 import { createMemoryServer } from './memory-server';
 
-const handle = createMemoryServer({
-  tokens: { a: 'acc-a', b: 'acc-b' },
-  clubs: {},
-  clubExtras: true
-});
-const as = (token: string) =>
+const kit = createMemoryServer({ tokens: { a: 'acc-a', b: 'acc-b' }, clubs: {} });
+const as = (token: string, handle: (req: Request) => Promise<Response> = kit) =>
   new SyncApi({ url: 'http://sync.test', token: () => token, fetch: (i, n) => handle(new Request(i, n)) });
 const a = as('a');
 const b = as('b');
 
 describe('SyncApi clubs', () => {
-  it('creates a club and lists it with the role and the questions', async () => {
-    const club = await a.createClub({ name: 'Alps', description: 'Fly', questions: ['Why?'] });
+  it('creates a club and lists it with the role', async () => {
+    const club = await a.createClub({ name: 'Alps', description: 'Fly', questions: [] });
 
-    expect(club).toMatchObject({ name: 'Alps', description: 'Fly', role: 'owner', questions: ['Why?'] });
+    expect(club).toMatchObject({ name: 'Alps', description: 'Fly', role: 'owner', questions: [] });
     expect(await a.listClubs()).toContainEqual(club);
     expect(await b.listClubs()).not.toContainEqual(club);
   });
@@ -40,27 +39,6 @@ describe('SyncApi clubs', () => {
     await a.revokeInvite(id, invite.id);
     expect(await a.listInvites(id)).toEqual([]);
     await expect(b.getInvite(invite.token)).rejects.toMatchObject({ code: Code.NotFound });
-  });
-
-  it('invites, answers the question form and lets an admin accept', async () => {
-    const { id } = await a.createClub({ name: 'Ask', description: '', questions: ['Glider?'] });
-    const invite = await a.createInvite(id);
-
-    expect(await b.getInvite(invite.token)).toEqual({
-      name: 'Ask',
-      description: '',
-      questions: ['Glider?'],
-      clubId: ''
-    });
-    const joined = await b.joinClub(invite.token, ['Delta']);
-    expect(joined.kind).toBe('applied');
-
-    const [app] = await a.listApplications(id);
-    expect(app).toMatchObject({ questions: ['Glider?'], answers: ['Delta'] });
-    await a.acceptApplication(id, app.id);
-
-    expect((await b.listClubs()).map((c) => c.id)).toContain(id);
-    await expect(a.acceptApplication(id, app.id)).rejects.toMatchObject({ code: Code.NotFound });
   });
 
   it('joins at once without questions and manages members', async () => {
@@ -91,17 +69,69 @@ describe('SyncApi clubs', () => {
 
     expect((await b.listClubs()).some((c) => c.id === id)).toBe(false);
   });
+});
+
+describe('SyncApi club extras', () => {
+  it('reads the questions of an invite and maps the application flow', async () => {
+    let pending = [{ id: 'app1', pilot: { id: 'acc-b', name: 'Bea' }, questions: ['Glider?'], answers: ['Delta'] }];
+    const handle = withFake(kit, {
+      features: [Feature.CLUB_APPLICATIONS],
+      routes: (router) =>
+        router
+          .rpc(ClubService.method.getInvite, () => ({ clubName: 'Ask', questions: ['Glider?'] }))
+          .rpc(ClubService.method.joinClub, () => ({ result: { case: 'applicationId', value: 'app1' } }))
+          .rpc(ClubService.method.listApplications, () => ({ applications: pending }))
+          .rpc(ClubService.method.acceptApplication, (req) => {
+            pending = pending.filter((p) => p.id !== req.applicationId);
+
+            return {};
+          })
+    });
+    const admin = as('a', handle);
+
+    expect(await as('b', handle).getInvite('t')).toEqual({
+      name: 'Ask',
+      description: '',
+      questions: ['Glider?'],
+      clubId: ''
+    });
+    expect(await as('b', handle).joinClub('t', ['Delta'])).toEqual({ kind: 'applied', id: 'app1' });
+    expect(await admin.listApplications('c1')).toEqual([
+      { id: 'app1', pilot: { id: 'acc-b', name: 'Bea' }, questions: ['Glider?'], answers: ['Delta'] }
+    ]);
+
+    await admin.acceptApplication('c1', 'app1');
+
+    expect(await admin.listApplications('c1')).toEqual([]);
+  });
 
   it('keeps club tags', async () => {
-    const { id } = await a.createClub({ name: 'Tags', description: '', questions: [] });
+    let tags = ['soaring'];
+    const handle = withFake(kit, {
+      features: [Feature.CLUB_TAGS],
+      routes: (router) =>
+        router
+          .rpc(ClubService.method.listClubTags, () => ({ tags: tags.map((name) => ({ name })) }))
+          .rpc(ClubService.method.putClubTag, (req) => {
+            tags = [...tags.filter((t) => t !== req.previousName), req.name].sort();
 
-    await a.putClubTag(id, 'xc');
-    await a.putClubTag(id, 'soaring');
-    await a.putClubTag(id, 'cross', 'xc');
-    expect(await a.listClubTags(id)).toEqual(['cross', 'soaring']);
+            return {};
+          })
+          .rpc(ClubService.method.deleteClubTag, (req) => {
+            if (!tags.includes(req.name)) throw new ConnectError('no such tag', Code.NotFound);
+            tags = tags.filter((t) => t !== req.name);
 
-    await a.deleteClubTag(id, 'soaring');
-    expect(await a.listClubTags(id)).toEqual(['cross']);
-    await expect(a.deleteClubTag(id, 'soaring')).rejects.toBeInstanceOf(ApiError);
+            return {};
+          })
+    });
+    const api = as('a', handle);
+
+    await api.putClubTag('c1', 'xc');
+    await api.putClubTag('c1', 'cross', 'xc');
+    expect(await api.listClubTags('c1')).toEqual(['cross', 'soaring']);
+
+    await api.deleteClubTag('c1', 'soaring');
+    expect(await api.listClubTags('c1')).toEqual(['cross']);
+    await expect(api.deleteClubTag('c1', 'soaring')).rejects.toBeInstanceOf(ApiError);
   });
 });

@@ -1,7 +1,10 @@
 import { Code } from '@connectrpc/connect';
-import { straight } from '@linogics/updraft-analysis/domain/testing/tracks';
 import type { Page } from '@playwright/test';
 
+import { ClubService } from '../src/lib/sync/gen/updraft/v1alpha1/club_pb';
+import { FeedService } from '../src/lib/sync/gen/updraft/v1alpha1/feed_pb';
+import { LeagueService } from '../src/lib/sync/gen/updraft/v1alpha1/league_pb';
+import { Feature } from '../src/lib/sync/gen/updraft/v1alpha1/meta_pb';
 import { expect, test } from './fixtures';
 import { EMAIL, mockServer, NAME, PASSWORD, SERVER } from './server';
 
@@ -34,9 +37,10 @@ async function mockClubServer(
   page: Page,
   clubs: Record<string, { name: string; members: string[] }> = {
     [CLUB]: { name: 'Annecy club', members: ['account-a', 'account-b'] }
-  }
+  },
+  extra: Parameters<typeof mockServer>[1] = {}
 ) {
-  const server = await mockServer(page, { clubs });
+  const server = await mockServer(page, { clubs, ...extra });
 
   const first = Object.keys(clubs)[0];
   await server.other.putItem(
@@ -189,9 +193,9 @@ test('shows the empty state for a pilot who is in no club', async ({ page }) => 
   await expect(page.getByText('Create one or open an invite link.')).toBeVisible();
 });
 
-/** A server with no clubs yet and the optional club features on. */
+/** A server with no clubs yet, or the given ones. */
 const extrasServer = (page: Page, clubs: Record<string, { name: string; members: string[] }> = {}) =>
-  mockServer(page, { clubs, clubExtras: true });
+  mockServer(page, { clubs });
 
 async function openClub(page: Page) {
   await page.goto('/');
@@ -268,11 +272,23 @@ test('an admin removes a member and the owner deletes the club', async ({ page }
 test('an invite link asks a signed out pilot to sign in, then answers the questions and files an application', async ({
   page
 }) => {
-  const server = await extrasServer(page, { c1: { name: 'Hosts', members: ['account-b'] } });
-  const host = await server.other.updateClub('c1', { name: 'Hosts', description: '', questions: ['Which glider?'] });
-  const { token } = await server.other.createInvite(host.id);
+  const answers: string[][] = [];
+  await mockServer(page, {
+    clubs: {},
+    fake: {
+      features: [Feature.CLUB_APPLICATIONS],
+      routes: (router) =>
+        router
+          .rpc(ClubService.method.getInvite, () => ({ clubName: 'Hosts', questions: ['Which glider?'] }))
+          .rpc(ClubService.method.joinClub, (req) => {
+            answers.push(req.answers);
 
-  await page.goto(`/club?join=${token}`);
+            return { result: { case: 'applicationId', value: 'app1' } };
+          })
+    }
+  });
+
+  await page.goto('/club?join=tok');
   await expect(page.getByText(/Sign in with the Sync button in the logbook/)).toBeVisible();
   await page.getByRole('link', { name: 'Logbook' }).first().click();
   await signIn(page);
@@ -283,12 +299,7 @@ test('an invite link asks a signed out pilot to sign in, then answers the questi
   await page.getByRole('button', { name: 'Send application' }).click();
   await expect(page.getByText('Application sent. An admin of Hosts reviews it.')).toBeVisible();
   await expect(page).toHaveURL(/\/club$/);
-
-  const [app] = await server.other.listApplications('c1');
-  expect(app.answers).toEqual(['Delta']);
-  await server.other.acceptApplication('c1', app.id);
-  await page.getByRole('button', { name: 'Refresh' }).click();
-  await expect(page.getByText('No shared flights yet')).toBeVisible();
+  expect(answers).toEqual([['Delta']]);
 });
 
 test('an invite link without questions joins at once and a bad link says so', async ({ page }) => {
@@ -327,11 +338,33 @@ test('an admin picks the expiry of an invite, sees the open invites and revokes 
 });
 
 test('an admin accepts and rejects applications', async ({ page }) => {
-  const server = await extrasServer(page);
+  let token = '';
+  let pending = [
+    { id: 'app1', pilot: { id: 'account-b', name: 'Pilot' }, questions: ['Why us?'], answers: ['Love flying'] }
+  ];
+  const server = await mockServer(page, {
+    clubs: {},
+    fake: {
+      features: [Feature.CLUB_APPLICATIONS],
+      routes: (router) =>
+        router
+          .rpc(ClubService.method.listApplications, () => ({ applications: pending }))
+          .rpc(ClubService.method.acceptApplication, async () => {
+            pending = [];
+            await server.other.joinClub(token, []);
+
+            return {};
+          })
+          .rpc(ClubService.method.rejectApplication, () => {
+            pending = [];
+
+            return {};
+          })
+    }
+  });
   await openClub(page);
-  await createClub(page, 'Gate', 'Why us?');
-  const token = await inviteToken(page);
-  await server.other.joinClub(token, ['Love flying']);
+  await createClub(page, 'Gate');
+  token = await inviteToken(page);
 
   await page.getByRole('button', { name: 'Rankings' }).click();
   await page.getByRole('button', { name: 'Manage' }).click();
@@ -343,7 +376,7 @@ test('an admin accepts and rejects applications', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Members' }).getByRole('listitem')).toHaveCount(2);
 
   await server.other.leaveClub('club-new-1');
-  await server.other.joinClub(token, ['Again']);
+  pending = [{ id: 'app2', pilot: { id: 'account-b', name: 'Pilot' }, questions: ['Why us?'], answers: ['Again'] }];
   await page.getByRole('button', { name: 'Rankings' }).click();
   await page.getByRole('button', { name: 'Manage' }).click();
   await apps.getByRole('button', { name: 'Reject Pilot' }).click();
@@ -352,28 +385,42 @@ test('an admin accepts and rejects applications', async ({ page }) => {
 });
 
 test('club tags are managed by an admin and filter the club feed', async ({ page }) => {
-  const server = await extrasServer(page, { c1: { name: 'Tagged', members: ['account-a', 'account-b'] } });
-  const times = { pilot: 1, hasTrack: 1, clubs: 1, club: 1, tags: 1 };
-  for (const [id, tags] of [
-    ['f-xc', ['xc']],
-    ['f-fun', ['fun']]
-  ] as const) {
-    await server.other.putItem(
-      'flights',
-      id,
-      { data: { pilot: 'Ranked Pilot', hasTrack: true, clubs: ['c1'], club: STATS, tags }, times },
-      null
-    );
-  }
+  const tags: string[] = [];
+  const entry = (key: string, tag: string) => ({
+    key,
+    ownerId: 'account-b',
+    version: '1',
+    hasTrack: true,
+    summary: new TextEncoder().encode(JSON.stringify(STATS)),
+    tags: [tag]
+  });
+  await mockServer(page, {
+    clubs: { c1: { name: 'Tagged', members: ['account-a', 'account-b'] } },
+    fake: {
+      features: [Feature.CLUB_TAGS],
+      routes: (router) =>
+        router
+          .rpc(ClubService.method.listClubTags, () => ({ tags: tags.map((name) => ({ name })) }))
+          .rpc(ClubService.method.putClubTag, (req) => {
+            tags.push(req.name);
+
+            return {};
+          })
+          // eslint-disable-next-line @typescript-eslint/require-await -- a stream implementation is an async generator
+          .rpc(FeedService.method.listClubFlights, async function* () {
+            yield { flights: [entry('f-xc', 'xc'), entry('f-fun', 'fun')], cursor: '1' };
+          })
+    }
+  });
 
   await openClub(page);
   await page.getByRole('button', { name: 'Rankings' }).waitFor();
   await page.getByRole('button', { name: 'Manage' }).click();
-  const tags = page.getByRole('region', { name: 'Club tags' });
-  await tags.getByLabel('New tag').fill('xc');
-  await tags.getByRole('button', { name: 'Add' }).click();
-  await expect(tags.getByLabel('Name of the tag xc')).toBeVisible();
-  expect(await server.me.listClubTags('c1')).toEqual(['xc']);
+  const region = page.getByRole('region', { name: 'Club tags' });
+  await region.getByLabel('New tag').fill('xc');
+  await region.getByRole('button', { name: 'Add' }).click();
+  await expect(region.getByLabel('Name of the tag xc')).toBeVisible();
+  expect(tags).toEqual(['xc']);
 
   await page.getByRole('button', { name: 'Flights' }).click();
   await expect(page.getByRole('row')).toHaveCount(3);
@@ -383,34 +430,26 @@ test('club tags are managed by an admin and filter the club feed', async ({ page
 });
 
 test('a server with the league shows the season leaderboard and the fly days', async ({ page }) => {
-  // The server scores the track on the first call.
-  test.setTimeout(150_000);
-  const server = await mockServer(page, {
-    clubs: { [CLUB]: { name: 'Annecy club', members: ['account-a', 'account-b'] } },
-    league: true
+  // Both answers point at the shared flight the kit holds.
+  let key = '';
+  const server = await mockClubServer(page, undefined, {
+    fake: {
+      features: [Feature.LEAGUE, Feature.FLY_DAYS],
+      routes: (router) =>
+        router
+          .rpc(LeagueService.method.getLeaderboard, () => ({
+            analysisVersion: 'v1',
+            entries: [
+              { rank: 1, pilot: { id: 'account-b', name: 'Ranked Pilot' }, points: 18.04, distanceKm: 18, keys: [key] }
+            ]
+          }))
+          .rpc(FeedService.method.listFlyDays, () => ({
+            flyDays: [{ date: '2026-07-15', site: 'Annecy', keys: [key], pilotCount: 1 }],
+            nextPageToken: ''
+          }))
+    }
   });
-  const fixes = straight(
-    { t: Date.UTC(2026, 6, 15, 10), lat: 45.9, lon: 6.2, alt: 1500 },
-    { headingDeg: 90, speed: 10, climb: 0, duration: 1800, dt: 60 }
-  );
-  const data = {
-    pilot: 'Ranked Pilot',
-    date: '2026-07-15',
-    site: 'Annecy',
-    sourceName: 'a.igc',
-    hasTrack: true,
-    clubs: [CLUB]
-  };
-  await server.other.putItem(
-    'flights',
-    'shared-flight',
-    {
-      data: { ...data, club: STATS },
-      times: { pilot: 1, date: 1, site: 1, sourceName: 1, hasTrack: 1, clubs: 1, club: 1 }
-    },
-    null
-  );
-  await server.other.putFixes('shared-flight', fixes);
+  await server.me.listClubFlights(CLUB, null, 100, (p) => void (key = p.items[0].key));
 
   await page.goto('/');
   await signIn(page);
@@ -419,11 +458,11 @@ test('a server with the league shows the season leaderboard and the fly days', a
   const season = page.getByLabel('Season');
   await season.selectOption('2026');
   const row = page.getByRole('region', { name: /^XC points/ }).getByRole('row', { name: /^1 .* 18\.04/ });
-  await expect(row).toBeVisible({ timeout: 60_000 });
+  await expect(row).toBeVisible();
   await expect(page.getByText(/^Scored with analysis/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Fly days' }).click();
-  await expect(page.getByText('2026-07-15')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('2026-07-15')).toBeVisible();
   await expect(page.getByText('1 flights, 1 pilots')).toBeVisible();
   const link = page.getByRole('link', { name: /Open the flights of 2026-07-15/ });
   const real = new URL((await link.getAttribute('href'))!, 'http://x').searchParams.get('key')!;
@@ -434,5 +473,5 @@ test('a server with the league shows the season leaderboard and the fly days', a
   // A day with more flights than the studio opens says so.
   const keys = [real, ...Array.from({ length: 20 }, (_, i) => `gone-${i}`)];
   await page.goto(`/studio?club=${CLUB}&${keys.map((k) => `key=${k}`).join('&')}`);
-  await expect(page.getByText('Showing 20 of 21 flights.')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('Showing 20 of 21 flights.')).toBeVisible();
 });

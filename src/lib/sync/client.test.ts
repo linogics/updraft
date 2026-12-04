@@ -5,8 +5,11 @@ import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
+import { withFake } from './api/fake-features';
 import { SyncApi } from './api/http';
 import { SyncClient } from './client.svelte';
+import { ClubService } from './gen/updraft/v1alpha1/club_pb';
+import { Feature } from './gen/updraft/v1alpha1/meta_pb';
 import { feedOf, newServer, serverFetch, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
 
 const flight = (id: string): Flight => ({
@@ -384,8 +387,8 @@ describe('SyncClient', () => {
 });
 
 describe('SyncClient clubs', () => {
-  const signedIn = async (extras = false) => {
-    const s = setup(newServer({ clubs: {}, clubExtras: extras }));
+  const signedIn = async (handle = newServer({ clubs: {} })) => {
+    const s = setup(handle);
     configure();
     await s.client.init();
     await s.client.signIn({ kind: 'password' }, LOGIN);
@@ -397,7 +400,9 @@ describe('SyncClient clubs', () => {
     expect([plain.client.hasApplications, plain.client.hasClubTags]).toEqual([false, false]);
     await plain.client.disconnect();
 
-    const extra = await signedIn(true);
+    const extra = await signedIn(
+      withFake(newServer({ clubs: {} }), { features: [Feature.CLUB_APPLICATIONS, Feature.CLUB_TAGS], routes: () => {} })
+    );
     expect([extra.client.hasApplications, extra.client.hasClubTags]).toEqual([true, true]);
     await extra.client.disconnect();
   });
@@ -420,7 +425,7 @@ describe('SyncClient clubs', () => {
   });
 
   it('joins with a link, transfers and leaves', async () => {
-    const handle = newServer({ clubs: { c1: { name: 'One', members: ['acc-b', 'acc-a'] } }, clubExtras: true });
+    const handle = newServer({ clubs: { c1: { name: 'One', members: ['acc-b', 'acc-a'] } } });
     const { client } = setup(handle);
     configure();
     await client.init();
@@ -460,7 +465,23 @@ describe('SyncClient clubs', () => {
   });
 
   it('lists the tags of all clubs once, sorted', async () => {
-    const { client } = await signedIn(true);
+    const tags = new Map<string, Set<string>>();
+    const kit = newServer({ clubs: {} });
+    const { client } = await signedIn(
+      withFake(kit, {
+        features: [Feature.CLUB_TAGS],
+        routes: (router) =>
+          router
+            .rpc(ClubService.method.putClubTag, (req) => {
+              tags.set(req.clubId, (tags.get(req.clubId) ?? new Set()).add(req.name));
+
+              return {};
+            })
+            .rpc(ClubService.method.listClubTags, (req) => ({
+              tags: [...(tags.get(req.clubId) ?? [])].map((name) => ({ name }))
+            }))
+      })
+    );
     const a = await client.createClub({ name: 'A', description: '', questions: [] });
     const b = await client.createClub({ name: 'B', description: '', questions: [] });
     await client.clubsApi().putClubTag(a.id, 'xc');

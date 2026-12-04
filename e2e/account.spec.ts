@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 
 import type { Page } from '@playwright/test';
 
+import { AccountService } from '../src/lib/sync/gen/updraft/v1alpha1/account_pb';
+import { Feature } from '../src/lib/sync/gen/updraft/v1alpha1/meta_pb';
 import { expect, test } from './fixtures';
 import { EMAIL, mockServer, NAME, PASSWORD, SERVER } from './server';
 
@@ -39,7 +41,18 @@ test('exports the account data as a backup file', async ({ page }) => {
 });
 
 test('shows the usage when the server announces it', async ({ page }) => {
-  await mockServer(page, { limits: { storageBytes: 10 * 1_048_576, flights: 50 } });
+  await mockServer(page, {
+    fake: {
+      features: [Feature.USAGE],
+      routes: (router) =>
+        router.rpc(AccountService.method.getUsage, () => ({
+          storageBytes: 2_000_000n,
+          storageLimitBytes: 10n * 1_048_576n,
+          flights: 1n,
+          flightsLimit: 50n
+        }))
+    }
+  });
   const sync = await signIn(page);
 
   await expect(sync.getByText('Flights: 1 of 50')).toBeVisible();
