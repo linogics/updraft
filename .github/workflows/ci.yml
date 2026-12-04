@@ -62,29 +62,14 @@ jobs:
             test-results
           retention-days: 7
 
-  go:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: server
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-      - run: test -z "$(gofmt -l .)"
-      - run: go vet ./...
-      - run: go test ./...
-
   docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t updraft-server server
+      - run: docker build -t updraft-server -f server/Dockerfile .
       - name: Smoke test
         run: |
-          docker run -d --name pb -p 8090:8090 -e UPDRAFT_SIGNUP=true -e UPDRAFT_LIMIT_STORAGE_BYTES=2000000 updraft-server
+          docker run -d --name pb -p 8090:8090 -e UPDRAFT_SIGNUP=true -e UPDRAFT_LIMIT_STORAGE_BYTES=2000000 -e UPDRAFT_LEAGUE=true updraft-server
           caps() { curl -fsS -X POST -H 'content-type: application/json' -d '{}' http://localhost:8090/updraft.v1alpha1.MetaService/GetCapabilities; }
           for i in $(seq 30); do caps && break; sleep 1; done
           caps

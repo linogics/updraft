@@ -1,8 +1,11 @@
-node_modules
-.svelte-kit
-build
-static/cesium
+**/node_modules
 .git
 .codegraph
+.svelte-kit
 .superpowers
+build
+static/cesium
+test-results
+playwright-report
+data
 .env

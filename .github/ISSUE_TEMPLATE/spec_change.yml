@@ -1,5 +1,5 @@
 name: Server spec change
-description: Change the sync server spec (proto/). Affects the app, the PocketBase kit and every other server.
+description: Change the sync server spec (proto/). Affects the app, the server kit and every other server.
 labels:
   - spec
 body:
@@ -25,7 +25,7 @@ body:
   - type: dropdown
     id: kit
     attributes:
-      label: PocketBase kit
+      label: server kit
       options:
         - Core, the kit implements it
         - Optional, the kit answers UNIMPLEMENTED

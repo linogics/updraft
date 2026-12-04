@@ -1,4 +1,4 @@
-# Code this repository uses. The Go plugins for the server kit follow with the kit.
+# Code this repository uses.
 version: v2
 clean: true
 plugins:
