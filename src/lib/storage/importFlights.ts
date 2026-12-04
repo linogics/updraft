@@ -1,19 +1,13 @@
 import { fetchTrackFile } from '../convert/fetchTrack';
 import { readTrack } from '../convert/registry';
 import { DEFAULT_SCENE, encodeScene } from '../domain/scene';
-import type { Original } from '../sync/types';
+import { type Original, ORIGINAL_TYPES } from '../sync/types';
 import { flightRepository } from './index';
-
-const TYPES: Record<string, string> = {
-  igc: 'application/vnd.fai.igc',
-  gpx: 'application/gpx+xml',
-  kml: 'application/vnd.google-earth.kml+xml',
-  csv: 'text/csv'
-};
 
 /** The file as it was imported, so another device can parse it again. */
 export async function originalOf(file: File, id: string): Promise<Original> {
-  const type = TYPES[file.name.split('.').pop()?.toLowerCase() ?? ''] ?? (file.type || 'application/octet-stream');
+  const type =
+    ORIGINAL_TYPES[file.name.split('.').pop()?.toLowerCase() ?? ''] ?? (file.type || 'application/octet-stream');
   return { id, type, bytes: await file.arrayBuffer() };
 }
 

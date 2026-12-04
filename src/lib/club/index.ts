@@ -1,9 +1,11 @@
 import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
 
+import { slugify } from '../export/filename';
 import { m } from '../paraglide/messages';
 import { isClubStats } from '../storage/validate';
 import type { ClubFlight, ClubFlightPage } from '../sync/api/http';
+import { ORIGINAL_TYPES } from '../sync/types';
 
 export interface ValidClubEntry {
   /** Pass it to the track routes. */
@@ -13,6 +15,8 @@ export interface ValidClubEntry {
   mine: boolean;
   /** The tags of the flight as its owner wrote them. */
   tags: string[];
+  /** The owner lets members download the original file. */
+  allowOriginal: boolean;
   stats: ClubStats;
 }
 
@@ -34,6 +38,7 @@ export async function loadClubFeed(feed: Feed): Promise<ValidClubEntry[]> {
             owner: row.owner,
             mine: row.mine,
             tags: row.tags,
+            allowOriginal: row.allowOriginal,
             stats: { ...row.summary, pilot: row.summary.pilot || m.sync_pilot_fallback() }
           }
         ]
@@ -45,6 +50,13 @@ export async function loadClubFeed(feed: Feed): Promise<ValidClubEntry[]> {
 export function clubFlightOf(entry: ValidClubEntry, fixes: Flight['fixes']): Flight {
   const { pilot, glider, site, date } = entry.stats;
   return { id: entry.key, sourceName: '', pilot, glider, site, date, fixes };
+}
+
+/** The download name of a shared original. The app uploads it under the flight id, so the type gives the extension. */
+export function originalName(stats: Pick<ClubStats, 'pilot' | 'date'>, name: string, type: string): string {
+  const ext =
+    /\.(\w+)$/.exec(name)?.[1] ?? Object.keys(ORIGINAL_TYPES).find((k) => ORIGINAL_TYPES[k] === type) ?? 'bin';
+  return `${slugify(`${stats.pilot} ${stats.date}`)}.${ext}`;
 }
 
 /** Studio URL that opens club flights read-only. */

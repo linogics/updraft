@@ -51,6 +51,7 @@ export const isFlightData = (v: unknown) =>
   [v.fixCount, v.startTime, v.endTime].every(num) &&
   optNum(v.maxAlt) &&
   optNum(v.trackKm) &&
+  (v.allowOriginal === undefined || typeof v.allowOriginal === 'boolean') &&
   isClubs(v.clubs) &&
   (v.club === undefined || isClubStats(v.club));
 

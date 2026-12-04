@@ -75,6 +75,7 @@ A logbook entry without its track, for listings.
 | `hasTrack` | `boolean` | False for an entry that the user logged by hand. A flight from another device has `hasTrack` true before the app downloads its track. |
 | `manual?` | `true` | Logged by hand, with no stored track. It is the same as `hasTrack` false. |
 | `clubs?` | `string[]` | Ids of the clubs of the server this entry is shared with. |
+| `allowOriginal?` | `boolean` | Club members may download the original file. Off when missing. |
 | `tags?` | `string[]` | Free labels of the entry, at most 32 characters each. |
 
 ### ManualEntry
@@ -103,4 +104,5 @@ The fields of a logbook entry that can be changed. A field that is left out stay
 | `site?` | `string \| null` | Launch site, null clears it. |
 | `notes?` | `string` | Free text notes. |
 | `clubs?` | `string[]` | Ids of the clubs to share the entry with. An empty list stops sharing. |
+| `allowOriginal?` | `boolean` | Lets club members download the original file. |
 | `tags?` | `string[]` | Free labels, trimmed to 32 characters. Empty labels and case-insensitive duplicates are dropped. An empty list removes the labels. |

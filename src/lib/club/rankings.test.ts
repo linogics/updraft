@@ -10,6 +10,7 @@ const entry = (owner: string, over: Partial<ClubStats> = {}): ValidClubEntry => 
   owner,
   mine: false,
   tags: [],
+  allowOriginal: false,
   stats: {
     v: 1,
     pilot: owner.toUpperCase(),

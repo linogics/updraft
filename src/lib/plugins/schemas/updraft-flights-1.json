@@ -235,6 +235,10 @@
           },
           "description": "Ids of the clubs of the server this entry is shared with."
         },
+        "allowOriginal": {
+          "type": "boolean",
+          "description": "Club members may download the original file. Off when missing."
+        },
         "tags": {
           "type": "array",
           "items": {
@@ -455,6 +459,10 @@
             "type": "string"
           },
           "description": "Ids of the clubs to share the entry with. An empty list stops sharing."
+        },
+        "allowOriginal": {
+          "type": "boolean",
+          "description": "Lets club members download the original file."
         },
         "tags": {
           "type": "array",

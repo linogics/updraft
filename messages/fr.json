@@ -954,5 +954,9 @@
   "club_fly_days_open": "Ouvrir {count} vols dans le studio",
   "club_fly_days_open_aria": "Ouvrir les vols du {date} à {site} dans le studio",
   "club_fly_days_more": "Charger plus",
-  "club_fly_days_no_site": "Site inconnu"
+  "club_fly_days_no_site": "Site inconnu",
+  "club_allow_original": "Autoriser le téléchargement",
+  "club_allow_original_aria": "Les membres du club peuvent télécharger le fichier du vol de {pilot} du {date}",
+  "club_download_original": "Télécharger",
+  "club_download_original_aria": "Télécharger le fichier de {pilot} du {date}"
 }
