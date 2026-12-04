@@ -259,10 +259,14 @@
   }
 
   async function setShare(f: FlightSummary, clubIds: string[]) {
+    await changeShare(f, () => shareFlight(f.id, clubIds));
+  }
+
+  async function changeShare(f: FlightSummary, run: () => Promise<void>) {
     sharing = f.id;
     shareError = '';
     try {
-      await shareFlight(f.id, clubIds);
+      await run();
       await refresh();
     } catch (err) {
       shareError = m.club_share_error({ error: err instanceof Error ? err.message : String(err) });
@@ -590,6 +594,22 @@
                         </label>
                       {/each}
                     </details>
+                  {/if}
+                  {#if shared.length}
+                    <label class="allow">
+                      <input
+                        type="checkbox"
+                        checked={f.allowOriginal === true}
+                        disabled={sharing !== null || syncClient.readOnly}
+                        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+                        aria-label={m.club_allow_original_aria({ pilot: f.pilot, date: f.date })}
+                        onchange={(e) => {
+                          const allowOriginal = e.currentTarget.checked;
+                          void changeShare(f, () => store.updateMeta(f.id, { allowOriginal }));
+                        }}
+                      />
+                      {m.club_allow_original()}
+                    </label>
                   {/if}
                 {/if}
                 <button
@@ -950,7 +970,8 @@
   details.share summary {
     cursor: pointer;
   }
-  details.share label {
+  details.share label,
+  label.allow {
     display: flex;
     gap: 6px;
     align-items: center;

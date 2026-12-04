@@ -6,7 +6,7 @@
   import { clubBadges } from '#lib/badges/club';
   import { formatBadgeValue, labelOf, TIER_LABELS } from '#lib/badges/labels';
   import { loadBadgeGroups } from '#lib/badges/registry';
-  import { clubStudioHref, inviteToken, PENDING_JOIN, type ValidClubEntry } from '#lib/club';
+  import { clubStudioHref, inviteToken, originalName, PENDING_JOIN, type ValidClubEntry } from '#lib/club';
   import { formatCategory } from '#lib/club/format';
   import { CATEGORIES, type Category, type Medal, rankings } from '#lib/club/rankings';
   import { loadServerBadges, type ServerBadgeRow } from '#lib/club/serverBadges';
@@ -21,6 +21,7 @@
   import { pluginPrefs } from '#lib/plugins/pluginPrefs.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
+  import { saveFile } from '#lib/storage/backup';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime, formatNumber } from '#lib/ui/format';
   import { tagColor } from '#lib/ui/tagColor';
@@ -30,6 +31,16 @@
   let entries = $state.raw<ValidClubEntry[]>([]);
   let loading = $state(true);
   let error = $state('');
+
+  async function download(e: ValidClubEntry) {
+    error = '';
+    try {
+      const { blob, name } = await syncClient.clubsApi().getClubOriginal(clubId, e.key);
+      saveFile(blob, originalName(e.stats, name, blob.type));
+    } catch (err) {
+      error = m.club_error({ error: err instanceof Error ? err.message : String(err) });
+    }
+  }
   let view = $state<'rankings' | 'flights' | 'badges' | 'flydays' | 'manage'>('rankings');
   // The token of an invite link. A signed out pilot signs in in the logbook, so it waits in the session until then.
   let joinToken = $state('');
@@ -354,6 +365,15 @@
               </a>{#if e.mine}<em>
                   {m.club_you()}
                 </em>{/if}
+              {#if e.allowOriginal}
+                <button
+                  class="download"
+                  onclick={() => download(e)}
+                  aria-label={m.club_download_original_aria({ pilot: e.stats.pilot, date: e.stats.date })}
+                >
+                  {m.club_download_original()}
+                </button>
+              {/if}
             </td>
             <td>{e.stats.date}</td>
             <td class="muted hide">{e.stats.site ?? '–'}</td>
@@ -476,6 +496,9 @@
   strong {
     font: 500 16px/1 var(--display);
     font-variant-numeric: tabular-nums;
+  }
+  .download {
+    margin-left: 6px;
   }
   em {
     margin-left: 6px;

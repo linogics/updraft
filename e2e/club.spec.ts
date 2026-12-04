@@ -149,7 +149,45 @@ test('sharing a flight from the logbook uploads it as shared with the club', asy
       }
     )
     .toBe(true);
+
+  // The original stays private until the pilot allows the download.
+  const allow = page.getByRole('checkbox', { name: /^Let club members download/ }).first();
+  await expect(allow).not.toBeChecked();
+  await allow.check();
+  await expect
+    .poll(async () => (await server.feed('flights')).some((i) => i.data?.allowOriginal === true), { timeout: 30_000 })
+    .toBe(true);
   await expect(page.getByRole('alert').filter({ hasText: 'Could not' })).toHaveCount(0);
+});
+
+test('a member downloads the file of a shared flight only when the owner allows it', async ({ page }) => {
+  const server = await mockClubServer(page);
+  await server.other.putItem(
+    'flights',
+    'open-flight',
+    {
+      data: {
+        pilot: 'Open Pilot',
+        hasTrack: true,
+        clubs: [CLUB],
+        club: { ...STATS, pilot: 'Open Pilot' },
+        allowOriginal: true
+      },
+      times: { pilot: 1, hasTrack: 1, clubs: 1, club: 1, allowOriginal: 1 }
+    },
+    null
+  );
+  await server.other.putTrack('open-flight', new TextEncoder().encode('AXXX\n'), 'application/vnd.fai.igc');
+  await page.goto('/');
+  await signIn(page);
+  await page.getByRole('link', { name: /^Club/ }).click();
+  await page.getByRole('button', { name: 'Flights' }).click();
+
+  await expect(page.getByRole('cell', { name: /^Ranked Pilot/ }).getByRole('button')).toHaveCount(0);
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: /^Download the file of Open Pilot/ }).click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toMatch(/^open-pilot-.*\.igc$/);
 });
 
 test('a pilot in two clubs picks one and shares with each separately', async ({ page }) => {
