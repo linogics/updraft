@@ -24,6 +24,8 @@ export class SyncEngine {
   lastError = $state<string | null>(null);
 
   private running: Promise<void> | null = null;
+  private soon: Promise<void> | null = null;
+  private timer: ReturnType<typeof setTimeout> | undefined;
   private lastEnd = 0;
   private started = false;
   private readonly cooldownMs: number;
@@ -54,6 +56,21 @@ export class SyncEngine {
     return this.running;
   }
 
+  /** The server said a feed changed. Pulls once the current run and the cooldown are over. */
+  pullSoon() {
+    this.soon ??= (this.running ?? Promise.resolve())
+      .then(
+        () =>
+          new Promise<void>((resolve) => {
+            this.timer = setTimeout(resolve, Math.max(0, this.lastEnd + this.cooldownMs - Date.now()));
+          })
+      )
+      .then(() => {
+        this.soon = null;
+        return this.syncNow();
+      });
+  }
+
   start() {
     if (this.started) return;
 
@@ -64,6 +81,7 @@ export class SyncEngine {
   }
 
   stop() {
+    clearTimeout(this.timer);
     window.removeEventListener('focus', this.trigger);
     window.removeEventListener('online', this.trigger);
     this.started = false;

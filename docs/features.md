@@ -132,7 +132,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 ## Sync
 
 - Optional server for flights, manual entries, camera keys and saved plans. It uses a server that you host and that speaks the server spec v2. With a server, the server is the main copy and every write goes to it first.
-- Password and OAuth sign in. The app pulls changes on start, on focus and when the network returns. "Sync now". Offline, the logbook is read-only. If another device changed an item first, the server version is loaded and you apply your change again. The app loads tracks on demand. Sign out wipes the cache of the device. When a sign in finds data on both sides, you choose which copy stays.
+- Password and OAuth sign in. The app pulls changes on start, on focus and when the network returns. When the server offers a change stream, the app also pulls as soon as another device writes, and the club page reloads when a club feed changes. "Sync now". Offline, the logbook is read-only. If another device changed an item first, the server version is loaded and you apply your change again. The app loads tracks on demand. Sign out wipes the cache of the device. When a sign in finds data on both sides, you choose which copy stays.
 - Preferences, API keys, layouts and the plugin list stay on each device. A backup includes them.
 - A hosted app can preset the server with `/config.json`.
 

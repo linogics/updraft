@@ -522,6 +522,8 @@ export const WatchChangesRequestSchema: GenMessage<WatchChangesRequest> = /*@__P
   messageDesc(file_updraft_v1alpha1_sync, 19);
 
 /**
+ * A message without `feed` only keeps the stream open through proxies. The client ignores it.
+ *
  * @generated from message updraft.v1alpha1.WatchChangesResponse
  */
 export type WatchChangesResponse = Message<"updraft.v1alpha1.WatchChangesResponse"> & {

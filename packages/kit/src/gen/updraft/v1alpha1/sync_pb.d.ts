@@ -500,6 +500,8 @@ export declare type WatchChangesRequest = Message<"updraft.v1alpha1.WatchChanges
 export declare const WatchChangesRequestSchema: GenMessage<WatchChangesRequest>;
 
 /**
+ * A message without `feed` only keeps the stream open through proxies. The client ignores it.
+ *
  * @generated from message updraft.v1alpha1.WatchChangesResponse
  */
 export declare type WatchChangesResponse = Message<"updraft.v1alpha1.WatchChangesResponse"> & {

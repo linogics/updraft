@@ -156,6 +156,13 @@ const COLLECTIONS: Record<ItemCollection, Col> = {
   routes: Col.ROUTES
 };
 
+const COLLECTION_OF = Object.fromEntries(Object.entries(COLLECTIONS).map(([k, v]) => [v, k])) as Partial<
+  Record<Col, ItemCollection>
+>;
+
+/** A change event of WatchChanges. It names the feed that changed and its newest cursor. */
+export type WatchEvent = { collection: ItemCollection; cursor: string } | { clubId: string; cursor: string };
+
 /** An answer the caller can act on, such as INVALID_ARGUMENT with the reason CURSOR_EXPIRED. */
 export class ApiError extends Error {
   constructor(
@@ -344,6 +351,17 @@ export class SyncApi {
         const items = page.items.flatMap((raw) => toItem(raw) ?? []);
         cursor = page.cursor || cursor;
         await onPage({ items, cursor });
+      }
+    });
+  }
+
+  /** Hands over each change event until the server ends the stream or `signal` aborts. */
+  watchChanges(signal: AbortSignal, onEvent: (e: WatchEvent) => void | Promise<void>): Promise<void> {
+    return this.run(async () => {
+      for await (const r of this.sync.watchChanges({}, { signal })) {
+        const collection = r.feed.case === 'collection' ? COLLECTION_OF[r.feed.value] : undefined;
+        if (collection) await onEvent({ collection, cursor: r.cursor });
+        else if (r.feed.case === 'clubId') await onEvent({ clubId: r.feed.value, cursor: r.cursor });
       }
     });
   }
