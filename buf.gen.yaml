@@ -5,3 +5,9 @@ plugins:
   - local: protoc-gen-es
     out: src/lib/sync/gen
     opt: target=ts
+  # The kit runs in plain Node. Type stripping does not take enums, so the kit gets JavaScript with type files.
+  - local: protoc-gen-es
+    out: packages/kit/src/gen
+    opt:
+      - target=js+dts
+      - import_extension=js

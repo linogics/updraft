@@ -1,0 +1,70 @@
+import { create, createFileRegistry, fromJson, type Message } from '@bufbuild/protobuf';
+import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
+import {
+  file_google_protobuf_duration,
+  FileDescriptorProtoSchema,
+  FileDescriptorSetSchema
+} from '@bufbuild/protobuf/wkt';
+
+// google.rpc.ErrorInfo and QuotaFailure are not in the well-known types, so their descriptors are built here.
+const registry = createFileRegistry(
+  create(FileDescriptorSetSchema, {
+    file: [
+      file_google_protobuf_duration.proto,
+      fromJson(FileDescriptorProtoSchema, {
+        name: 'google/rpc/error_details.proto',
+        package: 'google.rpc',
+        dependency: ['google/protobuf/duration.proto'],
+        syntax: 'proto3',
+        messageType: [
+          {
+            name: 'QuotaFailure',
+            field: [
+              {
+                name: 'violations',
+                number: 1,
+                label: 'LABEL_REPEATED',
+                type: 'TYPE_MESSAGE',
+                typeName: '.google.rpc.QuotaFailure.Violation',
+                jsonName: 'violations'
+              }
+            ],
+            nestedType: [
+              {
+                name: 'Violation',
+                field: [
+                  { name: 'subject', number: 1, label: 'LABEL_OPTIONAL', type: 'TYPE_STRING', jsonName: 'subject' },
+                  {
+                    name: 'description',
+                    number: 2,
+                    label: 'LABEL_OPTIONAL',
+                    type: 'TYPE_STRING',
+                    jsonName: 'description'
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            name: 'ErrorInfo',
+            field: [
+              { name: 'reason', number: 1, label: 'LABEL_OPTIONAL', type: 'TYPE_STRING', jsonName: 'reason' },
+              { name: 'domain', number: 2, label: 'LABEL_OPTIONAL', type: 'TYPE_STRING', jsonName: 'domain' }
+            ]
+          }
+        ]
+      })
+    ]
+  })
+);
+
+type QuotaFailure = Message<'google.rpc.QuotaFailure'> & { violations: { subject: string; description: string }[] };
+
+export const QuotaFailureSchema = registry.getMessage('google.rpc.QuotaFailure') as GenMessage<QuotaFailure>;
+
+type ErrorInfo = Message<'google.rpc.ErrorInfo'> & { reason: string; domain: string };
+
+export const ErrorInfoSchema = registry.getMessage('google.rpc.ErrorInfo') as GenMessage<ErrorInfo>;
+
+/** The ErrorInfo reason of a cursor the server cannot serve. The client then pulls again from the start. */
+export const CURSOR_EXPIRED = 'CURSOR_EXPIRED';
