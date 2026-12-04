@@ -10,6 +10,17 @@ import { createFetchHandler } from '@connectrpc/connect/protocol';
 import type { ScoredFlight } from '@linogics/updraft-analysis/club/league';
 import { BUILTIN_LEAGUES } from '@linogics/updraft-analysis/xc/builtinLeagues';
 
+import {
+  addUser,
+  dropSessions,
+  EMAIL_PATTERN,
+  emailKey,
+  hashPassword,
+  MIN_PASSWORD,
+  newToken,
+  type UserRow,
+  verifyPassword
+} from './accounts.ts';
 import { CURSOR_EXPIRED, ErrorInfoSchema, QuotaFailureSchema } from './details.ts';
 import { AccountService } from './gen/updraft/v1alpha1/account_pb.js';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb.js';
@@ -27,8 +38,12 @@ export interface MemoryServerOptions {
   clubs?: Record<string, { name: string; members: string[] }>;
   /** Turns on password sign in for one account. The token must be one of `tokens`. */
   password?: { identity: string; password: string; token: string; name?: string };
-  /** Turns on sign up, every valid sign up gets this token. The token must be one of `tokens`. */
-  signup?: { token: string };
+  /** Turns on sign up. With `accounts` it is `true`, else every valid sign up gets this token, one of `tokens`. */
+  signup?: { token: string } | true;
+  /** Real accounts in the store: scrypt passwords and random session tokens. `tokens` and `password` still work beside it. */
+  accounts?: boolean;
+  /** Numbers the versions and cursors from the clock, so none repeats after a restore from a backup. */
+  clock?: boolean;
   /** Turns on FEATURE_CLUB_APPLICATIONS and FEATURE_CLUB_TAGS. */
   clubExtras?: boolean;
   /** Turns on FEATURE_USAGE and the account limits. 0 or missing means no limit. */
@@ -140,14 +155,21 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
   // The last number given for club, invite, key and application ids.
   const ids = store.map<number>('ids');
 
+  const users = store.map<UserRow>('users');
+  const sessions = store.map<string>('sessions');
+  // Spec rule for a number that must never repeat: max(last + 1, now in microseconds).
+  // Checked against a missing user, so a wrong email costs one scrypt like a wrong password.
+  const dummyHash = options.accounts ? hashPassword('') : '';
+  const after = (last: number) => Math.max(last + 1, options.clock ? Date.now() * 1000 : 0);
+
   const nextId = (kind: string) => {
-    const n = (ids.get(kind) ?? 0) + 1;
+    const n = after(ids.get(kind) ?? 0);
     ids.set(kind, n);
     return n;
   };
 
   const next = (account: string) => {
-    const n = (counters.get(account) ?? 0) + 1;
+    const n = after(counters.get(account) ?? 0);
     counters.set(account, n);
     return n;
   };
@@ -159,7 +181,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
   function who(ctx: HandlerContext): string {
     const token = /^Bearer (.+)$/.exec(ctx.requestHeader.get('authorization') ?? '')?.[1];
-    const account = token && !revoked.has(token) ? options.tokens[token] : undefined;
+    const account = token && (sessions.get(token) ?? (revoked.has(token) ? undefined : options.tokens[token]));
     if (!account) throw fail(Code.Unauthenticated, 'Sign in first');
     return account;
   }
@@ -241,6 +263,12 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     questions: c.questions
   });
 
+  function openSession(id: string, name: string) {
+    const token = newToken();
+    sessions.set(token, id);
+    return { session: { token, user: { id, name } } };
+  }
+
   const sessionOf = (account: string, name: string) => ({
     session: {
       token: Object.keys(options.tokens).find((t) => options.tokens[t] === account) ?? '',
@@ -253,7 +281,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     for (const e of c.entries) {
       if (e.owner !== owner || e.deleted) continue;
       e.deleted = true;
-      e.seq = ++c.seq;
+      e.seq = c.seq = after(c.seq);
     }
   }
 
@@ -286,7 +314,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
             tags: []
           }) - 1
         ];
-      entry.seq = ++c.seq;
+      entry.seq = c.seq = after(c.seq);
       entry.deleted = !wanted;
       entry.summary = wanted && data.club ? new TextEncoder().encode(JSON.stringify(data.club)) : new Uint8Array();
       entry.hasTrack = wanted && data.hasTrack === true;
@@ -398,7 +426,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
   return (router) => {
     router.service(MetaService, {
       getCapabilities: () => ({
-        auth: { password: !!options.password, signup: !!options.signup, oauth: [] },
+        auth: { password: !!options.password || !!options.accounts, signup: !!options.signup, oauth: [] },
         features: [
           ...(options.clubs ? [Feature.CLUBS] : []),
           ...(extras ? [Feature.CLUB_APPLICATIONS, Feature.CLUB_TAGS] : []),
@@ -411,6 +439,12 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
     router.service(AuthService, {
       signIn(req) {
+        if (options.accounts) {
+          const user = users.get(emailKey(req.email));
+          const ok = verifyPassword(req.password, user?.hash ?? dummyHash);
+          if (user && ok) return openSession(user.id, nameOf(user.id));
+        }
+
         const p = options.password;
         if (!p || req.email !== p.identity || req.password !== p.password) {
           throw fail(Code.Unauthenticated, 'Wrong email or password');
@@ -425,8 +459,13 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       signUp(req) {
         if (!options.signup) throw fail(Code.PermissionDenied, 'Sign up is off');
 
-        if (!/^[^@\s]+@[^@\s]+$/.test(req.email) || req.password.length < 8) {
+        if (!EMAIL_PATTERN.test(req.email) || req.password.length < MIN_PASSWORD) {
           throw fail(Code.InvalidArgument, 'Invalid email or password');
+        }
+
+        if (options.accounts) {
+          if (users.has(emailKey(req.email))) throw fail(Code.AlreadyExists, 'This email is taken');
+          return openSession(addUser(store, req.email, req.password), '');
         }
 
         if (emails.has(req.email) || req.email === options.password?.identity) {
@@ -434,6 +473,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         }
 
         emails.set(req.email, true);
+        if (options.signup === true) throw fail(Code.PermissionDenied, 'Sign up is off');
         const account = options.tokens[options.signup.token];
         names.delete(account);
         accountEmails.set(account, req.email);
@@ -442,7 +482,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       },
       signOut(_req, ctx) {
         who(ctx);
-        revoked.set(/^Bearer (.+)$/.exec(ctx.requestHeader.get('authorization') ?? '')?.[1] ?? '', true);
+        const token = /^Bearer (.+)$/.exec(ctx.requestHeader.get('authorization') ?? '')?.[1] ?? '';
+        if (!sessions.delete(token)) revoked.set(token, true);
         return {};
       }
     });
@@ -847,7 +888,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       },
       deleteAccount(req, ctx) {
         const account = who(ctx);
-        if (req.confirmEmail !== accountEmails.get(account)) throw fail(Code.InvalidArgument, 'Wrong email');
+        if (emailKey(req.confirmEmail) !== emailKey(accountEmails.get(account) ?? '')) {
+          throw fail(Code.InvalidArgument, 'Wrong email');
+        }
 
         if ([...clubs.values()].some((c) => c.members.get(account) === Role.OWNER)) {
           throw fail(Code.FailedPrecondition, 'Transfer or delete your clubs first');
@@ -864,6 +907,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
           for (const k of map.keys()) if (k.startsWith(`${account}/`)) map.delete(k);
         }
 
+        const email = accountEmails.get(account);
+        if (email && users.get(email)?.id === account) users.delete(email);
+        dropSessions(store, account);
         revoked.set(Object.keys(options.tokens).find((t) => options.tokens[t] === account) ?? '', true);
         return {};
       }
