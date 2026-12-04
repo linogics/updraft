@@ -34,10 +34,11 @@ export function sqliteStore(path: string): Store & { close(): void } {
         fill();
 
         const live = LIVE.has(name);
-        const read = (key: string) => {
+        const read = (key: string): unknown => {
           const row = one.get(name, key);
-          return row ? deserialize(row.value as Uint8Array) : undefined;
+          return row ? (deserialize(row.value as Uint8Array) as unknown) : undefined;
         };
+
         const all = () => (live ? fill() : cache);
 
         found = {
