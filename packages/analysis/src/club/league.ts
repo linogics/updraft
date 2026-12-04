@@ -99,7 +99,8 @@ export interface FlyDay {
 
 /**
  * Flights of one day whose takeoffs are close together. Flights are taken in takeoff time order and join the first
- * group of their date within the radius. Newest day first, the bigger group first within a day.
+ * group of their date within the radius. Newest day first, the bigger group first within a day, then by the key of
+ * the first flight. This total order lets a server resume a page after a day that is gone.
  */
 export function flyDays(flights: readonly ScoredFlight[]): FlyDay[] {
   const groups: { date: string; takeoff: LatLon; list: ScoredFlight[] }[] = [];
@@ -114,9 +115,11 @@ export function flyDays(flights: readonly ScoredFlight[]): FlyDay[] {
   }
 
   return groups
-    .map((g, i) => ({ g, i }))
-    .sort((a, b) => b.g.date.localeCompare(a.g.date) || b.g.list.length - a.g.list.length || a.i - b.i)
-    .map(({ g }) => ({
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) || b.list.length - a.list.length || byText(a.list[0].key, b.list[0].key)
+    )
+    .map((g) => ({
       date: g.date,
       site: siteOf(g.list),
       lat: g.takeoff.lat,
