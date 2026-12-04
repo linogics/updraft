@@ -544,6 +544,23 @@ describe('SyncEngine', () => {
     expect(spy.mock.calls.length).toBe(calls * 2);
   });
 
+  it('pulls after the cooldown when the server says something changed', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+    vi.setSystemTime(10_000);
+    const a = device(newServer(), { cooldownMs: 5000 });
+    const spy = vi.spyOn(a.api, 'listChanges');
+    await a.engine.syncNow();
+    const calls = spy.mock.calls.length;
+
+    a.engine.pullSoon();
+    a.engine.pullSoon();
+    expect(spy.mock.calls.length).toBe(calls);
+
+    vi.setSystemTime(15_000);
+    await vi.advanceTimersByTimeAsync(5000);
+    await vi.waitFor(() => expect(spy.mock.calls.length).toBe(calls * 2));
+  });
+
   it('sets error status without throwing', async () => {
     const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
     const api = new SyncApi({ url: BASE, token: () => 'x', fetch: () => Promise.reject(new Error('boom')) });

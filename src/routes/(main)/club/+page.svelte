@@ -224,6 +224,9 @@
     joinToken = inviteToken(location.search) || sessionStorage.getItem(PENDING_JOIN) || '';
     if (joinToken) sessionStorage.setItem(PENDING_JOIN, joinToken);
     void syncClient.init().then(() => syncClient.refreshClubs());
+    return syncClient.onClubChange((id) => {
+      if (id === clubId) void loadEntries(id);
+    });
   });
 </script>
 

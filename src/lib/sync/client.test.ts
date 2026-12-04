@@ -10,6 +10,7 @@ import { SyncApi } from './api/http';
 import { SyncClient } from './client.svelte';
 import { ClubService } from './gen/updraft/v1alpha1/club_pb';
 import { Feature } from './gen/updraft/v1alpha1/meta_pb';
+import { SyncService } from './gen/updraft/v1alpha1/sync_pb';
 import { feedOf, newServer, serverFetch, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
 
 const flight = (id: string): Flight => ({
@@ -405,6 +406,29 @@ describe('SyncClient clubs', () => {
     );
     expect([extra.client.hasApplications, extra.client.hasClubTags]).toEqual([true, true]);
     await extra.client.disconnect();
+  });
+
+  it('opens the change stream only when the server has it and closes it on disconnect', async () => {
+    let open = 0;
+    const handle = withFake(newServer({ clubs: {} }), {
+      features: [Feature.WATCH],
+      routes: (router) =>
+        router.rpc(SyncService.method.watchChanges, async function* (_req, ctx) {
+          open++;
+          yield { feed: { case: 'clubId', value: 'c1' }, cursor: '1' };
+          await new Promise((resolve) => ctx.signal.addEventListener('abort', resolve));
+          open--;
+        })
+    });
+    const { client } = setup(handle);
+    const seen = new Promise<string>((resolve) => client.onClubChange(resolve));
+    configure();
+    await client.init();
+    await client.signIn({ kind: 'password' }, LOGIN);
+    expect([await seen, open]).toEqual(['c1', 1]);
+
+    await client.disconnect();
+    await vi.waitFor(() => expect(open).toBe(0));
   });
 
   it('keeps the club list in step with create, update, leave rules and delete', async () => {

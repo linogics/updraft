@@ -24,6 +24,7 @@ import { PrefsSync } from './prefs';
 import { localPrefs, watchPrefs } from './prefs.svelte';
 import { createRemote } from './remote';
 import { type AuthMethod, SYNC_COLLECTIONS, type SyncCollection } from './types';
+import { watch } from './watch';
 
 /** The studio compares this many club flights at most, a fly day can hold more. */
 export const MAX_STUDIO_FLIGHTS = 20;
@@ -108,6 +109,8 @@ export class SyncClient {
   private stopPrefs: (() => void) | null = null;
   private answer: ((choice: LinkChoice) => void) | null = null;
   private listeners: ((count: number) => void)[] = [];
+  private clubListeners: ((clubId: string) => void)[] = [];
+  private stopWatch: (() => void) | null = null;
   private readonly repo: IndexedDbFlightRepository;
   private readonly engineOpts: SyncOptions;
   private readonly apiOpts: ClientDeps['api'];
@@ -299,6 +302,12 @@ export class SyncClient {
   onApplied(fn: (count: number) => void): () => void {
     this.listeners.push(fn);
     return () => void (this.listeners = this.listeners.filter((l) => l !== fn));
+  }
+
+  /** Calls `fn` when the server says the feed of a club changed. Returns the unsubscribe function. */
+  onClubChange(fn: (clubId: string) => void): () => void {
+    this.clubListeners.push(fn);
+    return () => void (this.clubListeners = this.clubListeners.filter((l) => l !== fn));
   }
 
   /** The shared flights of one club, read from the start. Throws when not signed in. */
@@ -595,9 +604,18 @@ export class SyncClient {
     });
     this.repo.setRemote(createRemote(this.api!, this.repo));
     this.engine.start();
+    if (this.capabilities?.features.includes(Feature.WATCH)) {
+      this.stopWatch = watch(this.api!, {
+        pull: () => this.engine?.pullSoon(),
+        club: (id) => this.clubListeners.forEach((fn) => fn(id)),
+        seen: async (c, cursor) => c !== 'prefs' && (await this.repo.getSyncState()).cursors[c] === cursor
+      });
+    }
   }
 
   private stopEngine() {
+    this.stopWatch?.();
+    this.stopWatch = null;
     this.stopPrefs?.();
     this.stopPrefs = null;
     this.engine?.stop();
