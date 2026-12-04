@@ -270,6 +270,13 @@ export declare type FlyDay = Message<"updraft.v1alpha1.FlyDay"> & {
    * @generated from field: repeated string keys = 5;
    */
   keys: string[];
+
+  /**
+   * The number of different pilots (owners) among the flights of `keys`. No owner ids, so no new data leaves the server.
+   *
+   * @generated from field: int32 pilot_count = 6;
+   */
+  pilotCount: number;
 };
 
 /**
