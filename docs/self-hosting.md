@@ -95,7 +95,7 @@ Run these commands inside the kit container, or with `node packages/kit/src/main
 | `user reset <email>`         | Sets a new password from `UPDRAFT_PASSWORD` and ends all sessions of the pilot.                  |
 | `user list`                  | Prints the id, email and name of all pilots.                                                     |
 
-Restart the server after each command, because the running server does not see the change. A command without `UPDRAFT_PASSWORD` fails with a message. An unknown command prints the usage and exits with code 1.
+The running server sees the change at once. A command without `UPDRAFT_PASSWORD` fails with a message. An unknown command prints the usage and exits with code 1.
 
 ## Environment variables
 
