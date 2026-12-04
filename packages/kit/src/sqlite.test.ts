@@ -25,9 +25,7 @@ const put = (id: string, n: number) => ({
   precondition: { kind: { case: 'create' as const, value: true } }
 });
 
-const transport = createRouterTransport(
-  memoryRoutes({ ...flags, tokens: {}, store: sqliteStore(file()) })
-);
+const transport = createRouterTransport(memoryRoutes({ ...flags, tokens: {}, store: sqliteStore(file()) }));
 const auth = createClient(AuthService, transport);
 const clubs = createClient(ClubService, transport);
 
@@ -109,7 +107,10 @@ describe('accounts', () => {
   it('sees users that the CLI adds and resets while the server runs', async () => {
     const path = file();
     const server = sqliteStore(path);
-    const client = createClient(AuthService, createRouterTransport(memoryRoutes({ ...flags, tokens: {}, store: server })));
+    const client = createClient(
+      AuthService,
+      createRouterTransport(memoryRoutes({ ...flags, tokens: {}, store: server }))
+    );
     // The CLI opens the same file in another process.
     const cli = sqliteStore(path);
 

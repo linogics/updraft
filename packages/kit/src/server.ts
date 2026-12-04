@@ -312,9 +312,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     router.service(MetaService, {
       getCapabilities: () => ({
         auth: { password: !!options.password || !!options.accounts, signup: !!options.signup, oauth: [] },
-        features: [
-          ...(options.clubs ? [Feature.CLUBS] : [])
-        ],
+        features: [...(options.clubs ? [Feature.CLUBS] : [])],
         limits: { ...LIMITS, maxItemBytes: BigInt(LIMITS.maxItemBytes), maxTrackBytes: BigInt(LIMITS.maxTrackBytes) }
       })
     });
@@ -625,9 +623,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
             mine: e.owner === account,
             version: String(e.seq),
             deleted: e.deleted,
-            ...(e.deleted
-              ? {}
-              : { summary: e.summary, hasTrack: e.hasTrack, allowOriginal: e.allowOriginal })
+            ...(e.deleted ? {} : { summary: e.summary, hasTrack: e.hasTrack, allowOriginal: e.allowOriginal })
           })),
           cursor
         }));
