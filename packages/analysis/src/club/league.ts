@@ -44,8 +44,16 @@ export async function scoreSharedFlight(flight: Flight, league: string): Promise
   };
 
   const stats = await computeClubStats(flight, { league, score });
+  const { takeoff, takeoffAt } = takeoffOf(flight);
+  return { stats, takeoff, takeoffAt };
+}
+
+/** What a fly day needs of a flight. Needs no solver, so a server can group fly days without scoring. */
+export function takeoffOf(flight: Flight): Omit<FlyDayFlight, 'key' | 'owner'> {
+  if (!flight.fixes.length) throw new Error('The flight has no fixes.');
+
   const fix = flight.fixes[detectTakeoffLanding(flight.fixes).start];
-  return { stats, takeoff: { lat: fix.lat, lon: fix.lon }, takeoffAt: fix.t };
+  return { stats: { date: flight.date, site: flight.site }, takeoff: { lat: fix.lat, lon: fix.lon }, takeoffAt: fix.t };
 }
 
 export interface LeaderboardRow {
@@ -86,6 +94,11 @@ export function leaderboard(flights: readonly ScoredFlight[], season: number): L
   return rows;
 }
 
+/** A scored flight also fits. */
+export type FlyDayFlight = Pick<ScoredFlight, 'key' | 'owner' | 'takeoff' | 'takeoffAt'> & {
+  stats: Pick<ClubStats, 'date' | 'site'>;
+};
+
 export interface FlyDay {
   date: string;
   /** The site name most flights of the day carry, empty when none has one. */
@@ -102,8 +115,8 @@ export interface FlyDay {
  * group of their date within the radius. Newest day first, the bigger group first within a day, then by the key of
  * the first flight. This total order lets a server resume a page after a day that is gone.
  */
-export function flyDays(flights: readonly ScoredFlight[]): FlyDay[] {
-  const groups: { date: string; takeoff: LatLon; list: ScoredFlight[] }[] = [];
+export function flyDays(flights: readonly FlyDayFlight[]): FlyDay[] {
+  const groups: { date: string; takeoff: LatLon; list: FlyDayFlight[] }[] = [];
   const sorted = flights
     .filter((f) => DATE.test(f.stats.date))
     .sort((a, b) => a.takeoffAt - b.takeoffAt || byText(a.key, b.key));
@@ -129,7 +142,7 @@ export function flyDays(flights: readonly ScoredFlight[]): FlyDay[] {
 }
 
 /** The most frequent site name, compared without case. The first spelling of it wins. */
-function siteOf(list: readonly ScoredFlight[]): string {
+function siteOf(list: readonly FlyDayFlight[]): string {
   const counts = new Map<string, { name: string; n: number }>();
   for (const f of list) {
     const name = f.stats.site?.trim();
