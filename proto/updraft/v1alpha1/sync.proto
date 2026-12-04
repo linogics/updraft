@@ -178,6 +178,7 @@ message GetFixesResponse {
 
 message WatchChangesRequest {}
 
+// A message without `feed` only keeps the stream open through proxies. The client ignores it.
 message WatchChangesResponse {
   oneof feed {
     // A collection of the account changed.
