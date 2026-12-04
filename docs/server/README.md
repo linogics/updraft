@@ -39,7 +39,7 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
 - A server never hands out a version or cursor twice, also not after a restore from a backup. One way is to number from the clock: the next number is `max(last + 1, now in microseconds)`. The kit does this. A host clock that jumps ahead once keeps the numbers ahead until real time catches up, which is harmless.
 - A cursor the server cannot serve answers `INVALID_ARGUMENT` with an `ErrorInfo` of reason `CURSOR_EXPIRED` and domain `updraft`. That is a bad cursor, one the server never handed out, or one older than the deletes it still keeps. The app then pulls again from the start.
 - `AuthService.SignOut` ends the session when the server can. A server with stateless tokens may only check the token.
-- League, fly days and badges (`FEATURE_LEAGUE`, `FEATURE_FLY_DAYS`, `FEATURE_BADGES`) are scored by the server from the stored fixes, never from the summary a client sent. The rules are in `packages/analysis/src/club/league.ts`. A server in Node can use the package as is, it loads without a bundler. The kit does not offer these features.
+- League, fly days and badges (`FEATURE_LEAGUE`, `FEATURE_FLY_DAYS`, `FEATURE_BADGES`) are scored by the server from the stored fixes, never from the summary a client sent. The rules are in `packages/analysis/src/club/league.ts`. A server in Node can use the package as is, it loads without a bundler. The kit offers them when you start it with `UPDRAFT_LEAGUE=true`.
 
 ## Generate stubs
 
@@ -69,4 +69,4 @@ The same suite runs in CI against `src/lib/sync/api/memory-server.ts`. This is a
 
 ## Reference implementation
 
-The PocketBase kit in `server/` implements the core of this spec, clubs and account export. See [self-hosting.md](../self-hosting.md) for its setup.
+The kit in `packages/kit` implements the core of this spec, clubs and account export. It runs on Node, and `server/` holds its Docker files. It also offers the league, fly days and badges. See [self-hosting.md](../self-hosting.md) for its setup.

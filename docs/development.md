@@ -84,7 +84,7 @@ Without a server, IndexedDB is the main copy. With a server and a session, the s
 - `start()` pulls on start, on `focus` and on `online`. `stop()` removes the listeners.
 - The tests run the engine and the client against `createMemoryServer` (`src/lib/sync/api/memory-server.ts`). The e2e tests serve it through `page.route`.
 
-The server contract is the proto files in `proto/updraft/v1alpha1`. The [server guide](server/README.md) explains it. The PocketBase reference server in `server/` is described in [self-hosting.md](self-hosting.md).
+The server contract is the proto files in `proto/updraft/v1alpha1`. The [server guide](server/README.md) explains it. The reference server in `packages/kit`, with its Docker files in `server/`, is described in [self-hosting.md](self-hosting.md).
 
 ### Known limits
 
