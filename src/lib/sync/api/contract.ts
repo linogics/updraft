@@ -14,7 +14,13 @@ import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
-import { Collection, type Item, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
+import {
+  Collection,
+  type Item,
+  ItemSchema,
+  SyncService,
+  type WatchChangesResponse
+} from '../gen/updraft/v1alpha1/sync_pb';
 import { CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
 
 export interface ContractEnv {
@@ -431,6 +437,69 @@ export function contractSuite(env: ContractEnv) {
       for (const cursor of UNKNOWN_CURSORS) await expired(changes(Collection.FLIGHTS, cursor));
       await fails(changes(Collection.FLIGHTS, '', limits.maxPage + 1), Code.InvalidArgument);
       await fails(changes(Collection.FLIGHTS, '', -1), Code.InvalidArgument);
+    });
+  });
+
+  describe('watch', () => {
+    /** Opens WatchChanges and writes until an event matches. The stream may open only after the first write. */
+    async function watchFor(token: string, write: () => Promise<unknown>, match: (e: WatchChangesResponse) => boolean) {
+      const ctrl = new AbortController();
+      const events: WatchChangesResponse[] = [];
+      const reading = (async () => {
+        for await (const e of as(token).sync.watchChanges({}, { signal: ctrl.signal })) events.push(e);
+      })().catch(() => {});
+
+      try {
+        for (let i = 0; i < 5; i++) {
+          await write();
+          for (const end = Date.now() + 2000; Date.now() < end; await new Promise((r) => setTimeout(r, 50))) {
+            const hit = events.find(match);
+            if (hit) return hit;
+          }
+        }
+
+        throw new Error('No change event arrived.');
+      } finally {
+        ctrl.abort();
+        await reading;
+      }
+    }
+
+    it('tells a watcher that a collection of its account changed', async (ctx) => {
+      if (!features.includes(Feature.WATCH)) ctx.skip();
+
+      const id = newId();
+      let version: string | undefined;
+      const e = await watchFor(
+        env.token,
+        async () => (version = (await put(id, { n: 1 }, { n: Date.now() }, version)).version),
+        (e) => e.feed.case === 'collection' && e.feed.value === Collection.FLIGHTS
+      );
+      expect(e.cursor).not.toBe('');
+      await changes(Collection.FLIGHTS, e.cursor);
+    });
+
+    it('tells a member that the feed of a club changed', async (ctx) => {
+      needTwo(ctx, Feature.WATCH);
+
+      const id = env.club ?? '';
+      const flight = newId();
+      let version: string | undefined;
+      await watchFor(
+        env.token,
+        async () =>
+          (version = (
+            await put(flight, { hasTrack: true, clubs: [id], club: { n: Date.now() } }, {}, version, env.token2)
+          ).version),
+        (e) => e.feed.case === 'clubId' && e.feed.value === id
+      );
+    });
+
+    it('answers UNAUTHENTICATED without a token', async (ctx) => {
+      if (!features.includes(Feature.WATCH)) ctx.skip();
+
+      const stream = as(null).sync.watchChanges({})[Symbol.asyncIterator]();
+      await fails(stream.next(), Code.Unauthenticated);
     });
   });
 
