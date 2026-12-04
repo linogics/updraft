@@ -1,3 +1,4 @@
+import { Code } from '@connectrpc/connect';
 import { straight } from '@linogics/updraft-analysis/domain/testing/tracks';
 import type { Page } from '@playwright/test';
 
@@ -307,6 +308,22 @@ test('an invite link without questions joins at once and a bad link says so', as
 
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByText('This invite link is not valid.')).toHaveCount(0);
+});
+
+test('an admin picks the expiry of an invite, sees the open invites and revokes one', async ({ page }) => {
+  const server = await extrasServer(page);
+  page.on('dialog', (d) => void d.accept());
+  await openClub(page);
+  await createClub(page, 'Lifetime');
+
+  await page.getByLabel('Valid for').selectOption({ label: '1 day' });
+  const token = await inviteToken(page);
+  const open = page.getByRole('region', { name: 'Invite link' }).getByRole('listitem');
+  await expect(open).toHaveCount(1);
+
+  await open.getByRole('button', { name: 'Revoke' }).click();
+  await expect(open).toHaveCount(0);
+  await expect(server.other.getInvite(token)).rejects.toMatchObject({ code: Code.NotFound });
 });
 
 test('an admin accepts and rejects applications', async ({ page }) => {

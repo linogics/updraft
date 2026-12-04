@@ -3,7 +3,7 @@
   import { clubError } from '#lib/club/errors';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
-  import type { Club } from '#lib/sync/api/http';
+  import type { Club, Invite } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
 
   let { club }: { club: Club } = $props();
@@ -14,6 +14,31 @@
   let note = $state('');
   let error = $state('');
   let busy = $state(false);
+  let days = $state(7);
+  let open = $state.raw<Invite[]>([]);
+
+  const date = (d: Date) => new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(d);
+
+  async function refresh() {
+    try {
+      open = await syncClient.clubsApi().listInvites(club.id);
+    } catch (e) {
+      error = clubError(e);
+    }
+  }
+
+  async function revoke(id: string) {
+    if (!confirm(m.club_invite_revoke_confirm())) return;
+
+    error = '';
+
+    try {
+      await syncClient.clubsApi().revokeInvite(club.id, id);
+      await refresh();
+    } catch (e) {
+      error = clubError(e);
+    }
+  }
 
   async function create() {
     busy = true;
@@ -21,9 +46,10 @@
     note = '';
 
     try {
-      const invite = await syncClient.clubsApi().createInvite(club.id);
+      const invite = await syncClient.clubsApi().createInvite(club.id, days);
       link = inviteLink(location.origin, invite.token);
       expires = invite.expires;
+      await refresh();
     } catch (e) {
       error = clubError(e);
     } finally {
@@ -42,6 +68,10 @@
   }
 
   $effect(() => {
+    void refresh();
+  });
+
+  $effect(() => {
     const target = canvas;
     const text = link;
     if (!target || !text) return;
@@ -52,7 +82,17 @@
 
 <section aria-labelledby="club-invite">
   <h2 id="club-invite">{m.club_invite()}</h2>
-  <button type="button" disabled={busy || syncClient.readOnly} onclick={create}>{m.club_invite_create()}</button>
+  <div class="row">
+    <label class="inline">
+      {m.club_invite_lifetime()}
+      <select bind:value={days}>
+        <option value={1}>{m.club_invite_1d()}</option>
+        <option value={7}>{m.club_invite_7d()}</option>
+        <option value={30}>{m.club_invite_30d()}</option>
+      </select>
+    </label>
+    <button type="button" disabled={busy || syncClient.readOnly} onclick={create}>{m.club_invite_create()}</button>
+  </div>
   {#if link}
     <div class="out">
       <canvas bind:this={canvas} aria-label={m.club_invite_qr()}>{m.club_invite_qr()}</canvas>
@@ -62,15 +102,32 @@
           <button type="button" onclick={copy}>{m.club_invite_copy()}</button>
           {#if expires}
             <span class="muted">
-              {m.club_invite_expires({
-                date: new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(expires)
-              })}
+              {m.club_invite_expires({ date: date(expires) })}
             </span>
           {/if}
         </div>
         <p class="muted" role="status">{note}</p>
       </div>
     </div>
+  {/if}
+  {#if open.length}
+    <h3>{m.club_invite_open()}</h3>
+    <ul>
+      {#each open as i (i.id)}
+        <li>
+          <span>{i.expires ? m.club_invite_expires({ date: date(i.expires) }) : ''}</span>
+          <button
+            type="button"
+            disabled={syncClient.readOnly}
+            aria-label={i.expires ? `${m.club_invite_revoke()}: ${date(i.expires)}` : undefined}
+            onclick={() => revoke(i.id)}
+          >
+            {m.club_invite_revoke()}
+          </button>
+        </li>
+      {/each}
+    </ul>
+    <p class="muted">{m.club_invite_hint()}</p>
   {/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </section>
@@ -79,6 +136,28 @@
   h2 {
     margin: 0 0 var(--space-2);
     font: 600 18px/1.1 var(--display);
+  }
+  h3 {
+    margin: var(--space-3) 0 var(--space-2);
+    font: 600 var(--text-sm) / 1.1 var(--display);
+  }
+  ul {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .inline {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
   .out {
     display: flex;

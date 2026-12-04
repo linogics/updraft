@@ -314,7 +314,7 @@ A club is a group on your server. You can create clubs, invite pilots and be in 
 Roles are owner, admin and member. A club has one owner. Admins cannot change or remove the owner.
 
 - **New club** creates a club. You become the owner. Enter a name and an optional description. If the server supports applications, you can also enter questions for new members, one per line.
-- **Invite link** (owner and admins): **Create invite link** shows a link, a QR code and the day it expires. Send the link or let a pilot scan the code.
+- **Invite link** (owner and admins): Pick how long the link is valid (1, 7 or 30 days), then **Create invite link** shows a link, a QR code and the day it expires. Send the link or let a pilot scan the code. **Open invites** lists the links that still work, and **Revoke** ends one. A link cannot be shown again after you leave the page.
 - To join, open the link. If you are signed out, sign in with **Sync** first. The page then shows the club. Click **Join**. If the club asks questions, answer them and click **Send application**. An admin of the club reviews it, see below.
 - **Members** lists all pilots. Owner and admins can change the role of a member between member and admin, or remove a member. Removing a pilot also removes the shared flights of that pilot from the club list. The owner can hand off the club with **Make ... the owner**. The old owner becomes an admin.
 - **Applications** (owner and admins, servers with applications): each application shows the answers. **Accept** adds the pilot as a member. **Reject** closes the application. Members never see the answers.
