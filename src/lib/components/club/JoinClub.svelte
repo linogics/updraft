@@ -37,6 +37,14 @@
       .then(
         (i) => {
           if (!current) return;
+
+          // Already a member, so there is nothing to join: open the club.
+          if (i.clubId) {
+            result = m.club_join_member({ club: i.name });
+            ondone(i.clubId);
+            return;
+          }
+
           info = i;
           answers = i.questions.map(() => '');
         },

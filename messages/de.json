@@ -226,6 +226,7 @@
   "club_join_button": "Beitreten",
   "club_join_apply": "Bewerbung senden",
   "club_join_applied": "Bewerbung gesendet. Ein Admin von {club} prüft sie.",
+  "club_join_member": "Du bist schon Mitglied von {club}.",
   "club_join_joined": "Du bist {club} beigetreten.",
   "club_join_invalid": "Dieser Einladungslink ist ungültig. Er ist vielleicht abgelaufen oder widerrufen.",
   "common_any": "beliebig",

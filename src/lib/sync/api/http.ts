@@ -65,6 +65,8 @@ export interface InviteInfo {
   name: string;
   description: string;
   questions: string[];
+  /** Set when the pilot is already a member, empty otherwise. */
+  clubId: string;
 }
 export type JoinResult = { kind: 'joined'; club: Club } | { kind: 'applied'; id: string };
 export interface ClubApplication {
@@ -458,7 +460,7 @@ export class SyncApi {
   getInvite(token: string): Promise<InviteInfo> {
     return this.run(async () => {
       const i = await this.club.getInvite({ token });
-      return { name: i.clubName, description: i.clubDescription, questions: i.questions };
+      return { name: i.clubName, description: i.clubDescription, questions: i.questions, clubId: i.clubId };
     });
   }
 
