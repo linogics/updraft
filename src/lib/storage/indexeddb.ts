@@ -216,12 +216,15 @@ export class IndexedDbFlightRepository {
     }
 
     const times = nextTimes(meta, meta ? change.prev : undefined, change.next);
-    const res = await remote
-      .put(collection, id, { data: change.next, times }, base ?? (meta?.version || null))
-      .catch((e) => {
+    const put = (version: string | null) =>
+      remote.put(collection, id, { data: change.next!, times }, version).catch((e) => {
         if (e instanceof QuotaError || e instanceof OfflineError) return e;
         throw e;
       });
+
+    let res = await put(base ?? (meta?.version || null));
+    // A re-create raced its own queued delete, which reached the server first. Revive the tombstone.
+    if (!(res instanceof Error) && !res.ok && meta?.deleted && res.item.deleted) res = await put(res.item.version);
     const tracksPushed = meta?.tracksPushed ?? (change.hasTrack ? { original: false, json: false } : undefined);
     if (res instanceof Error) {
       // The write stays local and is pushed by a later sync run, in the order it was refused.
@@ -272,10 +275,15 @@ export class IndexedDbFlightRepository {
     for (const snap of queue.sort((x, y) => x.pending! - y.pending!)) {
       if (snap.deleted) {
         const res = await remote.delete(snap.collection, snap.id, snap.version);
-        // A re-create made while the request was in flight replaced the tombstone, leave it alone.
+        // A re-create made while the request was in flight replaced the tombstone. If it still builds on the
+        // deleted version, it now builds on the tombstone, so its next write revives the item.
         const same = await this.write(async (tx) => {
           const sync = tx.objectStore('sync');
           const cur = await sync.get(snap.key);
+          if (cur && !cur.deleted && cur.version === snap.version && (res === 'gone' || res.ok)) {
+            await sync.put({ ...cur, version: res === 'gone' ? '' : res.item.version });
+          }
+
           if (!cur?.deleted) return false;
 
           await sync.delete(snap.key);

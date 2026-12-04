@@ -223,6 +223,52 @@ describe('write through', () => {
     expect((await a.repo.getMeta('flights', 'f'))?.pending).toBeUndefined();
   });
 
+  it('a re-create while the queued delete is in flight revives the item', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: false });
+    await a.repo.delete('f');
+    vi.stubGlobal('navigator', { onLine: true });
+    const del = a.api.deleteItem.bind(a.api);
+    vi.spyOn(a.api, 'deleteItem').mockImplementationOnce(async (...args) => {
+      const res = await del(...args);
+      await a.repo.save(flight('f', 'again'));
+      return res;
+    });
+
+    await a.engine.syncNow();
+
+    const live = (await changesOf(a.api)).filter((i) => !i.deleted);
+    expect(live.map((i) => i.data?.pilot)).toEqual(['again']);
+    expect((await a.repo.summary('f'))?.pilot).toBe('again');
+  });
+
+  it('an offline re-create while the queued delete is in flight goes up on the next run', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: false });
+    await a.repo.delete('f');
+    vi.stubGlobal('navigator', { onLine: true });
+    const del = a.api.deleteItem.bind(a.api);
+    vi.spyOn(a.api, 'deleteItem').mockImplementationOnce(async (...args) => {
+      const res = await del(...args);
+      vi.stubGlobal('navigator', { onLine: false });
+      await a.repo.save(flight('f', 'again'));
+      vi.stubGlobal('navigator', { onLine: true });
+      return res;
+    });
+
+    await a.engine.syncNow();
+    await a.engine.syncNow();
+
+    const live = (await changesOf(a.api)).filter((i) => !i.deleted);
+    expect(live.map((i) => i.data?.pilot)).toEqual(['again']);
+    expect((await a.repo.summary('f'))?.pilot).toBe('again');
+    expect((await a.repo.getMeta('flights', 'f'))?.pending).toBeUndefined();
+  });
+
   it('a conflict on a queued delete takes the server copy back', async () => {
     const handle = newServer();
     const a = device(handle);
