@@ -425,6 +425,14 @@ test('a server with the league shows the season leaderboard and the fly days', a
   await page.getByRole('button', { name: 'Fly days' }).click();
   await expect(page.getByText('2026-07-15')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('1 flights, 1 pilots')).toBeVisible();
-  await page.getByRole('link', { name: /Open the flights of 2026-07-15/ }).click();
+  const link = page.getByRole('link', { name: /Open the flights of 2026-07-15/ });
+  const real = new URL((await link.getAttribute('href'))!, 'http://x').searchParams.get('key')!;
+  await link.click();
   await page.waitForURL(/\/studio\?.*club=club1&key=/);
+  await expect(page.getByText('Showing 20 of')).toHaveCount(0);
+
+  // A day with more flights than the studio opens says so.
+  const keys = [real, ...Array.from({ length: 20 }, (_, i) => `gone-${i}`)];
+  await page.goto(`/studio?club=${CLUB}&${keys.map((k) => `key=${k}`).join('&')}`);
+  await expect(page.getByText('Showing 20 of 21 flights.')).toBeVisible({ timeout: 60_000 });
 });

@@ -1,19 +1,18 @@
 <script lang="ts">
-  import { clubStudioHref, type ValidClubEntry } from '#lib/club';
+  import { clubStudioHref } from '#lib/club';
   import { clubError } from '#lib/club/errors';
   import { m } from '#lib/paraglide/messages';
   import type { FlyDay } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
 
   /** Flights of the same day and site, grouped by the server. */
-  let { clubId, entries }: { clubId: string; entries: readonly ValidClubEntry[] } = $props();
+  let { clubId }: { clubId: string } = $props();
 
   let days = $state.raw<FlyDay[]>([]);
   let next = $state('');
   let loaded = $state(false);
   let busy = $state(false);
   let error = $state('');
-  const owners = $derived(new Map(entries.map((e) => [e.key, e.owner])));
 
   async function more(token: string) {
     const club = clubId;
@@ -59,7 +58,7 @@
         <span class="muted">
           {m.club_fly_days_stats({
             flights: d.keys.length,
-            pilots: new Set(d.keys.map((k) => owners.get(k)).filter(Boolean)).size
+            pilots: d.pilotCount
           })}
         </span>
       </span>

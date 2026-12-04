@@ -255,7 +255,7 @@
   {:else if view === 'manage' && club}
     <ClubManage {club} onedit={() => clubDialog.open(club)} ontags={reloadTags} />
   {:else if view === 'flydays' && syncClient.hasFlyDays}
-    <ClubFlyDays {clubId} {entries} />
+    <ClubFlyDays {clubId} />
   {:else if !entries.length}
     <p class="muted">{m.club_empty()}</p>
   {:else if view === 'rankings'}

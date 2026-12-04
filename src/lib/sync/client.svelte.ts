@@ -26,7 +26,7 @@ import { createRemote } from './remote';
 import { type AuthMethod, SYNC_COLLECTIONS, type SyncCollection } from './types';
 
 /** The studio compares this many club flights at most, a fly day can hold more. */
-const MAX_STUDIO_FLIGHTS = 20;
+export const MAX_STUDIO_FLIGHTS = 20;
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const SIGNED_OUT = 'Signed out, sign in again.';
