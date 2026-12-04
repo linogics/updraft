@@ -387,9 +387,9 @@ export const FeedService: GenService<{
   /**
    * FEATURE_FLY_DAYS. Club flights of the same local day and takeoff site, newest first. Flights with a track only.
    * Flights are taken in takeoff time order, then by key. A flight joins the first day with its `date` whose first
-   * takeoff is at most 2 km away, else it starts a new day. The page token is an offset, a bad one answers
-   * INVALID_ARGUMENT. Pages are computed per call, so a share between two calls may move a day to the next page.
-   * Within one date the bigger group comes first. Like the league, it may lag behind the share.
+   * takeoff is at most 2 km away, else it starts a new day. Within one date the bigger group comes first, then the
+   * group whose first flight has the smaller key. The page token is opaque, a bad one answers INVALID_ARGUMENT. A
+   * share between two calls may move a day across a page boundary. Like the league, it may lag behind the share.
    *
    * @generated from rpc updraft.v1alpha1.FeedService.ListFlyDays
    */
