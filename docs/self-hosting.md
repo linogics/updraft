@@ -2,7 +2,7 @@
 
 Without a server, your flights stay in your browser. A server is optional. When you connect to a server and sign in, the server is the main copy of your flights, manual entries, camera paths and saved plans. The browser keeps a cache. Every change goes to the server first. If the server cannot be reached, the logbook is read-only.
 
-The app speaks the server spec. It is a set of ConnectRPC services, described in the `.proto` files in `proto/updraft/v1alpha1/`. The folder `server/` in this repository is a reference kit for this spec. It is a small Go program that uses [PocketBase](https://pocketbase.io) as a library, with SQLite inside. The kit implements the core of the spec: sign in, sync, track files and clubs. Every other feature answers `UNIMPLEMENTED`. To write a server in another language, read the [server guide](server/README.md).
+The app speaks the server spec. It is a set of ConnectRPC services, described in the `.proto` files in `proto/updraft/v1alpha1/`. The package `packages/kit` in this repository is a server for this spec. It is a small Node program with SQLite inside. The folder `server/` holds the Docker files to run it. The kit implements the core of the spec: password sign in, sync, track files, clubs, account export and, when you turn it on, the league, fly days and badges. Every other feature answers `UNIMPLEMENTED`. To write a server in another language, read the [server guide](server/README.md).
 
 This page is for the admin who runs the server. Users connect from the Sync section of the logbook, see [Point the app at the server](#point-the-app-at-the-server).
 
@@ -10,9 +10,9 @@ This page is for the admin who runs the server. Users connect from the Sync sect
 
 ### The parts
 
-The browser app is a static site. It calls the sync API over HTTPS. A reverse proxy receives these calls and sends them to the server on `localhost:8090`. The server serves the Connect services at `/updraft.v1alpha1.<Service>/<Method>` and the two OAuth routes under `/auth`. Its migrations create the collections. PocketBase keeps its data in the `pb_data` volume: the SQLite database and the track files.
+The browser app is a static site. It calls the sync API over HTTPS. A reverse proxy receives these calls and sends them to the kit on `localhost:8090`. The kit serves the Connect services at `/updraft.v1alpha1.<Service>/<Method>`. It keeps its data in the `data` volume: one SQLite database that holds the items and the track files.
 
-![Deployment: the browser app and the admin browser reach PocketBase through a reverse proxy. PocketBase stores its data in the pb_data volume. An OAuth provider redirects back to the proxy.](diagrams/deploy-topology.svg)
+![Deployment: the browser app reaches the kit on Node through a reverse proxy. The kit stores its data in the data volume. The admin runs CLI commands inside the kit container.](diagrams/deploy-topology.svg)
 
 <details>
 <summary>Text version</summary>
@@ -20,10 +20,9 @@ The browser app is a static site. It calls the sync API over HTTPS. A reverse pr
 1. The browser app is a static site. It can read an optional `/config.json` that presets the server address.
 2. The app sends sync calls over HTTPS to a reverse proxy (Caddy or nginx). The proxy sets `X-Forwarded-For`.
 3. The proxy sends the calls over plain HTTP to the server on port 8090. The proxy must not buffer responses, so streams reach the app message by message.
-4. The server mounts the Connect services on the PocketBase router. It applies its migrations at the first start.
-5. PocketBase stores the SQLite database and the track files in the `pb_data` volume.
-6. For OAuth sign in, the app opens a popup. The server redirects the popup to the provider. The provider redirects back to `<UPDRAFT_PUBLIC_URL>/auth/callback`. The server sends the result to the app page `/oauth-callback.html`.
-7. The admin opens the superuser dashboard at `/_/` through the proxy. There the admin manages the collections `users`, `clubs` and `club_members`.
+4. The kit runs on Node 24 and serves the Connect services. It creates its SQLite database at the first start.
+5. The kit stores the SQLite database, with the track files inside, in the `data` volume.
+6. The admin manages the pilots with CLI commands inside the kit container.
 
 </details>
 
@@ -37,7 +36,7 @@ The app asks the server what it can do. Then the user signs in and the app gets 
 <summary>Text version</summary>
 
 1. The app calls `MetaService.GetCapabilities`. The server answers with its sign in methods, limits and features.
-2. The user signs in with a password or with OAuth. The server answers with a session token.
+2. The user signs in with a password. The server answers with a session token.
 3. For each collection, the app calls `SyncService.ListChanges` with its last cursor. The server streams one page per message and ends when the app is caught up.
 4. The app calls `SyncService.PutItem` with the condition `create`, or with the version it knows.
 5. If the server answers `FAILED_PRECONDITION`, the app puts the current item from the error detail in its cache. It does not send the write again. The user applies the change again.
@@ -76,33 +75,40 @@ The table shows which data goes to your server and which data stays on the devic
 
 ## Set up
 
-1. Start the server: `docker compose -f server/compose.yaml up -d --build`. The image builds the Go program from `server/`. Caddy listens on `localhost:8090` and forwards to the server. The data lives in the `pb_data` volume.
-2. Create the admin: `docker compose -f server/compose.yaml exec pocketbase updraft-server superuser upsert you@example.com 'a-long-password' --dir=/pb/pb_data`.
-3. Open `http://localhost:8090/_/` and sign in.
-4. In the `users` collection, add the pilots (email and password). Public signup is off. To allow it, start the server with `UPDRAFT_SIGNUP=true`, see [Environment variables](#environment-variables).
+1. Start the server: `docker compose -f server/compose.yaml up -d --build`. The image builds from the repository root. Caddy listens on `localhost:8090` and forwards to the kit. The data lives in the `data` volume.
+2. Add a pilot: `docker compose -f server/compose.yaml exec -e UPDRAFT_PASSWORD='a-long-password' kit node packages/kit/src/main.ts user add you@example.com 'Your Name'`. The password needs at least 8 characters.
+3. Restart the server: `docker compose -f server/compose.yaml restart kit`. The running server keeps its data in memory, so it reads the new user after a restart.
+
+Public sign up is off. To allow it, start the server with `UPDRAFT_SIGNUP=true`, see [Environment variables](#environment-variables). Only password sign in exists. There is no OAuth and no admin dashboard.
 
 For a quick local test, start with `UPDRAFT_SEED=true`. An empty server then gets two pilots, `pilot-a@test.local` and `pilot-b@test.local`, both with the password `secret-pass-1`. Do not use this on a public server.
 
-The first start applies the migrations that are compiled into the program. They create the collections `items`, `tracks`, `clubs` and the others. All of them are closed. Only the superuser dashboard can read or change them. The Connect handlers check ownership and club membership in code. Every write checks the item version. It also takes the next number of the counter of the account in one transaction. A club has its own counter for its feed.
+To run without Docker, use Node 24 and install the dependencies of the kit: `npm ci --omit=dev --workspace packages/kit`. Then run `node packages/kit/src/main.ts serve`.
 
-The stock PocketBase release is not enough, because the spec handlers are part of the program. To run without Docker, build and start it with Go 1.27:
+### Manage pilots
 
-```sh
-cd server
-go build -o updraft-server .
-./updraft-server serve --http=0.0.0.0:8090 --dir=./pb_data
-```
+Run these commands inside the kit container, or with `node packages/kit/src/main.ts` on the host. They use the same data directory as the server.
+
+| Command                      | Effect                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `user add <email> [name]`    | Creates a pilot. The password comes from the environment variable `UPDRAFT_PASSWORD`.            |
+| `user reset <email>`         | Sets a new password from `UPDRAFT_PASSWORD` and ends all sessions of the pilot.                  |
+| `user list`                  | Prints the id, email and name of all pilots.                                                     |
+
+Restart the server after each command, because the running server does not see the change. A command without `UPDRAFT_PASSWORD` fails with a message. An unknown command prints the usage and exits with code 1.
 
 ## Environment variables
 
-| Variable              | Effect                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `UPDRAFT_SIGNUP`      | `true` lets anyone create an account through `AuthService.SignUp` or an OAuth sign in. The default is off.                     |
-| `UPDRAFT_SEED`        | `true` creates the test pilots `pilot-a@test.local` and `pilot-b@test.local` (password `secret-pass-1`) when the `users` collection is empty. For local tests only. |
-| `UPDRAFT_APP_ORIGINS` | The exact origins of the app, separated by commas. Required for OAuth sign in.                                                 |
-| `UPDRAFT_PUBLIC_URL`  | The public HTTPS address of the server. Required for OAuth sign in. If one of the two is missing, the app offers no provider.  |
+| Variable                      | Effect                                                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `UPDRAFT_SIGNUP`              | `true` lets anyone create an account through `AuthService.SignUp`. The default is off.                                                  |
+| `UPDRAFT_SEED`                | `true` creates the test pilots `pilot-a@test.local` and `pilot-b@test.local` (password `secret-pass-1`) when there are no users. For local tests only. |
+| `UPDRAFT_LEAGUE`              | `true` turns on the league, the fly days and the badges. The server scores them from the stored tracks. The default is off.             |
 | `UPDRAFT_LIMIT_STORAGE_BYTES` | The storage limit per account in bytes, counted over the items and the track files. A write that grows the usage past it fails with `RESOURCE_EXHAUSTED`. The default is 0, no limit. |
-| `UPDRAFT_LIMIT_FLIGHTS` | The limit of flights per account. The default is 0, no limit. |
+| `UPDRAFT_LIMIT_FLIGHTS`       | The limit of flights per account. The default is 0, no limit.                                                                           |
+| `UPDRAFT_DATA`                | The folder of the database `updraft.db`. The default is `./data`. The image sets `/data`.                                               |
+| `UPDRAFT_PORT`                | The port of the server. The default is 8090.                                                                                            |
+| `UPDRAFT_PASSWORD`            | The password for the CLI commands `user add` and `user reset`. The server does not read it.                                             |
 
 With Docker Compose, put the variables in the shell or in a `.env` file next to `server/compose.yaml`. Then restart the server:
 
@@ -110,7 +116,7 @@ With Docker Compose, put the variables in the shell or in a `.env` file next to 
 UPDRAFT_SIGNUP=true docker compose -f server/compose.yaml up -d
 ```
 
-Without Docker, export the variables before you run `./updraft-server serve`.
+Without Docker, export the variables before you run `node packages/kit/src/main.ts serve`.
 
 ## HTTPS and CORS
 
@@ -120,33 +126,30 @@ The proxy must not buffer responses. `SyncService.ListChanges` and `FeedService.
 
 With Caddy, use this configuration for production: `sync.example.com { reverse_proxy localhost:8090 { flush_interval -1 } }`.
 
-The server limits sign in, signup and OAuth requests to 2 per 3 seconds for each client. It reads the client address from the last `X-Forwarded-For` entry. When the limit is reached, the Connect calls answer `RESOURCE_EXHAUSTED` with a `RetryInfo` detail. The OAuth routes answer 429 with a `Retry-After` header. Caddy sets `X-Forwarded-For` by default. With nginx, add `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+The server limits sign in and sign up requests to 2 per 3 seconds for each client. It reads the client address from the last `X-Forwarded-For` entry. When the limit is reached, the Connect calls answer `RESOURCE_EXHAUSTED` with a `RetryInfo` detail. Caddy sets `X-Forwarded-For` by default. With nginx, add `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
 
 The server allows every origin and exposes the headers that the Connect protocol needs. To allow only your app, restrict the origin at the proxy.
-
-## Sign in with Google, GitHub and others
-
-1. In the dashboard, open the settings of the `users` collection. Go to Options, enable OAuth2 and add a provider.
-2. Set these environment variables on the server:
-   - `UPDRAFT_PUBLIC_URL`: the address of the server, for example `https://sync.example.com`.
-   - `UPDRAFT_APP_ORIGINS`: the exact origins of the app, separated by commas, for example `https://updraft.example.org`. The server sends the sign in result only to these origins.
-3. In the console of the provider, set `<UPDRAFT_PUBLIC_URL>/auth/callback` as the redirect URL.
-
-The app lists the enabled providers next to the password form. The sign in opens a popup, so the user must start it with a click. The app needs the page `/oauth-callback.html`. It ships with the app.
-
-The server links the provider to the account whose email matches the primary email of the provider. If `UPDRAFT_SIGNUP` is not set, an OAuth sign in works only for an existing account. So create the account with exactly that email. Set `UPDRAFT_SIGNUP=true` to let people create accounts when they sign in. This setting also lets the app show **Create account** next to the password form.
 
 ## Clubs
 
 A pilot can share single flights with a club. Club members see the summary of a shared flight and its track. They cannot change them. The original file is visible only when the pilot allows it. The summary has pilot, date, site, glider, duration, distance, altitude, thermals and XC score. Nothing else leaves the logbook.
 
-Pilots create and manage clubs in the app. An owner or admin creates an invite link, and a pilot who opens it joins the club. Roles are owner, admin and member. Do not add rows to `club_members` in the dashboard. A club then misses the entries of the flights that the new member shared. The server keeps them in step only when the app calls the club methods.
+Pilots create and manage clubs in the app. An owner or admin creates an invite link, and a pilot who opens it joins the club. Roles are owner, admin and member.
 
-A pilot shares a flight when the pilot lists the club in `data.clubs` of the flight. The server keeps the summary (`data.club`), `hasTrack` and `allowOriginal` in `club_entries`. So a club feed never loads the heavy flight data. A pilot can only share with a club the pilot belongs to. When a pilot leaves a club or is removed, the flights of this pilot show as deleted in the feed of the other members. Every call on a club that the pilot does not belong to answers `NOT_FOUND`.
+A pilot shares a flight when the pilot lists the club in `data.clubs` of the flight. The server keeps the summary, `hasTrack` and `allowOriginal` in the club feed. So a club feed never loads the heavy flight data. A pilot can only share with a club the pilot belongs to. When a pilot leaves a club or is removed, the flights of this pilot show as deleted in the feed of the other members. Every call on a club that the pilot does not belong to answers `NOT_FOUND`.
 
-The records API of PocketBase is closed for all of these collections. The handlers run as the server and check ownership and membership in code.
+## What the server offers
 
-Not in the kit: kudos, comments, notifications, club applications with questions, club tags, league scores, fly days, badges and watch streams. Account export and account delete work. These calls answer `UNIMPLEMENTED` and the server does not announce them.
+`MetaService.GetCapabilities` announces what a start of the kit offers:
+
+| Feature                                           | When                                              |
+| ------------------------------------------------- | ------------------------------------------------- |
+| Password sign in, sync, track files, export, clubs | Always. Clubs are `FEATURE_CLUBS`.               |
+| Sign up                                           | `UPDRAFT_SIGNUP=true`                             |
+| Usage and account limits (`FEATURE_USAGE`)        | `UPDRAFT_LIMIT_STORAGE_BYTES` or `UPDRAFT_LIMIT_FLIGHTS` is set |
+| League, fly days, badges                          | `UPDRAFT_LEAGUE=true`                             |
+
+The kit does not offer club applications with questions, club tags, kudos, comments, notifications, watch streams and OAuth. These calls answer `UNIMPLEMENTED` and the server does not announce them. Account export and account delete work.
 
 ## Limits and conflicts
 
@@ -154,22 +157,24 @@ The server announces these limits:
 
 | Limit           | Value |
 | --------------- | ----- |
-| `maxPage`       | 200   |
+| `maxPage`       | 100   |
 | `maxItemBytes`  | 1 MB  |
-| `maxTrackBytes` | 20 MB |
+| `maxTrackBytes` | 5 MB  |
 
-A track is a file next to the database. It counts against the disk and the backup size.
+A track is stored inside the database file. It counts against the disk and the backup size.
+
+The server keeps the whole database in memory as a cache. The disk is the main copy. Plan the memory of the host for the size of your data.
 
 The server never merges. If two devices change the same item, the server answers `FAILED_PRECONDITION` with the current item. The app shows that item and the user applies the change again.
 
 ## Backups
 
-Everything is in `pb_data`. To make a backup, use one of these methods:
+Everything is in the `data` volume: `updraft.db` and its write-ahead log files `updraft.db-wal` and `updraft.db-shm`. To make a backup, use one of these methods:
 
 - Stop the server and copy the folder.
-- Use Settings, Backups in the dashboard.
+- With the server running, make a consistent copy with SQLite: `sqlite3 updraft.db '.backup backup.db'`.
 
-To restore a backup, put the folder back.
+To restore a backup, stop the server, put the file back as `updraft.db` and remove the old `-wal` and `-shm` files.
 
 ## Point the app at the server
 

@@ -1,12 +1,13 @@
 import { create, createFileRegistry, fromJson, type Message } from '@bufbuild/protobuf';
 import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import {
+  type Duration,
   file_google_protobuf_duration,
   FileDescriptorProtoSchema,
   FileDescriptorSetSchema
 } from '@bufbuild/protobuf/wkt';
 
-// google.rpc.ErrorInfo and QuotaFailure are not in the well-known types, so their descriptors are built here.
+// google.rpc.ErrorInfo, RetryInfo and QuotaFailure are not in the well-known types, so their descriptors are built here.
 const registry = createFileRegistry(
   create(FileDescriptorSetSchema, {
     file: [
@@ -46,6 +47,19 @@ const registry = createFileRegistry(
             ]
           },
           {
+            name: 'RetryInfo',
+            field: [
+              {
+                name: 'retry_delay',
+                number: 1,
+                label: 'LABEL_OPTIONAL',
+                type: 'TYPE_MESSAGE',
+                typeName: '.google.protobuf.Duration',
+                jsonName: 'retryDelay'
+              }
+            ]
+          },
+          {
             name: 'ErrorInfo',
             field: [
               { name: 'reason', number: 1, label: 'LABEL_OPTIONAL', type: 'TYPE_STRING', jsonName: 'reason' },
@@ -61,6 +75,10 @@ const registry = createFileRegistry(
 type QuotaFailure = Message<'google.rpc.QuotaFailure'> & { violations: { subject: string; description: string }[] };
 
 export const QuotaFailureSchema = registry.getMessage('google.rpc.QuotaFailure') as GenMessage<QuotaFailure>;
+
+type RetryInfo = Message<'google.rpc.RetryInfo'> & { retryDelay?: Duration };
+
+export const RetryInfoSchema = registry.getMessage('google.rpc.RetryInfo') as GenMessage<RetryInfo>;
 
 type ErrorInfo = Message<'google.rpc.ErrorInfo'> & { reason: string; domain: string };
 

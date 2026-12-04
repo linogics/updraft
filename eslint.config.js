@@ -24,9 +24,7 @@ export default ts.config(
       '.codegraph',
       'docs',
       'src/lib/sync/gen',
-      'packages/kit/src/gen',
-      'server/pb_migrations',
-      'server/pb_hooks'
+      'packages/kit/src/gen'
     ]
   },
   js.configs.recommended,

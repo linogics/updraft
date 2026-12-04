@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prepares a fresh server for the contract suite: two pilots that are members of one club.
-// Needs signup on (UPDRAFT_SIGNUP=true on the PocketBase kit). Prints T1, T2 and CLUB as KEY=value lines.
+// Needs signup on (UPDRAFT_SIGNUP=true on the kit). Prints T1, T2 and CLUB as KEY=value lines.
 //
 // Usage: node scripts/seed-contract.mjs --url <server>
 import { parseArgs } from 'node:util';

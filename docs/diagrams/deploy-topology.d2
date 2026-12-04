@@ -1,5 +1,5 @@
-admin: "Admin\nbrowser" {
-  top: 160
+admin: "Admin\nCLI in the container" {
+  top: 320
   left: 0
   width: 180
   height: 100
@@ -19,28 +19,21 @@ proxy: "Reverse proxy\nHTTPS, Caddy or nginx\nsets X-Forwarded-For" {
   height: 100
 }
 
-provider: "OAuth provider\nGoogle, GitHub" {
-  top: 160
-  left: 740
-  width: 180
-  height: 100
-}
-
-pb: "PocketBase :8090" {
+kit: "Kit on Node :8090" {
   style.font-size: 24
   top: 320
   left: 200
   width: 520
   height: 220
 
-  hooks: "Connect handlers\nupdraft.v1alpha1" {
+  handlers: "Connect handlers\nupdraft.v1alpha1" {
     top: 0
     left: 0
     width: 180
     height: 100
   }
 
-  migrations: "Go migrations" {
+  accounts: "Password accounts\nrate limit" {
     top: 0
     left: 220
     width: 180
@@ -48,7 +41,7 @@ pb: "PocketBase :8090" {
   }
 }
 
-data: "pb_data volume\nSQLite and track files" {
+data: "data volume\nSQLite file, tracks inside" {
   shape: cylinder
   top: 600
   left: 340
@@ -56,8 +49,7 @@ data: "pb_data volume\nSQLite and track files" {
   height: 140
 }
 
-app -> proxy: "sync API and\nsign in popup"
-admin -> proxy: "dashboard /_/"
-provider -> proxy: "redirect to\n/auth/callback"
-proxy -> pb: "HTTP, localhost only"
-pb -> data: "reads and writes"
+app -> proxy: "sync API"
+proxy -> kit: "HTTP, localhost only"
+admin -> kit: "user add, reset, list"
+kit -> data: "reads and writes"
