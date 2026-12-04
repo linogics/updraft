@@ -116,8 +116,7 @@ export function flyDays(flights: readonly ScoredFlight[]): FlyDay[] {
 
   return groups
     .sort(
-      (a, b) =>
-        b.date.localeCompare(a.date) || b.list.length - a.list.length || byText(a.list[0].key, b.list[0].key)
+      (a, b) => b.date.localeCompare(a.date) || b.list.length - a.list.length || byText(a.list[0].key, b.list[0].key)
     )
     .map((g) => ({
       date: g.date,
