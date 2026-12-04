@@ -93,6 +93,16 @@ describe('flyDays', () => {
     expect(days.map((d) => d.pilotCount)).toEqual([1, 2, 1]);
     expect(days[1].lat).toBe(47.5);
   });
+
+  it('orders days of the same date and size by the key of their first flight', () => {
+    const days = flyDays([
+      { ...scored('z', 'x', {}, 47.9), takeoffAt: 1 },
+      { ...scored('m', 'x', {}, 47.1), takeoffAt: 2 },
+      { ...scored('a', 'x', {}, 47.5), takeoffAt: 3 }
+    ]);
+
+    expect(days.map((d) => d.keys)).toEqual([['a'], ['m'], ['z']]);
+  });
 });
 
 describe('pilotBadges', () => {
