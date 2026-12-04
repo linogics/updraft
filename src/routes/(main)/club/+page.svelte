@@ -65,16 +65,29 @@
   const devicePilots = $derived(clubBadges(entries, defs));
   // The badges the server computed, null while the server does not offer them or the call failed.
   let serverPilots = $state.raw<ServerBadgeRow[] | null>(null);
+  // The club the server badges belong to. A feed reload of the same club keeps them until the new ones arrive.
+  let serverClub = '';
   const pilots = $derived(serverPilots ?? devicePilots);
 
   $effect(() => {
     const [id, ds, offered] = [clubId, defs, syncClient.hasBadges];
+    // A share or unshare changes the badges, so they follow the feed.
+    void entries;
     let current = true;
-    serverPilots = null;
-    if (!offered || !id || !ds.length) return;
+    if (id !== serverClub) serverPilots = null;
+
+    if (!offered || !id || !ds.length) {
+      serverPilots = null;
+      return;
+    }
 
     void loadServerBadges(syncClient.clubsApi(), id, syncClient.userId, ds).then(
-      (r) => current && (serverPilots = r),
+      (r) => {
+        if (!current) return;
+
+        serverPilots = r;
+        serverClub = id;
+      },
       () => {
         // The device badges stay.
       }
