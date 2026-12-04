@@ -5,3 +5,9 @@ plugins:
   - local: protoc-gen-es
     out: src/lib/sync/gen
     opt: target=ts
+  # The kit runs in plain Node, so it needs .ts import extensions.
+  - local: protoc-gen-es
+    out: packages/kit/src/gen
+    opt:
+      - target=ts
+      - import_extension=ts
