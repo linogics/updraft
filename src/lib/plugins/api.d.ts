@@ -880,6 +880,8 @@ export interface FlightSummary {
   manual?: true;
   /** Ids of the clubs of the server this entry is shared with. */
   clubs?: string[];
+  /** Club members may download the original file. Off when missing. */
+  allowOriginal?: boolean;
   /** Free labels of the entry, at most 32 characters each. */
   tags?: string[];
 }
@@ -916,6 +918,8 @@ export interface MetaPatch {
   notes?: string;
   /** Ids of the clubs to share the entry with. An empty list stops sharing. */
   clubs?: string[];
+  /** Lets club members download the original file. */
+  allowOriginal?: boolean;
   /** Free labels, trimmed to 32 characters. Empty labels and case-insensitive duplicates are dropped. An empty list removes the labels. */
   tags?: string[];
 }

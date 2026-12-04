@@ -29,6 +29,14 @@ export interface SyncState {
 
 export const EMPTY_SYNC_STATE: SyncState = { cursors: {} };
 
+/** MIME types of original files by extension. */
+export const ORIGINAL_TYPES: Record<string, string> = {
+  igc: 'application/vnd.fai.igc',
+  gpx: 'application/gpx+xml',
+  kml: 'application/vnd.google-earth.kml+xml',
+  csv: 'text/csv'
+};
+
 /** The original file of an imported track. */
 export interface Original {
   id: string;

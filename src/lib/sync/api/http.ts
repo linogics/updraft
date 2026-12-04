@@ -82,6 +82,8 @@ export interface ClubFlight {
   version: string;
   deleted: boolean;
   hasTrack: boolean;
+  /** The owner lets members download the original file. */
+  allowOriginal: boolean;
   tags: string[];
   summary?: Fields | null;
 }
@@ -588,6 +590,7 @@ export class SyncApi {
           version: f.version,
           deleted: f.deleted,
           hasTrack: f.hasTrack,
+          allowOriginal: f.allowOriginal,
           tags: f.tags,
           ...(f.deleted ? {} : { summary: jsonObject(f.summary) })
         }));
@@ -619,6 +622,14 @@ export class SyncApi {
         flights: Number(u.flights),
         flightsLimit: Number(u.flightsLimit)
       };
+    });
+  }
+
+  /** The file the owner imported. PERMISSION_DENIED when the owner does not allow it. */
+  getClubOriginal(clubId: string, key: string): Promise<{ blob: Blob; name: string }> {
+    return this.run(async () => {
+      const r = await this.feed.getClubOriginal({ clubId, key });
+      return { blob: new Blob([r.content as Uint8Array<ArrayBuffer>], { type: r.contentType }), name: r.name };
     });
   }
 

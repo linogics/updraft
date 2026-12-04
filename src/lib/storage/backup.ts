@@ -62,10 +62,15 @@ export async function downloadBackup(includeToken: boolean): Promise<number> {
 
 /** Saves a JSON file through the browser as `updraft-<kind>-<date>.json`. */
 export function saveJson(blob: Blob, kind: string) {
+  saveFile(blob, `updraft-${kind}-${localDate(Date.now())}.json`);
+}
+
+/** Saves a file through the browser. */
+export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `updraft-${kind}-${localDate(Date.now())}.json`;
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

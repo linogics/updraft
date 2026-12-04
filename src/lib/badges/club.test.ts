@@ -24,6 +24,7 @@ const entry = (owner: string, pilot: string, date: string, durationS: number, mi
   key: `${owner}${date}`,
   mine,
   tags: [],
+  allowOriginal: false,
   stats: stats(pilot, date, durationS)
 });
 

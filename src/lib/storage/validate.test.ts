@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isClubStats } from './validate';
+import { isClubStats, isFlightData } from './validate';
 
 describe('isClubStats', () => {
   const ok = {
@@ -28,5 +28,23 @@ describe('isClubStats', () => {
     expect(isClubStats({ ...ok, maxAgl: NaN })).toBe(false);
     expect(isClubStats({ ...ok, xc: { league: 'FAI' } })).toBe(false);
     expect(isClubStats(null)).toBe(false);
+  });
+});
+
+describe('isFlightData', () => {
+  const ok = {
+    date: '2026-01-01',
+    pilot: 'P',
+    sourceName: 'a.igc',
+    hasTrack: true,
+    fixCount: 1,
+    startTime: 1,
+    endTime: 2
+  };
+
+  it('accepts allowOriginal only as a boolean', () => {
+    expect(isFlightData(ok)).toBe(true);
+    expect(isFlightData({ ...ok, allowOriginal: true })).toBe(true);
+    expect(isFlightData({ ...ok, allowOriginal: 'yes' })).toBe(false);
   });
 });
