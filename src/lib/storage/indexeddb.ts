@@ -185,7 +185,23 @@ export class IndexedDbFlightRepository {
     if (!change.next) {
       // An item the server never had has nothing to delete there.
       if (meta?.version) {
-        const res = await remote.delete(collection, id, meta.version);
+        const res = await remote.delete(collection, id, meta.version).catch((e) => {
+          if (e instanceof QuotaError || e instanceof OfflineError) return e;
+          throw e;
+        });
+
+        if (res instanceof Error) {
+          // The delete stays local. The tombstone is sent by a later sync run, in the order it was refused.
+          const pending = meta.pending ?? (await this.nextPending());
+          await this.write(async (tx) => {
+            await local(tx);
+            await tx
+              .objectStore('sync')
+              .put({ key, collection, id, version: meta.version, times: meta.times, pending, deleted: true });
+          });
+          return;
+        }
+
         if (res !== 'gone' && !res.ok) {
           await this.unpend(key);
           await this.lost(collection, res.item);
@@ -254,6 +270,28 @@ export class IndexedDbFlightRepository {
     const db = await this.db;
     const queue = (await db.getAll('sync')).filter((x) => x.pending !== undefined);
     for (const snap of queue.sort((x, y) => x.pending! - y.pending!)) {
+      if (snap.deleted) {
+        const res = await remote.delete(snap.collection, snap.id, snap.version);
+        // A re-create made while the request was in flight replaced the tombstone, leave it alone.
+        const same = await this.write(async (tx) => {
+          const sync = tx.objectStore('sync');
+          const cur = await sync.get(snap.key);
+          if (!cur?.deleted) return false;
+
+          await sync.delete(snap.key);
+          return true;
+        });
+
+        if (same && res !== 'gone' && !res.ok) {
+          // The server copy changed, so it comes back like for a lost race.
+          await this.lost(snap.collection, res.item).catch((e) => {
+            if (!(e instanceof ConflictError)) throw e;
+          });
+        }
+
+        continue;
+      }
+
       // The meta is read before the data, so an edit in between only leaves the item pending for another run.
       const data = await this.readData(snap.collection, snap.id);
       if (!data) {

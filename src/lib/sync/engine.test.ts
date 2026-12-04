@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TASK } from '../domain/task';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
-import { ApiError, SyncApi } from './api/http';
+import { ApiError, QuotaError, SyncApi } from './api/http';
 import { SyncEngine } from './engine.svelte';
 import { ConflictError } from './errors';
 import { createRemote } from './remote';
@@ -153,6 +153,92 @@ describe('write through', () => {
 
     const item = (await changesOf(a.api))[0];
     expect(item.data?.notes).toBe('newer');
+  });
+
+  it('an offline delete is applied locally and sent by the next sync run', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: false });
+
+    await a.repo.delete('f');
+    vi.stubGlobal('navigator', { onLine: true });
+
+    expect(await a.repo.list()).toEqual([]);
+    expect((await a.repo.getMeta('flights', 'f'))?.pending).toBeDefined();
+    expect((await changesOf(a.api)).filter((i) => !i.deleted)).toHaveLength(1);
+
+    await a.engine.syncNow();
+
+    expect((await changesOf(a.api)).filter((i) => !i.deleted)).toEqual([]);
+    expect(await a.repo.getMeta('flights', 'f')).toBeUndefined();
+    expect(await a.repo.list()).toEqual([]);
+  });
+
+  it('a quota refused delete stays queued and goes up on the next run', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    await a.repo.save(flight('f'));
+    const del = a.api.deleteItem.bind(a.api);
+    vi.spyOn(a.api, 'deleteItem').mockRejectedValueOnce(new QuotaError());
+
+    await a.repo.delete('f');
+
+    expect(await a.repo.list()).toEqual([]);
+    expect((await a.repo.getMeta('flights', 'f'))?.pending).toBeDefined();
+    vi.spyOn(a.api, 'deleteItem').mockImplementation(del);
+    await a.engine.syncNow();
+    expect((await changesOf(a.api)).filter((i) => !i.deleted)).toEqual([]);
+  });
+
+  it('a pending write then a delete of the same item ends deleted on the server', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: false });
+    await a.repo.updateMeta('f', { notes: 'offline' });
+    await a.repo.delete('f');
+    vi.stubGlobal('navigator', { onLine: true });
+
+    await a.engine.syncNow();
+
+    expect((await changesOf(a.api)).filter((i) => !i.deleted)).toEqual([]);
+    expect(await a.repo.getMeta('flights', 'f')).toBeUndefined();
+  });
+
+  it('a delete then a re-create of the same item ends created on the server', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    await a.repo.save(flight('f'));
+    vi.stubGlobal('navigator', { onLine: false });
+    await a.repo.delete('f');
+    await a.repo.save(flight('f', 'again'));
+    vi.stubGlobal('navigator', { onLine: true });
+
+    await a.engine.syncNow();
+
+    const live = (await changesOf(a.api)).filter((i) => !i.deleted);
+    expect(live.map((i) => i.id)).toEqual(['f']);
+    expect(live[0].data?.pilot).toBe('again');
+    expect((await a.repo.getMeta('flights', 'f'))?.pending).toBeUndefined();
+  });
+
+  it('a conflict on a queued delete takes the server copy back', async () => {
+    const handle = newServer();
+    const a = device(handle);
+    const b = device(handle);
+    await a.repo.save(flight('f'));
+    await b.engine.syncNow();
+    vi.stubGlobal('navigator', { onLine: false });
+    await b.repo.delete('f');
+    vi.stubGlobal('navigator', { onLine: true });
+    await a.repo.updateMeta('f', { pilot: 'from a' });
+
+    await b.engine.syncNow();
+
+    expect((await b.repo.summary('f'))?.pilot).toBe('from a');
+    expect((await b.repo.getMeta('flights', 'f'))?.pending).toBeUndefined();
+    expect((await changesOf(a.api)).filter((i) => !i.deleted)).toHaveLength(1);
   });
 
   it('a lost race loads the server item and throws ConflictError', async () => {

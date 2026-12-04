@@ -14,6 +14,8 @@ export interface SyncMeta {
   times: Record<string, number>;
   /** Set when the server refused the last write (quota or offline). Time it was queued, oldest is pushed first. */
   pending?: number;
+  /** A delete the server did not take yet. The item is gone locally, this record keeps its version for the retry. */
+  deleted?: true;
   /** Flights with a track only. The files are uploaded once. */
   tracksPushed?: { original: boolean; json: boolean };
 }
