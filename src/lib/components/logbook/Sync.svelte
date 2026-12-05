@@ -6,12 +6,11 @@
   import { getLocale } from '#lib/paraglide/runtime';
   import { downloadBackup } from '#lib/storage/backup';
   import { syncClient as client } from '#lib/sync/client.svelte';
-  import { syncUrl } from '#lib/sync/config';
   import type { AuthMethod } from '#lib/sync/types';
 
   // Null means untouched, so the form follows the deploy preset until the user types.
   let urlDraft = $state<string | null>(null);
-  let invalid = $state(false);
+  let connecting = $state(false);
   let identity = $state('');
   let password = $state('');
   let signingUp = $state(false);
@@ -125,10 +124,9 @@
 
   async function connect(e: SubmitEvent) {
     e.preventDefault();
-    invalid = syncUrl(url) === null;
-    if (invalid) return;
-
+    connecting = true;
     await client.connect({ url });
+    connecting = false;
   }
 
   // Called straight from the click, an OAuth popup needs the user gesture.
@@ -150,7 +148,7 @@
     <p class="muted">{m.sync_connecting()}</p>
   {:else if !client.config}
     <p class="muted">{m.sync_intro()}</p>
-    <form onsubmit={connect}>
+    <form onsubmit={connect} novalidate>
       <label>
         {m.sync_server()}
         <input
@@ -160,14 +158,12 @@
           placeholder="https://sync.example.com"
           required
           spellcheck="false"
-          aria-invalid={invalid}
-          aria-describedby={invalid ? 'sync-url-error' : undefined}
+          aria-invalid={client.error !== null}
           value={url}
           oninput={(e) => (urlDraft = e.currentTarget.value)}
         />
       </label>
-      {#if invalid}<p id="sync-url-error" class="error">{m.sync_invalid_server()}</p>{/if}
-      <div class="row"><button type="submit">{m.sync_connect()}</button></div>
+      <div class="row"><button type="submit" disabled={connecting}>{m.sync_connect()}</button></div>
     </form>
   {:else}
     <p class="muted">
