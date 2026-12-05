@@ -474,9 +474,7 @@
   }
   .clip.dragging {
     cursor: grabbing;
-    box-shadow:
-      0 0 0 2px var(--surface),
-      0 2px 8px rgba(0, 0, 0, 0.5);
+    outline: 2px solid var(--surface);
     z-index: 2;
   }
   .clip.hidden {
@@ -501,7 +499,7 @@
     width: 2px;
     height: 10px;
     background: #fff;
-    box-shadow: 0 0 0 1px var(--c);
+    outline: 1px solid var(--c);
   }
   .thermal {
     position: absolute;

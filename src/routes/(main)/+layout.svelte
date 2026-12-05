@@ -147,10 +147,6 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface-2);
-    /* Inner bezel, like the rim of an instrument face. */
-    box-shadow:
-      inset 0 0 0 3px var(--surface),
-      inset 0 0 0 4px var(--border);
     color: var(--text);
     text-decoration: none;
   }

@@ -97,7 +97,6 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
   }
   @keyframes sweep {
     from {

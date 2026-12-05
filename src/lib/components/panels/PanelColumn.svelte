@@ -246,7 +246,7 @@
     scale: 1.02;
     pointer-events: none;
     background: var(--surface);
-    box-shadow: var(--drop-lift-shadow, 0 8px 24px rgb(0 0 0 / 0.35));
+    outline: 1px solid var(--primary);
     opacity: var(--drop-lift-opacity, 0.95);
     overflow: hidden;
   }

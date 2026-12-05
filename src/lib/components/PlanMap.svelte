@@ -347,7 +347,7 @@
     border-radius: 50%;
     border: 3px solid #fff;
     background: #2ea8ff;
-    box-shadow: 0 0 0 2px #0b0c0f;
+    outline: 2px solid #0b0c0f;
   }
   .map :global(.mid) {
     width: 12px;

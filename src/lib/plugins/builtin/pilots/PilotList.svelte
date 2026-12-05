@@ -128,7 +128,7 @@
     background: var(--surface-2);
   }
   li.landed {
-    opacity: 0.55;
+    opacity: 0.8;
   }
   .name {
     all: unset;

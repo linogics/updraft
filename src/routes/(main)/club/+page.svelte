@@ -519,7 +519,7 @@
     height: 18px;
     border: 2px solid var(--surface);
     border-radius: 50%;
-    box-shadow: 0 0 0 1px var(--border-hi);
+    outline: 1px solid var(--border-hi);
   }
   .gold {
     background: var(--needle);
