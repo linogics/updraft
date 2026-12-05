@@ -185,3 +185,9 @@ export function yearly<T extends Logged>(
     ...(byYear.get(first + i) ?? { value: 0, count: 0 })
   }));
 }
+
+/** Why the badges panel has nothing to show: no flights at all, or none that count (demo and manual ones do not). */
+export function badgesEmptyReason(total: number, counted: number): 'no-flights' | 'none-count' | null {
+  if (total === 0) return 'no-flights';
+  return counted === 0 ? 'none-count' : null;
+}

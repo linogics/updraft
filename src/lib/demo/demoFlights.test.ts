@@ -1,7 +1,7 @@
 import { analyzeFlight } from '@linogics/updraft-analysis/domain/analysis/analyze';
 import { describe, expect, it } from 'vitest';
 
-import { buildDemoFlights } from './demoFlights';
+import { buildDemoFlights, isDemoFlight } from './demoFlights';
 import groundGrid from './groundGrid.json';
 
 // Bilinear ground height from the grid written by scripts/demo-terrain.mjs.
@@ -50,5 +50,12 @@ describe('buildDemoFlights', () => {
 
       expect(minAgl, f.pilot).toBeGreaterThanOrEqual(150);
     }
+  });
+});
+
+describe('isDemoFlight', () => {
+  it('marks the built demo flights only', () => {
+    for (const f of buildDemoFlights()) expect(isDemoFlight(f)).toBe(true);
+    expect(isDemoFlight({ id: 'a1b2c3' })).toBe(false);
   });
 });

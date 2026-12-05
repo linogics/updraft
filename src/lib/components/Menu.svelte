@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import { onMount, type Snippet } from 'svelte';
 
   /** Popup menu of commands: one tab stop, arrow keys, Escape. Items are plain `<button type="button">` children. */
@@ -78,7 +79,7 @@
   {...invokers ? { commandfor: id, command: 'toggle-popover' } : { popovertarget: id }}
   onkeydown={onTriggerKey}
 >
-  <span aria-hidden="true">⋯</span>
+  <Ellipsis size={16} aria-hidden="true" />
 </button>
 <!-- Right after its trigger, so the browser adds no implicit aria-details. -->
 <!-- Clicks come from the buttons inside, which are keyboard operable. -->

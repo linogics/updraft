@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { XcScore } from '@linogics/updraft-analysis/xc/types';
   import Funnel from '@lucide/svelte/icons/funnel';
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { goto, replaceState } from '$app/navigation';
 
   import { countsForBadges } from '#lib/badges/local';
@@ -13,12 +13,14 @@
   import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
   import Sync from '#lib/components/logbook/Sync.svelte';
   import TagInput from '#lib/components/logbook/TagInput.svelte';
+  import Menu from '#lib/components/Menu.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import { panelStatus } from '#lib/components/studio/panelActions.svelte';
   import UrlOpen from '#lib/components/UrlOpen.svelte';
-  import { buildDemoFlights } from '#lib/demo/demoFlights';
+  import { buildDemoFlights, isDemoFlight } from '#lib/demo/demoFlights';
   import { localDate } from '#lib/domain/formats/common';
   import {
+    badgesEmptyReason,
     breakdown,
     cleanTags,
     filterFlights,
@@ -37,6 +39,7 @@
   import type { FlightsService, FlightSummary } from '#lib/plugins/api';
   import { services } from '#lib/plugins/services';
   import { logbookLayout } from '#lib/state/logbookLayout.svelte';
+  import { toast } from '#lib/state/toast.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
   import { flightRepository } from '#lib/storage';
@@ -44,6 +47,7 @@
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
   import { tagColor } from '#lib/ui/tagColor';
+  import { trackAccept, trackFiles } from '#lib/ui/trackFiles';
   import { formatAlt, formatDistance } from '#lib/ui/units';
   import { leagues } from '#lib/xc/leagues';
   import { scoreFlight } from '#lib/xc/score';
@@ -110,6 +114,7 @@
   );
   const active = $derived(chips.length > 0);
   let filtersOpen = $state(false);
+  let funnel = $state<HTMLButtonElement>();
   const monthFmt = new Intl.DateTimeFormat(getLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
   type Metric = 'airtime' | 'distance' | 'average';
   let metric = $state<Metric>('airtime');
@@ -168,7 +173,12 @@
 
   const COLUMN_LABELS = { main: m.logbook_column_main(), side: m.logbook_column_side() };
   const noFlights = $derived(flights.length === 0);
-  const noBadges = $derived(!flights.some(countsForBadges));
+  const badgesReason = $derived(badgesEmptyReason(flights.length, flights.filter(countsForBadges).length));
+  const noBadges = $derived(badgesReason !== null);
+  const demoCount = $derived(flights.filter(isDemoFlight).length);
+  let dragging = $state(false);
+  let fileInput = $state<HTMLInputElement>();
+  let editForm = $state<HTMLFormElement>();
   const panels = $derived([
     { id: 'upload', title: () => m.logbook_upload(), body: uploadBody },
     { id: 'flights', title: () => m.logbook_col_flights(), body: flightsBody },
@@ -251,6 +261,7 @@
   async function loadDemo() {
     const demo = buildDemoFlights();
     for (const f of demo) await store.save(f);
+    toast(m.logbook_demo_loaded({ count: demo.length }));
     void openStudio(demo.map((f) => f.id));
   }
 
@@ -258,6 +269,27 @@
     if (!confirm(m.logbook_confirm_delete({ pilot: f.pilot, date: f.date }))) return;
     await store.delete(f.id);
     await refresh();
+  }
+
+  async function removeDemo() {
+    const demo = flights.filter(isDemoFlight);
+    for (const f of demo) await store.delete(f.id);
+    await refresh();
+    toast(m.logbook_demo_removed({ count: demo.length }));
+  }
+
+  function dropFiles(e: DragEvent) {
+    dragging = false;
+    if (noFlights || syncClient.readOnly) return;
+    e.preventDefault();
+    const files = trackFiles(e.dataTransfer?.files);
+    if (files.length) void importFiles(files);
+  }
+
+  function dragOver(e: DragEvent) {
+    if (noFlights || syncClient.readOnly || !e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    dragging = true;
   }
 
   async function setShare(f: FlightSummary, clubIds: string[]) {
@@ -292,6 +324,7 @@
       notes: f.notes ?? '',
       tags: [...(f.tags ?? [])]
     };
+    void tick().then(() => editForm?.scrollIntoView({ block: 'nearest' }));
   }
 
   async function saveEdit() {
@@ -370,8 +403,10 @@
 {/snippet}
 
 {#snippet achievementsBody()}
-  {#if noBadges}
+  {#if badgesReason === 'no-flights'}
     {@render emptyNotice()}
+  {:else if badgesReason}
+    <p class="empty-notice">{m.logbook_empty_badges()}</p>
   {:else}
     <Achievements {flights} />
   {/if}
@@ -457,14 +492,41 @@
 
 {#snippet uploadBody()}
   <div class="upload">
-    <Dropzone onfiles={importFiles} {busy} disabled={syncClient.readOnly} />
-    <UrlOpen onurl={(u) => void runImport(() => importFromUrls([u]))} {busy} disabled={syncClient.readOnly} />
+    {#if noFlights}
+      <Dropzone onfiles={importFiles} {busy} disabled={syncClient.readOnly} />
+      <UrlOpen onurl={(u) => void runImport(() => importFromUrls([u]))} {busy} disabled={syncClient.readOnly} />
+    {:else}
+      <!-- Compact bar. A file dropped anywhere on the page is imported too. -->
+      <div class="import" class:over={dragging}>
+        <input
+          bind:this={fileInput}
+          type="file"
+          hidden
+          multiple
+          accept={trackAccept()}
+          onchange={(e) => {
+            const files = trackFiles(e.currentTarget.files);
+            e.currentTarget.value = '';
+            if (files.length) void importFiles(files);
+          }}
+        />
+        <button
+          type="button"
+          disabled={busy || syncClient.readOnly}
+          title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+          onclick={() => fileInput?.click()}
+        >
+          {busy ? m.drop_processing() : m.logbook_add_files()}
+        </button>
+        <UrlOpen onurl={(u) => void runImport(() => importFromUrls([u]))} {busy} disabled={syncClient.readOnly} />
+      </div>
+    {/if}
     {#if errors.length}
       <ul class="errors">
         {#each errors as e (e)}<li>{e}</li>{/each}
       </ul>
     {/if}
-    {#if ready && !flights.length}
+    {#if ready && noFlights}
       <p class="muted">
         {m.logbook_no_igc()}
         <button
@@ -493,6 +555,9 @@
       <button disabled={!selected.length} onclick={() => openStudio(selected)}>
         {m.logbook_studio_selected({ count: selected.length })}
       </button>
+      {#if demoCount}
+        <button onclick={removeDemo} disabled={syncClient.readOnly}>{m.logbook_remove_demo()}</button>
+      {/if}
     </div>
   </div>
 
@@ -525,13 +590,13 @@
           <tr>
             <th><span class="sr">{m.logbook_col_select()}</span></th><th>{m.export_row_date()}</th><th>
               {m.export_row_pilot()}
-            </th><th class="hide">{m.export_row_site()}</th><th class="hide">{m.export_row_glider()}</th>
+            </th><th class="hide narrow-hide">{m.export_row_site()}</th><th class="hide wide-only">
+              {m.export_row_glider()}
+            </th>
             <th class="num">{m.export_row_duration()}</th><th class="num hide">{m.logbook_col_distance()}</th><th
-              class="num hide"
+              class="num hide wide-only"
             >
               {m.export_row_max_altitude()}
-            </th><th>
-              <span class="sr">{m.logbook_col_notes()}</span>
             </th><th><span class="sr">{m.logbook_col_actions()}</span></th>
           </tr>
         </thead>
@@ -547,140 +612,122 @@
                   aria-label={m.logbook_select_aria({ pilot: f.pilot, date: f.date })}
                 />
               </td>
-              <td>{formatDate(f.date)}</td>
-              <td>
+              <td class="nowrap">{formatDate(f.date)}</td>
+              <td class="name">
                 {#if f.manual}{f.pilot}{:else}<a href={studioHref([f.id])}>{f.pilot}</a>{/if}
+                {#if f.notes}<span title={f.notes} aria-label={m.logbook_has_notes()}>✎</span>{/if}
                 {#each f.tags ?? [] as t (t)}
                   <span class="tagchip" style:--tag={tagColor(t)}>{t}</span>
                 {/each}
               </td>
-              <td class="muted hide">{f.site ?? '–'}</td>
-              <td class="muted hide">{f.glider ?? '–'}</td>
+              <td class="muted hide narrow-hide">{f.site ?? '–'}</td>
+              <td class="muted hide wide-only">{f.glider ?? '–'}</td>
               <td class="num">{dur(f)}</td>
               <td class="num hide">{f.trackKm === undefined ? '–' : formatDistance(f.trackKm * 1000, u)}</td>
-              <td class="num hide">{f.maxAlt === undefined ? '–' : formatAlt(f.maxAlt, u)}</td>
-              <td title={f.notes}>
-                {#if f.notes}<span aria-label={m.logbook_has_notes()}>✎</span>{/if}
-              </td>
-              <td class="actions">
-                {#if syncClient.clubs.length && !f.manual}
-                  {@const shared = f.clubs ?? []}
-                  {#if syncClient.clubs.length === 1}
-                    {@const only = syncClient.clubs[0].id}
+              <td class="num hide wide-only">{f.maxAlt === undefined ? '–' : formatAlt(f.maxAlt, u)}</td>
+              <td class="more">
+                <Menu label={m.logbook_actions_aria({ pilot: f.pilot, date: f.date })}>
+                  <button
+                    type="button"
+                    onclick={() => edit(f)}
+                    disabled={syncClient.readOnly}
+                    title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+                    aria-label={m.logbook_edit_aria({ pilot: f.pilot, date: f.date })}
+                  >
+                    {m.common_edit()}
+                  </button>
+                  {#if !f.manual}
                     <button
-                      aria-pressed={shared.includes(only)}
-                      disabled={sharing !== null || syncClient.readOnly}
+                      type="button"
+                      onclick={() => editTrack.open(f.id)}
+                      disabled={syncClient.readOnly}
                       title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
-                      onclick={() => setShare(f, shared.includes(only) ? [] : [only])}
-                      aria-label={m.club_share_aria({ pilot: f.pilot, date: f.date })}
+                      aria-label={m.edit_track_open_aria({ pilot: f.pilot, date: f.date })}
                     >
-                      {sharing === f.id ? m.club_sharing() : shared.includes(only) ? m.club_shared() : m.club_share()}
+                      {m.edit_track_open()}
                     </button>
-                  {:else}
-                    <details class="share">
-                      <summary aria-label={m.club_share_aria({ pilot: f.pilot, date: f.date })}>
-                        {sharing === f.id ? m.club_sharing() : shared.length ? m.club_shared() : m.club_share()}
-                      </summary>
-                      {#each syncClient.clubs as c (c.id)}
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={shared.includes(c.id)}
-                            disabled={sharing !== null || syncClient.readOnly}
-                            title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
-                            onchange={(e) =>
-                              setShare(
-                                f,
-                                e.currentTarget.checked ? [...shared, c.id] : shared.filter((x) => x !== c.id)
-                              )}
-                          />
-                          {m.club_share_with({ club: c.name })}
-                        </label>
-                      {/each}
-                    </details>
-                  {/if}
-                  {#if shared.length}
-                    <label class="allow">
-                      <input
-                        type="checkbox"
-                        checked={f.allowOriginal === true}
+                    {#each syncClient.clubs as c (c.id)}
+                      {@const shared = f.clubs ?? []}
+                      <button
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={shared.includes(c.id)}
+                        disabled={sharing !== null || syncClient.readOnly}
+                        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+                        aria-label={syncClient.clubs.length === 1
+                          ? m.club_share_aria({ pilot: f.pilot, date: f.date })
+                          : undefined}
+                        onclick={() =>
+                          setShare(f, shared.includes(c.id) ? shared.filter((x) => x !== c.id) : [...shared, c.id])}
+                      >
+                        {sharing === f.id
+                          ? m.club_sharing()
+                          : `${shared.includes(c.id) ? '✓ ' : ''}${syncClient.clubs.length > 1 ? m.club_share_with({ club: c.name }) : m.club_share()}`}
+                      </button>
+                    {/each}
+                    {#if syncClient.clubs.length && (f.clubs ?? []).length}
+                      <button
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={f.allowOriginal === true}
                         disabled={sharing !== null || syncClient.readOnly}
                         title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
                         aria-label={m.club_allow_original_aria({ pilot: f.pilot, date: f.date })}
-                        onchange={(e) => {
-                          const allowOriginal = e.currentTarget.checked;
+                        onclick={() => {
+                          const allowOriginal = f.allowOriginal !== true;
                           void changeShare(f, () => store.updateMeta(f.id, { allowOriginal }));
                         }}
-                      />
-                      {m.club_allow_original()}
-                    </label>
+                      >
+                        {f.allowOriginal === true ? '✓ ' : ''}{m.club_allow_original()}
+                      </button>
+                    {/if}
                   {/if}
-                {/if}
-                <button
-                  onclick={() => edit(f)}
-                  disabled={syncClient.readOnly}
-                  title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
-                  aria-label={m.logbook_edit_aria({ pilot: f.pilot, date: f.date })}
-                >
-                  {m.common_edit()}
-                </button>
-                {#if !f.manual}
                   <button
-                    onclick={() => editTrack.open(f.id)}
+                    type="button"
+                    onclick={() => remove(f)}
                     disabled={syncClient.readOnly}
                     title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
-                    aria-label={m.edit_track_open_aria({ pilot: f.pilot, date: f.date })}
+                    aria-label={m.logbook_delete_aria({ pilot: f.pilot, date: f.date })}
                   >
-                    {m.edit_track_open()}
+                    {m.common_delete()}
                   </button>
-                {/if}
-                <button
-                  onclick={() => remove(f)}
-                  disabled={syncClient.readOnly}
-                  title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
-                  aria-label={m.logbook_delete_aria({ pilot: f.pilot, date: f.date })}
-                >
-                  ✕
-                </button>
+                </Menu>
               </td>
             </tr>
-            {#if editing === f.id}
-              <tr>
-                <td colspan="10">
-                  <form
-                    class="form"
-                    onsubmit={(e) => {
-                      e.preventDefault();
-                      void saveEdit();
-                    }}
-                  >
-                    <label>{m.export_row_date()} <input type="date" required bind:value={draft.date} /></label>
-                    <label>{m.export_row_pilot()} <input bind:value={draft.pilot} /></label>
-                    <label>{m.export_row_site()} <input bind:value={draft.site} /></label>
-                    <label>{m.export_row_glider()} <input bind:value={draft.glider} /></label>
-                    <label class="wide">
-                      {m.logbook_col_notes()} <textarea rows="2" bind:value={draft.notes}></textarea>
-                    </label>
-                    <div class="wide">
-                      {m.logbook_tags()}
-                      <TagInput bind:tags={draft.tags} suggestions={tagChoices} />
-                    </div>
-                    <div class="actions">
-                      <button type="submit">{m.common_save()}</button><button
-                        type="button"
-                        onclick={() => (editing = null)}
-                      >
-                        {m.common_cancel()}
-                      </button>
-                    </div>
-                  </form>
-                </td>
-              </tr>
-            {/if}
           {/each}
         </tbody>
       </table>
     </div>
+  {/if}
+
+  <!-- Outside the scroll box, so the form is never clipped. -->
+  {#if editing}
+    {@const f = flights.find((x) => x.id === editing)}
+    <form
+      bind:this={editForm}
+      class="form edit"
+      aria-label={f ? m.logbook_edit_aria({ pilot: f.pilot, date: f.date }) : undefined}
+      onsubmit={(e) => {
+        e.preventDefault();
+        void saveEdit();
+      }}
+    >
+      <label>{m.export_row_date()} <input type="date" required bind:value={draft.date} /></label>
+      <label>{m.export_row_pilot()} <input bind:value={draft.pilot} /></label>
+      <label>{m.export_row_site()} <input bind:value={draft.site} /></label>
+      <label>{m.export_row_glider()} <input bind:value={draft.glider} /></label>
+      <label class="wide">
+        {m.logbook_col_notes()} <textarea rows="2" bind:value={draft.notes}></textarea>
+      </label>
+      <div class="wide">
+        {m.logbook_tags()}
+        <TagInput bind:tags={draft.tags} suggestions={tagChoices} />
+      </div>
+      <div class="actions">
+        <button type="submit">{m.common_save()}</button>
+        <button type="button" onclick={() => (editing = null)}>{m.common_cancel()}</button>
+      </div>
+    </form>
   {/if}
 {/snippet}
 
@@ -691,6 +738,17 @@
 {#snippet backupBody()}
   <Backup ondone={refresh} />
 {/snippet}
+
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !filtersOpen) return;
+    filtersOpen = false;
+    funnel?.focus();
+  }}
+  ondragover={dragOver}
+  ondrop={dropFiles}
+  ondragleave={(e) => !e.relatedTarget && (dragging = false)}
+/>
 
 <EditTrackDialog bind:this={editTrack} onsaved={refresh} />
 
@@ -741,6 +799,7 @@
       </label>
       <button
         type="button"
+        bind:this={funnel}
         class="icon funnel"
         aria-expanded={filtersOpen}
         aria-controls="logbook-filter-fields"
@@ -772,11 +831,25 @@
         {/if}
         <label class="field">
           {m.logbook_filter_min_km()}
-          <input type="number" min="0" step="any" bind:value={filter.minKm} />
+          <input
+            type="number"
+            min="0"
+            step="any"
+            placeholder={m.logbook_filter_any()}
+            value={filter.minKm || ''}
+            oninput={(e) => (filter.minKm = e.currentTarget.valueAsNumber || 0)}
+          />
         </label>
         <label class="field">
           {m.logbook_filter_min_min()}
-          <input type="number" min="0" step="any" bind:value={filter.minMin} />
+          <input
+            type="number"
+            min="0"
+            step="any"
+            placeholder={m.logbook_filter_any()}
+            value={filter.minMin || ''}
+            oninput={(e) => (filter.minMin = e.currentTarget.valueAsNumber || 0)}
+          />
         </label>
       </div>
     {/if}
@@ -826,6 +899,18 @@
   /* The wide table scrolls inside its panel instead of running under the side column. */
   .scroll {
     overflow-x: auto;
+    container: flights / inline-size;
+  }
+  /* The main column is about 570px at 1440px, so the secondary columns give way to the name. */
+  @container flights (max-width: 680px) {
+    .wide-only {
+      display: none;
+    }
+  }
+  @container flights (max-width: 460px) {
+    .narrow-hide {
+      display: none;
+    }
   }
   .columns {
     display: grid;
@@ -885,9 +970,14 @@
     flex: 1 1 14em;
   }
   .fields {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
+    max-width: 32rem;
+  }
+  .fields input {
+    width: 100%;
+    min-width: 0;
   }
   .funnel {
     position: relative;
@@ -921,7 +1011,6 @@
   }
   .trends {
     display: grid;
-    grid-template-columns: 2fr 1fr;
     gap: var(--space-3);
   }
   .head {
@@ -971,8 +1060,23 @@
   }
   th,
   td {
-    padding: var(--space-2) var(--space-2);
+    padding: var(--space-1) var(--space-2);
     border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  /* The name takes the slack and ellipsizes, so the figures never wrap. */
+  tbody td {
+    height: 44px;
+  }
+  td.name {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  td.more {
+    width: 1%;
+    text-align: right;
   }
   /* The card edge already closes the table. */
   tbody tr:last-child > * {
@@ -986,10 +1090,6 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  td.actions {
-    justify-content: end;
-    border-bottom: 1px solid var(--border);
-  }
   .empty-notice {
     margin: 0;
     color: var(--muted);
@@ -1000,22 +1100,28 @@
     flex-direction: column;
     gap: var(--space-3);
   }
+  .import {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px dashed transparent;
+    border-radius: var(--radius);
+  }
+  .import.over {
+    border-color: var(--primary-hi);
+    background: var(--primary-dim);
+  }
+  .import :global(form) {
+    flex: 1 1 16em;
+  }
   .muted {
     color: var(--muted);
   }
   .errors {
     margin: 0;
     color: var(--danger);
-  }
-  details.share summary {
-    cursor: pointer;
-  }
-  details.share label,
-  label.allow {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-    white-space: nowrap;
   }
   .sr {
     position: absolute;
@@ -1051,12 +1157,9 @@
     min-width: 0;
   }
   @media (max-width: 800px) {
-    /* Same breakpoint as the studio: one column, the side column first. */
+    /* Same breakpoint as the studio: one column, the main column (flights) first. */
     .columns {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .columns > :global([data-dock='side']) {
-      order: -1;
     }
   }
   @media (max-width: 700px) {

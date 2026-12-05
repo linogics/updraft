@@ -3,6 +3,7 @@ import { type ClubStats, computeClubStats } from '@linogics/updraft-analysis/clu
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 
+import { isDemoFlight } from '#lib/demo/demoFlights';
 import type { FlightSummary } from '#lib/storage';
 import { scoreFlight } from '#lib/xc/score';
 
@@ -15,7 +16,7 @@ export interface BadgeRepo {
 }
 
 /** Track flights count. Manual entries and the demo flights do not. */
-export const countsForBadges = (s: FlightSummary) => !s.manual && !s.id.startsWith('demo-');
+export const countsForBadges = (s: FlightSummary) => !s.manual && !isDemoFlight(s);
 
 export interface LocalBadgeOptions {
   repo: BadgeRepo;

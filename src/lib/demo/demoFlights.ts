@@ -100,3 +100,6 @@ export function buildDemoFlights(): Flight[] {
     flight('demo-ben', 'Ben (demo)', 'Advance Iota DLS', b)
   ];
 }
+
+/** Demo flights carry an id with this prefix, so they can be told apart and removed in bulk. */
+export const isDemoFlight = (f: { id: string }) => f.id.startsWith('demo-');

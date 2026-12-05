@@ -137,11 +137,15 @@ test('sharing a flight from the logbook uploads it as shared with the club', asy
   await page.waitForURL(/\/studio\?/);
   await page.goto('/');
 
-  const share = page.getByRole('button', { name: /^Share the flight of/ }).first();
-  await expect(share).toHaveAttribute('aria-pressed', 'false');
+  const rowMenu = page.getByRole('button', { name: /^Actions for/ }).first();
+  const share = page.getByRole('menuitemcheckbox', { name: /^Share the flight of/ }).first();
+  await rowMenu.click();
+  await expect(share).toHaveAttribute('aria-checked', 'false');
   await share.click();
 
-  await expect(share).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
+  await rowMenu.click();
+  await expect(share).toHaveAttribute('aria-checked', 'true', { timeout: 30_000 });
+  await page.keyboard.press('Escape');
   await expect
     .poll(
       async () => (await server.feed('flights')).some((i) => (i.data?.clubs as string[] | undefined)?.includes(CLUB)),
@@ -152,9 +156,10 @@ test('sharing a flight from the logbook uploads it as shared with the club', asy
     .toBe(true);
 
   // The original stays private until the pilot allows the download.
-  const allow = page.getByRole('checkbox', { name: /^Let club members download/ }).first();
-  await expect(allow).not.toBeChecked();
-  await allow.check();
+  await rowMenu.click();
+  const allow = page.getByRole('menuitemcheckbox', { name: /^Let club members download/ }).first();
+  await expect(allow).toHaveAttribute('aria-checked', 'false');
+  await allow.click();
   await expect
     .poll(async () => (await server.feed('flights')).some((i) => i.data?.allowOriginal === true), { timeout: 30_000 })
     .toBe(true);
@@ -209,8 +214,11 @@ test('a pilot in two clubs picks one and shares with each separately', async ({ 
   await page.getByRole('button', { name: 'load demo flights' }).click();
   await page.waitForURL(/\/studio\?/);
   await page.goto('/');
-  await page.getByText('Share', { exact: true }).first().click();
-  await page.getByLabel('Share with Second club').first().check();
+  await page
+    .getByRole('button', { name: /^Actions for/ })
+    .first()
+    .click();
+  await page.getByRole('menuitemcheckbox', { name: 'Share with Second club' }).first().click();
 
   await expect
     .poll(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  badgesEmptyReason,
   breakdown,
   cleanTags,
   filterFlights,
@@ -196,5 +197,13 @@ describe('hasExtraFilter', () => {
     ]) {
       expect(hasExtraFilter({ ...NO_FILTER, ...f })).toBe(true);
     }
+  });
+});
+
+describe('badgesEmptyReason', () => {
+  it('tells an empty logbook from one without flights that count', () => {
+    expect(badgesEmptyReason(0, 0)).toBe('no-flights');
+    expect(badgesEmptyReason(2, 0)).toBe('none-count');
+    expect(badgesEmptyReason(2, 1)).toBeNull();
   });
 });
