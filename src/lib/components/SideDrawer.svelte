@@ -241,6 +241,13 @@
       height: 36px;
       padding: 0;
     }
+    @media (pointer: coarse) {
+      .menu,
+      .close {
+        width: 44px;
+        height: 44px;
+      }
+    }
     /* The popover is display: none until opened, so the drawer is out of the page layout. */
     .drawer {
       position: fixed;
