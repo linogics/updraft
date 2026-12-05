@@ -287,7 +287,7 @@
     gap: var(--space-2);
     height: 26px;
     padding: 0 var(--space-2);
-    box-shadow: inset 0 1px 0 var(--border);
+    border-top: 1px solid var(--border);
     overflow: hidden;
     white-space: nowrap;
     font-size: var(--text-xs);
@@ -298,7 +298,7 @@
   }
   .cam-spacer {
     height: 26px;
-    box-shadow: inset 0 1px 0 var(--border);
+    border-top: 1px solid var(--border);
   }
   .cam-lanes {
     position: relative;
@@ -310,7 +310,7 @@
   .cam-row {
     position: relative;
     height: 26px;
-    box-shadow: inset 0 1px 0 var(--border);
+    border-top: 1px solid var(--border);
   }
   .curve {
     position: absolute;
@@ -362,7 +362,7 @@
   .key.sel {
     background: var(--text);
     border-color: var(--text);
-    box-shadow: 0 0 0 1px var(--primary-hi);
+    outline: 1px solid var(--primary-hi);
   }
   .guide {
     position: absolute;

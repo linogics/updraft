@@ -197,7 +197,6 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
   }
   ul {
     margin: var(--space-1, var(--space-1)) 0 0;
@@ -208,7 +207,6 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
   }
   ul[hidden] {
     display: none;
@@ -260,10 +258,10 @@
   }
   @keyframes place-pulse {
     from {
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 60%, transparent);
+      opacity: 1;
     }
     to {
-      box-shadow: 0 0 0 24px transparent;
+      opacity: 0.3;
     }
   }
 </style>

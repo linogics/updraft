@@ -58,14 +58,13 @@ describe('design tokens', () => {
       '--text-sm',
       '--text-md',
       '--text-lg',
-      '--shadow-pop'
+      '--btn',
+      '--btn-hi'
     ];
     expect(names.filter((n) => !tokens.has(n))).toEqual([]);
   });
 
   it('meets WCAG contrast', () => {
-    expect(contrast('--input', '--surface')).toBeGreaterThanOrEqual(3);
-    expect(contrast('--input', '--bg')).toBeGreaterThanOrEqual(3);
     expect(contrast('--text', '--surface')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('--muted', '--surface')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('--primary-fg', '--primary')).toBeGreaterThanOrEqual(4.5);

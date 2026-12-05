@@ -226,7 +226,7 @@
     gap: var(--space-1);
     height: 26px;
     padding-right: var(--space-2);
-    box-shadow: inset 0 1px 0 var(--border);
+    border-top: 1px solid var(--border);
     overflow: hidden;
     white-space: nowrap;
   }
