@@ -66,6 +66,13 @@
     --text-lg: 16px;
     color-scheme: dark;
   }
+
+  /* Touch targets: 44px, so fingers hit them. */
+  @media (pointer: coarse) {
+    :root {
+      --control-h: 44px;
+    }
+  }
 }
 
 * {
