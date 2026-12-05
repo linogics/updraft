@@ -219,9 +219,9 @@
     box-sizing: border-box;
     width: 100%;
     display: grid;
-    grid-template-columns: 34px auto 1fr auto;
-    gap: var(--space-half) var(--space-2);
-    padding: var(--space-2) var(--space-2);
+    grid-template-columns: 30px max-content minmax(max-content, 1fr) max-content;
+    gap: var(--space-half) var(--space-1);
+    padding: var(--space-2) var(--space-1);
     border-radius: var(--radius);
     cursor: pointer;
     font-size: var(--text-md);
@@ -246,12 +246,19 @@
   .n.kind {
     color: var(--text);
   }
+  .time,
+  .gain,
+  .climb {
+    white-space: nowrap;
+  }
   .gain {
     font-weight: 600;
     text-align: right;
   }
   .climb {
-    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
   }
   .pct {
     color: var(--muted);

@@ -8,7 +8,7 @@
   import { CameraEditor } from '#lib/state/cameraEditor.svelte';
   import type { LoadedFlight, StudioState } from '#lib/state/studio.svelte';
   import { deadlineTime, gateTimes, studioTask } from '#lib/task/studioTask.svelte';
-  import { formatClock, formatDuration } from '#lib/ui/format';
+  import { formatClock, formatDate, formatElapsed } from '#lib/ui/format';
   import { SNAP_PX } from '#lib/ui/keyLanes';
 
   let { studio }: { studio: StudioState } = $props();
@@ -120,7 +120,7 @@
   );
 
   function formatNudge(ms: number): string {
-    return `${ms < 0 ? '−' : '+'}${formatDuration(Math.abs(ms) / 1000)}`;
+    return `${ms < 0 ? '−' : '+'}${formatElapsed(Math.abs(ms) / 1000)}`;
   }
 
   // Clip dragging -------------------------------------------------------------
@@ -244,7 +244,7 @@
           <span class="swatch" style:background={f.color}></span>
           <span class="name" title="{f.source.pilot} · {f.source.date}">
             {f.source.pilot}
-            <small>{f.source.date}</small>
+            <small>{formatDate(f.source.date)}</small>
           </span>
           {#if nudge}
             <button class="nudge" title={m.timeline_remove_shift()} onclick={() => studio.setNudge(f.flight.id, 0)}>

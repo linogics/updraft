@@ -9,7 +9,7 @@
   import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { useNeed } from '#lib/state/useNeed.svelte';
-  import { formatClock } from '#lib/ui/format';
+  import { formatClock, formatDate } from '#lib/ui/format';
   import { formatAlt, formatDistance, formatSpeed, formatVario } from '#lib/ui/units';
 
   let { studio }: { studio: StudioState } = $props();
@@ -40,7 +40,7 @@
         varioUp: f.analysis.vario[i] > 0.2,
         dist: formatDistance(distance(fixes[0], p), u),
         // Recorded clock time, shown when the flight is shifted on the playback clock.
-        local: f.timeOffset ? `${f.source.date} ${formatClock(studio.localTime(f))}` : null
+        local: f.timeOffset ? `${formatDate(f.source.date)} ${formatClock(studio.localTime(f))}` : null
       };
     })
   );
@@ -81,8 +81,10 @@
         </span>
         <button class="name" onclick={() => (studio.selectedId = r.f.flight.id)}>
           <span>
-            <span class="pilot">{r.f.flight.pilot}</span>
-            <span class="glider">{r.f.flight.glider ?? r.f.flight.sourceName}</span>
+            <span class="pilot" title={r.f.flight.pilot}>{r.f.flight.pilot}</span>
+            <span class="glider" title={r.f.flight.glider ?? r.f.flight.sourceName}>
+              {r.f.flight.glider ?? r.f.flight.sourceName}
+            </span>
           </span>
         </button>
         <button
@@ -138,6 +140,10 @@
     cursor: pointer;
     min-width: 0;
   }
+  .name > span {
+    min-width: 0;
+    flex: 1;
+  }
   .edit {
     all: unset;
     cursor: pointer;
@@ -188,6 +194,9 @@
   .pilot {
     display: block;
     font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .glider {
     display: block;
@@ -214,6 +223,7 @@
     grid-template-columns: auto auto;
     column-gap: var(--space-2);
     justify-items: end;
+    white-space: nowrap;
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
   }

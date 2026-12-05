@@ -231,7 +231,7 @@ test('the planner top bar shows the title, undo, the route actions and a languag
   const bar = page.locator('header.top');
   await expect(bar.getByText('XC planner')).toBeVisible();
   await expect(bar.getByRole('button', { name: /^Undo/ })).toBeVisible();
-  for (const name of ['Remove point', 'Clear', 'Copy link']) {
+  for (const name of ['Remove selected point', 'Clear', 'Copy link']) {
     await expect(bar.getByRole('button', { name })).toBeVisible();
   }
 

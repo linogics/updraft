@@ -1,10 +1,11 @@
 <script lang="ts">
   import { inviteLink } from '#lib/club';
   import { clubError } from '#lib/club/errors';
+  import { localDate } from '#lib/domain/formats/common';
   import { m } from '#lib/paraglide/messages';
-  import { getLocale } from '#lib/paraglide/runtime';
   import type { Club, Invite } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
+  import { formatDate } from '#lib/ui/format';
 
   let { club }: { club: Club } = $props();
 
@@ -17,7 +18,7 @@
   let days = $state(7);
   let open = $state.raw<Invite[]>([]);
 
-  const date = (d: Date) => new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(d);
+  const date = (d: Date) => formatDate(localDate(d.getTime()));
 
   async function refresh() {
     try {

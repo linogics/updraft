@@ -8,7 +8,7 @@
   import type { FlightSummary } from '#lib/plugins/api';
   import { flightRepository } from '#lib/storage';
   import { syncClient } from '#lib/sync/client.svelte';
-  import { formatClock } from '#lib/ui/format';
+  import { formatClock, formatDate } from '#lib/ui/format';
 
   /** Called after the new flights are saved. */
   let { onsaved }: { onsaved?: () => void } = $props();
@@ -187,7 +187,7 @@
   <h1 id="edit-track-title">{m.edit_track_title()}</h1>
 
   {#if flight}
-    <p class="meta">{flight.pilot} · {flight.date}</p>
+    <p class="meta">{flight.pilot} · {formatDate(flight.date)}</p>
 
     <div class="chart">
       <!-- The pointer click is a mouse shortcut. Keyboard users add a split with Enter on the focused chart. -->
@@ -270,7 +270,7 @@
       <select bind:value={pick} aria-label={m.edit_track_merge()}>
         <option value="">{m.edit_track_merge()}</option>
         {#each choices as s (s.id)}
-          <option value={s.id}>{s.date} · {s.pilot}</option>
+          <option value={s.id}>{formatDate(s.date)} · {s.pilot}</option>
         {/each}
       </select>
       <button type="button" disabled={!pick} onclick={addMerge}>{m.edit_track_merge_add()}</button>
@@ -280,7 +280,7 @@
       <ul class="splits" aria-label={m.edit_track_merge_added()}>
         {#each added as a (a.summary.id)}
           <li>
-            {a.summary.date} · {a.summary.pilot}
+            {formatDate(a.summary.date)} · {a.summary.pilot}
             <button
               type="button"
               aria-label={m.edit_track_merge_remove({ name: `${a.summary.date} ${a.summary.pilot}` })}
