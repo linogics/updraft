@@ -225,19 +225,25 @@
     min-height: 0;
   }
   .cam-row select {
+    flex: none;
     min-width: 72px;
     font-size: var(--text-xs);
     height: 18px;
     padding: 0 2px;
   }
   .cam-row button {
+    flex: none;
     padding: 0 5px;
     font-size: var(--text-xs);
     line-height: 18px;
   }
+  /* Gives way first when the row is tight, so the buttons stay whole. */
   .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 600;
-    margin-right: auto;
   }
   .twirl {
     padding: 0 3px !important;

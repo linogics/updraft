@@ -369,7 +369,7 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 300px 1fr;
     overflow-y: auto;
   }
   .ruler-pad,
