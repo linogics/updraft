@@ -821,7 +821,7 @@
 <style>
   .logbook {
     display: grid;
-    gap: 24px;
+    gap: var(--space-6);
   }
   /* The wide table scrolls inside its panel instead of running under the side column. */
   .scroll {
@@ -843,7 +843,7 @@
   .readouts {
     display: flex;
     flex-wrap: wrap;
-    gap: 24px;
+    gap: var(--space-6);
     margin: 0;
   }
   .readouts div {
@@ -877,7 +877,7 @@
   }
   .field {
     display: grid;
-    gap: 2px;
+    gap: var(--space-half);
     font-size: var(--text-sm);
     color: var(--muted);
   }
@@ -912,7 +912,7 @@
   }
   .tagchip {
     display: inline-block;
-    margin-left: 4px;
+    margin-left: var(--space-1);
     padding: 0 var(--space-2);
     border: 1px solid var(--tag);
     background: color-mix(in srgb, var(--tag) 18%, transparent);
@@ -934,13 +934,13 @@
   }
   .actions {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
     flex-wrap: wrap;
   }
   .league {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     font-size: var(--text-sm);
     color: var(--muted);
   }
@@ -971,7 +971,7 @@
   }
   th,
   td {
-    padding: 6px var(--space-2);
+    padding: var(--space-2) var(--space-2);
     border-bottom: 1px solid var(--border);
   }
   /* The card edge already closes the table. */
@@ -1013,7 +1013,7 @@
   details.share label,
   label.allow {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
     align-items: center;
     white-space: nowrap;
   }
@@ -1028,7 +1028,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: var(--space-2);
-    padding: 10px;
+    padding: var(--space-3);
     margin-bottom: var(--space-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -1037,7 +1037,7 @@
   .form label,
   .form div.wide {
     display: grid;
-    gap: 2px;
+    gap: var(--space-half);
     font-size: var(--text-sm);
     color: var(--muted);
   }

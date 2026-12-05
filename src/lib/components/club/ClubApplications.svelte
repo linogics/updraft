@@ -99,7 +99,7 @@
   }
   dl {
     display: grid;
-    gap: 2px;
+    gap: var(--space-half);
     margin: var(--space-1) 0;
   }
   dt {

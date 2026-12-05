@@ -87,8 +87,8 @@
   dl {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 3px var(--space-3);
-    margin: 0 0 10px;
+    gap: var(--space-1) var(--space-3);
+    margin: 0 0 var(--space-3);
     font-size: var(--text-md);
   }
   dt {
@@ -121,7 +121,7 @@
   .xc-list li {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     font-variant-numeric: tabular-nums;
   }
   .xc-name {

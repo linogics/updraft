@@ -47,7 +47,7 @@
   }
   div {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
   }
   input {
     flex: 1;

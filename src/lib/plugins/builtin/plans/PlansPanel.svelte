@@ -107,7 +107,7 @@
 <style>
   .plans {
     display: grid;
-    gap: 10px;
+    gap: var(--space-3);
   }
   label {
     display: grid;
@@ -118,7 +118,7 @@
   .head {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
   }
   input,
   textarea {

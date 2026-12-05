@@ -103,15 +103,15 @@
   dl {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 3px var(--space-3);
-    margin: 0 0 10px;
+    gap: var(--space-1) var(--space-3);
+    margin: 0 0 var(--space-3);
     font-size: var(--text-md);
   }
   dt {
     color: var(--muted);
   }
   h4 {
-    margin: 14px 0 6px;
+    margin: var(--space-4) 0 var(--space-2);
     font-size: var(--text-md);
   }
   dd {
@@ -121,7 +121,7 @@
   }
   .phases {
     display: flex;
-    gap: 2px;
+    gap: var(--space-half);
     height: 8px;
   }
   .phases span:first-child {
@@ -135,7 +135,7 @@
     gap: var(--space-3);
     list-style: none;
     padding: 0;
-    margin: 6px 0 0;
+    margin: var(--space-2) 0 0;
     font-size: var(--text-sm);
     color: var(--muted);
   }

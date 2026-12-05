@@ -84,7 +84,7 @@
   .start {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
     min-width: 0;
     justify-self: start;
   }
@@ -97,7 +97,7 @@
   }
   .title::before {
     content: '/';
-    margin-inline-end: 10px;
+    margin-inline-end: var(--space-3);
     color: var(--border-hi);
   }
   .center {

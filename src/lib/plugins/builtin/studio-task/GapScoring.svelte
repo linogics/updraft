@@ -152,7 +152,7 @@
   }
   label {
     display: grid;
-    gap: 2px;
+    gap: var(--space-half);
     font-size: var(--text-md);
   }
   .check {
@@ -171,7 +171,7 @@
   dl {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 3px var(--space-3);
+    gap: var(--space-1) var(--space-3);
     margin: 0;
     font-size: var(--text-md);
   }

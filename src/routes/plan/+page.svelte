@@ -429,8 +429,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: 14px;
-    padding: var(--space-1) var(--space-4) 20px;
+    gap: var(--space-4);
+    padding: var(--space-1) var(--space-4) var(--space-5);
   }
   .sr {
     position: absolute;
@@ -475,7 +475,7 @@
   }
   .readout {
     display: grid;
-    padding: var(--space-2) 10px;
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-lg);
     background: var(--bg);
   }

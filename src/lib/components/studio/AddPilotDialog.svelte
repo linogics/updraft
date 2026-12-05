@@ -170,7 +170,7 @@
   dialog[open] {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-3);
   }
   h1 {
     margin: 0;
@@ -187,7 +187,7 @@
   form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-3);
     min-height: 0;
   }
   ul {
@@ -204,7 +204,7 @@
     display: grid;
     grid-template-columns: auto 1fr;
     column-gap: var(--space-2);
-    padding: 6px var(--space-2);
+    padding: var(--space-2) var(--space-2);
     cursor: pointer;
   }
   li label:hover {
@@ -228,13 +228,13 @@
   .errors {
     max-height: none;
     border-color: var(--danger);
-    padding: 6px var(--space-2);
+    padding: var(--space-2) var(--space-2);
     color: var(--danger);
     font-size: var(--text-sm);
   }
   .row {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
     align-items: center;
   }
   .grow {

@@ -286,7 +286,7 @@
     align-items: center;
     gap: var(--space-2);
     height: 26px;
-    padding: 0 6px;
+    padding: 0 var(--space-2);
     box-shadow: inset 0 1px 0 var(--border);
     overflow: hidden;
     white-space: nowrap;

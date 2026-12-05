@@ -50,10 +50,13 @@
     --radius: 6px;
     --radius-lg: 10px;
     --control-h: 28px;
+    --space-half: 2px;
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
     --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
     --text-xs: 11px;
     --text-sm: 12px;
     --text-md: 13px;
@@ -265,7 +268,7 @@ body {
 
   @media (max-width: 600px) {
     .card {
-      padding: 10px;
+      padding: var(--space-3);
     }
   }
 
@@ -282,11 +285,22 @@ body {
     cursor: pointer;
   }
 
-  fieldset.feature {
-    border: 0;
-    padding: 0;
+  /* One look for every control group. Add a border here to change them all. */
+  fieldset {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
     margin: 0;
-    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--muted);
   }
 
   fieldset.feature:disabled {

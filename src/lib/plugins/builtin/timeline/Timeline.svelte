@@ -341,8 +341,8 @@
   .head {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 2px 0 var(--space-1);
+    gap: var(--space-3);
+    padding: var(--space-half) 0 var(--space-1);
   }
   .head button {
     min-height: 0;
@@ -352,7 +352,7 @@
   }
   .modes button {
     border-radius: 0;
-    padding: 2px var(--space-2);
+    padding: var(--space-half) var(--space-2);
     font-size: var(--text-sm);
   }
   .modes button:first-child {
@@ -384,8 +384,8 @@
   .label {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding-right: 6px;
+    gap: var(--space-2);
+    padding-right: var(--space-2);
   }
   .label.selected {
     background: var(--surface-2);
@@ -434,7 +434,7 @@
   .task-mark span {
     position: absolute;
     top: 0;
-    padding-left: 3px;
+    padding-left: var(--space-1);
     font-size: var(--text-xs);
     color: #2ecc71;
     white-space: nowrap;
@@ -449,7 +449,7 @@
   .tick {
     position: absolute;
     top: 0;
-    padding-left: 3px;
+    padding-left: var(--space-1);
     border-left: 1px solid var(--border);
     line-height: 18px;
     white-space: nowrap;

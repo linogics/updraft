@@ -437,7 +437,7 @@
       'footer footer footer footer footer';
     height: 100vh;
     height: 100dvh;
-    padding: 0 6px 6px;
+    padding: 0 var(--space-2) var(--space-2);
   }
   .panel {
     background: var(--surface);
@@ -510,9 +510,9 @@
     bottom: 16px;
     z-index: 40;
     display: grid;
-    gap: 6px;
+    gap: var(--space-2);
     max-width: min(420px, calc(100vw - 32px));
-    padding: 10px var(--space-3);
+    padding: var(--space-3) var(--space-3);
     font-size: var(--text-md);
     background: var(--surface);
     border: 1px solid var(--border-hi);
@@ -606,7 +606,7 @@
       grid-template-columns: 1fr;
       grid-template-rows: auto 55vh auto auto auto;
       grid-template-areas: 'header' 'views' 'footer' 'outliner' 'aside';
-      row-gap: 6px;
+      row-gap: var(--space-2);
       height: auto;
     }
     .app[data-layout='split'] .views {

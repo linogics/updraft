@@ -106,7 +106,7 @@
   }
   th,
   td {
-    padding: 3px var(--space-2);
+    padding: var(--space-1) var(--space-2);
     text-align: end;
     white-space: nowrap;
   }
@@ -133,7 +133,7 @@
   }
   .phases {
     display: flex;
-    gap: 2px;
+    gap: var(--space-half);
     block-size: 8px;
     min-inline-size: 64px;
   }

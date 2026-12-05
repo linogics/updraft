@@ -12,7 +12,7 @@
   .logo {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
     color: var(--text);
     text-decoration: none;
     font: 700 18px/1 var(--display);

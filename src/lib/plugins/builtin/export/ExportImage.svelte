@@ -149,20 +149,7 @@
 <style>
   .export {
     display: grid;
-    gap: 10px;
-  }
-  fieldset {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: var(--space-2) 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  legend {
-    padding: 0 var(--space-1);
-    color: var(--muted);
-    font-size: var(--text-sm);
+    gap: var(--space-3);
   }
   .presets {
     display: flex;
@@ -182,7 +169,7 @@
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
-    gap: 6px 10px;
+    gap: var(--space-2) var(--space-3);
   }
   .size input {
     min-width: 0;

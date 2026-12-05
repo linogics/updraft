@@ -152,7 +152,7 @@
 <style>
   .grid {
     display: grid;
-    gap: 10px;
+    gap: var(--space-3);
   }
   label {
     display: grid;

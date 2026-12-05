@@ -35,14 +35,14 @@
     position: fixed;
     inset: auto;
     margin: 0;
-    padding: 10px var(--space-3);
+    padding: var(--space-3) var(--space-3);
     min-width: 220px;
     font-size: var(--text-md);
   }
   @supports (position-area: block-end) {
     .panel {
       position-area: block-end span-inline-end;
-      margin-block: 6px;
+      margin-block: var(--space-2);
       position-try-fallbacks:
         flip-block,
         flip-inline,

@@ -7,7 +7,7 @@
 <style>
   .error {
     margin: 0;
-    padding: var(--space-2) 10px;
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--danger);
     border-radius: var(--radius);
     color: var(--danger);

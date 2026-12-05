@@ -219,11 +219,11 @@
     .bar {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--space-2);
       position: sticky;
       top: 0;
       z-index: 10;
-      padding: 6px var(--space-3);
+      padding: var(--space-2) var(--space-3);
       border-bottom: 1px solid var(--border);
       background: var(--bg);
     }

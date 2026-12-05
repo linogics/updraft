@@ -177,7 +177,7 @@
   }
   label {
     display: grid;
-    gap: 2px;
+    gap: var(--space-half);
   }
   .row {
     display: flex;

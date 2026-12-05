@@ -198,7 +198,7 @@
 <style>
   .convert {
     display: grid;
-    gap: 20px;
+    gap: var(--space-5);
   }
   .sr {
     position: absolute;
@@ -241,7 +241,7 @@
   }
   th,
   td {
-    padding: 6px var(--space-2);
+    padding: var(--space-2) var(--space-2);
     border-bottom: 1px solid var(--border);
   }
   .formats details {
@@ -274,7 +274,7 @@
     justify-items: start;
   }
   .badge {
-    padding: 0 6px;
+    padding: 0 var(--space-2);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     color: var(--muted);

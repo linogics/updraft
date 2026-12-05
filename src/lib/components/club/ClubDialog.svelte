@@ -96,7 +96,7 @@
   }
   label {
     display: grid;
-    gap: 2px;
+    gap: var(--space-half);
   }
   p {
     margin: 0;

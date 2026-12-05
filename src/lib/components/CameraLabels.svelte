@@ -225,7 +225,7 @@
     align-items: center;
     gap: var(--space-1);
     height: 26px;
-    padding-right: 6px;
+    padding-right: var(--space-2);
     box-shadow: inset 0 1px 0 var(--border);
     overflow: hidden;
     white-space: nowrap;
@@ -239,11 +239,11 @@
     min-width: 72px;
     font-size: var(--text-xs);
     height: 18px;
-    padding: 0 2px;
+    padding: 0 var(--space-half);
   }
   .cam-row button {
     flex: none;
-    padding: 0 5px;
+    padding: 0 var(--space-2);
     font-size: var(--text-xs);
     line-height: 18px;
   }
@@ -256,7 +256,7 @@
     font-weight: 600;
   }
   .twirl {
-    padding: 0 3px !important;
+    padding: 0 var(--space-1) !important;
   }
   .bar {
     background: var(--surface-2);
@@ -281,12 +281,12 @@
     margin-left: auto;
   }
   .lane .nav button {
-    padding: 0 3px;
+    padding: 0 var(--space-1);
     border-radius: 0;
     line-height: 18px;
   }
   .stopwatch {
-    padding: 0 3px !important;
+    padding: 0 var(--space-1) !important;
     border: 0;
     background: none;
   }
@@ -323,6 +323,6 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    padding-left: 6px;
+    padding-left: var(--space-2);
   }
 </style>

@@ -123,7 +123,7 @@
   main {
     width: 100%;
     max-width: 1000px;
-    padding: 28px 24px 48px;
+    padding: 28px var(--space-6) 48px;
     justify-self: center;
   }
   .side {
@@ -135,7 +135,7 @@
   }
   ul {
     display: grid;
-    gap: 10px;
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -143,7 +143,7 @@
   .entry {
     display: grid;
     gap: var(--space-1);
-    padding: var(--space-3) 14px;
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface-2);
@@ -195,7 +195,7 @@
       display: none;
     }
     main {
-      padding: 20px var(--space-4) 40px;
+      padding: var(--space-5) var(--space-4) 40px;
     }
   }
 </style>

@@ -121,7 +121,7 @@
   }
   th,
   td {
-    padding: 2px var(--space-2) 2px 0;
+    padding: var(--space-half) var(--space-2) var(--space-half) 0;
     white-space: nowrap;
   }
   tbody th {

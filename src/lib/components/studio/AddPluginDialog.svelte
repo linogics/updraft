@@ -128,7 +128,7 @@
   dialog[open] {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-3);
   }
   h1 {
     margin: 0;
@@ -143,7 +143,7 @@
     margin: 0;
   }
   .warning {
-    padding: var(--space-2) 10px;
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--warn, var(--border-hi));
     border-radius: var(--radius);
     background: var(--surface-2);
@@ -155,18 +155,10 @@
   input[aria-invalid='true'] {
     border-color: var(--danger);
   }
-  fieldset {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-    padding: var(--space-2) 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
   fieldset label {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     color: var(--text);
     font-size: var(--text-md);
   }
@@ -178,6 +170,6 @@
   .row {
     display: flex;
     justify-content: flex-end;
-    gap: 6px;
+    gap: var(--space-2);
   }
 </style>

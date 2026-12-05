@@ -101,8 +101,7 @@
   {/if}
 </fieldset>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div
+<fieldset
   class="own"
   class:dragging
   ondragover={(e) => {
@@ -116,7 +115,7 @@
     addFiles(e.dataTransfer?.files ?? null);
   }}
 >
-  <h4>{m.airspace_own_title()}</h4>
+  <legend>{m.airspace_own_title()}</legend>
   <input
     type="file"
     accept=".txt,.air,text/plain"
@@ -166,7 +165,7 @@
       {/each}
     </ul>
   {/if}
-</div>
+</fieldset>
 
 {#if studio}
   <div class="violations">
@@ -234,11 +233,8 @@
   .own.dragging {
     border-color: var(--primary);
   }
-  .own h4 {
-    margin: 0 0 var(--space-1);
-  }
   .own ul {
-    margin: var(--space-2) 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
     display: grid;
@@ -275,7 +271,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     justify-items: start;
-    gap: 6px 10px;
+    gap: var(--space-2) var(--space-3);
   }
   .fields > :global(input) {
     max-width: 100%;
@@ -287,7 +283,7 @@
   .classes {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) 10px;
+    gap: var(--space-1) var(--space-3);
   }
   .classes label {
     color: inherit;
