@@ -101,7 +101,6 @@
   {/if}
 </fieldset>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
 <fieldset
   class="own"
   class:dragging
