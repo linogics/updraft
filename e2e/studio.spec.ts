@@ -21,6 +21,22 @@ test('demo opens the editor layout: outliner, viewport, inspector and timeline',
   await expect(page.getByRole('separator', { name: 'Side panel' })).toBeVisible();
 });
 
+test('studio without flights offers the logbook next to the message', async ({ page }) => {
+  await page.goto('/studio');
+  await expect(page.getByRole('heading', { name: 'No flight open' })).toBeVisible();
+  await expect(page.getByText('Open flights from the logbook to replay them here.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'updraft, all tools' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to logbook' }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+});
+
+test('studio with unknown flight ids shows a distinct error', async ({ page }) => {
+  await page.goto('/studio?f=missing');
+  await expect(page.getByRole('heading', { name: 'Could not open the flights' })).toBeVisible();
+  await expect(page.getByText('None of the requested flights were found in this browser.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to logbook' })).toBeVisible();
+});
+
 test('smooth lines are on by default and stay out of the URL', async ({ page }) => {
   await openDemoStudio(page);
   expect(new URL(page.url()).searchParams.has('smooth')).toBe(false);

@@ -19,6 +19,7 @@
   import { panelStatus } from '#lib/components/studio/panelActions.svelte';
   import { drag } from '#lib/components/studio/panelDrag.svelte';
   import Toolbar from '#lib/components/Toolbar.svelte';
+  import TopBar from '#lib/components/TopBar.svelte';
   import { loadRuntimeConfig } from '#lib/config';
   import { loadFlights } from '#lib/data/loadFlights';
   import { decodeScene, encodeScene, resolveTerrain } from '#lib/domain/scene';
@@ -119,6 +120,8 @@
     if (loaded) history.track();
   });
   let error = $state('');
+  // No flight was asked for, so the page is a start point rather than a failure.
+  let empty = $state(false);
   let loaded = $state(false);
   const steps = $state<string[]>([m.studio_step_read_flights(), m.studio_step_thermals(), m.studio_step_camera()]);
   let step = $state(0);
@@ -152,6 +155,11 @@
     studio.terrain = resolveTerrain(scene.terrain, studio.ionAvailable);
 
     let flights: Flight[];
+    if (!clubId && !scene.flightIds.length && !page.url.searchParams.has('track')) {
+      empty = true;
+      return;
+    }
+
     if (clubId && clubKeys.length) {
       studio.readOnly = true;
       await syncClient.init();
@@ -294,11 +302,21 @@
   ondrop={onDrop}
 />
 
-{#if error}
-  <main class="error">
-    <p>{error}</p>
-    <a href="/">{m.home_open_logbook()}</a>
-  </main>
+{#if error || empty}
+  <div class="page">
+    <aside class="rail"><NavRail view="studio" /></aside>
+    <header class="top">{@render stateBar()}</header>
+    <div class="drawer-slot">
+      <SideDrawer label={m.home_tools()} bar={stateBar}>
+        <div class="phone-rail"><NavRail view="studio" /></div>
+      </SideDrawer>
+    </div>
+    <main class="state">
+      <h1>{empty ? m.studio_empty_title() : m.studio_error_title()}</h1>
+      <p>{empty ? m.studio_empty_hint() : error}</p>
+      <a class="button" href="/">{m.studio_go_logbook()}</a>
+    </main>
+  </div>
 {:else if loaded}
   <div
     class="app"
@@ -430,6 +448,10 @@
 {:else}
   <LoadScreen {steps} {step} />
 {/if}
+
+{#snippet stateBar()}
+  <TopBar title={m.home_studio_title()} compact />
+{/snippet}
 
 {#snippet toolbar()}
   <Toolbar {studio} {history} />
@@ -613,17 +635,78 @@
       animation: none;
     }
   }
-  .error {
+  /* Empty and error states: the shared rail and top bar around a short message. */
+  .page {
     display: grid;
-    place-items: center;
-    height: 100vh;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+  }
+  .rail {
+    grid-area: 1 / 1 / -1 / 2;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+  .top {
+    grid-area: 1 / 2;
+    border-bottom: 1px solid var(--border);
+  }
+  /* The wide rail is the aside above, so the drawer only exists on a phone. */
+  .drawer-slot,
+  .phone-rail {
+    display: none;
+  }
+  .state {
+    grid-area: 2 / 2;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: var(--space-3);
+    width: min(32rem, 100%);
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4);
+  }
+  .state h1,
+  .state p {
+    margin: 0;
+  }
+  .state p {
     color: var(--muted);
   }
-  .error a {
+  .state .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--btn);
     color: var(--text);
+    text-decoration: none;
+  }
+  .state .button:hover {
+    background: var(--btn-hi);
   }
 
   @media (max-width: 800px) {
+    .page {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .state {
+      grid-area: 2 / 1;
+    }
+    .rail,
+    .top {
+      display: none;
+    }
+    .drawer-slot {
+      display: contents;
+    }
+    .phone-rail {
+      display: block;
+      border-bottom: 1px solid var(--border);
+    }
     .app {
       grid-template-columns: 1fr;
       grid-template-rows: auto 55vh auto auto auto;
