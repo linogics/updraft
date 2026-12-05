@@ -46,12 +46,14 @@
   import { importFlights, importFromUrls, studioHref } from '#lib/storage/importFlights';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
+  import { createPendingDeletes } from '#lib/ui/pendingDelete';
   import { tagColor } from '#lib/ui/tagColor';
   import { trackAccept, trackFiles } from '#lib/ui/trackFiles';
   import { formatAlt, formatDistance } from '#lib/ui/units';
   import { leagues } from '#lib/xc/leagues';
   import { scoreFlight } from '#lib/xc/score';
 
+  const UNDO_MS = 8000;
   let flights = $state<FlightSummary[]>([]);
   let selected = $state<string[]>([]);
   let errors = $state<string[]>([]);
@@ -197,7 +199,7 @@
   const dur = (f: FlightSummary) => formatAirtime(f.endTime - f.startTime);
 
   async function refresh() {
-    flights = [...(await store.list())];
+    flights = (await store.list()).filter((f) => !pendingDeletes.has(f.id));
     selected = selected.filter((id) => flights.some((f) => f.id === id));
     ready = true;
     void scoreMissing();
@@ -265,10 +267,25 @@
     void openStudio(demo.map((f) => f.id));
   }
 
-  async function remove(f: FlightSummary) {
-    if (!confirm(m.logbook_confirm_delete({ pilot: f.pilot, date: f.date }))) return;
-    await store.delete(f.id);
+  // The delete runs late, so the sync engine sees nothing until the undo time is over.
+  const pendingDeletes = createPendingDeletes(async (id) => {
+    await store.delete(id);
     await refresh();
+  }, UNDO_MS);
+
+  async function remove(f: FlightSummary) {
+    pendingDeletes.schedule(f.id);
+    await refresh();
+    toast(m.logbook_deleted({ pilot: f.pilot, date: f.date }), {
+      ms: UNDO_MS,
+      action: {
+        label: m.common_undo(),
+        run: () => {
+          if (pendingDeletes.undo(f.id)) void refresh();
+        }
+      },
+      onclose: () => pendingDeletes.flush(f.id)
+    });
   }
 
   async function removeDemo() {
@@ -372,8 +389,17 @@
       void Promise.all(params.files.map((handle) => handle.getFile())).then(importFiles);
     });
     void refresh();
+    // A page that closes in the undo time still deletes. The write may not finish, so the flight can return.
+    const unload = () => pendingDeletes.flushAll();
+    window.addEventListener('pagehide', unload);
     // Records pulled from the server show up without a reload.
-    return syncClient.onApplied(() => void refresh());
+    const off = syncClient.onApplied(() => void refresh());
+
+    return () => {
+      window.removeEventListener('pagehide', unload);
+      off();
+      pendingDeletes.flushAll();
+    };
   });
   onDestroy(() => xcRun++);
 </script>

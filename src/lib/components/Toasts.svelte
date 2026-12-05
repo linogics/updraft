@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages';
-  import { dismiss, toasts } from '#lib/state/toast.svelte';
+  import { act, dismiss, toasts } from '#lib/state/toast.svelte';
 </script>
 
 <!-- The live region is always in the page, so a screen reader announces what is added to it. -->
@@ -8,6 +8,7 @@
   {#each toasts as t (t.id)}
     <div class="toast">
       <span>{t.text}</span>
+      {#if t.action}<button type="button" onclick={() => act(t.id)}>{t.action.label}</button>{/if}
       <button type="button" onclick={() => dismiss(t.id)} aria-label={m.common_close()}>×</button>
     </div>
   {/each}
