@@ -16,7 +16,7 @@
   }
   button {
     border-radius: 0;
-    padding: 0 6px;
+    padding: 0 var(--space-2);
     font-size: var(--text-xs);
   }
   button:first-child {

@@ -57,8 +57,8 @@
   .drop {
     display: grid;
     place-items: center;
-    gap: 6px;
-    padding: 40px 20px;
+    gap: var(--space-2);
+    padding: 40px var(--space-5);
     border: 2px dashed var(--border-hi);
     border-radius: var(--radius-lg);
     text-align: center;
@@ -77,7 +77,7 @@
     background: var(--primary-dim);
   }
   .drop.compact {
-    padding: 18px 16px;
+    padding: var(--space-4) var(--space-4);
     border-width: 1px;
   }
   .compact strong {

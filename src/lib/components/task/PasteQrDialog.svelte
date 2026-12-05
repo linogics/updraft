@@ -108,6 +108,6 @@
   .row {
     display: flex;
     justify-content: flex-end;
-    gap: 6px;
+    gap: var(--space-2);
   }
 </style>

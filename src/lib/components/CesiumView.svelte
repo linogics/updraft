@@ -266,7 +266,7 @@
     top: 8px;
     left: 50%;
     transform: translateX(-50%);
-    padding: var(--space-1) 10px;
+    padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-sm);
     background: rgba(0, 0, 0, 0.7);
     color: var(--text);

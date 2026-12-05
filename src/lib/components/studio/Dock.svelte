@@ -162,7 +162,7 @@
     padding: var(--space-3);
     display: grid;
     align-content: start;
-    gap: 20px;
+    gap: var(--space-5);
   }
   .side[hidden],
   .tabs[hidden],
@@ -290,8 +290,8 @@
   .transport {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding-right: 10px;
+    gap: var(--space-3);
+    padding-right: var(--space-3);
   }
   .transport > :global(:first-child) {
     flex: 1;
@@ -299,13 +299,13 @@
   }
   .chart {
     height: var(--chart);
-    padding: 6px var(--space-2);
+    padding: var(--space-2) var(--space-2);
     border-top: 1px solid var(--border);
   }
   .tabs {
     position: relative;
     display: flex;
-    padding: 2px;
+    padding: var(--space-half);
   }
   .tab {
     display: flex;
@@ -314,7 +314,7 @@
   .tab [role='tab'] {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
     font-size: var(--text-sm);
     font-weight: 500;

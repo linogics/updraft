@@ -192,7 +192,7 @@
     width: 100%;
     box-sizing: border-box;
     min-height: 36px;
-    padding: 0 var(--space-3, 12px);
+    padding: 0 var(--space-3, var(--space-3));
     color: var(--text);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -200,7 +200,7 @@
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
   }
   ul {
-    margin: var(--space-1, 4px) 0 0;
+    margin: var(--space-1, var(--space-1)) 0 0;
     padding: 0;
     list-style: none;
     max-height: 50vh;
@@ -218,13 +218,13 @@
     flex-direction: column;
     justify-content: center;
     min-height: 36px;
-    padding: 4px var(--space-3, 12px);
+    padding: var(--space-1) var(--space-3, var(--space-3));
     color: var(--text);
     cursor: pointer;
   }
   li.head {
     min-height: 0;
-    padding-block: 6px 2px;
+    padding-block: var(--space-2) var(--space-half);
     color: var(--muted);
     font-size: var(--text-xs, 12px);
     text-transform: uppercase;

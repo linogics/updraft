@@ -34,8 +34,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    padding: 6px var(--space-3);
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
   }
   .play {
     width: 38px;

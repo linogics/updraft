@@ -36,7 +36,7 @@
   .box {
     width: min(360px, 100%);
     display: grid;
-    gap: 14px;
+    gap: var(--space-4);
   }
   .bar {
     height: 4px;

@@ -80,7 +80,7 @@
   ul {
     display: grid;
     gap: var(--space-2);
-    margin: 0 0 10px;
+    margin: 0 0 var(--space-3);
     padding: 0;
     list-style: none;
   }
@@ -93,7 +93,7 @@
   }
   .actions {
     display: grid;
-    gap: 6px;
+    gap: var(--space-2);
   }
   small {
     color: var(--muted);
