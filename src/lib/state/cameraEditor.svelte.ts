@@ -1,5 +1,7 @@
 import {
   type CameraProp,
+  clampTracks,
+  clampShift,
   copyKeys,
   type Interp,
   keyAt,
@@ -65,10 +67,24 @@ export class CameraEditor {
 
   /** Moves the selected keys by dt ms and keeps them selected. */
   move(dt: number) {
-    if (!dt || !this.live.length) return;
+    if (!this.live.length) return;
+    dt = this.clampDt(dt);
+    if (!dt) return;
     const sets = timeSets(this.live);
     this.studio.editCamera(mapTracks(this.studio.cameraTracks, (tr, p) => moveKeys(tr, sets[p], dt)));
     this.picked = this.live.map((r) => ({ prop: r.prop, t: r.t + dt }));
+  }
+
+  /** Limits a shift of the selected keys to the flight range, so they cannot leave the view. */
+  clampDt(dt: number): number {
+    return this.live.length
+      ? clampShift(
+          this.live.map((r) => r.t),
+          dt,
+          this.studio.start,
+          this.studio.end
+        )
+      : 0;
   }
 
   /** Changes the value of the selected keys of one prop by dv, in lane space. */
@@ -90,6 +106,8 @@ export class CameraEditor {
   /** Pastes the copied keys at the playhead. */
   paste() {
     if (!this.clip) return;
-    this.studio.editCamera(pasteKeys(this.studio.cameraTracks, this.clip, this.studio.time));
+    const { start, end } = this.studio;
+    const pasted = pasteKeys(this.studio.cameraTracks, this.clip, this.studio.time);
+    this.studio.editCamera(clampTracks(pasted, start, end));
   }
 }

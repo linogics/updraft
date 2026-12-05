@@ -143,7 +143,7 @@
       const snap = e.altKey
         ? { t: candidate, guide: null }
         : snapTime(candidate, snapTargets(d.refs), SNAP_PX * msPerPx);
-      drag = { ...d, axis, dt: snap.t - d.anchor.t, guide: snap.guide };
+      drag = { ...d, axis, dt: editor.clampDt(snap.t - d.anchor.t), guide: snap.guide };
     } else if (axis === 'y' && d.scale) {
       drag = { ...d, axis, dv: laneDelta(dy, d.scale, ROW_PX) };
     }
