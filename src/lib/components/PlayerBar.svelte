@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages';
   import { SPEEDS, type StudioState } from '#lib/state/studio.svelte';
-  import { formatClock, formatDuration } from '#lib/ui/format';
+  import { formatClock, formatElapsed } from '#lib/ui/format';
 
   let { studio }: { studio: StudioState } = $props();
 </script>
@@ -25,7 +25,7 @@
     aria-label={m.player_position()}
   />
   <span class="elapsed">
-    {formatDuration((studio.time - studio.start) / 1000)} / {formatDuration((studio.end - studio.start) / 1000)}
+    {formatElapsed((studio.time - studio.start) / 1000)} / {formatElapsed((studio.end - studio.start) / 1000)}
   </span>
 </div>
 
