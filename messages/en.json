@@ -983,5 +983,11 @@
   "common_undo": "Undo",
   "backup_replace_title": "Replace flights?",
   "backup_replace_text": "Replace {local} flights on this device with the {backup} in the backup? Camera paths, layouts and settings are replaced too.",
-  "backup_export_first": "Export backup first"
+  "backup_export_first": "Export backup first",
+  "studio_empty_title": "No flight open",
+  "studio_empty_hint": "Open flights from the logbook to replay them here.",
+  "studio_error_title": "Could not open the flights",
+  "studio_go_logbook": "Go to logbook",
+  "plans_save_hint": "Add two points to save a plan.",
+  "plan_map_loading": "Loading map…"
 }
