@@ -284,7 +284,7 @@
         </label>
 
         <label class="inline">
-          {m.plan_speed()}:
+          {m.plan_speed()}
           <input type="number" min="1" max="300" bind:value={plan.speed} onchange={syncUrl} />
         </label>
 
