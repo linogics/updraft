@@ -24,7 +24,7 @@
 <style>
   figure {
     margin: 0;
-    padding: 10px;
+    padding: var(--space-3);
     border-radius: var(--radius-lg);
     background: var(--surface);
     border: 1px solid var(--border);

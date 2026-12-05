@@ -93,7 +93,7 @@
     align-items: center;
     gap: var(--space-3);
     max-width: calc(100vw - 32px);
-    padding: var(--space-2) var(--space-2) var(--space-2) 14px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);

@@ -55,12 +55,12 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .tag {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-half);
     padding-left: var(--space-2);
     border: 1px solid var(--tag);
     background: color-mix(in srgb, var(--tag) 18%, transparent);
@@ -71,7 +71,7 @@
     border: 0;
     background: none;
     border-radius: 999px;
-    padding: 0 6px;
+    padding: 0 var(--space-2);
   }
   input {
     flex: 1 1 10em;

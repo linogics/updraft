@@ -86,7 +86,7 @@
   }
   .manage :global(section),
   section {
-    padding: 14px;
+    padding: var(--space-4);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface);

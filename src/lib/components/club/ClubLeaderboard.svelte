@@ -112,7 +112,7 @@
   }
   th,
   td {
-    padding: 6px var(--space-2);
+    padding: var(--space-2) var(--space-2);
     border-bottom: 1px solid var(--border);
   }
   .num {
@@ -120,8 +120,8 @@
     font-variant-numeric: tabular-nums;
   }
   em {
-    margin-left: 6px;
-    padding: 1px 6px;
+    margin-left: var(--space-2);
+    padding: 1px var(--space-2);
     border: 1px solid var(--primary-hi);
     border-radius: 999px;
     color: var(--primary-hi);

@@ -112,7 +112,7 @@
 
 <style>
   section {
-    padding: 14px;
+    padding: var(--space-4);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface);
@@ -128,7 +128,7 @@
   }
   label {
     display: grid;
-    gap: 2px;
+    gap: var(--space-half);
   }
   p {
     margin: 0;

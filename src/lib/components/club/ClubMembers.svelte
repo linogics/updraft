@@ -127,8 +127,8 @@
     overflow-wrap: anywhere;
   }
   em {
-    margin-left: 6px;
-    padding: 1px 6px;
+    margin-left: var(--space-2);
+    padding: 1px var(--space-2);
     border: 1px solid var(--primary-hi);
     border-radius: 999px;
     color: var(--primary-hi);

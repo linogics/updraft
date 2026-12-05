@@ -329,7 +329,7 @@
   dialog[open] {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-3);
   }
   h1 {
     margin: 0;
@@ -346,7 +346,7 @@
   }
   .chart {
     position: relative;
-    margin: 0 10px;
+    margin: 0 var(--space-3);
   }
   .plot {
     position: relative;
@@ -401,7 +401,7 @@
   }
   .row {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
     align-items: center;
     flex-wrap: wrap;
   }
@@ -413,7 +413,7 @@
     margin: 0;
     padding: 0;
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
     flex-wrap: wrap;
     font-size: var(--text-sm);
   }

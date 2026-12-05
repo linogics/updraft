@@ -437,7 +437,7 @@
   }
   .clubs {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
     align-items: center;
   }
   .seg {
@@ -468,7 +468,7 @@
     gap: var(--space-3);
   }
   section {
-    padding: 14px;
+    padding: var(--space-4);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface);
@@ -484,7 +484,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
   }
   .who {
     display: grid;
@@ -501,11 +501,11 @@
     font-variant-numeric: tabular-nums;
   }
   .download {
-    margin-left: 6px;
+    margin-left: var(--space-2);
   }
   em {
-    margin-left: 6px;
-    padding: 1px 6px;
+    margin-left: var(--space-2);
+    padding: 1px var(--space-2);
     border: 1px solid var(--primary-hi);
     border-radius: 999px;
     color: var(--primary-hi);
@@ -560,11 +560,11 @@
   }
   th,
   td {
-    padding: 6px var(--space-2);
+    padding: var(--space-2) var(--space-2);
     border-bottom: 1px solid var(--border);
   }
   .tag {
-    margin-right: 4px;
+    margin-right: var(--space-1);
     padding: 0 var(--space-2);
     border: 1px solid var(--tag);
     border-radius: 999px;

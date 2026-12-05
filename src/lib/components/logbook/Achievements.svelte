@@ -155,8 +155,8 @@
   }
   .card {
     display: flex;
-    gap: 10px;
-    padding: 10px;
+    gap: var(--space-3);
+    padding: var(--space-3);
     border-left: 3px solid var(--tier);
   }
   .card > :global(svg) {
@@ -167,7 +167,7 @@
   }
   .body {
     display: grid;
-    gap: 2px;
+    gap: var(--space-half);
     min-width: 0;
     flex: 1;
   }
