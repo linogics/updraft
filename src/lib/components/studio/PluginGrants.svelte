@@ -29,12 +29,7 @@
 <style>
   fieldset {
     flex-basis: 100%;
-    display: grid;
     gap: var(--space-1);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
     font-size: var(--text-sm);
     color: var(--muted);
   }

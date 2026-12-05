@@ -155,14 +155,6 @@
   input[aria-invalid='true'] {
     border-color: var(--danger);
   }
-  fieldset {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
   fieldset label {
     display: flex;
     align-items: center;

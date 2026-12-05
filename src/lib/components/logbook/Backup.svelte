@@ -142,9 +142,6 @@
   }
   fieldset {
     margin: var(--space-2) 0;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
   }
   .error {
     color: var(--danger);

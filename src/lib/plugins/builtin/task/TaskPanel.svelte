@@ -313,14 +313,6 @@
   td select {
     min-inline-size: 0;
   }
-  fieldset {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-  }
   label {
     display: grid;
     gap: var(--space-1);

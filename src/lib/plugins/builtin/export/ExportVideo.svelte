@@ -488,17 +488,7 @@
     font-size: var(--text-lg);
   }
   fieldset {
-    display: grid;
-    gap: var(--space-2);
     margin: 0 0 var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  legend {
-    padding: 0 var(--space-1);
-    color: var(--muted);
-    font-size: var(--text-sm);
   }
   .presets,
   .row {
