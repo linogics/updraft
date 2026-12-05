@@ -1,15 +1,22 @@
 <script lang="ts">
+  import { m } from '#lib/paraglide/messages';
+
   let {
     bars,
     label,
     format
   }: { bars: { label: string; value: number }[]; label: string; format: (v: number) => string } = $props();
-  const peak = $derived(Math.max(...bars.map((b) => b.value)) || 1);
+  const max = $derived(Math.max(0, ...bars.map((b) => b.value)));
+  const peak = $derived(max || 1);
   // Cap the slot width so a single bar stays slim, bars are left aligned.
   const step = $derived(Math.min(120 / bars.length, 12));
 </script>
 
 <figure>
+  <figcaption>
+    <span class="title" title={label}>{label}</span>
+    <span class="peak">{m.logbook_chart_peak({ value: format(max) })}</span>
+  </figcaption>
   <svg viewBox="0 0 120 40" preserveAspectRatio="none" role="img" aria-label={label}>
     {#each bars as b, i (b.label)}
       {@const h = (b.value / peak) * 36 + 1}
@@ -18,7 +25,12 @@
       </rect>
     {/each}
   </svg>
-  <figcaption>{label}</figcaption>
+  {#if bars.length}
+    <div class="axis" aria-hidden="true">
+      <span>{bars[0].label}</span>
+      {#if bars.length > 1}<span>{bars[bars.length - 1].label}</span>{/if}
+    </div>
+  {/if}
 </figure>
 
 <style>
@@ -40,9 +52,28 @@
   rect.now {
     fill: var(--primary);
   }
-  figcaption {
-    margin-top: var(--space-1);
+  figcaption,
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
     color: var(--muted);
     font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+  figcaption {
+    margin-bottom: var(--space-1);
+  }
+  .title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .peak {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .axis {
+    margin-top: var(--space-1);
   }
 </style>

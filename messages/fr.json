@@ -968,5 +968,13 @@
   "rail_short_error": "Erreur",
   "rail_short_waiting": "Neuf",
   "club_about": "Un serveur de club permet aux pilotes d'un club de partager leurs vols et de comparer les classements. Vos vols restent privés tant que vous ne les partagez pas.",
-  "club_about_link": "Connectez-vous sous Sync dans le carnet"
+  "club_about_link": "Connectez-vous sous Sync dans le carnet",
+  "logbook_actions_aria": "Actions pour {pilot}, {date}",
+  "logbook_empty_badges": "Pas encore de badges. Importez vos propres vols pour en gagner.",
+  "logbook_filter_any": "tous",
+  "logbook_demo_loaded": "{count} vols de démonstration chargés.",
+  "logbook_remove_demo": "Retirer les vols de démonstration",
+  "logbook_demo_removed": "{count} vols de démonstration retirés.",
+  "logbook_chart_peak": "Pic {value}",
+  "logbook_add_files": "Ajouter des fichiers"
 }

@@ -968,5 +968,13 @@
   "rail_short_error": "Error",
   "rail_short_waiting": "New",
   "club_about": "A club server lets pilots of one club share flights and compare rankings. Your own flights stay private until you share them.",
-  "club_about_link": "Sign in under Sync in the logbook"
+  "club_about_link": "Sign in under Sync in the logbook",
+  "logbook_actions_aria": "Actions for {pilot}, {date}",
+  "logbook_empty_badges": "No badges yet. Import your own flights to earn them.",
+  "logbook_filter_any": "any",
+  "logbook_demo_loaded": "Loaded {count} demo flights.",
+  "logbook_remove_demo": "Remove demo flights",
+  "logbook_demo_removed": "Removed {count} demo flights.",
+  "logbook_chart_peak": "Peak {value}",
+  "logbook_add_files": "Add files"
 }

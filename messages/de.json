@@ -968,5 +968,13 @@
   "rail_short_error": "Fehler",
   "rail_short_waiting": "Neu",
   "club_about": "Ein Club-Server lässt Piloten eines Clubs Flüge teilen und Ranglisten vergleichen. Deine eigenen Flüge bleiben privat, bis du sie teilst.",
-  "club_about_link": "Melde dich im Flugbuch unter Sync an"
+  "club_about_link": "Melde dich im Flugbuch unter Sync an",
+  "logbook_actions_aria": "Aktionen für {pilot}, {date}",
+  "logbook_empty_badges": "Noch keine Abzeichen. Importiere eigene Flüge, um welche zu verdienen.",
+  "logbook_filter_any": "beliebig",
+  "logbook_demo_loaded": "{count} Demo-Flüge geladen.",
+  "logbook_remove_demo": "Demo-Flüge entfernen",
+  "logbook_demo_removed": "{count} Demo-Flüge entfernt.",
+  "logbook_chart_peak": "Spitze {value}",
+  "logbook_add_files": "Dateien hinzufügen"
 }
