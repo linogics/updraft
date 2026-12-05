@@ -193,7 +193,8 @@ describe('hasExtraFilter', () => {
       { tag: 'x' },
       { minKm: 5 },
       { minMin: 5 }
-    ])
-      {expect(hasExtraFilter({ ...NO_FILTER, ...f })).toBe(true);}
+    ]) {
+      expect(hasExtraFilter({ ...NO_FILTER, ...f })).toBe(true);
+    }
   });
 });
