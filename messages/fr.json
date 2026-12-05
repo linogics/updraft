@@ -983,5 +983,11 @@
   "common_undo": "Annuler",
   "backup_replace_title": "Remplacer les vols ?",
   "backup_replace_text": "Remplacer les {local} vols de cet appareil par les {backup} de la sauvegarde ? Les trajets de caméra, les dispositions et les réglages sont aussi remplacés.",
-  "backup_export_first": "Exporter d'abord la sauvegarde"
+  "backup_export_first": "Exporter d'abord la sauvegarde",
+  "studio_empty_title": "Aucun vol ouvert",
+  "studio_empty_hint": "Ouvrez des vols depuis le carnet pour les rejouer ici.",
+  "studio_error_title": "Impossible d'ouvrir les vols",
+  "studio_go_logbook": "Aller au carnet",
+  "plans_save_hint": "Ajoutez deux points pour enregistrer un plan.",
+  "plan_map_loading": "Chargement de la carte…"
 }

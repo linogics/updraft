@@ -983,5 +983,11 @@
   "common_undo": "Rückgängig",
   "backup_replace_title": "Flüge ersetzen?",
   "backup_replace_text": "{local} Flüge auf diesem Gerät durch die {backup} aus dem Backup ersetzen? Kamerapfade, Layouts und Einstellungen werden ebenfalls ersetzt.",
-  "backup_export_first": "Zuerst Backup exportieren"
+  "backup_export_first": "Zuerst Backup exportieren",
+  "studio_empty_title": "Kein Flug geöffnet",
+  "studio_empty_hint": "Öffne Flüge aus dem Logbuch, um sie hier abzuspielen.",
+  "studio_error_title": "Die Flüge konnten nicht geöffnet werden",
+  "studio_go_logbook": "Zum Logbuch",
+  "plans_save_hint": "Setze zwei Punkte, um einen Plan zu speichern.",
+  "plan_map_loading": "Karte wird geladen…"
 }

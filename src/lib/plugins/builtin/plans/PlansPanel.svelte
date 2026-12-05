@@ -33,41 +33,46 @@
 </script>
 
 <div class="plans">
-  <label>
-    <span class="head">
-      {m.plans_name()}
-      <span role="status">
-        {#if plan.dirty}<span class="dot" aria-hidden="true"></span><span class="sr">{m.plans_unsaved()}</span>{/if}
+  <!-- Nothing to save before the route has a leg. An open plan keeps its form, so it can still be renamed. -->
+  {#if plan.points.length >= 2 || plan.openId !== null}
+    <label>
+      <span class="head">
+        {m.plans_name()}
+        <span role="status">
+          {#if plan.dirty}<span class="dot" aria-hidden="true"></span><span class="sr">{m.plans_unsaved()}</span>{/if}
+        </span>
       </span>
-    </span>
-    <input type="text" bind:value={plan.name} />
-  </label>
-  <label>
-    {m.plans_date()}
-    <input type="date" bind:value={plan.date} />
-  </label>
-  <label>
-    {m.plans_note()}
-    <textarea rows="3" bind:value={plan.note}></textarea>
-  </label>
+      <input type="text" bind:value={plan.name} />
+    </label>
+    <label>
+      {m.plans_date()}
+      <input type="date" bind:value={plan.date} />
+    </label>
+    <label>
+      {m.plans_note()}
+      <textarea rows="3" bind:value={plan.note}></textarea>
+    </label>
 
-  <div class="row">
-    <button
-      onclick={() => run(() => savedPlans.save(plan))}
-      disabled={syncClient.readOnly || !plan.points.length || (plan.openId !== null && !plan.dirty)}
-      title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
-    >
-      {m.common_save()}
-    </button>
-    <button
-      onclick={() => run(() => savedPlans.saveAsNew(plan))}
-      disabled={syncClient.readOnly || !plan.points.length}
-      title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
-    >
-      {m.plans_save_as()}
-    </button>
-    <button onclick={() => savedPlans.newPlan(plan)}>{m.plans_new()}</button>
-  </div>
+    <div class="row">
+      <button
+        onclick={() => run(() => savedPlans.save(plan))}
+        disabled={syncClient.readOnly || !plan.points.length || (plan.openId !== null && !plan.dirty)}
+        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+      >
+        {m.common_save()}
+      </button>
+      <button
+        onclick={() => run(() => savedPlans.saveAsNew(plan))}
+        disabled={syncClient.readOnly || !plan.points.length}
+        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+      >
+        {m.plans_save_as()}
+      </button>
+      <button onclick={() => savedPlans.newPlan(plan)}>{m.plans_new()}</button>
+    </div>
+  {:else}
+    <p class="empty">{m.plans_save_hint()}</p>
+  {/if}
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 

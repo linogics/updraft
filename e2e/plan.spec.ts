@@ -86,6 +86,22 @@ test('a route is saved, reopened from the URL, edited and deleted', async ({ pag
   await expect(page).not.toHaveURL(/plan=/);
 });
 
+test('the save form waits for two points', async ({ page }) => {
+  await page.goto('/plan?r=' + encodeURIComponent('47,8'));
+  const panel = page.getByRole('region', { name: 'Saved plans' });
+  await expect(panel.getByText('Add two points to save a plan.')).toBeVisible();
+  await expect(panel.getByLabel('Name')).toHaveCount(0);
+  await expect(panel.getByText('No saved plans yet')).toBeVisible();
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2'));
+  await expect(panel.getByLabel('Name')).toBeVisible();
+});
+
+test('the map shows a loading status until the style is ready', async ({ page }) => {
+  await page.route(/tile|\.pbf|\.png|style/, (r) => r.abort());
+  await page.goto('/plan');
+  await expect(page.getByRole('status').filter({ hasText: 'Loading map' })).toBeVisible();
+});
+
 test('the route downloads as an XCTrack task', async ({ page }) => {
   await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2'));
   const [file] = await Promise.all([
