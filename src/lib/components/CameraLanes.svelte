@@ -185,11 +185,10 @@
 
 <div class="cam-head" role="presentation" onpointerdown={(e) => e.stopPropagation()}>
   {#if editor.message}<span class="msg" role="status">{editor.message}</span>{/if}
-  {#if !active}
-    <span class="hint">{m.camera_keys_inactive()}</span>
-    <button onclick={() => (studio.camera = 'keys')}>{m.camera_use()}</button>
-  {/if}
 </div>
+
+<!-- Matches the inactive note in the label column. -->
+{#if !active}<div class="cam-spacer"></div>{/if}
 
 {#if editor.live.length}<div class="cam-spacer"></div>{/if}
 
@@ -293,18 +292,9 @@
     white-space: nowrap;
     font-size: var(--text-xs);
   }
-  .cam-head button {
-    min-height: 0;
-    padding: 0 6px;
-    font-size: var(--text-xs);
-    line-height: 18px;
-  }
   .msg {
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  .hint {
-    color: var(--muted);
   }
   .cam-spacer {
     height: 26px;

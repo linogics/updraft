@@ -129,6 +129,13 @@
   <button onclick={clear} title={m.camera_clear_title()}>{m.camera_clear()}</button>
 </div>
 
+{#if !active}
+  <div class="cam-row">
+    <span class="muted note">{m.camera_keys_inactive()}</span>
+    <button onclick={() => (studio.camera = 'keys')}>{m.camera_use()}</button>
+  </div>
+{/if}
+
 {#if editor.live.length}
   <div class="cam-row bar" role="group" aria-label={m.camera_selected_keys()}>
     {#each INTERPS as interp (interp)}
@@ -294,5 +301,12 @@
   }
   .muted {
     color: var(--muted);
+  }
+  .note {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-left: 6px;
   }
 </style>
