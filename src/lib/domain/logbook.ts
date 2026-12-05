@@ -27,6 +27,13 @@ export interface LogFilter {
 
 export const NO_FILTER: LogFilter = { q: '', from: '', to: '', site: '', glider: '', tag: '', minKm: 0, minMin: 0 };
 
+/** True when any filter besides the search text is set. */
+export function hasExtraFilter(f: LogFilter): boolean {
+  const { q: _q, ...rest } = f;
+  const { q: _n, ...none } = NO_FILTER;
+  return (Object.keys(none) as (keyof typeof none)[]).some((k) => rest[k] !== none[k]);
+}
+
 /** Trims each tag to 32 characters, drops empty ones and case-insensitive duplicates. The first spelling stays. */
 export function cleanTags(tags: string[]): string[] {
   const seen = new Set<string>();

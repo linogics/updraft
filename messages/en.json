@@ -924,7 +924,6 @@
   "logbook_distance": "track length",
   "logbook_filter_search": "Search",
   "logbook_filter_summary": "Filters",
-  "logbook_filter_summary_count": "Filters ({count})",
   "logbook_filter_from": "From",
   "logbook_filter_to": "To",
   "logbook_filter_site": "Site",

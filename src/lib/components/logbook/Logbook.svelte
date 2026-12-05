@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { XcScore } from '@linogics/updraft-analysis/xc/types';
+  import Funnel from '@lucide/svelte/icons/funnel';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { goto, replaceState } from '$app/navigation';
 
@@ -23,6 +24,7 @@
     filterFlights,
     filterFromQuery,
     filterToQuery,
+    hasExtraFilter,
     type LogFilter,
     monthly,
     NO_FILTER,
@@ -107,7 +109,7 @@
     ).filter((c) => c[2] !== '')
   );
   const active = $derived(chips.length > 0);
-  const extra = $derived(chips.filter((c) => c[0] !== 'q').length);
+  let filtersOpen = $state(false);
   const monthFmt = new Intl.DateTimeFormat(getLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
   type Metric = 'airtime' | 'distance' | 'average';
   let metric = $state<Metric>('airtime');
@@ -737,36 +739,47 @@
           bind:value={filter.q}
         />
       </label>
-      <details>
-        <summary>{extra ? m.logbook_filter_summary_count({ count: extra }) : m.logbook_filter_summary()}</summary>
-        <div class="fields">
-          <label class="field">{m.logbook_filter_from()} <input type="date" bind:value={filter.from} /></label>
-          <label class="field">{m.logbook_filter_to()} <input type="date" bind:value={filter.to} /></label>
-          <label class="field">
-            {m.logbook_filter_site()}
-            <input list="logbook-sites" autocomplete="off" bind:value={filter.site} />
-          </label>
-          <label class="field">
-            {m.logbook_filter_glider()}
-            <input list="logbook-gliders" autocomplete="off" bind:value={filter.glider} />
-          </label>
-          {#if allTags.length}
-            <label class="field">
-              {m.logbook_filter_tag()}
-              <input list="logbook-tags" autocomplete="off" bind:value={filter.tag} />
-            </label>
-          {/if}
-          <label class="field">
-            {m.logbook_filter_min_km()}
-            <input type="number" min="0" step="any" bind:value={filter.minKm} />
-          </label>
-          <label class="field">
-            {m.logbook_filter_min_min()}
-            <input type="number" min="0" step="any" bind:value={filter.minMin} />
-          </label>
-        </div>
-      </details>
+      <button
+        type="button"
+        class="icon funnel"
+        aria-expanded={filtersOpen}
+        aria-controls="logbook-filter-fields"
+        aria-label={m.logbook_filter_summary()}
+        title={m.logbook_filter_summary()}
+        onclick={() => (filtersOpen = !filtersOpen)}
+      >
+        <Funnel size={16} aria-hidden="true" />
+        {#if hasExtraFilter(filter)}<span class="dot"></span>{/if}
+      </button>
     </div>
+    {#if filtersOpen}
+      <div class="fields" id="logbook-filter-fields">
+        <label class="field">{m.logbook_filter_from()} <input type="date" bind:value={filter.from} /></label>
+        <label class="field">{m.logbook_filter_to()} <input type="date" bind:value={filter.to} /></label>
+        <label class="field">
+          {m.logbook_filter_site()}
+          <input list="logbook-sites" autocomplete="off" bind:value={filter.site} />
+        </label>
+        <label class="field">
+          {m.logbook_filter_glider()}
+          <input list="logbook-gliders" autocomplete="off" bind:value={filter.glider} />
+        </label>
+        {#if allTags.length}
+          <label class="field">
+            {m.logbook_filter_tag()}
+            <input list="logbook-tags" autocomplete="off" bind:value={filter.tag} />
+          </label>
+        {/if}
+        <label class="field">
+          {m.logbook_filter_min_km()}
+          <input type="number" min="0" step="any" bind:value={filter.minKm} />
+        </label>
+        <label class="field">
+          {m.logbook_filter_min_min()}
+          <input type="number" min="0" step="any" bind:value={filter.minMin} />
+        </label>
+      </div>
+    {/if}
     <datalist id="logbook-sites">
       {#each sites as s (s)}<option value={s}></option>{/each}
     </datalist>
@@ -858,6 +871,10 @@
     align-items: end;
     gap: var(--space-2);
   }
+  /* Fixed row, so the funnel never jumps when the fields open. */
+  .bar {
+    flex-wrap: nowrap;
+  }
   .field {
     display: grid;
     gap: 2px;
@@ -871,7 +888,23 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin-top: var(--space-2);
+  }
+  .funnel {
+    position: relative;
+  }
+  .funnel[aria-expanded='true'] {
+    background: var(--primary-dim);
+    border-color: var(--primary);
+    color: var(--primary-hi);
+  }
+  .dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
   }
   .chip {
     border-radius: 999px;

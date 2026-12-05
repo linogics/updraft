@@ -924,7 +924,6 @@
   "logbook_distance": "longueur du tracé",
   "logbook_filter_search": "Recherche",
   "logbook_filter_summary": "Filtres",
-  "logbook_filter_summary_count": "Filtres ({count})",
   "logbook_filter_from": "Du",
   "logbook_filter_to": "Au",
   "logbook_filter_site": "Site",
