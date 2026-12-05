@@ -175,14 +175,14 @@ To restore a backup, stop the server, put the file back as `updraft.db` and remo
 
 Users enter the address in the Sync section of the logbook. Use `https`. The app accepts plain `http` only for `localhost` and `127.0.0.1`.
 
-To fill in the address for everyone who opens your hosted app, serve a `config.json` at the root of the site:
+To fill in the address for everyone who opens your hosted app, edit the `config.json` at the root of the site. The app ships an empty one (`{}`), which means no preset. Replace it with:
 
 ```json
 { "sync": { "url": "https://sync.example.com" } }
 ```
 
-- If you build the app yourself, put the file at `static/config.json` before you run `npm run build`.
-- Otherwise, add the file next to `index.html` on the web server.
+- If you build the app yourself, edit `static/config.json` before you run `npm run build`.
+- Otherwise, replace the file next to `index.html` on the web server.
 
 The app reads the file at every start. The service worker never caches it, so a change applies at the next load. A missing or invalid file means no preset. An address that a user typed always wins over the file. The server must allow the origin of your app, see [HTTPS and CORS](#https-and-cors).
 
