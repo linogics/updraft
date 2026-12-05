@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Camera from '@lucide/svelte/icons/camera';
+  import Eraser from '@lucide/svelte/icons/eraser';
+
   import {
     CAMERA_PROPS,
     type CameraProp,
@@ -123,10 +126,17 @@
       <option value={d}>{DENSITY_LABELS[d]()}</option>
     {/each}
   </select>
-  <button onclick={capture} disabled={!studio.captureCameraView} title={m.camera_capture_title()}>
-    {m.camera_capture()}
+  <button
+    onclick={capture}
+    disabled={!studio.captureCameraView}
+    aria-label={m.camera_capture()}
+    title={m.camera_capture_title()}
+  >
+    <Camera size={14} aria-hidden="true" />
   </button>
-  <button onclick={clear} title={m.camera_clear_title()}>{m.camera_clear()}</button>
+  <button onclick={clear} aria-label={m.camera_clear()} title={m.camera_clear_title()}>
+    <Eraser size={14} aria-hidden="true" />
+  </button>
 </div>
 
 {#if !active}
