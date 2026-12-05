@@ -454,25 +454,27 @@
 {/snippet}
 
 {#snippet uploadBody()}
-  <Dropzone onfiles={importFiles} {busy} disabled={syncClient.readOnly} />
-  <UrlOpen onurl={(u) => void runImport(() => importFromUrls([u]))} {busy} disabled={syncClient.readOnly} />
-  {#if errors.length}
-    <ul class="errors">
-      {#each errors as e (e)}<li>{e}</li>{/each}
-    </ul>
-  {/if}
-  {#if ready && !flights.length}
-    <p class="muted">
-      {m.logbook_no_igc()}
-      <button
-        onclick={loadDemo}
-        disabled={syncClient.readOnly}
-        title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
-      >
-        {m.logbook_load_demo()}
-      </button>
-    </p>
-  {/if}
+  <div class="upload">
+    <Dropzone onfiles={importFiles} {busy} disabled={syncClient.readOnly} />
+    <UrlOpen onurl={(u) => void runImport(() => importFromUrls([u]))} {busy} disabled={syncClient.readOnly} />
+    {#if errors.length}
+      <ul class="errors">
+        {#each errors as e (e)}<li>{e}</li>{/each}
+      </ul>
+    {/if}
+    {#if ready && !flights.length}
+      <p class="muted">
+        {m.logbook_no_igc()}
+        <button
+          onclick={loadDemo}
+          disabled={syncClient.readOnly}
+          title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+        >
+          {m.logbook_load_demo()}
+        </button>
+      </p>
+    {/if}
+  </div>
 {/snippet}
 
 {#snippet flightsBody()}
@@ -959,6 +961,11 @@
     margin: 0;
     color: var(--muted);
     font-size: var(--text-md);
+  }
+  .upload {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
   }
   .muted {
     color: var(--muted);
