@@ -36,7 +36,7 @@
 <style>
   .ion {
     display: grid;
-    gap: 6px;
+    gap: var(--space-2);
   }
   .ion p {
     margin: 0;

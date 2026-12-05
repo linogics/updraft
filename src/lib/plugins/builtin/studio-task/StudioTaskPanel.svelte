@@ -224,7 +224,7 @@
   dl {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 3px var(--space-3);
+    gap: var(--space-1) var(--space-3);
     margin: 0 0 var(--space-2);
     font-size: var(--text-md);
   }
@@ -265,7 +265,7 @@
   }
   th,
   td {
-    padding: 2px var(--space-2) 2px 0;
+    padding: var(--space-half) var(--space-2) var(--space-half) 0;
     white-space: nowrap;
   }
   tbody th {

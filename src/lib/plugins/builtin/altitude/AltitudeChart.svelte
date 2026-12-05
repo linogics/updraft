@@ -528,7 +528,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: 2px var(--space-2);
+    padding: var(--space-half) var(--space-2);
   }
   /* Named group, not switch: app.css gives .switch a flex gap and margin. */
   .group {
@@ -536,7 +536,7 @@
   }
   .group button {
     border-radius: 0;
-    padding: 0 6px;
+    padding: 0 var(--space-2);
     font-size: var(--text-xs);
   }
   .group button:first-child {
@@ -546,7 +546,7 @@
     border-radius: 0 var(--radius) var(--radius) 0;
   }
   .reset {
-    padding: 0 6px;
+    padding: 0 var(--space-2);
     font-size: var(--text-xs);
   }
   .note {
@@ -571,7 +571,7 @@
     position: absolute;
     top: 6px;
     z-index: 3;
-    padding: 6px var(--space-2);
+    padding: var(--space-2) var(--space-2);
     border-radius: var(--radius);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -582,12 +582,12 @@
   }
   .tip-time {
     color: var(--muted);
-    margin-bottom: 2px;
+    margin-bottom: var(--space-half);
   }
   .tip-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
   }
   .tip-row b {
     margin-left: auto;

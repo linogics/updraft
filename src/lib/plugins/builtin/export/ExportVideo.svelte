@@ -473,7 +473,7 @@
     display: flex;
     justify-content: center;
     width: 100%;
-    margin-top: 10px;
+    margin-top: var(--space-3);
     font-size: var(--text-md);
   }
   dialog {
@@ -484,14 +484,14 @@
     font-size: var(--text-md);
   }
   h2 {
-    margin: 0 0 10px;
+    margin: 0 0 var(--space-3);
     font-size: var(--text-lg);
   }
   fieldset {
     display: grid;
     gap: var(--space-2);
-    margin: 0 0 10px;
-    padding: var(--space-2) 10px;
+    margin: 0 0 var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
@@ -504,12 +504,12 @@
   .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--space-2);
     align-items: center;
   }
   .row.end {
     justify-content: flex-end;
-    margin-top: 6px;
+    margin-top: var(--space-2);
   }
   .presets button {
     flex: 1;
@@ -519,7 +519,7 @@
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
-    gap: 6px 10px;
+    gap: var(--space-2) var(--space-3);
   }
   .grid input,
   .grid select {

@@ -66,7 +66,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     justify-items: start;
-    gap: 6px 10px;
+    gap: var(--space-2) var(--space-3);
   }
   .fields + .fields {
     margin-top: var(--space-3);

@@ -72,7 +72,7 @@
     border-radius: 0 var(--radius) var(--radius) 0;
   }
   .custom {
-    margin: 0 0 6px;
+    margin: 0 0 var(--space-2);
     color: var(--muted);
     font-size: var(--text-sm);
   }
@@ -80,7 +80,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 6px 10px;
+    gap: var(--space-2) var(--space-3);
   }
   label {
     color: var(--muted);

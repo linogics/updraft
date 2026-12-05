@@ -59,7 +59,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 6px 10px;
+    gap: var(--space-2) var(--space-3);
   }
   label {
     color: var(--muted);
@@ -70,7 +70,7 @@
   .check {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     color: inherit;
   }
   .width {

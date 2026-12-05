@@ -200,13 +200,13 @@
   }
   .tabs {
     display: flex;
-    gap: 2px;
+    gap: var(--space-half);
     margin-bottom: var(--space-1);
     border-bottom: 1px solid var(--border);
   }
   .tabs button {
     min-height: 0;
-    padding: 2px var(--space-2);
+    padding: var(--space-half) var(--space-2);
     font-size: var(--text-sm);
   }
   @media (pointer: coarse) {
@@ -220,8 +220,8 @@
     width: 100%;
     display: grid;
     grid-template-columns: 34px auto 1fr auto;
-    gap: 2px var(--space-2);
-    padding: 5px 6px;
+    gap: var(--space-half) var(--space-2);
+    padding: var(--space-2) var(--space-2);
     border-radius: var(--radius);
     cursor: pointer;
     font-size: var(--text-md);

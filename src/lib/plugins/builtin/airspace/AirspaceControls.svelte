@@ -275,7 +275,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     justify-items: start;
-    gap: 6px 10px;
+    gap: var(--space-2) var(--space-3);
   }
   .fields > :global(input) {
     max-width: 100%;
@@ -287,7 +287,7 @@
   .classes {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) 10px;
+    gap: var(--space-1) var(--space-3);
   }
   .classes label {
     color: inherit;

@@ -149,13 +149,13 @@
 <style>
   .export {
     display: grid;
-    gap: 10px;
+    gap: var(--space-3);
   }
   fieldset {
     display: grid;
     gap: var(--space-2);
     margin: 0;
-    padding: var(--space-2) 10px;
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
@@ -182,7 +182,7 @@
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
-    gap: 6px 10px;
+    gap: var(--space-2) var(--space-3);
   }
   .size input {
     min-width: 0;
