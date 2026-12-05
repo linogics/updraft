@@ -307,6 +307,7 @@
 
 <div class="wrap">
   <div class="map" bind:this={container}></div>
+  {#if !ready}<p class="loading" role="status">{m.plan_map_loading()}</p>{/if}
   {#if map}<PlaceSearch {map} />{/if}
 </div>
 
@@ -319,6 +320,17 @@
   .map {
     width: 100%;
     height: 100%;
+  }
+  /* Covers the empty canvas until the style loads. Clicks pass through to the map. */
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    background: var(--surface);
+    color: var(--muted);
+    pointer-events: none;
   }
   /* Base button styles add min-height and inline-flex, which push the number off center. */
   .map :global(.pt) {
