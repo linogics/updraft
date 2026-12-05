@@ -1,6 +1,7 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages';
   import { addPlugin } from '#lib/plugins/actions';
+  import { flightRepository } from '#lib/storage';
   import { downloadBackup, restoreBackup } from '#lib/storage/backup';
   import { syncClient } from '#lib/sync/client.svelte';
 
@@ -15,6 +16,8 @@
   let offered = $state<{ id: string; name: string; url: string }[]>([]);
   let chosen = $state<string[]>([]);
   let installing = $state(false);
+  let replaceDialog: HTMLDialogElement;
+  let counts = $state({ local: 0, backup: 0 });
 
   function say(text: string, error = false) {
     message = text;
@@ -46,8 +49,17 @@
     }
   }
 
+  async function askReplace() {
+    const b = pending as { flights?: unknown[]; manual?: unknown[] };
+    counts = {
+      local: (await flightRepository.list()).length,
+      backup: (b.flights?.length ?? 0) + (b.manual?.length ?? 0)
+    };
+    replaceDialog.showModal();
+  }
+
   async function restore(mode: 'merge' | 'replace') {
-    if (mode === 'replace' && !confirm(m.backup_confirm_replace())) return;
+    replaceDialog.close();
 
     try {
       const n = await restoreBackup(pending, mode);
@@ -106,7 +118,7 @@
         {m.backup_merge()}
       </button>
       <button
-        onclick={() => restore('replace')}
+        onclick={askReplace}
         disabled={syncClient.readOnly}
         title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
       >
@@ -114,6 +126,15 @@
       </button>
     </div>
   {/if}
+  <dialog bind:this={replaceDialog} aria-labelledby="backup-replace-title" closedby="any">
+    <h1 id="backup-replace-title">{m.backup_replace_title()}</h1>
+    <p>{m.backup_replace_text(counts)}</p>
+    <div class="row">
+      <button type="button" onclick={exportBackup}>{m.backup_export_first()}</button>
+      <button type="button" class="danger" onclick={() => restore('replace')}>{m.backup_replace()}</button>
+      <button type="button" onclick={() => replaceDialog.close()}>{m.common_cancel()}</button>
+    </div>
+  </dialog>
   {#if offered.length}
     <fieldset>
       <legend>{m.backup_plugins_legend()}</legend>
@@ -130,6 +151,19 @@
 </div>
 
 <style>
+  dialog {
+    width: min(480px, calc(100vw - 32px));
+    margin: auto;
+    padding: var(--space-4);
+    font-size: var(--text-md);
+  }
+  h1 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-lg);
+  }
+  dialog p {
+    margin: 0 0 var(--space-3);
+  }
   .muted {
     color: var(--muted);
     margin: var(--space-1) 0;
