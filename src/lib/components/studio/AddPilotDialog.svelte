@@ -7,7 +7,7 @@
   import { importFlights, importFromUrls } from '#lib/storage/importFlights';
   import { addStored } from '#lib/studio/addPilots';
   import { syncClient } from '#lib/sync/client.svelte';
-  import { formatAirtime } from '#lib/ui/format';
+  import { formatAirtime, formatDate } from '#lib/ui/format';
   import { trackAccept, trackFiles } from '#lib/ui/trackFiles';
 
   let { studio }: { studio: StudioState } = $props();
@@ -108,7 +108,7 @@
             {/if}
             <span class="who">{f.pilot}</span>
             <span class="meta">
-              {f.date} · {f.site ?? '–'} · {formatAirtime(f.endTime - f.startTime)}
+              {formatDate(f.date)} · {f.site ?? '–'} · {formatAirtime(f.endTime - f.startTime)}
               {#if inStudio}· {m.pilots_add_in_studio()}{/if}
             </span>
           </label>

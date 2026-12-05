@@ -13,6 +13,7 @@
   import { flightRepository } from '#lib/storage';
   import { originalOf } from '#lib/storage/importFlights';
   import { flash, scrollToSelector, sortByName } from '#lib/ui/attention';
+  import { formatDate } from '#lib/ui/format';
 
   type Row = { name: string; format?: string; flight?: Flight; error?: string };
 
@@ -151,7 +152,7 @@
             <td class="muted">{r.format ?? '–'}</td>
             {#if r.flight}
               <td>{r.flight.fixes.length}</td>
-              <td>{r.flight.date}</td>
+              <td>{formatDate(r.flight.date)}</td>
               <td><button onclick={() => download(r.flight!)}>{m.convert_download()}</button></td>
             {:else}
               <td colspan="3" class="error">{r.error}</td>

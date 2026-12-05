@@ -509,7 +509,7 @@ test('a server with the league shows the season leaderboard and the fly days', a
   await expect(page.getByText(/^Scored with analysis/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Fly days' }).click();
-  await expect(page.getByText('2026-07-15')).toBeVisible();
+  await expect(page.getByText('Jul 15, 2026')).toBeVisible();
   await expect(page.getByText('1 flights, 1 pilots')).toBeVisible();
   const link = page.getByRole('link', { name: /Open the flights of 2026-07-15/ });
   const real = new URL((await link.getAttribute('href'))!, 'http://x').searchParams.get('key')!;

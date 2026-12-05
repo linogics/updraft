@@ -4,6 +4,7 @@
   import { m } from '#lib/paraglide/messages';
   import type { FlyDay } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
+  import { formatDate } from '#lib/ui/format';
 
   /** Flights of the same day and site, grouped by the server. */
   let { clubId }: { clubId: string } = $props();
@@ -53,7 +54,7 @@
     {@const site = d.site || m.club_fly_days_no_site()}
     <li>
       <span class="what">
-        <strong>{d.date}</strong>
+        <strong>{formatDate(d.date)}</strong>
         <span>{site}</span>
         <span class="muted">
           {m.club_fly_days_stats({

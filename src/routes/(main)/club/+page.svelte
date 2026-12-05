@@ -23,7 +23,7 @@
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
   import { saveFile } from '#lib/storage/backup';
   import { syncClient } from '#lib/sync/client.svelte';
-  import { formatAirtime, formatNumber } from '#lib/ui/format';
+  import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
   import { tagColor } from '#lib/ui/tagColor';
   import { formatDistance } from '#lib/ui/units';
   import { leagueLabel } from '#lib/xc/leagues';
@@ -308,7 +308,7 @@
                       <button class="link" onclick={() => showFlightsOf(r.owner)}>{r.pilot}</button>
                     {/if}{#if mine.has(r.owner)}<em>{m.club_you()}</em>{/if}
                   </span>
-                  {#if e}<span class="muted">{e.stats.date}</span>{/if}
+                  {#if e}<span class="muted">{formatDate(e.stats.date)}</span>{/if}
                 </span>
                 <strong>{formatCategory(cat, r.value, u)}</strong>
               </li>
@@ -379,7 +379,7 @@
                 </button>
               {/if}
             </td>
-            <td>{e.stats.date}</td>
+            <td>{formatDate(e.stats.date)}</td>
             <td class="muted hide">{e.stats.site ?? '–'}</td>
             <td class="num">{formatAirtime(e.stats.durationS * 1000)}</td>
             <td class="num hide">{formatDistance(e.stats.freeDistanceKm * 1000, u)}</td>
