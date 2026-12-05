@@ -81,7 +81,7 @@ jobs:
       - name: Seed pilots and a club
         run: node scripts/seed-contract.mjs --url http://localhost:8090 >> "$GITHUB_ENV"
       - name: Contract suite
-        run: npx svelte-kit sync && npm run contract -- --url http://localhost:8090 --token "$T1" --token2 "$T2" --club "$CLUB"
+        run: npx svelte-kit sync && npm run contract -- --url http://localhost:8090 --token="$T1" --token2="$T2" --club "$CLUB"
       - name: Server logs
         if: failure()
         run: docker logs pb

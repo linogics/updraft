@@ -20,7 +20,7 @@
   } as const;
 </script>
 
-<TopBar title={m.home_studio_title()}>
+<TopBar title={m.home_studio_title()} compact>
   {#snippet center()}
     <div class="group" role="group" aria-label={m.toolbar_layout()}>
       {#each LAYOUTS as l (l)}
@@ -28,11 +28,15 @@
       {/each}
     </div>
 
-    <div class="group" role="group" aria-label={m.toolbar_camera()}>
+    <div class="group wide" role="group" aria-label={m.toolbar_camera()}>
       {#each CAMERA_MODES as c (c)}
         <button aria-pressed={studio.camera === c} onclick={() => (studio.camera = c)}>{CAMERA_LABELS[c]()}</button>
       {/each}
     </div>
+    <!-- The segmented control is too wide for a phone, so a select takes its place there. -->
+    <select class="narrow" aria-label={m.toolbar_camera()} bind:value={studio.camera}>
+      {#each CAMERA_MODES as c (c)}<option value={c}>{CAMERA_LABELS[c]()}</option>{/each}
+    </select>
   {/snippet}
   {#snippet actions()}
     <HistoryButtons {history} />
@@ -43,6 +47,18 @@
 <style>
   .group {
     display: flex;
+  }
+  .narrow {
+    display: none;
+    text-transform: capitalize;
+  }
+  @media (max-width: 800px) {
+    .wide {
+      display: none;
+    }
+    .narrow {
+      display: block;
+    }
   }
   .group button {
     border-radius: 0;

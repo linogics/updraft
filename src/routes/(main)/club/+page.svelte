@@ -274,7 +274,8 @@
   {#if !syncClient.ready || loading}
     <p class="muted" role="status">{m.club_loading()}</p>
   {:else if !syncClient.hasClub}
-    <p class="muted">{m.home_club_signin()}</p>
+    <p class="muted">{m.club_about()}</p>
+    <p class="muted"><a href="/">{m.club_about_link()}</a></p>
   {:else if !clubs.length}
     <p class="muted">{m.club_none()}</p>
   {:else if view === 'manage' && club}

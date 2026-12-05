@@ -4,6 +4,7 @@
   import { beforeNavigate, replaceState } from '$app/navigation';
 
   import HistoryButtons from '#lib/components/HistoryButtons.svelte';
+  import NavRail from '#lib/components/NavRail.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import PlanPanelsMenu from '#lib/components/plan/PlanPanelsMenu.svelte';
   import PlanMap from '#lib/components/PlanMap.svelte';
@@ -263,11 +264,15 @@
 />
 
 <div class="page" style:--sidebar="{planSidebar.open ? planSidebar.width : 0}px">
+  <aside class="rail"><NavRail view="plan" /></aside>
+
   <!-- Below 800px the drawer bar shows the same top bar next to its menu button. -->
   <header class="top">{@render topbar()}</header>
 
   <div class="sidebar" class:closed={!planSidebar.open}>
     <SideDrawer label={m.plan_title()} bar={topbar}>
+      <!-- Below 800px the rail has no column, so it opens in this drawer. -->
+      <div class="phone-rail"><NavRail view="plan" /></div>
       <div class="side">
         <p class="hint">{m.plan_hint()}</p>
 
@@ -392,15 +397,26 @@
 <style>
   .page {
     display: grid;
-    grid-template-columns: var(--sidebar) auto minmax(0, 1fr);
+    grid-template-columns: auto var(--sidebar) auto minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     height: 100dvh;
   }
+  .rail {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+  .phone-rail {
+    display: none;
+  }
   .top {
-    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-column: 2 / -1;
     border-bottom: 1px solid var(--border);
   }
   .sidebar {
+    grid-row: 2;
     min-width: 0;
     overflow: hidden;
   }
@@ -415,12 +431,14 @@
     }
   }
   .handle {
+    grid-row: 2;
     display: flex;
   }
   .handle > :global(*) {
     flex: 1;
   }
   .mapbox {
+    grid-row: 2;
     position: relative;
     min-height: 0;
     min-width: 0;
@@ -515,8 +533,18 @@
       visibility: visible;
     }
     .handle,
+    .rail,
     .top {
       display: none;
+    }
+    .phone-rail {
+      display: block;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar,
+    .handle,
+    .mapbox {
+      grid-row: auto;
     }
   }
 </style>

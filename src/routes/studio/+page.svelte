@@ -11,7 +11,9 @@
   import CesiumView from '#lib/components/CesiumView.svelte';
   import LoadScreen from '#lib/components/LoadScreen.svelte';
   import MiniMap from '#lib/components/MiniMap.svelte';
+  import NavRail from '#lib/components/NavRail.svelte';
   import PlayerBar from '#lib/components/PlayerBar.svelte';
+  import SideDrawer from '#lib/components/SideDrawer.svelte';
   import Splitter from '#lib/components/Splitter.svelte';
   import Dock from '#lib/components/studio/Dock.svelte';
   import { panelStatus } from '#lib/components/studio/panelActions.svelte';
@@ -306,7 +308,12 @@
     style:--chart="{layout.sizes.bottom}px"
     style:--split="{layout.sizes.split * 100}%"
   >
+    <!-- Below 800px the drawer bar shows the same toolbar next to its menu button. -->
     <header><Toolbar {studio} {history} /></header>
+
+    <SideDrawer label={m.home_tools()} bar={toolbar} inertTarget={() => document.querySelector('.app > .views')}>
+      <NavRail view="studio" />
+    </SideDrawer>
 
     <Dock dock="left" {studio} ids={layout.docks.left} />
 
@@ -424,20 +431,35 @@
   <LoadScreen {steps} {step} />
 {/if}
 
+{#snippet toolbar()}
+  <Toolbar {studio} {history} />
+{/snippet}
+
 <style>
   /* Editor layout: outliner | viewport | inspector over a full-width timeline. Splitters are the gutters. */
   .app {
     display: grid;
-    grid-template-columns: var(--outliner) auto minmax(0, 1fr) auto var(--side);
+    grid-template-columns: auto var(--outliner) auto minmax(0, 1fr) auto var(--side);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'header header header header header'
-      'outliner ohandle views vhandle aside'
-      'fhandle fhandle fhandle fhandle fhandle'
-      'footer footer footer footer footer';
+      'rail header header header header header'
+      'rail outliner ohandle views vhandle aside'
+      'rail fhandle fhandle fhandle fhandle fhandle'
+      'rail footer footer footer footer footer';
     height: 100vh;
     height: 100dvh;
-    padding: 0 var(--space-2) var(--space-2);
+    padding: 0 var(--space-2) var(--space-2) 0;
+  }
+  .app > :global(.drawer) {
+    grid-area: rail;
+  }
+  @media (min-width: 801px) {
+    .app > :global(.drawer) {
+      margin-right: var(--space-2);
+    }
+  }
+  .app > :global(.bar) {
+    grid-area: header;
   }
   .panel {
     background: var(--surface);
@@ -608,6 +630,10 @@
       grid-template-areas: 'header' 'views' 'footer' 'outliner' 'aside';
       row-gap: var(--space-2);
       height: auto;
+      padding-left: var(--space-2);
+    }
+    header {
+      display: none;
     }
     .app[data-layout='split'] .views {
       flex-direction: column;

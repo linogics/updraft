@@ -12,7 +12,18 @@
   import Logo from './Logo.svelte';
   import Popover from './Popover.svelte';
 
-  let { title, center, actions }: { title: string; center?: Snippet; actions?: Snippet } = $props();
+  let {
+    title,
+    center,
+    actions,
+    compact = false
+  }: {
+    title: string;
+    center?: Snippet;
+    actions?: Snippet;
+    /** On a phone, drop the logo and title so the controls share one row. The menu drawer shows both. */
+    compact?: boolean;
+  } = $props();
 
   // Each language is named in itself.
   const LOCALES: { id: Locale; name: string }[] = [
@@ -31,9 +42,9 @@
 
 <svelte:document onfullscreenchange={() => (fullscreen = !!document.fullscreenElement)} />
 
-<div class="topbar">
+<div class="topbar" class:compact>
   <div class="start">
-    <Logo />
+    <span class="logo"><Logo /></span>
     <span class="title">{title}</span>
   </div>
 
@@ -95,6 +106,13 @@
     color: var(--muted);
     font-size: var(--text-md);
   }
+  /* The nav rail carries the logo on wide screens. */
+  @media (min-width: 801px) {
+    .logo,
+    .title::before {
+      display: none;
+    }
+  }
   .title::before {
     content: '/';
     margin-inline-end: var(--space-3);
@@ -130,6 +148,21 @@
     .center {
       flex-basis: 100%;
       order: 3;
+    }
+  }
+  @media (max-width: 800px) {
+    .compact .start {
+      display: none;
+    }
+    .compact .end {
+      gap: var(--space-1);
+    }
+    .compact .center {
+      flex: 1 1 0;
+      flex-basis: auto;
+      order: 0;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
     }
   }
   /* A link that looks like the neighbouring icon buttons. */
