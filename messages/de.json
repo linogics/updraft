@@ -36,7 +36,6 @@
   "backup_bad_manual": "Das Backup enthält einen fehlerhaften manuellen Eintrag.",
   "backup_bad_plugins": "Das Backup enthält eine fehlerhafte Plugin-Liste.",
   "backup_bad_route": "Das Backup enthält fehlerhafte gespeicherte Pläne.",
-  "backup_confirm_replace": "Alle Flüge, Kamera-Keys und Einstellungen in diesem Browser ersetzen?",
   "backup_export": "Backup exportieren",
   "backup_exported": "{count} Flüge exportiert.",
   "backup_heading": "Backup",
@@ -436,7 +435,6 @@
   "logbook_col_xc_type": "XC-Typ",
   "logbook_column_main": "Hauptspalte",
   "logbook_column_side": "Seitenspalte",
-  "logbook_confirm_delete": "Den Flug von {pilot} am {date} löschen?",
   "logbook_delete_aria": "{pilot}, {date} löschen",
   "logbook_duration_min": "Dauer (Min.)",
   "logbook_edit_aria": "{pilot}, {date} bearbeiten",
@@ -977,5 +975,13 @@
   "logbook_remove_demo": "Demo-Flüge entfernen",
   "logbook_demo_removed": "{count} Demo-Flüge entfernt.",
   "logbook_chart_peak": "Spitze {value}",
-  "logbook_add_files": "Dateien hinzufügen"
+  "logbook_add_files": "Dateien hinzufügen",
+  "sync_error_not_address": "Das ist keine Webadresse.",
+  "sync_error_unreachable": "Unter dieser Adresse hat kein updraft-Server geantwortet. Prüfe die Adresse und deine Verbindung.",
+  "sync_error_not_updraft": "Etwas hat geantwortet, aber es ist kein updraft-Server.",
+  "logbook_deleted": "Flug von {pilot} am {date} gelöscht.",
+  "common_undo": "Rückgängig",
+  "backup_replace_title": "Flüge ersetzen?",
+  "backup_replace_text": "{local} Flüge auf diesem Gerät durch die {backup} aus dem Backup ersetzen? Kamerapfade, Layouts und Einstellungen werden ebenfalls ersetzt.",
+  "backup_export_first": "Zuerst Backup exportieren"
 }

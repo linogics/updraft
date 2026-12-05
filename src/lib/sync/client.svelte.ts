@@ -7,6 +7,7 @@ import { flightRepository } from '#lib/storage';
 import { saveJson } from '#lib/storage/backup';
 import type { IndexedDbFlightRepository } from '#lib/storage/indexeddb';
 
+import { addressError, probeError } from './address';
 import { SessionStore, signInWithPopup, type StoredSession } from './api/auth';
 import {
   ApiError,
@@ -227,11 +228,20 @@ export class SyncClient {
     return this.started;
   }
 
-  /** Saves the server as the user's choice and asks it how to sign in. */
+  /** Asks the server first and saves it as the user's choice only when it answers like an updraft server. */
   async connect(input: SyncConfig): Promise<void> {
+    this.error = null;
+    const bad = addressError(input.url);
     const config = parseSyncConfig(input);
-    if (!config) {
-      this.error = 'The server address is not valid.';
+    if (bad || !config) {
+      this.error = bad ?? m.sync_error_not_address();
+      return;
+    }
+
+    try {
+      await new SyncApi({ ...this.apiOpts, url: config.url }).capabilities();
+    } catch (e) {
+      this.error = probeError(e);
       return;
     }
 

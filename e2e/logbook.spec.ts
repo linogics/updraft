@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
+import type { Page } from '@playwright/test';
+
 import { expect, test } from './fixtures';
 
 test('panels move between columns, persist and reset', async ({ page }) => {
@@ -165,4 +167,74 @@ test('the filter panel closes on Escape and number fields show a placeholder', a
 
   await page.keyboard.press('Escape');
   await expect(km).toBeHidden();
+});
+
+const day = Date.UTC(2025, 5, 1);
+const fixes = Array.from({ length: 30 }, (_, i) => ({
+  t: day + i * 10_000,
+  lat: 47 + i * 0.0005,
+  lon: 8 + i * 0.0005,
+  alt: 1000 + i * 5
+}));
+const flight = (id: string, pilot: string) => ({
+  id,
+  sourceName: `${id}.igc`,
+  pilot,
+  glider: 'G',
+  site: 'S',
+  date: '2025-06-01',
+  fixes
+});
+
+async function restore(page: Page, flights: ReturnType<typeof flight>[], mode: RegExp) {
+  const backup = { app: 'updraft', version: 1, exportedAt: '', flights, manual: [], cameraPaths: [], prefs: {} };
+  const toggle = page.getByRole('button', { name: 'Backup', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+  await page
+    .getByText('Import backup')
+    .locator('..')
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await page.getByRole('button', { name: mode }).click();
+}
+
+test('deleting a flight can be undone, and runs after the toast ends', async ({ page }) => {
+  await page.goto('/');
+  await restore(page, [flight('a', 'Pilot Undo'), flight('b', 'Pilot Gone')], /^Merge with this browser/);
+  await page.reload();
+  const row = (name: string) => page.getByRole('checkbox', { name: new RegExp(`^Select ${name}`) });
+  await expect(row('Pilot Undo')).toBeVisible();
+
+  await page.getByRole('button', { name: /^Actions for Pilot Undo/ }).click();
+  await page.getByRole('menuitem', { name: /^Delete Pilot Undo/ }).click();
+  await expect(row('Pilot Undo')).toHaveCount(0);
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await expect(row('Pilot Undo')).toBeVisible();
+
+  await page.getByRole('button', { name: /^Actions for Pilot Gone/ }).click();
+  await page.getByRole('menuitem', { name: /^Delete Pilot Gone/ }).click();
+  await expect(row('Pilot Gone')).toHaveCount(0);
+  // The delete runs when the toast ends.
+  await expect(page.getByRole('status').getByRole('button', { name: 'Undo' })).toBeHidden({ timeout: 12_000 });
+  await page.reload();
+  await expect(row('Pilot Undo')).toBeVisible();
+  await expect(row('Pilot Gone')).toHaveCount(0);
+});
+
+test('replace asks with the counts and offers an export first', async ({ page }) => {
+  await page.goto('/');
+  await restore(page, [flight('a', 'Pilot One'), flight('b', 'Pilot Two')], /^Merge with this browser/);
+  await page.reload();
+
+  await restore(page, [flight('c', 'Pilot Three')], /^Replace everything/);
+  const dialog = page.getByRole('dialog', { name: 'Replace flights?' });
+  await expect(dialog).toContainText('Replace 2 flights on this device with the 1 in the backup?');
+
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Export backup first' }).click();
+  await download;
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Replace everything' }).click();
+  await expect(page.getByText(/Restored 1 flights/)).toBeVisible();
 });

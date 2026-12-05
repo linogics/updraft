@@ -56,7 +56,24 @@ test('says so when the server does not speak v2', async ({ page }) => {
   await sync.getByLabel('Server address').fill(SERVER);
   await sync.getByRole('button', { name: 'Connect' }).click();
 
-  await expect(sync.getByRole('alert')).toHaveText('This server does not speak the updraft sync API.');
+  await expect(sync.getByRole('alert')).toHaveText('Something answered, but it is not an updraft server.');
+});
+
+test('explains an address that is no web address or does not answer, and stores neither', async ({ page }) => {
+  await page.route('http://localhost:9/**', (route) => route.abort());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sync', exact: true }).click();
+  const sync = page.getByRole('region', { name: 'Sync' });
+
+  await sync.getByLabel('Server address').fill('not an address');
+  await sync.getByRole('button', { name: 'Connect' }).click();
+  await expect(sync.getByRole('alert')).toHaveText('That is not a web address.');
+
+  await sync.getByLabel('Server address').fill('http://localhost:9');
+  await sync.getByRole('button', { name: 'Connect' }).click();
+  await expect(sync.getByRole('alert')).toContainText('No updraft server answered at this address.');
+  await expect(sync.getByRole('alert')).not.toContainText('Failed to fetch');
+  expect(await page.evaluate(() => localStorage.getItem('syncConfig'))).toBeNull();
 });
 
 test('creates an account on a server that allows signup', async ({ page }) => {

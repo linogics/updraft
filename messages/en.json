@@ -36,7 +36,6 @@
   "backup_bad_manual": "The backup contains a broken manual entry.",
   "backup_bad_plugins": "The backup contains a broken plugin list.",
   "backup_bad_route": "The backup contains broken saved plans.",
-  "backup_confirm_replace": "Replace all flights, camera keys and settings in this browser?",
   "backup_export": "Export backup",
   "backup_exported": "Exported {count} flights.",
   "backup_heading": "Backup",
@@ -436,7 +435,6 @@
   "logbook_col_xc_type": "XC type",
   "logbook_column_main": "main column",
   "logbook_column_side": "side column",
-  "logbook_confirm_delete": "Delete the flight of {pilot} on {date}?",
   "logbook_delete_aria": "Delete {pilot}, {date}",
   "logbook_duration_min": "Duration (min)",
   "logbook_edit_aria": "Edit {pilot}, {date}",
@@ -977,5 +975,13 @@
   "logbook_remove_demo": "Remove demo flights",
   "logbook_demo_removed": "Removed {count} demo flights.",
   "logbook_chart_peak": "Peak {value}",
-  "logbook_add_files": "Add files"
+  "logbook_add_files": "Add files",
+  "sync_error_not_address": "That is not a web address.",
+  "sync_error_unreachable": "No updraft server answered at this address. Check the address and your connection.",
+  "sync_error_not_updraft": "Something answered, but it is not an updraft server.",
+  "logbook_deleted": "Flight of {pilot} on {date} deleted.",
+  "common_undo": "Undo",
+  "backup_replace_title": "Replace flights?",
+  "backup_replace_text": "Replace {local} flights on this device with the {backup} in the backup? Camera paths, layouts and settings are replaced too.",
+  "backup_export_first": "Export backup first"
 }

@@ -76,7 +76,8 @@ describe('SyncClient', () => {
 
     await bad.connect(CONFIG);
 
-    expect(bad.error).toBe('This server does not speak the updraft sync API.');
+    expect(bad.error).toBe('Something answered, but it is not an updraft server.');
+    expect(bad.config).toBeNull();
     expect(bad.session).toBeNull();
     expect(client.error).toBeNull();
   });

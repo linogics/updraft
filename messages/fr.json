@@ -36,7 +36,6 @@
   "backup_bad_manual": "La sauvegarde contient une saisie manuelle défectueuse.",
   "backup_bad_plugins": "La sauvegarde contient une liste de plugins défectueuse.",
   "backup_bad_route": "La sauvegarde contient des plans enregistrés défectueux.",
-  "backup_confirm_replace": "Remplacer tous les vols, images clés caméra et réglages de ce navigateur ?",
   "backup_export": "Exporter la sauvegarde",
   "backup_exported": "{count} vols exportés.",
   "backup_heading": "Sauvegarde",
@@ -436,7 +435,6 @@
   "logbook_col_xc_type": "Type XC",
   "logbook_column_main": "colonne principale",
   "logbook_column_side": "colonne latérale",
-  "logbook_confirm_delete": "Supprimer le vol de {pilot} du {date} ?",
   "logbook_delete_aria": "Supprimer {pilot}, {date}",
   "logbook_duration_min": "Durée (min)",
   "logbook_edit_aria": "Modifier {pilot}, {date}",
@@ -977,5 +975,13 @@
   "logbook_remove_demo": "Retirer les vols de démonstration",
   "logbook_demo_removed": "{count} vols de démonstration retirés.",
   "logbook_chart_peak": "Pic {value}",
-  "logbook_add_files": "Ajouter des fichiers"
+  "logbook_add_files": "Ajouter des fichiers",
+  "sync_error_not_address": "Ce n'est pas une adresse web.",
+  "sync_error_unreachable": "Aucun serveur updraft n'a répondu à cette adresse. Vérifiez l'adresse et votre connexion.",
+  "sync_error_not_updraft": "Quelque chose a répondu, mais ce n'est pas un serveur updraft.",
+  "logbook_deleted": "Vol de {pilot} le {date} supprimé.",
+  "common_undo": "Annuler",
+  "backup_replace_title": "Remplacer les vols ?",
+  "backup_replace_text": "Remplacer les {local} vols de cet appareil par les {backup} de la sauvegarde ? Les trajets de caméra, les dispositions et les réglages sont aussi remplacés.",
+  "backup_export_first": "Exporter d'abord la sauvegarde"
 }
