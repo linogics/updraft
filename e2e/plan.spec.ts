@@ -251,7 +251,7 @@ test('the planner top bar shows the title, undo, the route actions and a languag
     await expect(bar.getByRole('button', { name })).toBeVisible();
   }
 
-  await expect(bar.getByRole('link', { name: /^Help/ })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Help' })).toBeVisible();
   await bar.getByRole('button', { name: 'Language' }).click();
   await expect(page.getByRole('button', { name: 'Deutsch' })).toBeVisible();
 });

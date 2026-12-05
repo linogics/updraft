@@ -29,7 +29,10 @@ test('the logbook top bar shows the title and a language menu', async ({ page })
   await page.goto('/');
   const bar = page.locator('header.top');
   await expect(bar.getByText('Logbook')).toBeVisible();
-  await expect(bar.getByRole('link', { name: /^Help/ })).toBeVisible();
+  await bar.getByRole('button', { name: 'Help' }).click();
+  await expect(bar.getByText('Close the filter panel')).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Full help' })).toHaveAttribute('target', '_blank');
+  await page.keyboard.press('Escape');
   await bar.getByRole('button', { name: 'Language' }).click();
   await expect(page.getByRole('button', { name: 'Deutsch' })).toBeVisible();
 });
@@ -237,4 +240,11 @@ test('replace asks with the counts and offers an export first', async ({ page })
 
   await dialog.getByRole('button', { name: 'Replace everything' }).click();
   await expect(page.getByText(/Restored 1 flights/)).toBeVisible();
+});
+
+test('an unknown page shows a themed 404 with a way back', async ({ page }) => {
+  await page.goto('/does-not-exist');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to logbook' }).click();
+  await expect(page).toHaveURL('/');
 });

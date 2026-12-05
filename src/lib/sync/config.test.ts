@@ -60,6 +60,9 @@ describe('preset and override', () => {
     );
     expect(await fetchPreset()).toBeNull();
 
+    answer({});
+    expect(await fetchPreset()).toBeNull();
+
     answer({ sync: { url: 'http://evil.example' } });
     expect(await fetchPreset()).toBeNull();
 

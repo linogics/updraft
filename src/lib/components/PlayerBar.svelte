@@ -7,7 +7,13 @@
 </script>
 
 <div class="player">
-  <button class="play" onclick={() => studio.toggle()} aria-label={studio.playing ? m.player_pause() : m.player_play()}>
+  <button
+    class="play"
+    onclick={() => studio.toggle()}
+    aria-label={studio.playing ? m.player_pause() : m.player_play()}
+    title="{studio.playing ? m.player_pause() : m.player_play()} (Space)"
+    aria-keyshortcuts="Space"
+  >
     {studio.playing ? '❚❚' : '▶'}
   </button>
   <select bind:value={studio.speed} aria-label={m.player_speed()}>
