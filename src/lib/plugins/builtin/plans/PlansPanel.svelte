@@ -150,17 +150,19 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: var(--space-1);
   }
   li {
     display: flex;
     gap: var(--space-1);
     align-items: stretch;
+    border-bottom: 1px solid var(--border);
   }
   li[aria-current='true'] .open {
     border-color: var(--accent, currentColor);
   }
+  /* Flat rows split by rules, no card inside the panel. */
   .open {
+    background: none;
     flex: 1;
     min-width: 0;
     display: grid;

@@ -100,7 +100,7 @@
 {:else if panels.length}
   <svelte:element
     this={dock === 'left' ? 'nav' : 'aside'}
-    class="side panel"
+    class="side"
     aria-label={sideLabel}
     hidden={!open}
     data-dock={dock}
@@ -115,6 +115,7 @@
       {@const collapsed = studioLayout.value.collapsed.includes(p.id)}
       {#if drag.id === p.id}{@render slot()}{/if}
       <section
+        class:folded={collapsed}
         aria-labelledby="panel-title-{p.id}"
         data-panel={p.id}
         data-lifted={drag.id === p.id ? '' : undefined}
@@ -143,27 +144,29 @@
           </h3>
           {@render actions(p, i)}
         </header>
-        {#if !collapsed}<PanelHost panel={p} {studio} />{/if}
+        {#if !collapsed}<div class="body"><PanelHost panel={p} {studio} /></div>{/if}
       </section>
     {/each}
   </svelte:element>
 {/if}
 
 <style>
-  .panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-  }
   .side {
     position: relative;
     overflow-y: auto;
     padding: var(--space-3);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: var(--space-5);
+    gap: var(--space-3);
   }
+  .side > section {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+
   .side[hidden],
   .tabs[hidden],
   .chart[hidden] {
@@ -173,7 +176,14 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    margin-bottom: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+  }
+  section:not(.folded) > header {
+    border-bottom: 1px solid var(--border);
+  }
+  .body {
+    min-width: 0;
+    padding: var(--space-2);
   }
   header h3 {
     flex: 1;
@@ -220,6 +230,24 @@
   }
   .grip:hover {
     color: var(--text);
+  }
+  /* Chrome is quiet until the panel is used. Touch has no hover, so it stays visible there. */
+  .grip,
+  header :global(.trigger),
+  .tab :global(.trigger) {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+  section:is(:hover, :focus-within) :is(.grip, header :global(.trigger)),
+  .tab:is(:hover, :focus-within) :global(.trigger) {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .grip,
+    header :global(.trigger),
+    .tab :global(.trigger) {
+      opacity: 1;
+    }
   }
   /* The 28px control height only pays off for touch, on desktop it pushes the title row down. */
   @media (pointer: fine) {
