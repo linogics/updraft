@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { Map as MapLibreMap } from 'maplibre-gl';
+  import { type Map as MapLibreMap, Marker } from 'maplibre-gl';
   import { onDestroy } from 'svelte';
 
   import { announce } from '#lib/components/studio/panelActions.svelte';
-  import { matchSites, type Place, searchPlaces, siteEntries, type SiteEntry } from '#lib/map/placeSearch';
+  import { matchSites, type Place, placeView, searchPlaces, siteEntries, type SiteEntry } from '#lib/map/placeSearch';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
   import { flightRepository } from '#lib/storage';
@@ -20,6 +20,8 @@
   let known: SiteEntry[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let abort: AbortController | undefined;
+  let pulse: Marker | undefined;
+  let pulseTimer: ReturnType<typeof setTimeout> | undefined;
   const listId = 'place-search-list';
 
   const options = $derived([...sites, ...places]);
@@ -67,12 +69,30 @@
     announce(options.length ? m.place_search_count({ count: options.length }) : m.place_search_none());
   }
 
+  function clearPulse() {
+    clearTimeout(pulseTimer);
+    pulse?.remove();
+    pulse = undefined;
+  }
+
+  function showPulse(center: [number, number]) {
+    clearPulse();
+    const el = document.createElement('div');
+    el.className = 'place-pulse';
+    pulse = new Marker({ element: el }).setLngLat(center).addTo(map);
+    pulseTimer = setTimeout(clearPulse, 3000);
+  }
+
   async function pick(o: Option) {
     open = false;
     if (o.kind === 'site') {
       try {
         const fix = (await flightRepository.get(o.site.id))?.fixes[0];
-        if (fix) map.flyTo({ center: [fix.lon, fix.lat], zoom: 13 });
+        if (fix) {
+          const center: [number, number] = [fix.lon, fix.lat];
+          map.flyTo({ center, zoom: 13 });
+          showPulse(center);
+        }
       } catch {
         // The flight is gone: nothing to show.
       }
@@ -80,16 +100,9 @@
       return;
     }
 
-    const { lat, lon, extent } = o.place;
-    if (extent) {
-      map.fitBounds(
-        [
-          [extent[0], extent[3]],
-          [extent[2], extent[1]]
-        ],
-        { padding: 60 }
-      );
-    } else map.flyTo({ center: [lon, lat], zoom: 12 });
+    const view = placeView(map, o.place);
+    map.flyTo(view);
+    showPulse(view.center);
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -111,7 +124,10 @@
     }
   }
 
-  onDestroy(reset);
+  onDestroy(() => {
+    reset();
+    clearPulse();
+  });
 </script>
 
 <search class="place-search">
@@ -225,6 +241,29 @@
     input,
     li[role='option'] {
       min-height: 44px;
+    }
+  }
+
+  /* The marker element lives outside this component, so the rules must be global. */
+  :global(.place-pulse) {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--primary) 30%, transparent);
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.place-pulse) {
+      animation: place-pulse 1s ease-out infinite;
+    }
+  }
+  @keyframes place-pulse {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 60%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 24px transparent;
     }
   }
 </style>

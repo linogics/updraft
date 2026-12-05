@@ -108,6 +108,7 @@
   }
   .end {
     display: flex;
+    grid-column: 3;
     justify-self: end;
     gap: var(--space-2);
   }

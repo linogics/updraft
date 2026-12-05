@@ -19,7 +19,10 @@
   let addDialog: AddPluginDialog;
   let addButton = $state<HTMLButtonElement>();
 
+  let formatsOpen = $state(false);
+
   function onadded(e: PluginEntry) {
+    formatsOpen = true;
     flash(addButton);
     announce(m.plugin_added({ name: e.name }));
     return scrollToSelector(`[data-id="${CSS.escape(e.id)}"]`);
@@ -160,30 +163,32 @@
   {/if}
 
   <section class="formats" aria-labelledby="formats-title">
-    <h2 id="formats-title">{m.convert_formats()}</h2>
-    <ul>
-      {#each sortByName(converters(), (c) => c.label) as c (c.id)}
-        <li data-id={c.id}>
-          <strong>{c.label}</strong>
-          <span class="muted">{c.extensions.map((e) => `.${e}`).join(', ')}</span>
-          <span class="muted">
-            {[c.canRead && m.convert_reads(), c.canWrite && m.convert_writes()].filter(Boolean).join(', ')}
-          </span>
-          {#if builtIn.has(c.id)}
-            <span class="badge">{m.convert_builtin()}</span>
-          {:else}
-            <button
-              type="button"
-              aria-label={m.plugin_uninstall_label({ name: c.label })}
-              onclick={() => removePlugin(c.id)}
-            >
-              {m.plugin_uninstall()}
-            </button>
-          {/if}
-        </li>
-      {/each}
-    </ul>
-    <button bind:this={addButton} type="button" onclick={() => addDialog.open()}>{m.convert_add_format()}</button>
+    <details bind:open={formatsOpen}>
+      <summary><h2 id="formats-title">{m.convert_formats()}</h2></summary>
+      <ul>
+        {#each sortByName(converters(), (c) => c.label) as c (c.id)}
+          <li data-id={c.id}>
+            <strong>{c.label}</strong>
+            <span class="muted">{c.extensions.map((e) => `.${e}`).join(', ')}</span>
+            <span class="muted">
+              {[c.canRead && m.convert_reads(), c.canWrite && m.convert_writes()].filter(Boolean).join(', ')}
+            </span>
+            {#if builtIn.has(c.id)}
+              <span class="badge">{m.convert_builtin()}</span>
+            {:else}
+              <button
+                type="button"
+                aria-label={m.plugin_uninstall_label({ name: c.label })}
+                onclick={() => removePlugin(c.id)}
+              >
+                {m.plugin_uninstall()}
+              </button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+      <button bind:this={addButton} type="button" onclick={() => addDialog.open()}>{m.convert_add_format()}</button>
+    </details>
   </section>
 </div>
 
@@ -239,12 +244,16 @@
     padding: 6px var(--space-2);
     border-bottom: 1px solid var(--border);
   }
-  .formats {
+  .formats details {
     display: grid;
     justify-items: start;
     gap: var(--space-2);
   }
+  summary {
+    cursor: pointer;
+  }
   h2 {
+    display: inline;
     margin: 0;
     font-size: var(--text-lg);
   }

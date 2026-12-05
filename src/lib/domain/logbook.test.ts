@@ -6,6 +6,7 @@ import {
   filterFlights,
   filterFromQuery,
   filterToQuery,
+  hasExtraFilter,
   monthly,
   NO_FILTER,
   totals,
@@ -177,5 +178,23 @@ describe('logbook filter', () => {
     const q = new URLSearchParams('from=yesterday&to=2026-1-1&km=abc&min=-4');
     expect(filterFromQuery(q)).toEqual(NO_FILTER);
     expect(filterFromQuery(new URLSearchParams('km=Infinity')).minKm).toBe(0);
+  });
+});
+
+describe('hasExtraFilter', () => {
+  it('ignores the search text and spots every other field', () => {
+    expect(hasExtraFilter({ ...NO_FILTER, q: 'alps' })).toBe(false);
+    expect(hasExtraFilter(NO_FILTER)).toBe(false);
+    for (const f of [
+      { from: '2026-01-01' },
+      { to: 'x' },
+      { site: 'x' },
+      { glider: 'x' },
+      { tag: 'x' },
+      { minKm: 5 },
+      { minMin: 5 }
+    ]) {
+      expect(hasExtraFilter({ ...NO_FILTER, ...f })).toBe(true);
+    }
   });
 });
