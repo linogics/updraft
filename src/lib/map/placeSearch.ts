@@ -1,3 +1,5 @@
+import type { Map as MapLibreMap } from 'maplibre-gl';
+
 import type { FlightSummary } from '#lib/storage';
 
 /** The static site has no server config, so the geocoder address is a constant. */
@@ -68,4 +70,21 @@ export function siteEntries(summaries: Pick<FlightSummary, 'id' | 'site' | 'manu
 export function matchSites(entries: SiteEntry[], q: string, limit = 5): SiteEntry[] {
   const needle = q.trim().toLowerCase();
   return entries.filter((e) => e.name.toLowerCase().includes(needle)).slice(0, limit);
+}
+
+/** Centers on the place point, since the extent's center is the admin area's, not the town's. The extent only picks the zoom. */
+export function placeView(
+  map: Pick<MapLibreMap, 'cameraForBounds'>,
+  { lat, lon, extent }: Place
+): { center: [number, number]; zoom: number } {
+  const zoom = extent
+    ? map.cameraForBounds(
+        [
+          [extent[0], extent[3]],
+          [extent[2], extent[1]]
+        ],
+        { padding: 60 }
+      )?.zoom
+    : undefined;
+  return { center: [lon, lat], zoom: zoom ?? 12 };
 }

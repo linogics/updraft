@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { matchSites, photonPlaces, siteEntries } from './placeSearch';
+import { matchSites, photonPlaces, placeView, siteEntries } from './placeSearch';
 
 describe('photonPlaces', () => {
   it('maps features and joins the detail', () => {
@@ -45,5 +45,19 @@ describe('sites', () => {
     const entries = siteEntries(list);
     expect(matchSites(entries, 'ANN')).toEqual([{ name: 'Annecy', id: 'e' }]);
     expect(matchSites(entries, 'a', 1)).toHaveLength(1);
+  });
+});
+
+describe('placeView', () => {
+  const place = { name: 'A', detail: '', lat: 47, lon: 8 };
+  const map = (zoom?: number) => ({ cameraForBounds: () => (zoom === undefined ? undefined : { zoom }) });
+
+  it('centers on the point and takes the zoom from the extent', () => {
+    expect(placeView(map(10.5), { ...place, extent: [7, 48, 9, 46] })).toEqual({ center: [8, 47], zoom: 10.5 });
+  });
+
+  it('falls back to zoom 12 without extent or camera', () => {
+    expect(placeView(map(10), place)).toEqual({ center: [8, 47], zoom: 12 });
+    expect(placeView(map(), { ...place, extent: [7, 48, 9, 46] }).zoom).toBe(12);
   });
 });
