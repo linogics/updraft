@@ -17,6 +17,7 @@ test('converter plugins are added and removed on the converter page', async ({ p
   );
   await page.goto('/convert');
   const formats = page.getByRole('region', { name: 'Formats' });
+  await formats.locator('summary').click();
   await expect(formats.getByRole('listitem').filter({ hasText: '.igc' })).toContainText('Built in');
   await expect(formats.getByRole('button', { name: /^Uninstall/ })).toHaveCount(0);
 
