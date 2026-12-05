@@ -4,10 +4,13 @@
   import Maximize from '@lucide/svelte/icons/maximize';
   import Minimize from '@lucide/svelte/icons/minimize';
   import type { Snippet } from 'svelte';
+  import { page } from '$app/state';
 
   import { HELP_URL } from '#lib/config';
   import { m } from '#lib/paraglide/messages';
   import { getLocale, type Locale, setLocale } from '#lib/paraglide/runtime';
+  import { historyShortcut } from '#lib/state/history.svelte';
+  import { shortcutPage, shortcutsFor } from '#lib/ui/shortcuts';
 
   import Logo from './Logo.svelte';
   import Popover from './Popover.svelte';
@@ -31,6 +34,8 @@
     { id: 'de', name: 'Deutsch' },
     { id: 'fr', name: 'Français' }
   ];
+
+  const shortcuts = $derived(shortcutsFor(shortcutPage(page.route.id), historyShortcut(false), historyShortcut(true)));
 
   const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled;
   let fullscreen = $state(false);
@@ -65,9 +70,19 @@
       </ul>
     </Popover>
 
-    <a class="help" href={HELP_URL} target="_blank" rel="noreferrer" aria-label={m.home_help()} title={m.home_help()}>
-      <CircleHelp size={16} aria-hidden="true" />
-    </a>
+    <Popover label={m.home_help()}>
+      {#snippet icon()}<CircleHelp size={16} aria-hidden="true" />{/snippet}
+      <div class="help">
+        <h2>{m.help_shortcuts()}</h2>
+        <dl>
+          {#each shortcuts as s (s.keys)}
+            <dt><kbd>{s.keys}</kbd></dt>
+            <dd>{s.label()}</dd>
+          {/each}
+        </dl>
+        <a href={HELP_URL} target="_blank" rel="noreferrer">{m.help_full()}</a>
+      </div>
+    </Popover>
 
     {#if canFullscreen}
       <button
@@ -165,19 +180,32 @@
       justify-content: flex-start;
     }
   }
-  /* A link that looks like the neighbouring icon buttons. */
   .help {
-    display: inline-flex;
-    align-items: center;
-    padding: 0 var(--space-3);
-    min-height: var(--control-h);
-    border: 1px solid transparent;
-    border-radius: var(--radius);
-    background: var(--btn);
-    color: var(--text);
+    display: grid;
+    gap: var(--space-3);
+    min-width: 260px;
   }
-  .help:hover {
-    background: var(--btn-hi);
+  .help h2 {
+    margin: 0;
+    font-size: var(--text-md);
+  }
+  .help dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+  .help dd {
+    margin: 0;
+    color: var(--muted);
+  }
+  .help kbd {
+    padding: 1px var(--space-2);
+    border: 1px solid var(--border-hi);
+    border-radius: var(--radius);
+    font: inherit;
+    font-size: var(--text-sm);
+    white-space: nowrap;
   }
   .locales {
     display: grid;

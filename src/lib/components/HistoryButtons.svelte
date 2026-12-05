@@ -11,9 +11,21 @@
   const redoLabel = $derived(m.history_redo({ shortcut: historyShortcut(true) }));
 </script>
 
-<button onclick={() => history.undo()} disabled={!history.canUndo} aria-label={undoLabel} title={undoLabel}>
+<button
+  onclick={() => history.undo()}
+  disabled={!history.canUndo}
+  aria-label={undoLabel}
+  title={undoLabel}
+  aria-keyshortcuts="Control+Z Meta+Z"
+>
   <Undo2 size={16} aria-hidden="true" />
 </button>
-<button onclick={() => history.redo()} disabled={!history.canRedo} aria-label={redoLabel} title={redoLabel}>
+<button
+  onclick={() => history.redo()}
+  disabled={!history.canRedo}
+  aria-label={redoLabel}
+  title={redoLabel}
+  aria-keyshortcuts="Control+Shift+Z Control+Y Meta+Shift+Z"
+>
   <Redo2 size={16} aria-hidden="true" />
 </button>
