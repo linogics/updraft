@@ -70,7 +70,8 @@ async function signIn(page: Page) {
 test('shows the club rankings and opens a shared flight read-only', async ({ page }) => {
   const { writes } = await mockClubServer(page);
   await page.goto('/');
-  await expect(page.getByText('Sign in to a server in the logbook to see your club.')).toBeVisible();
+  // Without a server the Club entry stays a link, and its page says why.
+  await expect(page.getByRole('link', { name: /^Club/ })).toHaveAttribute('href', '/club');
   await signIn(page);
 
   await page.getByRole('link', { name: /^Club/ }).click();
