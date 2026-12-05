@@ -18,7 +18,7 @@ import type {
 import type { Viewer } from 'cesium';
 
 import type { BeginCapture } from '#lib/cesium/capture';
-import { type CameraTracks, type CameraView, DEFAULT_TRACKS } from '#lib/domain/cameraPath';
+import { type CameraTracks, type CameraView, clampTracks, DEFAULT_TRACKS } from '#lib/domain/cameraPath';
 import {
   type BasemapId,
   type CameraMode,
@@ -265,7 +265,9 @@ export class StudioState {
   async loadCameraTracks() {
     const ids = this.flights.map((f) => f.flight.id);
     try {
-      this.cameraTracks = await flightRepository.getCameraTracks(ids);
+      // Saved keys outside the flight could not be dragged back, so pull them in.
+      const tracks = await flightRepository.getCameraTracks(ids);
+      this.cameraTracks = this.flights.length ? clampTracks(tracks, this.start, this.end) : tracks;
     } catch (err) {
       console.error('Could not load camera tracks', err);
     }

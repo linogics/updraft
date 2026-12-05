@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Camera from '@lucide/svelte/icons/camera';
+  import Eraser from '@lucide/svelte/icons/eraser';
+
   import {
     CAMERA_PROPS,
     type CameraProp,
@@ -123,11 +126,25 @@
       <option value={d}>{DENSITY_LABELS[d]()}</option>
     {/each}
   </select>
-  <button onclick={capture} disabled={!studio.captureCameraView} title={m.camera_capture_title()}>
-    {m.camera_capture()}
+  <button
+    onclick={capture}
+    disabled={!studio.captureCameraView}
+    aria-label={m.camera_capture()}
+    title={m.camera_capture_title()}
+  >
+    <Camera size={14} aria-hidden="true" />
   </button>
-  <button onclick={clear} title={m.camera_clear_title()}>{m.camera_clear()}</button>
+  <button onclick={clear} aria-label={m.camera_clear()} title={m.camera_clear_title()}>
+    <Eraser size={14} aria-hidden="true" />
+  </button>
 </div>
+
+{#if !active}
+  <div class="cam-row">
+    <span class="muted note">{m.camera_keys_inactive()}</span>
+    <button onclick={() => (studio.camera = 'keys')}>{m.camera_use()}</button>
+  </div>
+{/if}
 
 {#if editor.live.length}
   <div class="cam-row bar" role="group" aria-label={m.camera_selected_keys()}>
@@ -218,19 +235,25 @@
     min-height: 0;
   }
   .cam-row select {
+    flex: none;
     min-width: 72px;
     font-size: var(--text-xs);
     height: 18px;
     padding: 0 2px;
   }
   .cam-row button {
+    flex: none;
     padding: 0 5px;
     font-size: var(--text-xs);
     line-height: 18px;
   }
+  /* Gives way first when the row is tight, so the buttons stay whole. */
   .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 600;
-    margin-right: auto;
   }
   .twirl {
     padding: 0 3px !important;
@@ -294,5 +317,12 @@
   }
   .muted {
     color: var(--muted);
+  }
+  .note {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-left: 6px;
   }
 </style>

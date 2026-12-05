@@ -204,6 +204,30 @@ export function moveKeys(track: PropTrack, times: ReadonlySet<number>, dt: numbe
   return { ...track, keys: sortKeys([...rest, ...moved]) };
 }
 
+/** Pulls keys outside [lo, hi] onto the nearest edge. One key per time stays, the nearest to the range wins. */
+export function clampKeys(track: PropTrack, lo: number, hi: number): PropTrack {
+  if (track.keys.every((k) => k.t >= lo && k.t <= hi)) return track;
+  const inside = track.keys.filter((k) => k.t >= lo && k.t <= hi);
+  const below = track.keys.filter((k) => k.t < lo);
+  const above = track.keys.filter((k) => k.t > hi);
+  const edge = (keys: Key[], t: number) => (keys.length && !inside.some((k) => k.t === t) ? [{ ...keys[0], t }] : []);
+  return {
+    ...track,
+    keys: sortKeys([...edge(below.reverse(), lo), ...inside, ...edge(above, hi)])
+  };
+}
+
+/** clampKeys on every track. Returns the same object when nothing moves. */
+export function clampTracks(tracks: CameraTracks, lo: number, hi: number): CameraTracks {
+  const next = mapTracks(tracks, (tr) => clampKeys(tr, lo, hi));
+  return CAMERA_PROPS.every((p) => next[p] === tracks[p]) ? tracks : next;
+}
+
+/** Limits a time shift so keys at the given times stay in [lo, hi]. Keys already outside may only move toward it. */
+export function clampShift(times: number[], dt: number, lo: number, hi: number): number {
+  return Math.min(Math.max(dt, Math.min(0, lo - Math.min(...times))), Math.max(0, hi - Math.max(...times)));
+}
+
 export function setKeysInterp(track: PropTrack, times: ReadonlySet<number>, interp: Interp): PropTrack {
   return { ...track, keys: track.keys.map((k) => (times.has(k.t) ? { ...k, interp } : k)) };
 }

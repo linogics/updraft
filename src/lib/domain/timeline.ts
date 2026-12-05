@@ -74,6 +74,17 @@ export function resampleSeries(
   return { x, series };
 }
 
+/** uPlot data in series config order: x, the optional ground fill, then the flights. */
+export function chartData(
+  x: number[],
+  all: (number | null)[][],
+  flightCount: number,
+  hasGround: boolean
+): (number | null)[][] {
+  const flights = all.slice(0, flightCount);
+  return hasGround ? [x, all[flightCount], ...flights] : [x, ...flights];
+}
+
 /** Samples every track's altitude on one shared time grid. */
 export function resampleAltitudes(tracks: Fix[][], stepSeconds: number, maxSamples = 5000): ResampledAltitudes {
   return resampleSeries(

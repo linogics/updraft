@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   type CameraTracks,
   captureView,
+  clampKeys,
+  clampShift,
+  clampTracks,
   clearKeys,
   copyKeys,
   DEFAULT_TRACKS,
@@ -418,5 +421,62 @@ describe('pure helpers', () => {
     setKey(tr, 'pitch', 500, -20);
     moveKeys(tr, none, 0);
     expect(tr.keys).toEqual(before);
+  });
+});
+
+describe('clampKeys', () => {
+  const ts = (tr: PropTrack) => tr.keys.map((k) => k.t);
+
+  it('leaves keys inside the range alone', () => {
+    const tr = track([[100, 1]]);
+    expect(clampKeys(tr, 0, 200)).toBe(tr);
+  });
+
+  it('pulls keys before the start and after the end into the range', () => {
+    const tr = track([
+      [-50, 1],
+      [100, 2],
+      [900, 3]
+    ]);
+    expect(ts(clampKeys(tr, 0, 500))).toEqual([0, 100, 500]);
+  });
+
+  it('keeps the key nearest the range and one key per time', () => {
+    const tr = track([
+      [-90, 1],
+      [-10, 2],
+      [0, 3],
+      [600, 4],
+      [700, 5]
+    ]);
+    const out = clampKeys(tr, 0, 500);
+    expect(out.keys.map((k) => [k.t, k.v])).toEqual([
+      [0, 3],
+      [500, 4]
+    ]);
+  });
+});
+
+describe('clampShift', () => {
+  it('limits a shift so the keys stay inside the range', () => {
+    expect(clampShift([100, 200], -500, 0, 1000)).toBe(-100);
+    expect(clampShift([100, 200], 5000, 0, 1000)).toBe(800);
+    expect(clampShift([100, 200], 50, 0, 1000)).toBe(50);
+  });
+
+  it('does not pull keys that already lie outside', () => {
+    expect(clampShift([-100], -50, 0, 1000)).toBe(0);
+    expect(clampShift([-100], 50, 0, 1000)).toBe(50);
+  });
+});
+
+describe('clampTracks', () => {
+  it('keeps the object when no key is outside', () => {
+    expect(clampTracks(DEFAULT_TRACKS, 0, 10)).toBe(DEFAULT_TRACKS);
+  });
+
+  it('clamps every track', () => {
+    const tracks: CameraTracks = { ...DEFAULT_TRACKS, pitch: track([[-5, 1]]) };
+    expect(clampTracks(tracks, 0, 10).pitch.keys[0].t).toBe(0);
   });
 });

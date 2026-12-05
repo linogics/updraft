@@ -77,3 +77,16 @@ describe('resampleSeries', () => {
     expect(series[0]).toEqual([2, 3, 4]);
   });
 });
+
+describe('chartData', () => {
+  it('puts the ground column right after x when present', async () => {
+    const { chartData } = await import('./timeline');
+    const all = [[1], [2], [9]];
+    expect(chartData([0], all, 2, true)).toEqual([[0], [9], [1], [2]]);
+  });
+
+  it('is x plus flights when no ground', async () => {
+    const { chartData } = await import('./timeline');
+    expect(chartData([0], [[1], [2]], 2, false)).toEqual([[0], [1], [2]]);
+  });
+});

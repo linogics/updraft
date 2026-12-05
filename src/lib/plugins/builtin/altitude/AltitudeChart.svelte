@@ -8,7 +8,7 @@
   import { airspaceLabel, featureColor, type Limit, limitHeight, limitsOf } from '#lib/airspace/model';
   import { qnhState } from '#lib/airspace/qnh.svelte';
   import { useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
-  import { indexAt, resampleSeries } from '#lib/domain/timeline';
+  import { chartData, indexAt, resampleSeries } from '#lib/domain/timeline';
   import { m } from '#lib/paraglide/messages';
   import { altRefPrefs } from '#lib/state/altRefPrefs.svelte';
   import { CHART_MODES, type ChartMode } from '#lib/state/chartModePrefs';
@@ -384,7 +384,7 @@
           ]
         }
       },
-      [x, ...series] as uPlot.AlignedData,
+      chartData(x, all, flights.length, !!groundFlight) as uPlot.AlignedData,
       container
     );
 
