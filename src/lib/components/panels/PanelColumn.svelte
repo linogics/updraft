@@ -228,6 +228,13 @@
   .grip:hover {
     color: var(--text);
   }
+  /* The 28px control height only pays off for touch, on desktop it pushes the title row down. */
+  @media (pointer: fine) {
+    .grip,
+    .fold {
+      min-height: 0;
+    }
+  }
   :global(html.panel-dragging),
   :global(html.panel-dragging *) {
     cursor: grabbing !important;
