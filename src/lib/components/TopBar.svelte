@@ -138,13 +138,13 @@
     align-items: center;
     padding: 0 var(--space-3);
     min-height: var(--control-h);
-    border: 1px solid var(--input);
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    background: var(--surface-2);
+    background: var(--btn);
     color: var(--text);
   }
   .help:hover {
-    background: var(--border);
+    background: var(--btn-hi);
   }
   .locales {
     display: grid;

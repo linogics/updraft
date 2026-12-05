@@ -113,7 +113,7 @@
       <div class="slot" style:width="{drag.rect.width}px" style:height="{drag.rect.height}px" aria-hidden="true"></div>
     {/if}
     <section
-      class="card"
+      class="panel"
       aria-labelledby="panel-title-{p.id}"
       data-panel={p.id}
       data-lifted={drag.id === p.id ? '' : undefined}
@@ -154,7 +154,7 @@
           <button type="button" onclick={reset}>{m.panel_reset_layout()}</button>
         </Menu>
       </header>
-      {#if !collapsed}{@render p.body(p.id)}{/if}
+      {#if !collapsed}<div class="body">{@render p.body(p.id)}</div>{/if}
     </section>
   {/each}
 </div>
@@ -175,14 +175,39 @@
     outline-offset: 4px;
     border-radius: var(--radius-lg);
   }
+  .panel {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
   header {
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    margin-bottom: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--border);
   }
   header.folded {
-    margin-bottom: 0;
+    border-bottom: 0;
+  }
+  .body {
+    padding: var(--space-3);
+  }
+  /* Chrome is quiet until the panel is used. Touch has no hover, so it stays visible there. */
+  .grip,
+  header :global(.trigger) {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+  .panel:is(:hover, :focus-within) :is(.grip, header :global(.trigger)) {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .grip,
+    header :global(.trigger) {
+      opacity: 1;
+    }
   }
   header h2 {
     flex: 1;
