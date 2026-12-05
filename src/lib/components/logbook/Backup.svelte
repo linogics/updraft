@@ -161,13 +161,13 @@
     align-items: center;
     min-height: var(--control-h);
     padding: 0 var(--space-3);
-    border: 1px solid var(--input);
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    background: var(--surface-2);
+    background: var(--btn);
     font-size: var(--text-md);
   }
   .file:hover span {
-    background: var(--border);
+    background: var(--btn-hi);
   }
   .file:focus-within span {
     outline: 2px solid var(--ring);
