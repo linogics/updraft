@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+
+import { type SettingsData } from '../sync/api/http';
+import {
+  applyMention,
+  canDeleteComment,
+  canSendComment,
+  matrixOf,
+  mentionIdsIn,
+  mentionQuery,
+  notificationText,
+  pushNotification,
+  setEntry,
+  vapidKey
+} from './social';
+
+const pia = { id: 'p', name: 'Pia' };
+const ben = { id: 'b', name: 'Ben Ho' };
+
+describe('mentions', () => {
+  it('keeps only ids whose @name is still in the text', () => {
+    expect(mentionIdsIn('hi @Pia and @Ben Ho!', [pia, ben])).toEqual(['p', 'b']);
+    expect(mentionIdsIn('hi @Pia', [pia, ben])).toEqual(['p']);
+    expect(mentionIdsIn('hi Pia', [pia])).toEqual([]);
+    expect(mentionIdsIn('@Pia @Pia', [pia, pia])).toEqual(['p']);
+  });
+
+  it('finds the word being typed after an @', () => {
+    expect(mentionQuery('hi @Be', 6)).toEqual({ start: 3, query: 'Be' });
+    expect(mentionQuery('hi @', 4)).toEqual({ start: 3, query: '' });
+    expect(mentionQuery('a@b', 3)).toBeNull();
+    expect(mentionQuery('hi @Be x', 8)).toBeNull();
+  });
+
+  it('inserts the picked name and moves the caret behind it', () => {
+    expect(applyMention('hi @Be later', { start: 3, query: 'Be' }, 'Ben Ho')).toEqual({
+      text: 'hi @Ben Ho later',
+      caret: 11
+    });
+  });
+});
+
+describe('comments', () => {
+  it('allows 1 to 2000 characters after trimming', () => {
+    expect(canSendComment('  ')).toBe(false);
+    expect(canSendComment(' a ')).toBe(true);
+    expect(canSendComment('a'.repeat(2000))).toBe(true);
+    expect(canSendComment('a'.repeat(2001))).toBe(false);
+  });
+
+  it('lets the author, the flight owner and club admins delete', () => {
+    const c = { author: { id: 'p', name: 'Pia' } };
+
+    expect(canDeleteComment(c, 'p', 'member', false)).toBe(true);
+    expect(canDeleteComment(c, 'x', 'member', false)).toBe(false);
+    expect(canDeleteComment(c, 'x', 'member', true)).toBe(true);
+    expect(canDeleteComment(c, 'x', 'admin', false)).toBe(true);
+    expect(canDeleteComment({ author: null }, 'x', 'owner', false)).toBe(true);
+    expect(canDeleteComment({ author: null }, 'x', 'member', false)).toBe(false);
+  });
+});
+
+describe('notifications', () => {
+  it('words each kind with the actor', () => {
+    expect(notificationText('comment', 'Ben')).toContain('Ben');
+    expect(notificationText('flight_shared', 'Ben')).toContain('Ben');
+    expect(notificationText('mention', 'Ben')).toContain('Ben');
+    expect(notificationText('kudos', 'Ben')).toContain('Ben');
+    expect(notificationText('application', 'Ben')).toContain('Ben');
+  });
+
+  it('turns a push payload into a title, a body, a tag and a link', () => {
+    const json = {
+      id: 'n1',
+      kind: 'NOTIFICATION_KIND_COMMENT',
+      clubId: 'c 1',
+      key: 'k1',
+      actor: { id: 'b', name: 'Ben' }
+    };
+
+    expect(pushNotification(json)).toMatchObject({
+      tag: 'n1',
+      body: notificationText('comment', 'Ben'),
+      url: '/club?club=c+1&flight=k1'
+    });
+    expect(pushNotification({ ...json, kind: 'NOTIFICATION_KIND_APPLICATION' })?.url).toBe(
+      '/club?club=c+1&view=manage'
+    );
+    expect(pushNotification({ id: 'n1', kind: 'NOTIFICATION_KIND_UNSPECIFIED' })).toBeNull();
+    expect(pushNotification('nope')).toBeNull();
+  });
+});
+
+describe('settings', () => {
+  const data: SettingsData = {
+    channels: ['push'],
+    settings: [
+      { kind: 'comment', channel: 'push', enabled: false },
+      { kind: 'mention', channel: 'push', enabled: true }
+    ]
+  };
+
+  it('builds rows for the four kinds and the offered channels', () => {
+    const m = matrixOf(data);
+
+    expect(m.channels).toEqual(['push']);
+    expect(m.rows.map((r) => r.kind)).toEqual(['flight_shared', 'comment', 'mention', 'application']);
+    expect(m.rows.map((r) => r.enabled.push)).toEqual([true, false, true, true]);
+    expect(matrixOf({ channels: [], settings: [] }).channels).toEqual([]);
+  });
+
+  it('replaces one entry', () => {
+    expect(setEntry(data, 'comment', 'push', true).settings).toContainEqual({
+      kind: 'comment',
+      channel: 'push',
+      enabled: true
+    });
+    expect(setEntry(data, 'application', 'push', false).settings).toHaveLength(3);
+  });
+});
+
+describe('web push key', () => {
+  it('decodes base64url', () => {
+    expect([...vapidKey('AQID_-A')]).toEqual([1, 2, 3, 255, 224]);
+  });
+});

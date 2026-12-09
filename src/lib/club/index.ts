@@ -17,6 +17,9 @@ export interface ValidClubEntry {
   tags: string[];
   /** The owner lets members download the original file. */
   allowOriginal: boolean;
+  kudosCount: number;
+  commentCount: number;
+  kudosGiven: boolean;
   stats: ClubStats;
 }
 
@@ -39,6 +42,9 @@ export async function loadClubFeed(feed: Feed): Promise<ValidClubEntry[]> {
             mine: row.mine,
             tags: row.tags,
             allowOriginal: row.allowOriginal,
+            kudosCount: row.kudosCount,
+            commentCount: row.commentCount,
+            kudosGiven: row.kudosGiven,
             stats: { ...row.summary, pilot: row.summary.pilot || m.sync_pilot_fallback() }
           }
         ]

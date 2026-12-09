@@ -25,6 +25,9 @@ const row = (key: string, extra: Partial<ClubFlight> = {}): ClubFlight => ({
   hasTrack: true,
   tags: [],
   allowOriginal: false,
+  kudosCount: 0,
+  commentCount: 0,
+  kudosGiven: false,
   summary: good,
   ...extra
 });
@@ -53,6 +56,9 @@ describe('club feed', () => {
       mine: false,
       tags: [],
       allowOriginal: false,
+      kudosCount: 0,
+      commentCount: 0,
+      kudosGiven: false,
       stats: { ...good, v: 1 as const }
     };
 

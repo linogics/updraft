@@ -11,6 +11,9 @@ const entry = (owner: string, over: Partial<ClubStats> = {}): ValidClubEntry => 
   mine: false,
   tags: [],
   allowOriginal: false,
+  kudosCount: 0,
+  commentCount: 0,
+  kudosGiven: false,
   stats: {
     v: 1,
     pilot: owner.toUpperCase(),

@@ -8,6 +8,7 @@ import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
+import { type Comment, NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import type { SyncCollection } from '../types';
 import { ErrorInfoSchema, QuotaFailureSchema, retryDelayMs, RetryInfoSchema } from './retry';
@@ -85,6 +86,10 @@ export interface ClubFlight {
   /** The owner lets members download the original file. */
   allowOriginal: boolean;
   tags: string[];
+  /** 0 without FEATURE_SOCIAL. */
+  kudosCount: number;
+  commentCount: number;
+  kudosGiven: boolean;
   summary?: Fields | null;
 }
 export interface ClubFlightPage {
@@ -131,9 +136,47 @@ export interface Usage {
   flights: number;
   flightsLimit: number;
 }
+export type NotificationKindName = 'flight_shared' | 'comment' | 'application' | 'mention' | 'kudos';
+export type ChannelName = 'push' | 'email';
+export interface ClubComment {
+  id: string;
+  /** Null for a former member. */
+  author: { id: string; name: string } | null;
+  text: string;
+  created: Date;
+  /** Null when never edited. */
+  updated: Date | null;
+  mentionIds: string[];
+}
+export interface SocialNotification {
+  id: string;
+  kind: NotificationKindName;
+  clubId: string;
+  key: string;
+  actor: string;
+  time: Date;
+  read: boolean;
+}
+export interface NotificationPage {
+  items: SocialNotification[];
+  /** Empty on the last page. */
+  next: string;
+  unread: number;
+}
+export interface NotificationSettingEntry {
+  kind: NotificationKindName;
+  channel: ChannelName;
+  enabled: boolean;
+}
+export interface SettingsData {
+  channels: ChannelName[];
+  settings: NotificationSettingEntry[];
+}
 export interface Capabilities {
   auth: { password: boolean; signup: boolean; oauth: { id: string; label: string }[] };
   features: Feature[];
+  /** Empty when the server offers no Web Push. */
+  webPushPublicKey: string;
   limits: { maxPage: number; maxItemBytes: number; maxTrackBytes: number };
 }
 /** A GPS fix as the app stores it, `t` in ms. */
@@ -161,7 +204,8 @@ const COLLECTION_OF = Object.fromEntries(Object.entries(COLLECTIONS).map(([k, v]
 >;
 
 /** A change event of WatchChanges. It names the feed that changed and its newest cursor. */
-export type WatchEvent = { collection: ItemCollection; cursor: string } | { clubId: string; cursor: string };
+export type WatchEvent =
+  { collection: ItemCollection; cursor: string } | { clubId: string; cursor: string } | { notifications: true };
 
 /** An answer the caller can act on, such as INVALID_ARGUMENT with the reason CURSOR_EXPIRED. */
 export class ApiError extends Error {
@@ -239,6 +283,44 @@ const ROLES: Partial<Record<Role, ClubRole>> = {
   [Role.ADMIN]: 'admin',
   [Role.OWNER]: 'owner'
 };
+const KIND_OF: Partial<Record<NotificationKind, NotificationKindName>> = {
+  [NotificationKind.FLIGHT_SHARED]: 'flight_shared',
+  [NotificationKind.COMMENT]: 'comment',
+  [NotificationKind.APPLICATION]: 'application',
+  [NotificationKind.MENTION]: 'mention',
+  [NotificationKind.KUDOS]: 'kudos'
+};
+const KIND_PB = Object.fromEntries(Object.entries(KIND_OF).map(([k, v]) => [v, Number(k)])) as Record<
+  NotificationKindName,
+  NotificationKind
+>;
+const CHANNEL_OF: Partial<Record<NotificationChannel, ChannelName>> = {
+  [NotificationChannel.PUSH]: 'push',
+  [NotificationChannel.EMAIL]: 'email'
+};
+const CHANNEL_PB: Record<ChannelName, NotificationChannel> = {
+  push: NotificationChannel.PUSH,
+  email: NotificationChannel.EMAIL
+};
+
+function toComment(c: Comment | undefined): ClubComment {
+  if (!c?.id) throw new Error('The server sent an invalid comment.');
+  return {
+    id: c.id,
+    author: c.author?.id ? { id: c.author.id, name: c.author.name } : null,
+    text: c.text,
+    created: c.createTime ? timestampDate(c.createTime) : new Date(0),
+    updated: c.updateTime ? timestampDate(c.updateTime) : null,
+    mentionIds: c.mentionIds
+  };
+}
+
+const toEntries = (list: { kind: NotificationKind; channel: NotificationChannel; enabled: boolean }[]) =>
+  list.flatMap((x) => {
+    const [kind, channel] = [KIND_OF[x.kind], CHANNEL_OF[x.channel]];
+    return kind && channel ? [{ kind, channel, enabled: x.enabled }] : [];
+  });
+
 const ROLE_PB = { member: Role.MEMBER, admin: Role.ADMIN, owner: Role.OWNER } as const;
 
 const toClub = (c: { id: string; name: string; description: string; role: Role; questions: string[] }): Club => ({
@@ -270,6 +352,7 @@ export class SyncApi {
   private readonly club;
   private readonly feed;
   private readonly league;
+  private readonly social;
   private readonly account;
 
   constructor(private readonly opts: ApiOptions) {
@@ -291,6 +374,7 @@ export class SyncApi {
     this.club = createClient(ClubService, transport);
     this.feed = createClient(FeedService, transport);
     this.league = createClient(LeagueService, transport);
+    this.social = createClient(SocialService, transport);
     this.account = createClient(AccountService, transport);
   }
 
@@ -321,6 +405,7 @@ export class SyncApi {
         oauth: (res.auth?.oauth ?? []).map((p) => ({ id: p.id, label: p.label }))
       },
       features: res.features,
+      webPushPublicKey: res.webPushPublicKey,
       limits: {
         maxPage: num(res.limits?.maxPage, 100),
         maxItemBytes: num(res.limits?.maxItemBytes, 1_000_000),
@@ -362,6 +447,7 @@ export class SyncApi {
         const collection = r.feed.case === 'collection' ? COLLECTION_OF[r.feed.value] : undefined;
         if (collection) await onEvent({ collection, cursor: r.cursor });
         else if (r.feed.case === 'clubId') await onEvent({ clubId: r.feed.value, cursor: r.cursor });
+        else if (r.feed.case === 'notifications') await onEvent({ notifications: true });
       }
     });
   }
@@ -581,6 +667,93 @@ export class SyncApi {
     });
   }
 
+  /** FEATURE_SOCIAL. */
+  addKudos(clubId: string, key: string): Promise<void> {
+    return this.run(async () => void (await this.social.addKudos({ clubId, key })));
+  }
+
+  removeKudos(clubId: string, key: string): Promise<void> {
+    return this.run(async () => void (await this.social.removeKudos({ clubId, key })));
+  }
+
+  /** Oldest first. */
+  listComments(clubId: string, key: string): Promise<ClubComment[]> {
+    return this.run(async () => (await this.social.listComments({ clubId, key })).comments.map(toComment));
+  }
+
+  addComment(clubId: string, key: string, text: string, mentionIds: string[]): Promise<ClubComment> {
+    return this.run(async () => toComment((await this.social.addComment({ clubId, key, text, mentionIds })).comment));
+  }
+
+  editComment(clubId: string, commentId: string, text: string, mentionIds: string[]): Promise<ClubComment> {
+    return this.run(async () =>
+      toComment((await this.social.editComment({ clubId, commentId, text, mentionIds })).comment)
+    );
+  }
+
+  deleteComment(clubId: string, commentId: string): Promise<void> {
+    return this.run(async () => void (await this.social.deleteComment({ clubId, commentId })));
+  }
+
+  /** FEATURE_NOTIFICATIONS. Newest first, pass `next` of a page to get the following one. */
+  listNotifications(pageToken = '', pageSize = 20): Promise<NotificationPage> {
+    return this.run(async () => {
+      const res = await this.social.listNotifications({ pageToken, pageSize });
+      return {
+        items: res.notifications.flatMap((n) => {
+          const kind = KIND_OF[n.kind];
+          return kind
+            ? [
+                {
+                  id: n.id,
+                  kind,
+                  clubId: n.clubId,
+                  key: n.key,
+                  actor: n.actor?.name ?? '',
+                  time: n.createTime ? timestampDate(n.createTime) : new Date(0),
+                  read: n.read
+                }
+              ]
+            : [];
+        }),
+        next: res.nextPageToken,
+        unread: res.unreadCount
+      };
+    });
+  }
+
+  markNotificationsRead(notificationId: string): Promise<void> {
+    return this.run(async () => void (await this.social.markNotificationsRead({ notificationId })));
+  }
+
+  registerPush(endpoint: string, p256dh: string, auth: string): Promise<void> {
+    return this.run(async () => void (await this.social.registerPush({ endpoint, p256dh, auth })));
+  }
+
+  unregisterPush(endpoint: string): Promise<void> {
+    return this.run(async () => void (await this.social.unregisterPush({ endpoint })));
+  }
+
+  getNotificationSettings(): Promise<SettingsData> {
+    return this.run(async () => {
+      const res = await this.social.getNotificationSettings({});
+      return {
+        channels: res.channels.flatMap((c) => CHANNEL_OF[c] ?? []),
+        settings: toEntries(res.settings)
+      };
+    });
+  }
+
+  /** Returns the stored entries of the kinds and channels that were sent. */
+  updateNotificationSettings(settings: NotificationSettingEntry[]): Promise<NotificationSettingEntry[]> {
+    return this.run(async () => {
+      const res = await this.social.updateNotificationSettings({
+        settings: settings.map((s) => ({ kind: KIND_PB[s.kind], channel: CHANNEL_PB[s.channel], enabled: s.enabled }))
+      });
+      return toEntries(res.settings);
+    });
+  }
+
   /** FEATURE_FLY_DAYS. Newest day first, pass `next` of a page to get the following one. */
   listFlyDays(clubId: string, pageToken = '', pageSize = 20): Promise<FlyDayPage> {
     return this.run(async () => {
@@ -610,6 +783,9 @@ export class SyncApi {
           hasTrack: f.hasTrack,
           allowOriginal: f.allowOriginal,
           tags: f.tags,
+          kudosCount: f.kudosCount,
+          commentCount: f.commentCount,
+          kudosGiven: f.kudosGiven,
           ...(f.deleted ? {} : { summary: jsonObject(f.summary) })
         }));
         cursor = page.cursor || cursor;
