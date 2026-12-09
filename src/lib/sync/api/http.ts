@@ -147,12 +147,17 @@ export interface ClubComment {
   /** Null when never edited. */
   updated: Date | null;
   mentionIds: string[];
+  kudos: number;
+  /** The caller gave a kudos. */
+  given: boolean;
 }
 export interface SocialNotification {
   id: string;
   kind: NotificationKindName;
   clubId: string;
   key: string;
+  /** The comment of a kudos on a comment, else empty. */
+  commentId: string;
   actor: string;
   time: Date;
   read: boolean;
@@ -161,6 +166,8 @@ export interface CommentPage {
   items: ClubComment[];
   /** Empty on the last page. */
   next: string;
+  /** The comments with the most kudos, on the first page only. */
+  top: ClubComment[];
 }
 export interface NotificationPage {
   items: SocialNotification[];
@@ -316,7 +323,9 @@ function toComment(c: Comment | undefined): ClubComment {
     text: c.text,
     created: c.createTime ? timestampDate(c.createTime) : new Date(0),
     updated: c.updateTime ? timestampDate(c.updateTime) : null,
-    mentionIds: c.mentionIds
+    mentionIds: c.mentionIds,
+    kudos: c.kudosCount,
+    given: c.kudosGiven
   };
 }
 
@@ -685,8 +694,17 @@ export class SyncApi {
   listComments(clubId: string, key: string, pageToken = '', pageSize = 20): Promise<CommentPage> {
     return this.run(async () => {
       const res = await this.social.listComments({ clubId, key, pageToken, pageSize });
-      return { items: res.comments.map(toComment), next: res.nextPageToken };
+      return { items: res.comments.map(toComment), next: res.nextPageToken, top: res.topComments.map(toComment) };
     });
+  }
+
+  /** An own comment answers FAILED_PRECONDITION. */
+  addCommentKudos(clubId: string, commentId: string): Promise<void> {
+    return this.run(async () => void (await this.social.addCommentKudos({ clubId, commentId })));
+  }
+
+  removeCommentKudos(clubId: string, commentId: string): Promise<void> {
+    return this.run(async () => void (await this.social.removeCommentKudos({ clubId, commentId })));
   }
 
   addComment(clubId: string, key: string, text: string, mentionIds: string[]): Promise<ClubComment> {
@@ -717,6 +735,7 @@ export class SyncApi {
                   kind,
                   clubId: n.clubId,
                   key: n.key,
+                  commentId: n.commentId,
                   actor: n.actor?.name ?? '',
                   time: n.createTime ? timestampDate(n.createTime) : new Date(0),
                   read: n.read

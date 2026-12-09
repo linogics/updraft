@@ -3,17 +3,22 @@
   import { m } from '#lib/paraglide/messages';
   import { syncClient } from '#lib/sync/client.svelte';
 
-  /** The counts come with the club feed. The button shows the new state at once and goes back when the call fails. */
+  /**
+   * The counts come with the club feed or the comment list. The button shows the new state at once and goes back when
+   * the call fails. With `commentId` it gives the kudos to that comment instead of the flight.
+   */
   let {
     clubId,
-    flightKey,
+    flightKey = '',
+    commentId = '',
     pilot,
     count,
     given,
     onerror
   }: {
     clubId: string;
-    flightKey: string;
+    flightKey?: string;
+    commentId?: string;
     pilot: string;
     count: number;
     given: boolean;
@@ -31,7 +36,8 @@
 
     try {
       const api = syncClient.clubsApi();
-      await (on ? api.addKudos(clubId, flightKey) : api.removeKudos(clubId, flightKey));
+      if (commentId) await (on ? api.addCommentKudos(clubId, commentId) : api.removeCommentKudos(clubId, commentId));
+      else await (on ? api.addKudos(clubId, flightKey) : api.removeKudos(clubId, flightKey));
     } catch (e) {
       shown = before;
       onerror?.(clubError(e));
@@ -44,7 +50,7 @@
 <button
   class="kudos"
   aria-pressed={shown.given}
-  aria-label={m.social_kudos_aria({ pilot, count: shown.count })}
+  aria-label={(commentId ? m.social_comment_kudos_aria : m.social_kudos_aria)({ pilot, count: shown.count })}
   disabled={busy || syncClient.readOnly}
   onclick={toggle}
 >

@@ -86,8 +86,11 @@ const TEXT: Record<NotificationKindName, (p: { actor: string }) => string> = {
   kudos: (p) => m.social_notif_kudos(p)
 };
 
-export const notificationText = (kind: NotificationKindName, actor: string): string =>
-  TEXT[kind]({ actor: actor || m.social_someone() });
+/** `commentId` is set for a kudos on a comment. */
+export const notificationText = (kind: NotificationKindName, actor: string, commentId = ''): string => {
+  const p = { actor: actor || m.social_someone() };
+  return kind === 'kudos' && commentId ? m.social_notif_comment_kudos(p) : TEXT[kind](p);
+};
 
 const KIND_OF_PB: Partial<Record<NotificationKind, NotificationKindName>> = {
   [NotificationKind.FLIGHT_SHARED]: 'flight_shared',
