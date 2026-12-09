@@ -110,6 +110,13 @@ export declare type Comment = Message<"updraft.v1alpha1.Comment"> & {
    * @generated from field: google.protobuf.Timestamp update_time = 5;
    */
   updateTime?: Timestamp | undefined;
+
+  /**
+   * The mentioned members. The text keeps the names as typed.
+   *
+   * @generated from field: repeated string mention_ids = 6;
+   */
+  mentionIds: string[];
 };
 
 /**
@@ -173,6 +180,13 @@ export declare type AddCommentRequest = Message<"updraft.v1alpha1.AddCommentRequ
    * @generated from field: string text = 3;
    */
   text: string;
+
+  /**
+   * Members to notify. Ids that are not members of the club are dropped.
+   *
+   * @generated from field: repeated string mention_ids = 4;
+   */
+  mentionIds: string[];
 };
 
 /**
@@ -215,6 +229,13 @@ export declare type EditCommentRequest = Message<"updraft.v1alpha1.EditCommentRe
    * @generated from field: string text = 3;
    */
   text: string;
+
+  /**
+   * Members to notify. Ids that are not members of the club are dropped.
+   *
+   * @generated from field: repeated string mention_ids = 4;
+   */
+  mentionIds: string[];
 };
 
 /**
@@ -292,7 +313,7 @@ export declare type Notification = Message<"updraft.v1alpha1.Notification"> & {
   clubId: string;
 
   /**
-   * The club flight, for FLIGHT_SHARED and COMMENT.
+   * The club flight, for FLIGHT_SHARED, COMMENT, MENTION and KUDOS.
    *
    * @generated from field: string key = 4;
    */
@@ -466,6 +487,101 @@ export declare type UnregisterPushResponse = Message<"updraft.v1alpha1.Unregiste
 export declare const UnregisterPushResponseSchema: GenMessage<UnregisterPushResponse>;
 
 /**
+ * @generated from message updraft.v1alpha1.NotificationSetting
+ */
+export declare type NotificationSetting = Message<"updraft.v1alpha1.NotificationSetting"> & {
+  /**
+   * @generated from field: updraft.v1alpha1.NotificationKind kind = 1;
+   */
+  kind: NotificationKind;
+
+  /**
+   * @generated from field: updraft.v1alpha1.NotificationChannel channel = 2;
+   */
+  channel: NotificationChannel;
+
+  /**
+   * @generated from field: bool enabled = 3;
+   */
+  enabled: boolean;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.NotificationSetting.
+ * Use `create(NotificationSettingSchema)` to create a new message.
+ */
+export declare const NotificationSettingSchema: GenMessage<NotificationSetting>;
+
+/**
+ * @generated from message updraft.v1alpha1.GetNotificationSettingsRequest
+ */
+export declare type GetNotificationSettingsRequest = Message<"updraft.v1alpha1.GetNotificationSettingsRequest"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetNotificationSettingsRequest.
+ * Use `create(GetNotificationSettingsRequestSchema)` to create a new message.
+ */
+export declare const GetNotificationSettingsRequestSchema: GenMessage<GetNotificationSettingsRequest>;
+
+/**
+ * @generated from message updraft.v1alpha1.GetNotificationSettingsResponse
+ */
+export declare type GetNotificationSettingsResponse = Message<"updraft.v1alpha1.GetNotificationSettingsResponse"> & {
+  /**
+   * The channels the server offers. Empty when it offers only the list.
+   *
+   * @generated from field: repeated updraft.v1alpha1.NotificationChannel channels = 1;
+   */
+  channels: NotificationChannel[];
+
+  /**
+   * One entry per kind and offered channel. A new account has every entry enabled.
+   *
+   * @generated from field: repeated updraft.v1alpha1.NotificationSetting settings = 2;
+   */
+  settings: NotificationSetting[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetNotificationSettingsResponse.
+ * Use `create(GetNotificationSettingsResponseSchema)` to create a new message.
+ */
+export declare const GetNotificationSettingsResponseSchema: GenMessage<GetNotificationSettingsResponse>;
+
+/**
+ * @generated from message updraft.v1alpha1.UpdateNotificationSettingsRequest
+ */
+export declare type UpdateNotificationSettingsRequest = Message<"updraft.v1alpha1.UpdateNotificationSettingsRequest"> & {
+  /**
+   * @generated from field: repeated updraft.v1alpha1.NotificationSetting settings = 1;
+   */
+  settings: NotificationSetting[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateNotificationSettingsRequest.
+ * Use `create(UpdateNotificationSettingsRequestSchema)` to create a new message.
+ */
+export declare const UpdateNotificationSettingsRequestSchema: GenMessage<UpdateNotificationSettingsRequest>;
+
+/**
+ * @generated from message updraft.v1alpha1.UpdateNotificationSettingsResponse
+ */
+export declare type UpdateNotificationSettingsResponse = Message<"updraft.v1alpha1.UpdateNotificationSettingsResponse"> & {
+  /**
+   * @generated from field: repeated updraft.v1alpha1.NotificationSetting settings = 1;
+   */
+  settings: NotificationSetting[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateNotificationSettingsResponse.
+ * Use `create(UpdateNotificationSettingsResponseSchema)` to create a new message.
+ */
+export declare const UpdateNotificationSettingsResponseSchema: GenMessage<UpdateNotificationSettingsResponse>;
+
+/**
  * @generated from enum updraft.v1alpha1.NotificationKind
  */
 export enum NotificationKind {
@@ -488,6 +604,16 @@ export enum NotificationKind {
    * @generated from enum value: NOTIFICATION_KIND_APPLICATION = 3;
    */
   APPLICATION = 3,
+
+  /**
+   * @generated from enum value: NOTIFICATION_KIND_MENTION = 4;
+   */
+  MENTION = 4,
+
+  /**
+   * @generated from enum value: NOTIFICATION_KIND_KUDOS = 5;
+   */
+  KUDOS = 5,
 }
 
 /**
@@ -496,7 +622,47 @@ export enum NotificationKind {
 export declare const NotificationKindSchema: GenEnum<NotificationKind>;
 
 /**
+ * A way to reach the pilot outside the app.
+ *
+ * @generated from enum updraft.v1alpha1.NotificationChannel
+ */
+export enum NotificationChannel {
+  /**
+   * @generated from enum value: NOTIFICATION_CHANNEL_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: NOTIFICATION_CHANNEL_PUSH = 1;
+   */
+  PUSH = 1,
+
+  /**
+   * @generated from enum value: NOTIFICATION_CHANNEL_EMAIL = 2;
+   */
+  EMAIL = 2,
+}
+
+/**
+ * Describes the enum updraft.v1alpha1.NotificationChannel.
+ */
+export declare const NotificationChannelSchema: GenEnum<NotificationChannel>;
+
+/**
  * FEATURE_SOCIAL and FEATURE_NOTIFICATIONS. Only club members read and write. Others get NOT_FOUND.
+ *
+ * Comment text is plain text. The server trims it. Empty text or text over 2000 characters answers INVALID_ARGUMENT.
+ * A kudos or a comment changes the version of the club flight, so it shows up in the club feed and its counts.
+ *
+ * Notifications never go to the member who caused them:
+ * - FLIGHT_SHARED: every other member of the club.
+ * - COMMENT: the flight owner and every member who commented on that flight before.
+ * - MENTION: each member in `mention_ids`. That member gets no COMMENT for the same comment.
+ *   An edit notifies only the ids it adds.
+ * - APPLICATION: the admins and the owner of the club.
+ * - KUDOS: the flight owner. In the list only, never sent on a channel.
+ *
+ * A Web Push message carries one Notification as proto JSON.
  *
  * @generated from service updraft.v1alpha1.SocialService
  */
@@ -594,6 +760,27 @@ export declare const SocialService: GenService<{
     methodKind: "unary";
     input: typeof UnregisterPushRequestSchema;
     output: typeof UnregisterPushResponseSchema;
+  },
+  /**
+   * FEATURE_NOTIFICATIONS. The channels the server offers and which kinds the pilot turned off.
+   *
+   * @generated from rpc updraft.v1alpha1.SocialService.GetNotificationSettings
+   */
+  getNotificationSettings: {
+    methodKind: "unary";
+    input: typeof GetNotificationSettingsRequestSchema;
+    output: typeof GetNotificationSettingsResponseSchema;
+  },
+  /**
+   * Sets each given kind and channel. The others keep their value. A channel the server does not offer, or the
+   * kind KUDOS, answers INVALID_ARGUMENT.
+   *
+   * @generated from rpc updraft.v1alpha1.SocialService.UpdateNotificationSettings
+   */
+  updateNotificationSettings: {
+    methodKind: "unary";
+    input: typeof UpdateNotificationSettingsRequestSchema;
+    output: typeof UpdateNotificationSettingsResponseSchema;
   },
 }>;
 

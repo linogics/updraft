@@ -61,6 +61,14 @@ export declare type GetCapabilitiesResponse = Message<"updraft.v1alpha1.GetCapab
    * @generated from field: repeated updraft.v1alpha1.Feature features = 3;
    */
   features: Feature[];
+
+  /**
+   * FEATURE_NOTIFICATIONS. The VAPID public key for PushManager.subscribe, base64url. Empty when the server
+   * offers no Web Push.
+   *
+   * @generated from field: string web_push_public_key = 4;
+   */
+  webPushPublicKey: string;
 };
 
 /**
