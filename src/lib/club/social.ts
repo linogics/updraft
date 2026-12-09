@@ -18,9 +18,12 @@ export interface Mention {
   name: string;
 }
 
+/** Length in code points, like the server counts characters, so an emoji is one. */
+export const commentLength = (text: string): number => [...text.trim()].length;
+
 /** The trimmed text must be 1 to 2000 characters, like the server demands. */
 export const canSendComment = (text: string): boolean => {
-  const n = text.trim().length;
+  const n = commentLength(text);
   return n > 0 && n <= MAX_COMMENT;
 };
 
@@ -32,10 +35,27 @@ export const canDeleteComment = (
   flightOwner: boolean
 ): boolean => comment.author?.id === userId || flightOwner || role === 'admin' || role === 'owner';
 
-/** Ids of the picked members whose `@name` is still in the text. */
+/** Ids of the picked members whose `@name` is still in the text and not the start of a longer name. */
 export const mentionIdsIn = (text: string, picked: Mention[]): string[] => [
-  ...new Set(picked.filter((p) => text.includes(`@${p.name}`)).map((p) => p.id))
+  ...new Set(
+    picked
+      .filter((p) =>
+        new RegExp(`@${p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_-])`, 'u').test(text)
+      )
+      .map((p) => p.id)
+  )
 ];
+
+/**
+ * The ids to send for an edit: the picked ones and the ones the comment already had. A known name must still be in
+ * the text. An id with no known name stays, because the member list may not be loaded.
+ */
+export function mentionIdsFor(text: string, picked: Mention[], initialIds: string[], members: Mention[]): string[] {
+  const named = new Map(members.map((x) => [x.id, x]));
+  const known = [...picked, ...initialIds.flatMap((id) => named.get(id) ?? [])];
+  const unknown = initialIds.filter((id) => !named.has(id) && !picked.some((p) => p.id === id));
+  return [...new Set([...mentionIdsIn(text, known), ...unknown])];
+}
 
 /** The word after the last `@` before the caret, when that `@` starts a word. */
 export function mentionQuery(text: string, caret: number): { start: number; query: string } | null {

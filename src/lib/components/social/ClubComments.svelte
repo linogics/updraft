@@ -30,15 +30,22 @@
   let error = $state('');
   let editing = $state('');
   const self = $derived(syncClient.userId);
-  const byId = $derived(new Map(members.map((x) => [x.id, x])));
+
+  // A slow answer for another flight must not replace the comments shown.
+  let stamp = 0;
 
   async function load() {
+    const mine = ++stamp;
+
     try {
-      comments = await syncClient.clubsApi().listComments(clubId, flightKey);
+      const list = await syncClient.clubsApi().listComments(clubId, flightKey);
+      if (mine !== stamp) return;
+
+      comments = list;
       loaded = true;
-      oncount?.(comments.length);
+      oncount?.(list.length);
     } catch (e) {
-      error = clubError(e);
+      if (mine === stamp) error = clubError(e);
     }
   }
 
@@ -66,9 +73,6 @@
     void run(() => syncClient.clubsApi().deleteComment(clubId, c.id)).catch(() => {});
   }
 
-  // Names the author typed stay plain text. The picked members of a comment only seed the edit box.
-  const mentionsOf = (c: ClubComment): Mention[] => c.mentionIds.flatMap((id) => byId.get(id) ?? []);
-
   $effect(() => {
     void [clubId, flightKey];
     comments = [];
@@ -91,7 +95,7 @@
         <CommentBox
           {members}
           initial={c.text}
-          initialMentions={mentionsOf(c)}
+          initialMentionIds={c.mentionIds}
           label={m.social_comment_label()}
           sendLabel={m.social_save()}
           onsubmit={(text, ids) => edit(c, text, ids)}

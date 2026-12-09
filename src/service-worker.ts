@@ -6,6 +6,7 @@ import { version } from '$app/env';
 import { assets, immutable, prerendered } from '$app/manifest';
 
 import { pushNotification } from '#lib/club/social';
+import { m } from '#lib/paraglide/messages';
 
 const sw = globalThis as unknown as ServiceWorkerGlobalScope;
 const CACHE = `updraft-${version}`;
@@ -98,8 +99,13 @@ sw.addEventListener('push', (event) => {
     // Not JSON, so there is nothing to show.
   }
 
-  const n = pushNotification(json);
-  if (!n) return;
+  // A payload that does not parse still tells the pilot that something happened.
+  const n = pushNotification(json) ?? {
+    title: 'updraft',
+    body: m.social_push_fallback(),
+    tag: 'updraft-push',
+    url: '/club'
+  };
 
   event.waitUntil(sw.registration.showNotification(n.title, { body: n.body, tag: n.tag, data: { url: n.url } }));
 });
@@ -111,7 +117,13 @@ sw.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => {
       const open = all.find((c) => new URL(c.url).origin === sw.location.origin);
-      return open ? open.navigate(url).then((c) => c?.focus()) : sw.clients.openWindow(url);
+      if (!open) return sw.clients.openWindow(url);
+
+      // navigate rejects for a window the worker does not control.
+      return open
+        .navigate(url)
+        .then((c) => c?.focus())
+        .catch(() => sw.clients.openWindow(url));
     })
   );
 });

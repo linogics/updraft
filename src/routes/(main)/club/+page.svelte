@@ -217,6 +217,12 @@
   // The mention list of the open comment box. Mentions are optional, so a failed call only leaves it empty.
   $effect(() => {
     const id = clubId;
+    // The list of another club must not offer its members.
+    if (membersOf !== id && members.length) {
+      members = [];
+      membersOf = '';
+    }
+
     if (!openKey || !id || !syncClient.hasSocial || membersOf === id) return;
 
     let current = true;

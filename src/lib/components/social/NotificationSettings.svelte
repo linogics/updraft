@@ -41,7 +41,7 @@
     }
   }
 
-  async function setPush(on: boolean) {
+  async function setPush(on: boolean, box: HTMLInputElement) {
     error = '';
     busy = true;
 
@@ -60,8 +60,15 @@
           userVisibleOnly: true,
           applicationServerKey: vapidKey(syncClient.pushKey)
         });
-        const { p256dh = '', auth = '' } = sub.toJSON().keys ?? {};
-        await api.registerPush(sub.endpoint, p256dh, auth);
+
+        try {
+          const { p256dh = '', auth = '' } = sub.toJSON().keys ?? {};
+          await api.registerPush(sub.endpoint, p256dh, auth);
+        } catch (e) {
+          // The server does not know this subscription, so the browser must not keep it.
+          await sub.unsubscribe().catch(() => {});
+          throw e;
+        }
       } else {
         const sub = await reg.pushManager.getSubscription();
         if (sub) {
@@ -75,6 +82,8 @@
       error = m.social_error({ error: clubError(e) });
     } finally {
       busy = false;
+      // The box shows what the browser really has, whatever the click tried.
+      box.checked = subscribed;
     }
   }
 
@@ -139,7 +148,7 @@
           type="checkbox"
           checked={subscribed}
           disabled={busy || syncClient.readOnly}
-          onchange={(e) => setPush(e.currentTarget.checked)}
+          onchange={(e) => setPush(e.currentTarget.checked, e.currentTarget)}
         />
         {m.social_push_label()}
       </label>

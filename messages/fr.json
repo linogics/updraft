@@ -1045,5 +1045,6 @@
   "social_channel_email": "E-mail",
   "social_push_label": "Notifications push sur cet appareil",
   "social_push_denied": "Le navigateur bloque les notifications pour ce site.",
-  "social_error": "Échec des notifications : {error}"
+  "social_error": "Échec des notifications : {error}",
+  "social_push_fallback": "Vous avez une nouvelle notification."
 }

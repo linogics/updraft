@@ -12,13 +12,20 @@
   let loaded = $state(false);
   let busy = $state(false);
   let error = $state('');
+  let bell: HTMLButtonElement;
+  let panel = $state<HTMLElement>();
+  // A newer load replaces an older one that is still running.
+  let stamp = 0;
 
   async function load(token: string) {
+    const mine = ++stamp;
     busy = true;
     error = '';
 
     try {
       const page = await syncClient.clubsApi().listNotifications(token);
+      if (mine !== stamp) return;
+
       items = token ? [...items, ...page.items] : page.items;
       next = page.next;
       loaded = true;
@@ -29,11 +36,21 @@
         syncClient.unread = 0;
       }
     } catch (e) {
-      error = clubError(e);
+      if (mine === stamp) error = clubError(e);
     } finally {
-      busy = false;
+      if (mine === stamp) busy = false;
     }
   }
+
+  function close() {
+    open = false;
+    bell.focus();
+  }
+
+  // Moves focus into the list, so a keyboard user does not have to tab back through the page.
+  $effect(() => {
+    if (open) panel?.focus();
+  });
 
   // Opens with the first page, and reloads while open when the server says the list changed.
   $effect(() => {
@@ -42,10 +59,11 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => open && e.key === 'Escape' && (open = false)} />
+<svelte:window onkeydown={(e) => open && e.key === 'Escape' && close()} />
 
 <span class="bell">
   <button
+    bind:this={bell}
     aria-expanded={open}
     aria-label={syncClient.unread ? m.social_bell_unread({ count: syncClient.unread }) : m.social_bell()}
     onclick={() => (open = !open)}
@@ -54,7 +72,7 @@
     {#if syncClient.unread}<span class="badge" aria-hidden="true">{syncClient.unread}</span>{/if}
   </button>
   {#if open}
-    <div class="panel" role="region" aria-label={m.social_bell()}>
+    <div class="panel" role="region" tabindex="-1" bind:this={panel} aria-label={m.social_bell()}>
       <div role="alert">{error}</div>
       {#if loaded && !items.length}<p class="muted">{m.social_notif_empty()}</p>{/if}
       <ul>
@@ -66,7 +84,7 @@
         {/each}
       </ul>
       {#if next}<button disabled={busy} onclick={() => load(next)}>{m.social_notif_more()}</button>{/if}
-      <button onclick={() => (open = false)}>{m.social_notif_close()}</button>
+      <button onclick={close}>{m.social_notif_close()}</button>
     </div>
   {/if}
 </span>

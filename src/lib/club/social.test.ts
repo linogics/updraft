@@ -5,7 +5,9 @@ import {
   applyMention,
   canDeleteComment,
   canSendComment,
+  commentLength,
   matrixOf,
+  mentionIdsFor,
   mentionIdsIn,
   mentionQuery,
   notificationText,
@@ -23,6 +25,23 @@ describe('mentions', () => {
     expect(mentionIdsIn('hi @Pia', [pia, ben])).toEqual(['p']);
     expect(mentionIdsIn('hi Pia', [pia])).toEqual([]);
     expect(mentionIdsIn('@Pia @Pia', [pia, pia])).toEqual(['p']);
+  });
+
+  it('does not match a longer name', () => {
+    const ann = { id: 'a', name: 'Ann' };
+    const anna = { id: 'n', name: 'Anna' };
+
+    expect(mentionIdsIn('hi @Anna', [ann, anna])).toEqual(['n']);
+    expect(mentionIdsIn('hi @Ann, @Anna-Lee', [ann, anna])).toEqual(['a']);
+    expect(mentionIdsIn('mail@Ann.x', [ann])).toEqual(['a']);
+    expect(mentionIdsIn('@Ann_x', [ann])).toEqual([]);
+  });
+
+  it('keeps the ids of an edited comment when the members are not loaded', () => {
+    expect(mentionIdsFor('hi', [], ['x'], [])).toEqual(['x']);
+    expect(mentionIdsFor('hi', [], ['p'], [pia])).toEqual([]);
+    expect(mentionIdsFor('hi @Pia', [], ['p'], [pia])).toEqual(['p']);
+    expect(mentionIdsFor('hi @Ben Ho', [ben], ['x'], [])).toEqual(['b', 'x']);
   });
 
   it('finds the word being typed after an @', () => {
@@ -46,6 +65,9 @@ describe('comments', () => {
     expect(canSendComment(' a ')).toBe(true);
     expect(canSendComment('a'.repeat(2000))).toBe(true);
     expect(canSendComment('a'.repeat(2001))).toBe(false);
+    expect(canSendComment('😀'.repeat(1500))).toBe(true);
+    expect(canSendComment('😀'.repeat(2001))).toBe(false);
+    expect(commentLength(' 😀a ')).toBe(2);
   });
 
   it('lets the author, the flight owner and club admins delete', () => {

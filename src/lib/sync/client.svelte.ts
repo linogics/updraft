@@ -116,6 +116,8 @@ export class SyncClient {
   private listeners: ((count: number) => void)[] = [];
   private clubListeners: ((clubId: string) => void)[] = [];
   private stopWatch: (() => void) | null = null;
+  /** Counts the engine starts and stops, so a late answer can tell it is stale. */
+  private epoch = 0;
   private readonly repo: IndexedDbFlightRepository;
   private readonly engineOpts: SyncOptions;
   private readonly apiOpts: ClientDeps['api'];
@@ -204,8 +206,12 @@ export class SyncClient {
   async refreshUnread(): Promise<void> {
     if (!this.hasNotifications) return;
 
+    const epoch = this.epoch;
+
     try {
-      this.unread = (await this.signedInApi().listNotifications('', 1)).unread;
+      const { unread } = await this.signedInApi().listNotifications('', 1);
+      // A sign out or a new engine came first, so the count is not this pilot's any more.
+      if (epoch === this.epoch) this.unread = unread;
     } catch {
       // The badge keeps its count.
     }
@@ -660,6 +666,7 @@ export class SyncClient {
   }
 
   private stopEngine() {
+    this.epoch++;
     this.unread = 0;
     this.stopWatch?.();
     this.stopWatch = null;

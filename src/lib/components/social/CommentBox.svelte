@@ -4,9 +4,10 @@
   import {
     applyMention,
     canSendComment,
+    commentLength,
     MAX_COMMENT,
     type Mention,
-    mentionIdsIn,
+    mentionIdsFor,
     mentionQuery
   } from '#lib/club/social';
   import { m } from '#lib/paraglide/messages';
@@ -15,7 +16,7 @@
   let {
     members,
     initial = '',
-    initialMentions = [],
+    initialMentionIds = [],
     label,
     sendLabel,
     onsubmit,
@@ -23,7 +24,7 @@
   }: {
     members: Mention[];
     initial?: string;
-    initialMentions?: Mention[];
+    initialMentionIds?: string[];
     label: string;
     sendLabel: string;
     onsubmit: (text: string, mentionIds: string[]) => Promise<void>;
@@ -31,7 +32,8 @@
   } = $props();
 
   let text = $state(untrack(() => initial));
-  let picked = $state.raw<Mention[]>(untrack(() => initialMentions));
+  const seeded = untrack(() => initialMentionIds);
+  let picked = $state.raw<Mention[]>([]);
   let caret = $state(0);
   let active = $state(0);
   let busy = $state(false);
@@ -44,10 +46,15 @@
     at ? members.filter((x) => x.name.toLowerCase().startsWith(at.query.toLowerCase())).slice(0, 6) : []
   );
   const open = $derived(options.length > 0 && !closed);
-  const length = $derived(text.trim().length);
+  const length = $derived(commentLength(text));
 
-  function pick(x: Mention) {
-    if (!at) return;
+  // A shorter list must not leave the highlight past its end.
+  $effect(() => {
+    if (active >= options.length) active = 0;
+  });
+
+  function pick(x: Mention | undefined) {
+    if (!at || !x) return;
 
     const next = applyMention(text, at, x.name);
     text = next.text;
@@ -81,7 +88,7 @@
 
     busy = true;
     try {
-      await onsubmit(text.trim(), mentionIdsIn(text, picked));
+      await onsubmit(text.trim(), mentionIdsFor(text, picked, seeded, members));
       text = '';
       picked = [];
     } catch {

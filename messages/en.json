@@ -1045,5 +1045,6 @@
   "social_channel_email": "Email",
   "social_push_label": "Push notifications on this device",
   "social_push_denied": "The browser blocks notifications for this site.",
-  "social_error": "Notifications failed: {error}"
+  "social_error": "Notifications failed: {error}",
+  "social_push_fallback": "You have a new notification."
 }

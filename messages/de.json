@@ -1045,5 +1045,6 @@
   "social_channel_email": "E-Mail",
   "social_push_label": "Push-Benachrichtigungen auf diesem Gerät",
   "social_push_denied": "Der Browser blockiert Benachrichtigungen für diese Seite.",
-  "social_error": "Benachrichtigungen fehlgeschlagen: {error}"
+  "social_error": "Benachrichtigungen fehlgeschlagen: {error}",
+  "social_push_fallback": "Du hast eine neue Benachrichtigung."
 }
