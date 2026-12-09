@@ -25,6 +25,9 @@ const entry = (owner: string, pilot: string, date: string, durationS: number, mi
   mine,
   tags: [],
   allowOriginal: false,
+  kudosCount: 0,
+  commentCount: 0,
+  kudosGiven: false,
   stats: stats(pilot, date, durationS)
 });
 
