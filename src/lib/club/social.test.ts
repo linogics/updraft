@@ -89,6 +89,8 @@ describe('notifications', () => {
     expect(notificationText('mention', 'Ben')).toContain('Ben');
     expect(notificationText('kudos', 'Ben')).toContain('Ben');
     expect(notificationText('application', 'Ben')).toContain('Ben');
+    expect(notificationText('kudos', 'Ben', 'x1')).toContain('Ben');
+    expect(notificationText('kudos', 'Ben', 'x1')).not.toBe(notificationText('kudos', 'Ben'));
   });
 
   it('turns a push payload into a title, a body, a tag and a link', () => {

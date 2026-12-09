@@ -78,7 +78,9 @@
       <ul>
         {#each items as n (n.id)}
           <li class:unread={!n.read}>
-            <a href={notificationHref(n)} onclick={() => (open = false)}>{notificationText(n.kind, n.actor)}</a>
+            <a href={notificationHref(n)} onclick={() => (open = false)}>
+              {notificationText(n.kind, n.actor, n.commentId)}
+            </a>
             <span class="muted">{formatDateTime(n.time.getTime())}</span>
           </li>
         {/each}

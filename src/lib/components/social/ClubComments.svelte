@@ -7,6 +7,7 @@
   import { formatDateTime } from '#lib/ui/format';
 
   import CommentBox from './CommentBox.svelte';
+  import KudosButton from './KudosButton.svelte';
 
   /** The comments of one shared flight, oldest at the top. `onchange` reports an add or a delete. */
   let {
@@ -26,12 +27,14 @@
   } = $props();
 
   let comments = $state.raw<ClubComment[]>([]);
+  let top = $state.raw<ClubComment[]>([]);
   let next = $state('');
   let loaded = $state(false);
   let busy = $state(false);
   let error = $state('');
   let editing = $state('');
   const self = $derived(syncClient.userId);
+  const topId = $props.id();
 
   // A slow answer for another flight must not replace the comments shown.
   let stamp = 0;
@@ -47,6 +50,8 @@
 
       const older = page.items.toReversed();
       comments = token ? [...older, ...comments] : older;
+      if (!token) top = page.top;
+
       next = page.next;
       loaded = true;
       error = '';
@@ -76,18 +81,21 @@
   async function edit(c: ClubComment, text: string, ids: string[]) {
     const changed = await run(() => syncClient.clubsApi().editComment(clubId, c.id, text, ids));
     comments = comments.map((x) => (x.id === c.id ? changed : x));
+    top = top.map((x) => (x.id === c.id ? { ...changed, given: x.given } : x));
     editing = '';
   }
 
   async function remove(c: ClubComment) {
     await run(() => syncClient.clubsApi().deleteComment(clubId, c.id));
     comments = comments.filter((x) => x.id !== c.id);
+    top = top.filter((x) => x.id !== c.id);
     onchange?.();
   }
 
   $effect(() => {
     void [clubId, flightKey];
     comments = [];
+    top = [];
     next = '';
     loaded = false;
     void load();
@@ -101,11 +109,38 @@
     {m.social_comments_older()}
   </button>
 {/if}
+{#snippet author(c: ClubComment)}
+  <strong>{c.author ? c.author.name || m.sync_pilot_fallback() : m.social_former_member()}</strong>
+{/snippet}
+
+{#snippet count(c: ClubComment)}
+  <span
+    class="muted"
+    role="img"
+    aria-label={m.social_comment_kudos_aria({ pilot: c.author?.name || m.social_former_member(), count: c.kudos })}
+  >
+    ★ {c.kudos}
+  </span>
+{/snippet}
+
+{#if top.length}
+  <section class="top" aria-labelledby={topId}>
+    <p class="muted" id={topId}>{m.social_top_comments()}</p>
+    <ul>
+      {#each top as c (c.id)}
+        <li>
+          <p class="head">{@render author(c)}{@render count(c)}</p>
+          <p class="text">{c.text}</p>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/if}
 <ul>
   {#each comments as c (c.id)}
     <li>
       <p class="head">
-        <strong>{c.author ? c.author.name || m.sync_pilot_fallback() : m.social_former_member()}</strong>
+        {@render author(c)}
         <span class="muted">{formatDateTime(c.created.getTime())}</span>
         {#if c.updated}<span class="muted">({m.social_edited()})</span>{/if}
       </p>
@@ -122,6 +157,18 @@
       {:else}
         <p class="text">{c.text}</p>
         <p class="actions">
+          {#if c.author?.id === self}
+            {#if c.kudos}{@render count(c)}{/if}
+          {:else}
+            <KudosButton
+              {clubId}
+              commentId={c.id}
+              pilot={c.author?.name || m.social_former_member()}
+              count={c.kudos}
+              given={c.given}
+              onerror={(e) => (error = e)}
+            />
+          {/if}
           {#if c.author?.id === self}
             <button class="link" disabled={syncClient.readOnly} onclick={() => (editing = c.id)}>
               {m.social_edit()}
@@ -165,6 +212,11 @@
   .actions {
     display: flex;
     gap: var(--space-3);
+  }
+  .top {
+    margin-bottom: var(--space-3);
+    padding-left: var(--space-3);
+    border-left: 2px solid var(--muted);
   }
   .older {
     margin-bottom: var(--space-3);
