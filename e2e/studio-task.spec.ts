@@ -1,7 +1,10 @@
-import { expect, openDemoStudio, test } from './fixtures';
+import { expect, openDemoStudio, showOnly2D, test } from './fixtures';
 
 test('a task file is loaded into the studio, listed and removed', async ({ page }) => {
+  // Opening the demo studio and reloading it can take most of the default budget while the viewer starts.
+  test.slow();
   await openDemoStudio(page);
+  await showOnly2D(page);
   const region = page.getByRole('region', { name: 'Task', exact: true });
   await region.getByRole('button', { name: 'Task', exact: true }).click();
   await region.locator('input[accept=".xctsk"]').setInputFiles('e2e/data/task.xctsk');
