@@ -20,7 +20,10 @@ test('panels move between columns, persist and reset', async ({ page }) => {
   await page.reload();
   await expect(upload(side)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Upload panel actions' }).click();
+  const actions = page.getByRole('button', { name: 'Upload panel actions' });
+  await actions.click();
+  // The popup lays out after it opens, so click its item only once it is open.
+  await expect(actions).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('menuitem', { name: 'Reset layout' }).click();
   await expect(upload(main)).toBeVisible();
 });
