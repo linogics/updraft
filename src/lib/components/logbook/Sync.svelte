@@ -27,6 +27,12 @@
   let accountNote = $state('');
   let accountError = $state(false);
 
+  // An answer belongs to one server and one signed out visit.
+  $effect(() => {
+    void [client.session, client.config?.url];
+    discovered = null;
+  });
+
   // The client asks through `pending`, the dialog follows it.
   $effect(() => {
     if (client.pending && !linkDialog.open) linkDialog.showModal();
@@ -248,7 +254,8 @@
       {#if passwordMethod && (!client.canDiscover || found?.password)}
         {@const up = signingUp && client.canSignUp}
         <form onsubmit={up ? signUpPassword : signInPassword}>
-          <label hidden={!!found}>
+          <!-- Kept for password managers, step 1 shows the address. -->
+          <label class:visually-hidden={!!found}>
             {up ? m.sync_email() : m.sync_identity()}
             <input
               type={up ? 'email' : 'text'}
@@ -257,6 +264,7 @@
               autocapitalize="none"
               spellcheck="false"
               required
+              readonly={!!found}
               bind:value={identity}
             />
           </label>
@@ -376,6 +384,15 @@
   label {
     display: grid;
     gap: var(--space-half);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .row {
     display: flex;
