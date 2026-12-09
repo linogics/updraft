@@ -1,6 +1,7 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import { describe, expect, it, vi } from 'vitest';
 
+import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { ApiError, QuotaError, SyncApi } from './http';
 import { fetchHandler } from './memory-server';
@@ -76,5 +77,27 @@ describe('SyncApi rate limits', () => {
     expect((err as QuotaError).message).toContain('storage limit');
     expect(calls()).toBe(1);
     expect(sleeps).toEqual([]);
+  });
+});
+
+describe('SyncApi sign in discovery', () => {
+  const handle = fetchHandler((router) =>
+    router.rpc(AuthService.method.discoverSignIn, (req) =>
+      req.email.endsWith('@club.example')
+        ? { password: false, provider: { id: 'club', label: 'Club' } }
+        : { password: true }
+    )
+  );
+  const client = new SyncApi({ url: 'http://sync.test', fetch: (input, init) => handle(new Request(input, init)) });
+
+  it('maps the provider of an organization address', async () => {
+    expect(await client.discoverSignIn('pia@club.example')).toEqual({
+      password: false,
+      provider: { id: 'club', label: 'Club' }
+    });
+  });
+
+  it('answers password without a provider for other addresses', async () => {
+    expect(await client.discoverSignIn('pia@mail.example')).toEqual({ password: true });
   });
 });

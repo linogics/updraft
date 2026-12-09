@@ -8,6 +8,7 @@ import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { withFake } from './api/fake-features';
 import { SyncApi } from './api/http';
 import { SyncClient } from './client.svelte';
+import { AuthService } from './gen/updraft/v1alpha1/auth_pb';
 import { ClubService } from './gen/updraft/v1alpha1/club_pb';
 import { Feature } from './gen/updraft/v1alpha1/meta_pb';
 import { SyncService } from './gen/updraft/v1alpha1/sync_pb';
@@ -385,6 +386,49 @@ describe('SyncClient', () => {
     expect(client.config).toBeNull();
     expect(client.error).not.toBeNull();
     expect(localStorage.getItem('syncConfig')).toBeNull();
+  });
+});
+
+describe('SyncClient sign in discovery', () => {
+  const discovering = () =>
+    withFake(newServer({ clubs: {} }), {
+      features: [Feature.SSO_DISCOVERY],
+      routes: (router) =>
+        router.rpc(AuthService.method.discoverSignIn, (req) => {
+          if (req.email === 'down@mail.example') throw new Error('boom');
+
+          return req.email.endsWith('@club.example')
+            ? { password: false, provider: { id: 'club', label: 'Club' } }
+            : { password: true };
+        })
+    });
+
+  it('offers discovery only when the server has it', async () => {
+    const plain = setup();
+    configure();
+    await plain.client.init();
+    expect(plain.client.canDiscover).toBe(false);
+
+    const extra = setup(discovering());
+    await extra.client.init();
+    expect(extra.client.canDiscover).toBe(true);
+  });
+
+  it('answers the method of an address and keeps a failure as the error', async () => {
+    const { client } = setup(discovering());
+    configure();
+    await client.init();
+
+    expect(await client.discover('pia@club.example')).toEqual({
+      password: false,
+      provider: { id: 'club', label: 'Club' }
+    });
+    expect(await client.discover('pia@mail.example')).toEqual({ password: true });
+    expect([client.busy, client.error]).toEqual([false, null]);
+
+    expect(await client.discover('down@mail.example')).toBeNull();
+    expect(client.error).not.toBeNull();
+    expect(client.busy).toBe(false);
   });
 });
 

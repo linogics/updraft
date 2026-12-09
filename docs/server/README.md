@@ -56,7 +56,7 @@ It writes stubs for Python, Java, C#, Rust and Kotlin into `sdk/`.
 `src/lib/sync/api/contract.ts` checks a running server through the generated clients. It skips the groups of features the server does not announce. To run it, use this command:
 
 ```sh
-npm run contract -- --url http://127.0.0.1:8090 --token <t> [--token2 <t>] [--club <id>]
+npm run contract -- --url http://127.0.0.1:8090 --token <t> [--token2 <t>] [--club <id>] [--sso-email <address>]
 ```
 
 - `--url` is the server address.
@@ -64,6 +64,7 @@ npm run contract -- --url http://127.0.0.1:8090 --token <t> [--token2 <t>] [--cl
 - `--token2` is a second account. It enables the isolation tests and the club tests.
 - The tests of account delete, usage limits and names sign up throwaway accounts. They are skipped when the server does not offer sign up.
 - `--club` is the id of a club that both accounts belong to. Without it, the test skips the tests of that club.
+- `--sso-email` is an address of an organization with its own provider. With `FEATURE_SSO_DISCOVERY`, it enables the test that discovery answers that provider.
 
 The same suite runs in CI against `src/lib/sync/api/memory-server.ts`. This is a small in-memory server that follows the core of the spec. Read it to see a minimal implementation.
 

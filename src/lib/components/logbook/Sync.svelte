@@ -6,6 +6,7 @@
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
   import { downloadBackup } from '#lib/storage/backup';
+  import type { SignInDiscovery } from '#lib/sync/api/http';
   import { syncClient as client } from '#lib/sync/client.svelte';
   import type { AuthMethod } from '#lib/sync/types';
 
@@ -15,6 +16,8 @@
   let identity = $state('');
   let password = $state('');
   let signingUp = $state(false);
+  // The answer of DiscoverSignIn for `identity`. Null shows the email step.
+  let discovered = $state.raw<SignInDiscovery | null>(null);
   let signOutDialog: HTMLDialogElement;
   let linkDialog: HTMLDialogElement;
   let exportNote = $state('');
@@ -111,6 +114,8 @@
     client.methods?.filter((x): x is Extract<AuthMethod, { kind: 'redirect' }> => x.kind === 'redirect') ?? []
   );
   const status = $derived(client.engine?.status);
+  // Another server may not offer discovery, then the old answer is ignored.
+  const found = $derived(client.canDiscover ? discovered : null);
 
   const time = (t: number) => new Date(t).toLocaleTimeString(getLocale(), { timeStyle: 'short' });
 
@@ -135,6 +140,11 @@
     e.preventDefault();
     void client.signIn({ kind: 'password' }, { identity, password });
     password = '';
+  }
+
+  async function discover(e: SubmitEvent) {
+    e.preventDefault();
+    discovered = await client.discover(identity);
   }
 
   function signUpPassword(e: SubmitEvent) {
@@ -200,10 +210,45 @@
     {:else if !client.methods}
       {#if !client.error}<p class="muted">{m.sync_asking_methods()}</p>{/if}
     {:else}
-      {#if passwordMethod}
+      {#if client.canDiscover && !found}
+        <form onsubmit={discover}>
+          <label>
+            {m.sync_email()}
+            <input
+              type="email"
+              name="email"
+              autocomplete="email"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              bind:value={identity}
+            />
+          </label>
+          <div class="row">
+            <button type="submit" disabled={client.busy}>{m.sync_continue()}</button>
+          </div>
+        </form>
+      {/if}
+      {#if found}
+        <div class="row">
+          <span>{identity}</span>
+          <button type="button" class="link" onclick={() => (discovered = null)}>{m.sync_other_email()}</button>
+        </div>
+        {#if found.provider}
+          {@const org = found.provider}
+          <div class="row">
+            <button type="button" disabled={client.busy} onclick={() => client.signIn({ kind: 'redirect', ...org })}>
+              {m.sync_continue_with_org({ label: org.label })}
+            </button>
+          </div>
+        {:else if !found.password}
+          <p class="muted">{m.sync_no_method_for_address()}</p>
+        {/if}
+      {/if}
+      {#if passwordMethod && (!client.canDiscover || found?.password)}
         {@const up = signingUp && client.canSignUp}
         <form onsubmit={up ? signUpPassword : signInPassword}>
-          <label>
+          <label hidden={!!found}>
             {up ? m.sync_email() : m.sync_identity()}
             <input
               type={up ? 'email' : 'text'}
