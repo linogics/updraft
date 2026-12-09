@@ -3,7 +3,7 @@ import type { ServicePlugin } from './api';
 export type { ServicePlugin };
 
 /** apiVersion of the service kind. */
-export const SERVICE_API_VERSION = 1;
+const SERVICE_API_VERSION = 1;
 
 /** Checks the service specific fields. `provides` itself is already checked by the core. */
 export function validateServicePlugin(p: Record<string, unknown>): ServicePlugin {

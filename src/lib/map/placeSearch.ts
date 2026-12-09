@@ -3,7 +3,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { FlightSummary } from '#lib/storage';
 
 /** The static site has no server config, so the geocoder address is a constant. */
-export const PHOTON_URL = 'https://photon.komoot.io/api/';
+const PHOTON_URL = 'https://photon.komoot.io/api/';
 
 export interface Place {
   name: string;

@@ -8,13 +8,13 @@
 export const GAP_EDITION = 'FAI S7F 2026';
 
 /** Nominal launch, fixed by the 2026 edition. */
-export const NOMINAL_LAUNCH = 0.96;
+const NOMINAL_LAUNCH = 0.96;
 /** Nominal goal, fixed by the 2026 edition. */
-export const NOMINAL_GOAL = 0.3;
+const NOMINAL_GOAL = 0.3;
 /** Auto nominal distance is this share of the task distance. */
-export const AUTO_NOMINAL_SHARE = 0.7;
+const AUTO_NOMINAL_SHARE = 0.7;
 /** The leading time ratio is limited to this share. */
-export const MAX_LEADING_RATIO = 0.26;
+const MAX_LEADING_RATIO = 0.26;
 
 /** Competition parameters of one task. */
 export interface GapParams {
@@ -139,7 +139,7 @@ export interface GapTask {
   deadline: number | null;
 }
 
-export interface GapScore {
+interface GapScore {
   id: string;
   distance: number;
   time: number;

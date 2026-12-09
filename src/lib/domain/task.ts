@@ -14,7 +14,7 @@ export const MAX_GATES = 10;
 
 /** `takeoff`, `sss` (start of speed section) or `ess` (end of speed section). No type is a plain turnpoint. The last point is always the goal. */
 export type TurnpointType = 'takeoff' | 'sss' | 'ess';
-export const TURNPOINT_TYPES: readonly TurnpointType[] = ['takeoff', 'sss', 'ess'];
+const TURNPOINT_TYPES: readonly TurnpointType[] = ['takeoff', 'sss', 'ess'];
 
 /** A route point with the task fields of XCTrack. */
 export interface TaskPoint extends LatLon {

@@ -61,14 +61,14 @@ const DEFAULTS: Record<CameraProp, number> = { heading: 0, pitch: -18, range: 35
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
 
-export function clampProp(prop: CameraProp, v: number): number {
+function clampProp(prop: CameraProp, v: number): number {
   const { min, max } = LIMITS[prop];
   return Math.min(max, Math.max(min, v));
 }
 
 /** Range is interpolated in log space, so steps look even. Other props are linear. */
 export const toLane = (prop: CameraProp, v: number) => (prop === 'range' ? Math.log(v) : v);
-export const fromLane = (prop: CameraProp, u: number) => (prop === 'range' ? Math.exp(u) : u);
+const fromLane = (prop: CameraProp, u: number) => (prop === 'range' ? Math.exp(u) : u);
 
 /** The angle equal to h modulo 360 that is nearest to ref. Keeps interpolation on the short way. */
 export function unwrapNear(h: number, ref: number): number {
@@ -168,7 +168,7 @@ export function setKey(track: PropTrack, prop: CameraProp, t: number, v: number)
 }
 
 /** Sets the constant value of a track that is not animated. */
-export function setValue(track: PropTrack, prop: CameraProp, v: number): PropTrack {
+function setValue(track: PropTrack, prop: CameraProp, v: number): PropTrack {
   return finite(v) ? { ...track, value: clampProp(prop, v) } : track;
 }
 

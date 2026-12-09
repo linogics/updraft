@@ -12,12 +12,6 @@ export const ASPECTS = [
 ] as const;
 export type Aspect = (typeof ASPECTS)[number];
 
-export const SHORT_SIDES = [
-  { label: '720p', short: 720 },
-  { label: '1080p', short: 1080 },
-  { label: '4K', short: 2160 }
-];
-
 const even = (v: number) => Math.round(v / 2) * 2;
 
 /** Size for an aspect with the given short side. Both sides are even, as H.264 needs. */

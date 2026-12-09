@@ -9,7 +9,7 @@ import {
 import type { ValidClubEntry } from '#lib/club';
 import type { BadgeDef } from '#lib/plugins/badgeKind';
 
-export interface ClubBadge<D> {
+interface ClubBadge<D> {
   def: D;
   tier: Tier;
   value: number;

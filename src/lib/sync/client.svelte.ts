@@ -42,7 +42,7 @@ export interface ClientDeps {
 }
 
 /** Fixes of a track file come from the network, so each one is checked. */
-export function parseFixes(raw: unknown[]): Fix[] {
+function parseFixes(raw: unknown[]): Fix[] {
   const fixes = raw.map((f) => {
     const o = f as Record<string, unknown> | null;
     if (!o || ![o.t, o.lat, o.lon, o.alt].every((n) => typeof n === 'number' && Number.isFinite(n))) {
@@ -55,7 +55,7 @@ export function parseFixes(raw: unknown[]): Fix[] {
   return fixes.sort((a, b) => a.t - b.t);
 }
 
-export interface Counts {
+interface Counts {
   flights: number;
   cameraPaths: number;
   routes: number;

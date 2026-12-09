@@ -1,10 +1,10 @@
 import type { LeagueRule, PlanExport, PlanLeague, PlanRoute, XcPlannerPlugin } from './api';
 import { EXTENSION } from './converterKind';
 
-export type { LeagueRule, PlanExport, PlanLeague, PlanRoute, XcPlannerPlugin };
+export type { PlanLeague, PlanRoute, XcPlannerPlugin };
 
 /** apiVersion of the xc-planner kind. */
-export const XC_PLANNER_API_VERSION = 1;
+const XC_PLANNER_API_VERSION = 1;
 
 const MAX_EXPORTS = 10;
 const MAX_LEAGUES = 20;
@@ -32,7 +32,7 @@ const isMeta = (e: unknown) => {
 };
 
 /** Checks the stored export list of an xc-planner entry. */
-export const isPlanExportMetas = (v: unknown): v is PlanExportMeta[] =>
+const isPlanExportMetas = (v: unknown): v is PlanExportMeta[] =>
   Array.isArray(v) &&
   v.length >= 1 &&
   v.length <= MAX_EXPORTS &&

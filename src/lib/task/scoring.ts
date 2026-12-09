@@ -7,13 +7,13 @@ import { goalLine, optimiseTaskRoute } from '#lib/domain/taskRoute';
 import { deadlineTime, gateTimes } from './studioTask.svelte';
 
 /** Cylinder tolerance, a fraction of the radius. CIVL default for paragliding. */
-export const TOLERANCE = 0.001;
+const TOLERANCE = 0.001;
 /** Fixes closer together than this are skipped when measuring the distance of a land-out, ms. */
 const SAMPLE_MS = 10_000;
 const M_PER_DEG = 111_320;
 
 /** A reached task point. `fix` is the index of the first fix after the crossing, `time` is the interpolated crossing time. */
-export interface TaskTag {
+interface TaskTag {
   point: number;
   fix: number;
   time: number;

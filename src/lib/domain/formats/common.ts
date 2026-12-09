@@ -6,7 +6,7 @@ import { m } from '../../paraglide/messages';
 export const localDate = (t: number) =>
   new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 
-export const baseName = (name: string) => name.replace(/\.[^.]*$/, '');
+const baseName = (name: string) => name.replace(/\.[^.]*$/, '');
 
 /**
  * Builds a Flight from raw fixes. Throws when no usable fix exists. A missing altitude (NaN) takes the

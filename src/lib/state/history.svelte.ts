@@ -87,7 +87,7 @@ export class History<T> {
 export type HistoryControls = Pick<History<never>, 'undo' | 'redo' | 'canUndo' | 'canRedo'>;
 
 /** Fields that keep their own undo. Buttons, checkboxes, sliders and colour pickers do not. */
-export function hasOwnUndo(t: EventTarget | null): boolean {
+function hasOwnUndo(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
   if (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return true;
 
@@ -106,7 +106,7 @@ export function historyKey(e: KeyboardEvent, h: HistoryControls): boolean {
   return true;
 }
 
-export function isMac(): boolean {
+function isMac(): boolean {
   if (typeof navigator === 'undefined') return false;
   const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
 

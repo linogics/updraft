@@ -1,6 +1,3 @@
-import type { TransitionSummary } from '@linogics/updraft-analysis/domain/analysis/transitions';
-import type { FlightStats } from '@linogics/updraft-analysis/domain/model';
-
 import type { AnalysisEvent, AnalysisService } from '#lib/plugins/api';
 import { analysisSchema } from '#lib/plugins/coreSchemas';
 import { eventsOf } from '#lib/plugins/events.svelte';
@@ -9,7 +6,7 @@ import type { StudioState } from '#lib/state/studio.svelte';
 
 export const ANALYSIS_SERVICE = 'updraft/flight-analysis@1';
 
-export type { AnalysisService, FlightStats, TransitionSummary };
+export type { AnalysisService };
 
 type Host = Pick<StudioState, 'flights' | 'efficiencies' | 'transitionSummary'>;
 

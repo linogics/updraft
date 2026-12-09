@@ -238,7 +238,7 @@ export const BUILTIN_BADGES: readonly BuiltinBadge[] = [
 ];
 
 /** A bundled planner export. The label is translated, so it is a function here. */
-export interface BuiltinPlanExport {
+interface BuiltinPlanExport {
   label: () => string;
   extension: string;
   mime: string;

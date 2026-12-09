@@ -5,7 +5,7 @@ export const PLUGIN_HOSTS: readonly PluginHost[] = ['studio', 'plan'];
 export const PLUGIN_DOCKS: readonly PluginDock[] = ['left', 'right', 'bottom'];
 
 /** apiVersion of the studio kind. Other kinds version themselves. */
-export const STUDIO_API_VERSION = 2;
+const STUDIO_API_VERSION = 2;
 
 /** Checks the studio specific fields of a module whose id, name and kind are already valid. */
 export function validateStudioPlugin(p: Record<string, unknown>): StudioPlugin {

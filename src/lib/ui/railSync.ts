@@ -1,6 +1,6 @@
 import type { SyncStatus } from '#lib/sync/engine.svelte';
 
-export type RailSyncKind = 'local' | 'syncing' | 'offline' | 'error' | 'waiting' | 'synced';
+type RailSyncKind = 'local' | 'syncing' | 'offline' | 'error' | 'waiting' | 'synced';
 
 export interface RailSync {
   kind: RailSyncKind;

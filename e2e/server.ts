@@ -12,7 +12,7 @@ export const EMAIL = 'pilot@test.local';
 export const PASSWORD = 'secret-pass-1';
 export const NAME = 'Test Pilot';
 export const TOKEN = 'token-a';
-export const OTHER_TOKEN = 'token-b';
+const OTHER_TOKEN = 'token-b';
 
 const CORS = {
   'access-control-allow-origin': '*',
