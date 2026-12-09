@@ -7,6 +7,8 @@ export default defineConfig({
   testIgnore: process.env.PERF ? undefined : /perf\.spec\.ts/,
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
+  // CI: list prints per-test durations, html feeds the playwright-report artifact.
+  reporter: process.env.CI ? [['list'], ['html']] : undefined,
   use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
