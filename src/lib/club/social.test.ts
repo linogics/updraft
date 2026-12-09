@@ -85,10 +85,17 @@ describe('comments', () => {
 });
 
 describe('top comments', () => {
-  const c = (id: string, kudos: number) => ({ id, kudos, given: false });
+  // Page order is newest first, so a later position in `order` is an older comment.
+  const order = 'abcdefgh';
+  const c = (id: string, kudos: number) => ({
+    id,
+    kudos,
+    given: false,
+    created: new Date(Date.UTC(2026, 0, 1) - order.indexOf(id) * 1000)
+  });
 
   it('moves the new kudos state into the list', () => {
-    expect(withKudos([c('a', 2), c('b', 3)], 'a', true, 3)).toEqual([{ id: 'a', kudos: 3, given: true }, c('b', 3)]);
+    expect(withKudos([c('a', 2), c('b', 3)], 'a', true, 3)).toEqual([{ ...c('a', 3), given: true }, c('b', 3)]);
   });
 
   it('keeps comments with 2 kudos or more, most first, equal counts in page order', () => {
@@ -98,6 +105,33 @@ describe('top comments', () => {
   it('ranks from page order again after a change, so ties follow the page', () => {
     const page = [c('a', 5), c('b', 3), c('c', 4)];
     expect(rankTop(withKudos(page, 'b', true, 4)).map((x) => x.id)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('top comments from loaded comments', () => {
+  const order = 'abcdefgh';
+  const c = (id: string, kudos: number) => ({
+    id,
+    kudos,
+    given: false,
+    created: new Date(Date.UTC(2026, 0, 1) - order.indexOf(id) * 1000)
+  });
+  const ids = (x: { id: string }[]) => x.map((y) => y.id);
+
+  it('takes in a loaded comment that reached 2 kudos', () => {
+    expect(ids(rankTop([c('a', 3)], [c('d', 2), c('c', 0)]))).toEqual(['a', 'd']);
+  });
+
+  it('keeps equal counts in page order across both lists, even when loaded is oldest first', () => {
+    expect(ids(rankTop([c('b', 2), c('d', 2)], [c('c', 2), c('a', 2)]))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('takes at most 3', () => {
+    expect(ids(rankTop([c('a', 2), c('b', 2)], [c('c', 2), c('d', 9)]))).toEqual(['d', 'a', 'b']);
+  });
+
+  it('drops a comment that fell below 2 kudos', () => {
+    expect(ids(rankTop([c('a', 2)], withKudos([c('a', 2), c('b', 2)], 'a', false, 1)))).toEqual(['b']);
   });
 });
 
