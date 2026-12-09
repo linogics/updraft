@@ -131,6 +131,10 @@ describe('notifications', () => {
     );
     expect(pushNotification({ id: 'n1', kind: 'NOTIFICATION_KIND_UNSPECIFIED' })).toBeNull();
     expect(pushNotification('nope')).toBeNull();
+
+    const de = pushNotification(json, 'de');
+    expect(de?.body).toBe(notificationText('comment', 'Ben', '', 'de'));
+    expect(de?.body).not.toBe(notificationText('comment', 'Ben', '', 'en'));
   });
 });
 

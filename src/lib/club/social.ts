@@ -1,6 +1,7 @@
 import { fromJson } from '@bufbuild/protobuf';
 
 import { m } from '../paraglide/messages';
+import type { Locale } from '../paraglide/runtime';
 import type {
   ChannelName,
   ClubComment,
@@ -88,18 +89,24 @@ export function applyMention(
   return { text: text.slice(0, at.start) + inserted + rest, caret: at.start + 1 + name.length + 1 };
 }
 
-const TEXT: Record<NotificationKindName, (p: { actor: string }) => string> = {
-  flight_shared: (p) => m.social_notif_flight_shared(p),
-  comment: (p) => m.social_notif_comment(p),
-  mention: (p) => m.social_notif_mention(p),
-  application: (p) => m.social_notif_application(p),
-  kudos: (p) => m.social_notif_kudos(p)
+const TEXT: Record<NotificationKindName, (p: { actor: string }, o?: { locale?: Locale }) => string> = {
+  flight_shared: (p, o) => m.social_notif_flight_shared(p, o),
+  comment: (p, o) => m.social_notif_comment(p, o),
+  mention: (p, o) => m.social_notif_mention(p, o),
+  application: (p, o) => m.social_notif_application(p, o),
+  kudos: (p, o) => m.social_notif_kudos(p, o)
 };
 
-/** `commentId` is set for a kudos on a comment. */
-export const notificationText = (kind: NotificationKindName, actor: string, commentId = ''): string => {
-  const p = { actor: actor || m.social_someone() };
-  return kind === 'kudos' && commentId ? m.social_notif_comment_kudos(p) : TEXT[kind](p);
+/** `commentId` is set for a kudos on a comment. Without a `locale` the active one applies. */
+export const notificationText = (
+  kind: NotificationKindName,
+  actor: string,
+  commentId = '',
+  locale?: Locale
+): string => {
+  const o = { locale };
+  const p = { actor: actor || m.social_someone(o) };
+  return kind === 'kudos' && commentId ? m.social_notif_comment_kudos(p, o) : TEXT[kind](p, o);
 };
 
 const KIND_OF_PB: Partial<Record<NotificationKind, NotificationKindName>> = {
@@ -120,7 +127,10 @@ export function notificationHref(n: { kind: NotificationKindName; clubId: string
 }
 
 /** What the service worker shows for a push message, null when the payload is not a known notification. */
-export function pushNotification(json: unknown): { title: string; body: string; tag: string; url: string } | null {
+export function pushNotification(
+  json: unknown,
+  locale?: Locale
+): { title: string; body: string; tag: string; url: string } | null {
   try {
     const n = fromJson(NotificationSchema, json as never, { ignoreUnknownFields: true });
     const kind = KIND_OF_PB[n.kind];
@@ -128,7 +138,7 @@ export function pushNotification(json: unknown): { title: string; body: string; 
 
     return {
       title: 'updraft',
-      body: notificationText(kind, n.actor?.name ?? ''),
+      body: notificationText(kind, n.actor?.name ?? '', '', locale),
       tag: n.id,
       url: notificationHref({ kind, clubId: n.clubId, key: n.key })
     };

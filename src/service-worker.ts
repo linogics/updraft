@@ -6,6 +6,7 @@ import { version } from '$app/env';
 import { assets, immutable, prerendered } from '$app/manifest';
 
 import { pushNotification } from '#lib/club/social';
+import { loadLocale } from '#lib/locale-pref';
 import { m } from '#lib/paraglide/messages';
 
 const sw = globalThis as unknown as ServiceWorkerGlobalScope;
@@ -91,24 +92,28 @@ async function plugin(request: Request): Promise<Response> {
   }
 }
 
-sw.addEventListener('push', (event) => {
+async function showPush(data: PushMessageData | null): Promise<void> {
   let json: unknown = null;
   try {
-    json = event.data?.json();
+    json = data?.json();
   } catch {
     // Not JSON, so there is nothing to show.
   }
 
+  // The page stored the chosen language, without it the browser language applies.
+  const locale = await loadLocale().catch(() => undefined);
   // A payload that does not parse still tells the pilot that something happened.
-  const n = pushNotification(json) ?? {
+  const n = pushNotification(json, locale) ?? {
     title: 'updraft',
-    body: m.social_push_fallback(),
+    body: m.social_push_fallback({}, { locale }),
     tag: 'updraft-push',
     url: '/club'
   };
 
-  event.waitUntil(sw.registration.showNotification(n.title, { body: n.body, tag: n.tag, data: { url: n.url } }));
-});
+  await sw.registration.showNotification(n.title, { body: n.body, tag: n.tag, data: { url: n.url } });
+}
+
+sw.addEventListener('push', (event) => event.waitUntil(showPush(event.data)));
 
 sw.addEventListener('notificationclick', (event) => {
   event.notification.close();

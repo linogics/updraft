@@ -7,6 +7,7 @@
 
   import Toasts from '#lib/components/Toasts.svelte';
   import { provideCoreServices } from '#lib/data';
+  import { saveLocale } from '#lib/locale-pref';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
   import { startServicePlugins } from '#lib/plugins/startup';
@@ -18,6 +19,7 @@
   // The locale only changes on reload, so setting the lang attribute once is enough.
   onMount(() => {
     document.documentElement.lang = getLocale();
+    void saveLocale().catch(() => {});
     void startServicePlugins();
     void syncClient.init();
   });
