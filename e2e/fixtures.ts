@@ -20,3 +20,13 @@ export async function openDemoStudio(page: Page) {
   // It is active from its start, before its animations exist.
   await page.waitForFunction(() => !(document as { activeViewTransition?: unknown }).activeViewTransition);
 }
+
+/**
+ * Switches the studio to the 2D layout, which unmounts the 3D viewer. Under software GL the viewer renders
+ * continuously and starves the page, so a test that does not need it stays responsive without it.
+ */
+export async function showOnly2D(page: Page) {
+  const button = page.getByRole('group', { name: 'Layout' }).getByRole('button', { name: '2D', exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+}

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { buildIgc } from '@linogics/updraft-analysis/domain/testing/igc-builder';
 import type { Page } from '@playwright/test';
 
-import { expect, openDemoStudio, test } from './fixtures';
+import { expect, openDemoStudio, showOnly2D, test } from './fixtures';
 
 test('home page uses the Sora display font', async ({ page }) => {
   await page.goto('/');
@@ -487,6 +487,9 @@ test.describe('plugins', () => {
   test('a plugin draws into the image export and can be switched off', async ({ page }) => {
     test.slow();
     await openDemoStudio(page);
+    // Software GL keeps the main thread busy while the 3D view renders, so every click takes seconds.
+    // Only the export needs the viewer, so the plugin is installed in the 2D layout.
+    await showOnly2D(page);
     await serve(page, plugin(`drawExport(c) { c.fillStyle = '#ff00ff'; c.fillRect(0, 0, 20, 20); }`));
     await expect(await add(page)).toBeHidden();
     await expect(page.getByRole('region', { name: 'Hello' })).toContainText('pilot=');
@@ -494,6 +497,9 @@ test.describe('plugins', () => {
     await page.getByRole('region', { name: 'Export' }).getByRole('button', { name: 'Export', exact: true }).click();
     const box = page.getByRole('region', { name: 'Export' }).getByRole('checkbox', { name: 'Hello' });
     await expect(box).toBeChecked();
+    // The test only reads the top left corner, and software GL renders each frame slowly at full size.
+    await page.locator('#export-width').fill('320');
+    await page.locator('#export-height').fill('320');
 
     const corner = async () => {
       const download = page.waitForEvent('download');
@@ -507,6 +513,8 @@ test.describe('plugins', () => {
       }, bytes);
     };
 
+    // The export needs the viewer, which is only mounted in the 3D layout.
+    await page.getByRole('group', { name: 'Layout' }).getByRole('button', { name: '3D', exact: true }).click();
     expect(await corner()).toEqual([255, 0, 255]);
     await box.uncheck();
     expect(await corner()).not.toEqual([255, 0, 255]);
