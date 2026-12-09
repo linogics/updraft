@@ -474,7 +474,7 @@
                   role={club.role}
                   flightOwner={e.mine}
                   members={members.map((x) => ({ id: x.id, name: x.name }))}
-                  oncount={(n) => n !== e.commentCount && void loadEntries(clubId, true)}
+                  onchange={() => void loadEntries(clubId, true)}
                 />
               </td>
             </tr>

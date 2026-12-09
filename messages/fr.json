@@ -1012,6 +1012,7 @@
   "social_comments_toggle": "Commentaires ({count})",
   "social_comments_aria": "Commentaires sur le vol de {pilot}, {count}",
   "social_comments_empty": "Pas encore de commentaires.",
+  "social_comments_older": "Afficher les commentaires plus anciens",
   "social_comment_label": "Écrire un commentaire",
   "social_comment_hint": "Tapez @ pour mentionner un membre.",
   "social_comment_count": "{count} sur {max}",

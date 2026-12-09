@@ -1032,11 +1032,27 @@ export function contractSuite(env: ContractEnv) {
           expect(edited?.updateTime).toBeDefined();
 
           const listed = (await as().social.listComments({ clubId: id, key })).comments;
-          expect(listed.map((c) => c.text)).toEqual(['changed', 'second']);
+          expect(listed.map((c) => c.text)).toEqual(['second', 'changed']);
           expect((await flight(id, key))?.commentCount).toBe(2);
 
           await as().social.deleteComment({ clubId: id, commentId: theirs?.id ?? '' });
           expect((await as(env.token2).social.listComments({ clubId: id, key })).comments).toHaveLength(1);
+        });
+
+        it('pages comments newest first', async (ctx) => {
+          needTwo(ctx, Feature.SOCIAL);
+
+          const { id } = await club();
+          const key = await share(id);
+          for (const text of ['one', 'two', 'three']) await as().social.addComment({ clubId: id, key, text });
+
+          const first = await as().social.listComments({ clubId: id, key, pageSize: 2 });
+          expect(first.comments.map((c) => c.text)).toEqual(['three', 'two']);
+          expect(first.nextPageToken).not.toBe('');
+
+          const rest = await as().social.listComments({ clubId: id, key, pageSize: 2, pageToken: first.nextPageToken });
+          expect(rest.comments.map((c) => c.text)).toEqual(['one']);
+          expect(rest.nextPageToken).toBe('');
         });
 
         it('rejects empty and too long comments', async (ctx) => {

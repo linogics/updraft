@@ -157,6 +157,11 @@ export interface SocialNotification {
   time: Date;
   read: boolean;
 }
+export interface CommentPage {
+  items: ClubComment[];
+  /** Empty on the last page. */
+  next: string;
+}
 export interface NotificationPage {
   items: SocialNotification[];
   /** Empty on the last page. */
@@ -676,9 +681,12 @@ export class SyncApi {
     return this.run(async () => void (await this.social.removeKudos({ clubId, key })));
   }
 
-  /** Oldest first. */
-  listComments(clubId: string, key: string): Promise<ClubComment[]> {
-    return this.run(async () => (await this.social.listComments({ clubId, key })).comments.map(toComment));
+  /** Newest first, pass `next` of a page to get older comments. */
+  listComments(clubId: string, key: string, pageToken = '', pageSize = 20): Promise<CommentPage> {
+    return this.run(async () => {
+      const res = await this.social.listComments({ clubId, key, pageToken, pageSize });
+      return { items: res.comments.map(toComment), next: res.nextPageToken };
+    });
   }
 
   addComment(clubId: string, key: string, text: string, mentionIds: string[]): Promise<ClubComment> {

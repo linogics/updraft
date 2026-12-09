@@ -138,6 +138,20 @@ export declare type ListCommentsRequest = Message<"updraft.v1alpha1.ListComments
    * @generated from field: string key = 2;
    */
   key: string;
+
+  /**
+   * A cursor after the last comment of the previous page, so an add or a delete does not shift the pages.
+   *
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+
+  /**
+   * 0 means the server maximum, Limits.max_page.
+   *
+   * @generated from field: int32 page_size = 4;
+   */
+  pageSize: number;
 };
 
 /**
@@ -154,6 +168,13 @@ export declare type ListCommentsResponse = Message<"updraft.v1alpha1.ListComment
    * @generated from field: repeated updraft.v1alpha1.Comment comments = 1;
    */
   comments: Comment[];
+
+  /**
+   * Empty on the last page.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
 };
 
 /**
@@ -686,7 +707,7 @@ export declare const SocialService: GenService<{
     output: typeof RemoveKudosResponseSchema;
   },
   /**
-   * Oldest first.
+   * Newest first, in pages. The next page holds older comments.
    *
    * @generated from rpc updraft.v1alpha1.SocialService.ListComments
    */
