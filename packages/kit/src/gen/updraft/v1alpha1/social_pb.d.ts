@@ -117,6 +117,20 @@ export declare type Comment = Message<"updraft.v1alpha1.Comment"> & {
    * @generated from field: repeated string mention_ids = 6;
    */
   mentionIds: string[];
+
+  /**
+   * The kudos on this comment.
+   *
+   * @generated from field: int32 kudos_count = 7;
+   */
+  kudosCount: number;
+
+  /**
+   * The caller gave a kudos to this comment.
+   *
+   * @generated from field: bool kudos_given = 8;
+   */
+  kudosGiven: boolean;
 };
 
 /**
@@ -124,6 +138,72 @@ export declare type Comment = Message<"updraft.v1alpha1.Comment"> & {
  * Use `create(CommentSchema)` to create a new message.
  */
 export declare const CommentSchema: GenMessage<Comment>;
+
+/**
+ * @generated from message updraft.v1alpha1.AddCommentKudosRequest
+ */
+export declare type AddCommentKudosRequest = Message<"updraft.v1alpha1.AddCommentKudosRequest"> & {
+  /**
+   * @generated from field: string club_id = 1;
+   */
+  clubId: string;
+
+  /**
+   * @generated from field: string comment_id = 2;
+   */
+  commentId: string;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.AddCommentKudosRequest.
+ * Use `create(AddCommentKudosRequestSchema)` to create a new message.
+ */
+export declare const AddCommentKudosRequestSchema: GenMessage<AddCommentKudosRequest>;
+
+/**
+ * @generated from message updraft.v1alpha1.AddCommentKudosResponse
+ */
+export declare type AddCommentKudosResponse = Message<"updraft.v1alpha1.AddCommentKudosResponse"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.AddCommentKudosResponse.
+ * Use `create(AddCommentKudosResponseSchema)` to create a new message.
+ */
+export declare const AddCommentKudosResponseSchema: GenMessage<AddCommentKudosResponse>;
+
+/**
+ * @generated from message updraft.v1alpha1.RemoveCommentKudosRequest
+ */
+export declare type RemoveCommentKudosRequest = Message<"updraft.v1alpha1.RemoveCommentKudosRequest"> & {
+  /**
+   * @generated from field: string club_id = 1;
+   */
+  clubId: string;
+
+  /**
+   * @generated from field: string comment_id = 2;
+   */
+  commentId: string;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.RemoveCommentKudosRequest.
+ * Use `create(RemoveCommentKudosRequestSchema)` to create a new message.
+ */
+export declare const RemoveCommentKudosRequestSchema: GenMessage<RemoveCommentKudosRequest>;
+
+/**
+ * @generated from message updraft.v1alpha1.RemoveCommentKudosResponse
+ */
+export declare type RemoveCommentKudosResponse = Message<"updraft.v1alpha1.RemoveCommentKudosResponse"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.RemoveCommentKudosResponse.
+ * Use `create(RemoveCommentKudosResponseSchema)` to create a new message.
+ */
+export declare const RemoveCommentKudosResponseSchema: GenMessage<RemoveCommentKudosResponse>;
 
 /**
  * @generated from message updraft.v1alpha1.ListCommentsRequest
@@ -175,6 +255,14 @@ export declare type ListCommentsResponse = Message<"updraft.v1alpha1.ListComment
    * @generated from field: string next_page_token = 2;
    */
   nextPageToken: string;
+
+  /**
+   * On the first page only, whatever the page_size: up to 3 comments of this flight with at least 2 kudos.
+   * Most kudos first, equal counts in the order of the pages. They are in the pages too.
+   *
+   * @generated from field: repeated updraft.v1alpha1.Comment top_comments = 3;
+   */
+  topComments: Comment[];
 };
 
 /**
@@ -356,6 +444,13 @@ export declare type Notification = Message<"updraft.v1alpha1.Notification"> & {
    * @generated from field: bool read = 7;
    */
   read: boolean;
+
+  /**
+   * The comment, for a KUDOS on a comment. Empty for a KUDOS on the flight.
+   *
+   * @generated from field: string comment_id = 8;
+   */
+  commentId: string;
 };
 
 /**
@@ -674,6 +769,7 @@ export declare const NotificationChannelSchema: GenEnum<NotificationChannel>;
  *
  * Comment text is plain text. The server trims it. Empty text or text over 2000 characters answers INVALID_ARGUMENT.
  * A kudos or a comment changes the version of the club flight, so it shows up in the club feed and its counts.
+ * A kudos on a comment does not change the version of the club flight.
  *
  * Notifications never go to the member who caused them:
  * - FLIGHT_SHARED: every other member of the club.
@@ -681,7 +777,8 @@ export declare const NotificationChannelSchema: GenEnum<NotificationChannel>;
  * - MENTION: each member in `mention_ids`. That member gets no COMMENT for the same comment.
  *   An edit notifies only the ids it adds.
  * - APPLICATION: the admins and the owner of the club.
- * - KUDOS: the flight owner. In the list only, never sent on a channel.
+ * - KUDOS: the flight owner for a kudos on the flight, the comment author for a kudos on a comment.
+ *   In the list only, never sent on a channel.
  *
  * A Web Push message carries one Notification as proto JSON.
  *
@@ -705,6 +802,26 @@ export declare const SocialService: GenService<{
     methodKind: "unary";
     input: typeof RemoveKudosRequestSchema;
     output: typeof RemoveKudosResponseSchema;
+  },
+  /**
+   * Once per pilot and comment. A second call changes nothing. A kudos on an own comment answers FAILED_PRECONDITION.
+   *
+   * @generated from rpc updraft.v1alpha1.SocialService.AddCommentKudos
+   */
+  addCommentKudos: {
+    methodKind: "unary";
+    input: typeof AddCommentKudosRequestSchema;
+    output: typeof AddCommentKudosResponseSchema;
+  },
+  /**
+   * Removing a kudos that is not there changes nothing.
+   *
+   * @generated from rpc updraft.v1alpha1.SocialService.RemoveCommentKudos
+   */
+  removeCommentKudos: {
+    methodKind: "unary";
+    input: typeof RemoveCommentKudosRequestSchema;
+    output: typeof RemoveCommentKudosResponseSchema;
   },
   /**
    * Newest first, in pages. The next page holds older comments.
