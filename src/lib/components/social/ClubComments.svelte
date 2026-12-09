@@ -27,7 +27,9 @@
   } = $props();
 
   let comments = $state.raw<ClubComment[]>([]);
-  let top = $state.raw<ClubComment[]>([]);
+  // The top comments as the first page sent them, in page order. `top` ranks them again after a kudos.
+  let topPage = $state.raw<ClubComment[]>([]);
+  const top = $derived(rankTop(topPage));
   let next = $state('');
   let loaded = $state(false);
   let busy = $state(false);
@@ -50,7 +52,7 @@
 
       const older = page.items.toReversed();
       comments = token ? [...older, ...comments] : older;
-      if (!token) top = page.top;
+      if (!token) topPage = page.top;
 
       next = page.next;
       loaded = true;
@@ -81,27 +83,27 @@
   async function edit(c: ClubComment, text: string, ids: string[]) {
     const changed = await run(() => syncClient.clubsApi().editComment(clubId, c.id, text, ids));
     comments = comments.map((x) => (x.id === c.id ? changed : x));
-    top = top.map((x) => (x.id === c.id ? { ...changed, given: x.given } : x));
+    topPage = topPage.map((x) => (x.id === c.id ? { ...changed, given: x.given } : x));
     editing = '';
   }
 
   // The list and the top block show the same comment, so both take the new state.
   function kudos(id: string, given: boolean, count: number) {
     comments = withKudos(comments, id, given, count);
-    top = rankTop(withKudos(top, id, given, count));
+    topPage = withKudos(topPage, id, given, count);
   }
 
   async function remove(c: ClubComment) {
     await run(() => syncClient.clubsApi().deleteComment(clubId, c.id));
     comments = comments.filter((x) => x.id !== c.id);
-    top = top.filter((x) => x.id !== c.id);
+    topPage = topPage.filter((x) => x.id !== c.id);
     onchange?.();
   }
 
   $effect(() => {
     void [clubId, flightKey];
     comments = [];
-    top = [];
+    topPage = [];
     next = '';
     loaded = false;
     void load();

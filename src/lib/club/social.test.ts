@@ -94,6 +94,11 @@ describe('top comments', () => {
   it('keeps comments with 2 kudos or more, most first, equal counts in page order', () => {
     expect(rankTop([c('a', 2), c('b', 4), c('c', 1), c('d', 4)]).map((x) => x.id)).toEqual(['b', 'd', 'a']);
   });
+
+  it('ranks from page order again after a change, so ties follow the page', () => {
+    const page = [c('a', 5), c('b', 3), c('c', 4)];
+    expect(rankTop(withKudos(page, 'b', true, 4)).map((x) => x.id)).toEqual(['a', 'b', 'c']);
+  });
 });
 
 describe('notifications', () => {
