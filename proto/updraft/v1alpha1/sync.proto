@@ -183,8 +183,10 @@ message WatchChangesResponse {
   oneof feed {
     // A collection of the account changed.
     Collection collection = 1;
-    // The feed of this club changed.
+    // The feed of this club changed. Kudos and comments change it too.
     string club_id = 2;
+    // FEATURE_NOTIFICATIONS. The notification list of the account changed. No cursor.
+    bool notifications = 4;
   }
   // The newest cursor of that feed. The client pulls when it has not seen it.
   string cursor = 3;

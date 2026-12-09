@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file updraft/v1alpha1/social.proto.
  */
 export const file_updraft_v1alpha1_social: GenFile = /*@__PURE__*/
-  fileDesc("Ch11cGRyYWZ0L3YxYWxwaGExL3NvY2lhbC5wcm90bxIQdXBkcmFmdC52MWFscGhhMSIvCg9BZGRLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiEgoQQWRkS3Vkb3NSZXNwb25zZSIyChJSZW1vdmVLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiFQoTUmVtb3ZlS3Vkb3NSZXNwb25zZSKtAQoHQ29tbWVudBIKCgJpZBgBIAEoCRImCgZhdXRob3IYAiABKAsyFi51cGRyYWZ0LnYxYWxwaGExLlVzZXISDAoEdGV4dBgDIAEoCRIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLdXBkYXRlX3RpbWUYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjMKE0xpc3RDb21tZW50c1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiQwoUTGlzdENvbW1lbnRzUmVzcG9uc2USKwoIY29tbWVudHMYASADKAsyGS51cGRyYWZ0LnYxYWxwaGExLkNvbW1lbnQiPwoRQWRkQ29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkSDAoEdGV4dBgDIAEoCSJAChJBZGRDb21tZW50UmVzcG9uc2USKgoHY29tbWVudBgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuQ29tbWVudCJHChJFZGl0Q29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRISCgpjb21tZW50X2lkGAIgASgJEgwKBHRleHQYAyABKAkiQQoTRWRpdENvbW1lbnRSZXNwb25zZRIqCgdjb21tZW50GAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5Db21tZW50IjsKFERlbGV0ZUNvbW1lbnRSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSEgoKY29tbWVudF9pZBgCIAEoCSIXChVEZWxldGVDb21tZW50UmVzcG9uc2Ui0AEKDE5vdGlmaWNhdGlvbhIKCgJpZBgBIAEoCRIwCgRraW5kGAIgASgOMiIudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25LaW5kEg8KB2NsdWJfaWQYAyABKAkSCwoDa2V5GAQgASgJEiUKBWFjdG9yGAUgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRyZWFkGAcgASgIIkEKGExpc3ROb3RpZmljYXRpb25zUmVxdWVzdBISCgpwYWdlX3Rva2VuGAEgASgJEhEKCXBhZ2Vfc2l6ZRgCIAEoBSKBAQoZTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRI1Cg1ub3RpZmljYXRpb25zGAEgAygLMh4udXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhQKDHVucmVhZF9jb3VudBgDIAEoBSI3ChxNYXJrTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0EhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCSIfCh1NYXJrTm90aWZpY2F0aW9uc1JlYWRSZXNwb25zZSJFChNSZWdpc3RlclB1c2hSZXF1ZXN0EhAKCGVuZHBvaW50GAEgASgJEg4KBnAyNTZkaBgCIAEoCRIMCgRhdXRoGAMgASgJIhYKFFJlZ2lzdGVyUHVzaFJlc3BvbnNlIikKFVVucmVnaXN0ZXJQdXNoUmVxdWVzdBIQCghlbmRwb2ludBgBIAEoCSIYChZVbnJlZ2lzdGVyUHVzaFJlc3BvbnNlKpwBChBOb3RpZmljYXRpb25LaW5kEiEKHU5PVElGSUNBVElPTl9LSU5EX1VOU1BFQ0lGSUVEEAASIwofTk9USUZJQ0FUSU9OX0tJTkRfRkxJR0hUX1NIQVJFRBABEh0KGU5PVElGSUNBVElPTl9LSU5EX0NPTU1FTlQQAhIhCh1OT1RJRklDQVRJT05fS0lORF9BUFBMSUNBVElPThADMoMICg1Tb2NpYWxTZXJ2aWNlElYKCEFkZEt1ZG9zEiEudXBkcmFmdC52MWFscGhhMS5BZGRLdWRvc1JlcXVlc3QaIi51cGRyYWZ0LnYxYWxwaGExLkFkZEt1ZG9zUmVzcG9uc2UiA5ACAhJfCgtSZW1vdmVLdWRvcxIkLnVwZHJhZnQudjFhbHBoYTEuUmVtb3ZlS3Vkb3NSZXF1ZXN0GiUudXBkcmFmdC52MWFscGhhMS5SZW1vdmVLdWRvc1Jlc3BvbnNlIgOQAgISYgoMTGlzdENvbW1lbnRzEiUudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXNwb25zZSIDkAIBElcKCkFkZENvbW1lbnQSIy51cGRyYWZ0LnYxYWxwaGExLkFkZENvbW1lbnRSZXF1ZXN0GiQudXBkcmFmdC52MWFscGhhMS5BZGRDb21tZW50UmVzcG9uc2USWgoLRWRpdENvbW1lbnQSJC51cGRyYWZ0LnYxYWxwaGExLkVkaXRDb21tZW50UmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuRWRpdENvbW1lbnRSZXNwb25zZRJgCg1EZWxldGVDb21tZW50EiYudXBkcmFmdC52MWFscGhhMS5EZWxldGVDb21tZW50UmVxdWVzdBonLnVwZHJhZnQudjFhbHBoYTEuRGVsZXRlQ29tbWVudFJlc3BvbnNlEnEKEUxpc3ROb3RpZmljYXRpb25zEioudXBkcmFmdC52MWFscGhhMS5MaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QaKy51cGRyYWZ0LnYxYWxwaGExLkxpc3ROb3RpZmljYXRpb25zUmVzcG9uc2UiA5ACARJ9ChVNYXJrTm90aWZpY2F0aW9uc1JlYWQSLi51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QaLy51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlIgOQAgISYgoMUmVnaXN0ZXJQdXNoEiUudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXNwb25zZSIDkAICEmgKDlVucmVnaXN0ZXJQdXNoEicudXBkcmFmdC52MWFscGhhMS5VbnJlZ2lzdGVyUHVzaFJlcXVlc3QaKC51cGRyYWZ0LnYxYWxwaGExLlVucmVnaXN0ZXJQdXNoUmVzcG9uc2UiA5ACAmIGcHJvdG8z", [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]);
+  fileDesc("Ch11cGRyYWZ0L3YxYWxwaGExL3NvY2lhbC5wcm90bxIQdXBkcmFmdC52MWFscGhhMSIvCg9BZGRLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiEgoQQWRkS3Vkb3NSZXNwb25zZSIyChJSZW1vdmVLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiFQoTUmVtb3ZlS3Vkb3NSZXNwb25zZSLCAQoHQ29tbWVudBIKCgJpZBgBIAEoCRImCgZhdXRob3IYAiABKAsyFi51cGRyYWZ0LnYxYWxwaGExLlVzZXISDAoEdGV4dBgDIAEoCRIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLdXBkYXRlX3RpbWUYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC21lbnRpb25faWRzGAYgAygJIjMKE0xpc3RDb21tZW50c1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiQwoUTGlzdENvbW1lbnRzUmVzcG9uc2USKwoIY29tbWVudHMYASADKAsyGS51cGRyYWZ0LnYxYWxwaGExLkNvbW1lbnQiVAoRQWRkQ29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkSDAoEdGV4dBgDIAEoCRITCgttZW50aW9uX2lkcxgEIAMoCSJAChJBZGRDb21tZW50UmVzcG9uc2USKgoHY29tbWVudBgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuQ29tbWVudCJcChJFZGl0Q29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRISCgpjb21tZW50X2lkGAIgASgJEgwKBHRleHQYAyABKAkSEwoLbWVudGlvbl9pZHMYBCADKAkiQQoTRWRpdENvbW1lbnRSZXNwb25zZRIqCgdjb21tZW50GAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5Db21tZW50IjsKFERlbGV0ZUNvbW1lbnRSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSEgoKY29tbWVudF9pZBgCIAEoCSIXChVEZWxldGVDb21tZW50UmVzcG9uc2Ui0AEKDE5vdGlmaWNhdGlvbhIKCgJpZBgBIAEoCRIwCgRraW5kGAIgASgOMiIudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25LaW5kEg8KB2NsdWJfaWQYAyABKAkSCwoDa2V5GAQgASgJEiUKBWFjdG9yGAUgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRyZWFkGAcgASgIIkEKGExpc3ROb3RpZmljYXRpb25zUmVxdWVzdBISCgpwYWdlX3Rva2VuGAEgASgJEhEKCXBhZ2Vfc2l6ZRgCIAEoBSKBAQoZTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRI1Cg1ub3RpZmljYXRpb25zGAEgAygLMh4udXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhQKDHVucmVhZF9jb3VudBgDIAEoBSI3ChxNYXJrTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0EhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCSIfCh1NYXJrTm90aWZpY2F0aW9uc1JlYWRSZXNwb25zZSJFChNSZWdpc3RlclB1c2hSZXF1ZXN0EhAKCGVuZHBvaW50GAEgASgJEg4KBnAyNTZkaBgCIAEoCRIMCgRhdXRoGAMgASgJIhYKFFJlZ2lzdGVyUHVzaFJlc3BvbnNlIikKFVVucmVnaXN0ZXJQdXNoUmVxdWVzdBIQCghlbmRwb2ludBgBIAEoCSIYChZVbnJlZ2lzdGVyUHVzaFJlc3BvbnNlIpABChNOb3RpZmljYXRpb25TZXR0aW5nEjAKBGtpbmQYASABKA4yIi51cGRyYWZ0LnYxYWxwaGExLk5vdGlmaWNhdGlvbktpbmQSNgoHY2hhbm5lbBgCIAEoDjIlLnVwZHJhZnQudjFhbHBoYTEuTm90aWZpY2F0aW9uQ2hhbm5lbBIPCgdlbmFibGVkGAMgASgIIiAKHkdldE5vdGlmaWNhdGlvblNldHRpbmdzUmVxdWVzdCKTAQofR2V0Tm90aWZpY2F0aW9uU2V0dGluZ3NSZXNwb25zZRI3CghjaGFubmVscxgBIAMoDjIlLnVwZHJhZnQudjFhbHBoYTEuTm90aWZpY2F0aW9uQ2hhbm5lbBI3CghzZXR0aW5ncxgCIAMoCzIlLnVwZHJhZnQudjFhbHBoYTEuTm90aWZpY2F0aW9uU2V0dGluZyJcCiFVcGRhdGVOb3RpZmljYXRpb25TZXR0aW5nc1JlcXVlc3QSNwoIc2V0dGluZ3MYASADKAsyJS51cGRyYWZ0LnYxYWxwaGExLk5vdGlmaWNhdGlvblNldHRpbmciXQoiVXBkYXRlTm90aWZpY2F0aW9uU2V0dGluZ3NSZXNwb25zZRI3CghzZXR0aW5ncxgBIAMoCzIlLnVwZHJhZnQudjFhbHBoYTEuTm90aWZpY2F0aW9uU2V0dGluZyrYAQoQTm90aWZpY2F0aW9uS2luZBIhCh1OT1RJRklDQVRJT05fS0lORF9VTlNQRUNJRklFRBAAEiMKH05PVElGSUNBVElPTl9LSU5EX0ZMSUdIVF9TSEFSRUQQARIdChlOT1RJRklDQVRJT05fS0lORF9DT01NRU5UEAISIQodTk9USUZJQ0FUSU9OX0tJTkRfQVBQTElDQVRJT04QAxIdChlOT1RJRklDQVRJT05fS0lORF9NRU5USU9OEAQSGwoXTk9USUZJQ0FUSU9OX0tJTkRfS1VET1MQBSp6ChNOb3RpZmljYXRpb25DaGFubmVsEiQKIE5PVElGSUNBVElPTl9DSEFOTkVMX1VOU1BFQ0lGSUVEEAASHQoZTk9USUZJQ0FUSU9OX0NIQU5ORUxfUFVTSBABEh4KGk5PVElGSUNBVElPTl9DSEFOTkVMX0VNQUlMEAIymAoKDVNvY2lhbFNlcnZpY2USVgoIQWRkS3Vkb3MSIS51cGRyYWZ0LnYxYWxwaGExLkFkZEt1ZG9zUmVxdWVzdBoiLnVwZHJhZnQudjFhbHBoYTEuQWRkS3Vkb3NSZXNwb25zZSIDkAICEl8KC1JlbW92ZUt1ZG9zEiQudXBkcmFmdC52MWFscGhhMS5SZW1vdmVLdWRvc1JlcXVlc3QaJS51cGRyYWZ0LnYxYWxwaGExLlJlbW92ZUt1ZG9zUmVzcG9uc2UiA5ACAhJiCgxMaXN0Q29tbWVudHMSJS51cGRyYWZ0LnYxYWxwaGExLkxpc3RDb21tZW50c1JlcXVlc3QaJi51cGRyYWZ0LnYxYWxwaGExLkxpc3RDb21tZW50c1Jlc3BvbnNlIgOQAgESVwoKQWRkQ29tbWVudBIjLnVwZHJhZnQudjFhbHBoYTEuQWRkQ29tbWVudFJlcXVlc3QaJC51cGRyYWZ0LnYxYWxwaGExLkFkZENvbW1lbnRSZXNwb25zZRJaCgtFZGl0Q29tbWVudBIkLnVwZHJhZnQudjFhbHBoYTEuRWRpdENvbW1lbnRSZXF1ZXN0GiUudXBkcmFmdC52MWFscGhhMS5FZGl0Q29tbWVudFJlc3BvbnNlEmAKDURlbGV0ZUNvbW1lbnQSJi51cGRyYWZ0LnYxYWxwaGExLkRlbGV0ZUNvbW1lbnRSZXF1ZXN0GicudXBkcmFmdC52MWFscGhhMS5EZWxldGVDb21tZW50UmVzcG9uc2UScQoRTGlzdE5vdGlmaWNhdGlvbnMSKi51cGRyYWZ0LnYxYWxwaGExLkxpc3ROb3RpZmljYXRpb25zUmVxdWVzdBorLnVwZHJhZnQudjFhbHBoYTEuTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZSIDkAIBEn0KFU1hcmtOb3RpZmljYXRpb25zUmVhZBIuLnVwZHJhZnQudjFhbHBoYTEuTWFya05vdGlmaWNhdGlvbnNSZWFkUmVxdWVzdBovLnVwZHJhZnQudjFhbHBoYTEuTWFya05vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2UiA5ACAhJiCgxSZWdpc3RlclB1c2gSJS51cGRyYWZ0LnYxYWxwaGExLlJlZ2lzdGVyUHVzaFJlcXVlc3QaJi51cGRyYWZ0LnYxYWxwaGExLlJlZ2lzdGVyUHVzaFJlc3BvbnNlIgOQAgISaAoOVW5yZWdpc3RlclB1c2gSJy51cGRyYWZ0LnYxYWxwaGExLlVucmVnaXN0ZXJQdXNoUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuVW5yZWdpc3RlclB1c2hSZXNwb25zZSIDkAICEoMBChdHZXROb3RpZmljYXRpb25TZXR0aW5ncxIwLnVwZHJhZnQudjFhbHBoYTEuR2V0Tm90aWZpY2F0aW9uU2V0dGluZ3NSZXF1ZXN0GjEudXBkcmFmdC52MWFscGhhMS5HZXROb3RpZmljYXRpb25TZXR0aW5nc1Jlc3BvbnNlIgOQAgESjAEKGlVwZGF0ZU5vdGlmaWNhdGlvblNldHRpbmdzEjMudXBkcmFmdC52MWFscGhhMS5VcGRhdGVOb3RpZmljYXRpb25TZXR0aW5nc1JlcXVlc3QaNC51cGRyYWZ0LnYxYWxwaGExLlVwZGF0ZU5vdGlmaWNhdGlvblNldHRpbmdzUmVzcG9uc2UiA5ACAmIGcHJvdG8z", [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]);
 
 /**
  * @generated from message updraft.v1alpha1.AddKudosRequest
@@ -118,6 +118,13 @@ export type Comment = Message<"updraft.v1alpha1.Comment"> & {
    * @generated from field: google.protobuf.Timestamp update_time = 5;
    */
   updateTime?: Timestamp | undefined;
+
+  /**
+   * The mentioned members. The text keeps the names as typed.
+   *
+   * @generated from field: repeated string mention_ids = 6;
+   */
+  mentionIds: string[];
 };
 
 /**
@@ -184,6 +191,13 @@ export type AddCommentRequest = Message<"updraft.v1alpha1.AddCommentRequest"> & 
    * @generated from field: string text = 3;
    */
   text: string;
+
+  /**
+   * Members to notify. Ids that are not members of the club are dropped.
+   *
+   * @generated from field: repeated string mention_ids = 4;
+   */
+  mentionIds: string[];
 };
 
 /**
@@ -228,6 +242,13 @@ export type EditCommentRequest = Message<"updraft.v1alpha1.EditCommentRequest"> 
    * @generated from field: string text = 3;
    */
   text: string;
+
+  /**
+   * Members to notify. Ids that are not members of the club are dropped.
+   *
+   * @generated from field: repeated string mention_ids = 4;
+   */
+  mentionIds: string[];
 };
 
 /**
@@ -309,7 +330,7 @@ export type Notification = Message<"updraft.v1alpha1.Notification"> & {
   clubId: string;
 
   /**
-   * The club flight, for FLIGHT_SHARED and COMMENT.
+   * The club flight, for FLIGHT_SHARED, COMMENT, MENTION and KUDOS.
    *
    * @generated from field: string key = 4;
    */
@@ -492,6 +513,106 @@ export const UnregisterPushResponseSchema: GenMessage<UnregisterPushResponse> = 
   messageDesc(file_updraft_v1alpha1_social, 21);
 
 /**
+ * @generated from message updraft.v1alpha1.NotificationSetting
+ */
+export type NotificationSetting = Message<"updraft.v1alpha1.NotificationSetting"> & {
+  /**
+   * @generated from field: updraft.v1alpha1.NotificationKind kind = 1;
+   */
+  kind: NotificationKind;
+
+  /**
+   * @generated from field: updraft.v1alpha1.NotificationChannel channel = 2;
+   */
+  channel: NotificationChannel;
+
+  /**
+   * @generated from field: bool enabled = 3;
+   */
+  enabled: boolean;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.NotificationSetting.
+ * Use `create(NotificationSettingSchema)` to create a new message.
+ */
+export const NotificationSettingSchema: GenMessage<NotificationSetting> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 22);
+
+/**
+ * @generated from message updraft.v1alpha1.GetNotificationSettingsRequest
+ */
+export type GetNotificationSettingsRequest = Message<"updraft.v1alpha1.GetNotificationSettingsRequest"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetNotificationSettingsRequest.
+ * Use `create(GetNotificationSettingsRequestSchema)` to create a new message.
+ */
+export const GetNotificationSettingsRequestSchema: GenMessage<GetNotificationSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 23);
+
+/**
+ * @generated from message updraft.v1alpha1.GetNotificationSettingsResponse
+ */
+export type GetNotificationSettingsResponse = Message<"updraft.v1alpha1.GetNotificationSettingsResponse"> & {
+  /**
+   * The channels the server offers. Empty when it offers only the list.
+   *
+   * @generated from field: repeated updraft.v1alpha1.NotificationChannel channels = 1;
+   */
+  channels: NotificationChannel[];
+
+  /**
+   * One entry per kind and offered channel. A new account has every entry enabled.
+   *
+   * @generated from field: repeated updraft.v1alpha1.NotificationSetting settings = 2;
+   */
+  settings: NotificationSetting[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetNotificationSettingsResponse.
+ * Use `create(GetNotificationSettingsResponseSchema)` to create a new message.
+ */
+export const GetNotificationSettingsResponseSchema: GenMessage<GetNotificationSettingsResponse> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 24);
+
+/**
+ * @generated from message updraft.v1alpha1.UpdateNotificationSettingsRequest
+ */
+export type UpdateNotificationSettingsRequest = Message<"updraft.v1alpha1.UpdateNotificationSettingsRequest"> & {
+  /**
+   * @generated from field: repeated updraft.v1alpha1.NotificationSetting settings = 1;
+   */
+  settings: NotificationSetting[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateNotificationSettingsRequest.
+ * Use `create(UpdateNotificationSettingsRequestSchema)` to create a new message.
+ */
+export const UpdateNotificationSettingsRequestSchema: GenMessage<UpdateNotificationSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 25);
+
+/**
+ * @generated from message updraft.v1alpha1.UpdateNotificationSettingsResponse
+ */
+export type UpdateNotificationSettingsResponse = Message<"updraft.v1alpha1.UpdateNotificationSettingsResponse"> & {
+  /**
+   * @generated from field: repeated updraft.v1alpha1.NotificationSetting settings = 1;
+   */
+  settings: NotificationSetting[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateNotificationSettingsResponse.
+ * Use `create(UpdateNotificationSettingsResponseSchema)` to create a new message.
+ */
+export const UpdateNotificationSettingsResponseSchema: GenMessage<UpdateNotificationSettingsResponse> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 26);
+
+/**
  * @generated from enum updraft.v1alpha1.NotificationKind
  */
 export enum NotificationKind {
@@ -514,6 +635,16 @@ export enum NotificationKind {
    * @generated from enum value: NOTIFICATION_KIND_APPLICATION = 3;
    */
   APPLICATION = 3,
+
+  /**
+   * @generated from enum value: NOTIFICATION_KIND_MENTION = 4;
+   */
+  MENTION = 4,
+
+  /**
+   * @generated from enum value: NOTIFICATION_KIND_KUDOS = 5;
+   */
+  KUDOS = 5,
 }
 
 /**
@@ -523,7 +654,48 @@ export const NotificationKindSchema: GenEnum<NotificationKind> = /*@__PURE__*/
   enumDesc(file_updraft_v1alpha1_social, 0);
 
 /**
+ * A way to reach the pilot outside the app.
+ *
+ * @generated from enum updraft.v1alpha1.NotificationChannel
+ */
+export enum NotificationChannel {
+  /**
+   * @generated from enum value: NOTIFICATION_CHANNEL_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: NOTIFICATION_CHANNEL_PUSH = 1;
+   */
+  PUSH = 1,
+
+  /**
+   * @generated from enum value: NOTIFICATION_CHANNEL_EMAIL = 2;
+   */
+  EMAIL = 2,
+}
+
+/**
+ * Describes the enum updraft.v1alpha1.NotificationChannel.
+ */
+export const NotificationChannelSchema: GenEnum<NotificationChannel> = /*@__PURE__*/
+  enumDesc(file_updraft_v1alpha1_social, 1);
+
+/**
  * FEATURE_SOCIAL and FEATURE_NOTIFICATIONS. Only club members read and write. Others get NOT_FOUND.
+ *
+ * Comment text is plain text. The server trims it. Empty text or text over 2000 characters answers INVALID_ARGUMENT.
+ * A kudos or a comment changes the version of the club flight, so it shows up in the club feed and its counts.
+ *
+ * Notifications never go to the member who caused them:
+ * - FLIGHT_SHARED: every other member of the club.
+ * - COMMENT: the flight owner and every member who commented on that flight before.
+ * - MENTION: each member in `mention_ids`. That member gets no COMMENT for the same comment.
+ *   An edit notifies only the ids it adds.
+ * - APPLICATION: the admins and the owner of the club.
+ * - KUDOS: the flight owner. In the list only, never sent on a channel.
+ *
+ * A Web Push message carries one Notification as proto JSON.
  *
  * @generated from service updraft.v1alpha1.SocialService
  */
@@ -621,6 +793,27 @@ export const SocialService: GenService<{
     methodKind: "unary";
     input: typeof UnregisterPushRequestSchema;
     output: typeof UnregisterPushResponseSchema;
+  },
+  /**
+   * FEATURE_NOTIFICATIONS. The channels the server offers and which kinds the pilot turned off.
+   *
+   * @generated from rpc updraft.v1alpha1.SocialService.GetNotificationSettings
+   */
+  getNotificationSettings: {
+    methodKind: "unary";
+    input: typeof GetNotificationSettingsRequestSchema;
+    output: typeof GetNotificationSettingsResponseSchema;
+  },
+  /**
+   * Sets each given kind and channel. The others keep their value. A channel the server does not offer, or the
+   * kind KUDOS, answers INVALID_ARGUMENT.
+   *
+   * @generated from rpc updraft.v1alpha1.SocialService.UpdateNotificationSettings
+   */
+  updateNotificationSettings: {
+    methodKind: "unary";
+    input: typeof UpdateNotificationSettingsRequestSchema;
+    output: typeof UpdateNotificationSettingsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_updraft_v1alpha1_social, 0);

@@ -14,6 +14,7 @@ import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
+import { NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import {
   Collection,
   type Item,
@@ -101,6 +102,7 @@ export function contractSuite(env: ContractEnv) {
   const clubsMade: string[] = [];
   let features: Feature[] = [];
   let signup = false;
+  let pushKey = '';
   let limits = { maxPage: 100, maxItemBytes: 0, maxTrackBytes: 0 };
   let n = 0;
 
@@ -126,7 +128,8 @@ export function contractSuite(env: ContractEnv) {
       sync: createClient(SyncService, transport),
       club: createClient(ClubService, transport),
       feed: createClient(FeedService, transport),
-      league: createClient(LeagueService, transport)
+      league: createClient(LeagueService, transport),
+      social: createClient(SocialService, transport)
     };
   };
 
@@ -200,6 +203,7 @@ export function contractSuite(env: ContractEnv) {
     const caps = await as(null).meta.getCapabilities({});
     features = caps.features;
     signup = !!caps.auth?.signup;
+    pushKey = caps.webPushPublicKey;
     limits = {
       maxPage: caps.limits?.maxPage || 100,
       maxItemBytes: Number(caps.limits?.maxItemBytes ?? 0),
@@ -972,6 +976,186 @@ export function contractSuite(env: ContractEnv) {
         await put(flight, { ...data, allowOriginal: true }, {}, shared.version, env.token2);
         const file = await as().feed.getClubOriginal({ clubId: id, key });
         expect(new TextDecoder().decode(file.content)).toBe('igc');
+      });
+
+      describe('social', () => {
+        /** Shares a flight of the second account with the club. Returns its club key. */
+        async function share(clubId: string) {
+          const id = newId();
+          await put(id, { clubs: [clubId], club: { tag: id } }, {}, undefined, env.token2);
+          return (await feed(clubId)).items.find((f) => summaryOf(f).tag === id)?.key ?? '';
+        }
+
+        const flight = async (clubId: string, key: string, token = env.token) =>
+          (await feed(clubId, '', token)).items.find((f) => f.key === key);
+
+        /** The notifications of an account for one club, newest first. */
+        const notes = async (clubId: string, token = env.token) => {
+          const r = await as(token).social.listNotifications({ pageSize: limits.maxPage });
+          return { items: r.notifications.filter((x) => x.clubId === clubId), unread: r.unreadCount };
+        };
+
+        it('gives kudos once per pilot and takes them back', async (ctx) => {
+          needTwo(ctx, Feature.SOCIAL);
+
+          const { id } = await club();
+          const key = await share(id);
+          await as().social.addKudos({ clubId: id, key });
+          await as().social.addKudos({ clubId: id, key });
+          expect(await flight(id, key)).toMatchObject({ kudosCount: 1, kudosGiven: true });
+          expect(await flight(id, key, env.token2)).toMatchObject({ kudosCount: 1, kudosGiven: false });
+
+          await as().social.removeKudos({ clubId: id, key });
+          await as().social.removeKudos({ clubId: id, key });
+          expect(await flight(id, key)).toMatchObject({ kudosCount: 0, kudosGiven: false });
+        });
+
+        it('lets the author edit a comment and an admin delete any comment', async (ctx) => {
+          needTwo(ctx, Feature.SOCIAL);
+
+          const { id, owner, other } = await club();
+          const key = await share(id);
+          const mine = (await as().social.addComment({ clubId: id, key, text: '  first  ' })).comment;
+          expect(mine).toMatchObject({ text: 'first', author: { id: owner } });
+          expect(mine?.updateTime).toBeUndefined();
+
+          const theirs = (await as(env.token2).social.addComment({ clubId: id, key, text: 'second' })).comment;
+          expect(theirs?.author?.id).toBe(other);
+          await fails(
+            as(env.token2).social.editComment({ clubId: id, commentId: mine?.id ?? '', text: 'nope' }),
+            Code.PermissionDenied
+          );
+
+          const edited = (await as().social.editComment({ clubId: id, commentId: mine?.id ?? '', text: 'changed' }))
+            .comment;
+          expect(edited?.text).toBe('changed');
+          expect(edited?.updateTime).toBeDefined();
+
+          const listed = (await as().social.listComments({ clubId: id, key })).comments;
+          expect(listed.map((c) => c.text)).toEqual(['changed', 'second']);
+          expect((await flight(id, key))?.commentCount).toBe(2);
+
+          await as().social.deleteComment({ clubId: id, commentId: theirs?.id ?? '' });
+          expect((await as(env.token2).social.listComments({ clubId: id, key })).comments).toHaveLength(1);
+        });
+
+        it('rejects empty and too long comments', async (ctx) => {
+          needTwo(ctx, Feature.SOCIAL);
+
+          const { id } = await club();
+          const key = await share(id);
+          for (const text of ['', '   ', 'x'.repeat(2001)]) {
+            await fails(as().social.addComment({ clubId: id, key, text }), Code.InvalidArgument);
+          }
+
+          expect((await as().social.addComment({ clubId: id, key, text: 'x'.repeat(2000) })).comment).toBeDefined();
+        });
+
+        it('answers NOT_FOUND to a pilot outside the club', async (ctx) => {
+          needTwo(ctx, Feature.SOCIAL);
+
+          const solo = (await as().club.createClub({ name: `${prefix}-solo` })).club?.id ?? '';
+          clubsMade.push(solo);
+          const own = newId();
+          await put(own, { clubs: [solo], club: { tag: own } }, {});
+          const key = (await feed(solo)).items.find((f) => summaryOf(f).tag === own)?.key ?? '';
+
+          await fails(as(env.token2).social.addKudos({ clubId: solo, key }), Code.NotFound);
+          await fails(as(env.token2).social.listComments({ clubId: solo, key }), Code.NotFound);
+          await fails(as(env.token2).social.addComment({ clubId: solo, key, text: 'hi' }), Code.NotFound);
+        });
+
+        it('notifies the other members, never the actor', async (ctx) => {
+          needTwo(ctx, Feature.NOTIFICATIONS);
+
+          const { id, other } = await club();
+          const key = await share(id);
+          const shared = await eventually(async () => {
+            const n = (await notes(id)).items.find((x) => x.kind === NotificationKind.FLIGHT_SHARED);
+            expect(n).toBeDefined();
+            return n!;
+          }, 30_000);
+          expect(shared).toMatchObject({ key, actor: { id: other }, read: false });
+          expect((await notes(id, env.token2)).items).toEqual([]);
+
+          await as().social.addComment({ clubId: id, key, text: 'nice' });
+          await as().social.addKudos({ clubId: id, key });
+          const got = await eventually(async () => {
+            const kinds = (await notes(id, env.token2)).items.map((x) => x.kind);
+            expect(kinds).toContain(NotificationKind.COMMENT);
+            expect(kinds).toContain(NotificationKind.KUDOS);
+            return kinds;
+          }, 30_000);
+          expect(got.filter((k) => k === NotificationKind.COMMENT)).toHaveLength(1);
+          expect((await notes(id)).items.map((x) => x.kind)).toEqual([NotificationKind.FLIGHT_SHARED]);
+
+          const before = await notes(id, env.token2);
+          await as(env.token2).social.markNotificationsRead({ notificationId: before.items[0].id });
+          const after = await notes(id, env.token2);
+          expect(after.unread).toBeLessThanOrEqual(before.unread - before.items.length);
+          expect(after.items.every((x) => x.read)).toBe(true);
+        });
+
+        it('sends a mention instead of a comment notice and drops ids outside the club', async (ctx) => {
+          needTwo(ctx, Feature.NOTIFICATIONS);
+
+          const { id, other } = await club();
+          const key = await share(id);
+          const c = (
+            await as().social.addComment({
+              clubId: id,
+              key,
+              text: '@Other look',
+              mentionIds: [other, `${prefix}-nobody`]
+            })
+          ).comment;
+          expect(c?.mentionIds).toEqual([other]);
+
+          const kinds = await eventually(async () => {
+            const k = (await notes(id, env.token2)).items.map((x) => x.kind);
+            expect(k).toContain(NotificationKind.MENTION);
+            return k;
+          }, 30_000);
+          expect(kinds).not.toContain(NotificationKind.COMMENT);
+        });
+
+        it('keeps notification settings per kind and offered channel', async (ctx) => {
+          needTwo(ctx, Feature.NOTIFICATIONS);
+
+          const got = await as().social.getNotificationSettings({});
+          expect(pushKey !== '').toBe(got.channels.includes(NotificationChannel.PUSH));
+          const missing = [NotificationChannel.PUSH, NotificationChannel.EMAIL].find((c) => !got.channels.includes(c));
+          if (missing !== undefined) {
+            await fails(
+              as().social.updateNotificationSettings({
+                settings: [{ kind: NotificationKind.COMMENT, channel: missing, enabled: false }]
+              }),
+              Code.InvalidArgument
+            );
+          }
+
+          const channel = got.channels[0];
+          if (channel === undefined) return;
+
+          await fails(
+            as().social.updateNotificationSettings({
+              settings: [{ kind: NotificationKind.KUDOS, channel, enabled: false }]
+            }),
+            Code.InvalidArgument
+          );
+
+          const was = got.settings.find((x) => x.kind === NotificationKind.COMMENT && x.channel === channel)?.enabled;
+          await as().social.updateNotificationSettings({
+            settings: [{ kind: NotificationKind.COMMENT, channel, enabled: !was }]
+          });
+          const now = await as().social.getNotificationSettings({});
+          expect(now.settings.find((x) => x.kind === NotificationKind.COMMENT && x.channel === channel)?.enabled).toBe(
+            !was
+          );
+          await as().social.updateNotificationSettings({
+            settings: [{ kind: NotificationKind.COMMENT, channel, enabled: !!was }]
+          });
+        });
       });
 
       describe('league', () => {

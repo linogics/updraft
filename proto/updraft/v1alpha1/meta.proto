@@ -63,6 +63,9 @@ message GetCapabilitiesResponse {
   AuthMethods auth = 1;
   Limits limits = 2;
   repeated Feature features = 3;
+  // FEATURE_NOTIFICATIONS. The VAPID public key for PushManager.subscribe, base64url. Empty when the server
+  // offers no Web Push.
+  string web_push_public_key = 4;
 }
 
 message AuthMethods {

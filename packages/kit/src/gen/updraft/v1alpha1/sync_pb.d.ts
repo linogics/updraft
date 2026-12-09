@@ -518,12 +518,20 @@ export declare type WatchChangesResponse = Message<"updraft.v1alpha1.WatchChange
     case: "collection";
   } | {
     /**
-     * The feed of this club changed.
+     * The feed of this club changed. Kudos and comments change it too.
      *
      * @generated from field: string club_id = 2;
      */
     value: string;
     case: "clubId";
+  } | {
+    /**
+     * FEATURE_NOTIFICATIONS. The notification list of the account changed. No cursor.
+     *
+     * @generated from field: bool notifications = 4;
+     */
+    value: boolean;
+    case: "notifications";
   } | { case: undefined; value?: undefined };
 
   /**

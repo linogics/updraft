@@ -6,6 +6,19 @@ import "google/protobuf/timestamp.proto";
 import "updraft/v1alpha1/auth.proto";
 
 // FEATURE_SOCIAL and FEATURE_NOTIFICATIONS. Only club members read and write. Others get NOT_FOUND.
+//
+// Comment text is plain text. The server trims it. Empty text or text over 2000 characters answers INVALID_ARGUMENT.
+// A kudos or a comment changes the version of the club flight, so it shows up in the club feed and its counts.
+//
+// Notifications never go to the member who caused them:
+// - FLIGHT_SHARED: every other member of the club.
+// - COMMENT: the flight owner and every member who commented on that flight before.
+// - MENTION: each member in `mention_ids`. That member gets no COMMENT for the same comment.
+//   An edit notifies only the ids it adds.
+// - APPLICATION: the admins and the owner of the club.
+// - KUDOS: the flight owner. In the list only, never sent on a channel.
+//
+// A Web Push message carries one Notification as proto JSON.
 service SocialService {
   // Once per pilot and flight. A second call changes nothing.
   rpc AddKudos(AddKudosRequest) returns (AddKudosResponse) {
@@ -39,6 +52,15 @@ service SocialService {
   rpc UnregisterPush(UnregisterPushRequest) returns (UnregisterPushResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+  // FEATURE_NOTIFICATIONS. The channels the server offers and which kinds the pilot turned off.
+  rpc GetNotificationSettings(GetNotificationSettingsRequest) returns (GetNotificationSettingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Sets each given kind and channel. The others keep their value. A channel the server does not offer, or the
+  // kind KUDOS, answers INVALID_ARGUMENT.
+  rpc UpdateNotificationSettings(UpdateNotificationSettingsRequest) returns (UpdateNotificationSettingsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
 
 message AddKudosRequest {
@@ -63,6 +85,8 @@ message Comment {
   google.protobuf.Timestamp create_time = 4;
   // Empty when never edited.
   google.protobuf.Timestamp update_time = 5;
+  // The mentioned members. The text keeps the names as typed.
+  repeated string mention_ids = 6;
 }
 
 message ListCommentsRequest {
@@ -78,6 +102,8 @@ message AddCommentRequest {
   string club_id = 1;
   string key = 2;
   string text = 3;
+  // Members to notify. Ids that are not members of the club are dropped.
+  repeated string mention_ids = 4;
 }
 
 message AddCommentResponse {
@@ -88,6 +114,8 @@ message EditCommentRequest {
   string club_id = 1;
   string comment_id = 2;
   string text = 3;
+  // Members to notify. Ids that are not members of the club are dropped.
+  repeated string mention_ids = 4;
 }
 
 message EditCommentResponse {
@@ -106,13 +134,22 @@ enum NotificationKind {
   NOTIFICATION_KIND_FLIGHT_SHARED = 1;
   NOTIFICATION_KIND_COMMENT = 2;
   NOTIFICATION_KIND_APPLICATION = 3;
+  NOTIFICATION_KIND_MENTION = 4;
+  NOTIFICATION_KIND_KUDOS = 5;
+}
+
+// A way to reach the pilot outside the app.
+enum NotificationChannel {
+  NOTIFICATION_CHANNEL_UNSPECIFIED = 0;
+  NOTIFICATION_CHANNEL_PUSH = 1;
+  NOTIFICATION_CHANNEL_EMAIL = 2;
 }
 
 message Notification {
   string id = 1;
   NotificationKind kind = 2;
   string club_id = 3;
-  // The club flight, for FLIGHT_SHARED and COMMENT.
+  // The club flight, for FLIGHT_SHARED, COMMENT, MENTION and KUDOS.
   string key = 4;
   // Who caused it.
   User actor = 5;
@@ -151,3 +188,26 @@ message UnregisterPushRequest {
 }
 
 message UnregisterPushResponse {}
+
+message NotificationSetting {
+  NotificationKind kind = 1;
+  NotificationChannel channel = 2;
+  bool enabled = 3;
+}
+
+message GetNotificationSettingsRequest {}
+
+message GetNotificationSettingsResponse {
+  // The channels the server offers. Empty when it offers only the list.
+  repeated NotificationChannel channels = 1;
+  // One entry per kind and offered channel. A new account has every entry enabled.
+  repeated NotificationSetting settings = 2;
+}
+
+message UpdateNotificationSettingsRequest {
+  repeated NotificationSetting settings = 1;
+}
+
+message UpdateNotificationSettingsResponse {
+  repeated NotificationSetting settings = 1;
+}
