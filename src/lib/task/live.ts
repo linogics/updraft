@@ -6,7 +6,7 @@ import { indexAt, positionAt } from '#lib/domain/timeline';
 
 import { legsOf, newScan, scanFixes, type TaskFlightResult, wayDone, type WayScan } from './scoring';
 
-export type LiveStatus = 'before-takeoff' | 'not-started' | 'racing' | 'ess' | 'goal' | 'landed';
+type LiveStatus = 'before-takeoff' | 'not-started' | 'racing' | 'ess' | 'goal' | 'landed';
 
 /** Where one pilot is on the task at one moment. Distances are metres, times epoch ms or ms durations. */
 export interface LiveStanding {

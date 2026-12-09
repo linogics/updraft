@@ -12,7 +12,7 @@ import { leagueOf } from '#lib/xc/leagues';
 
 export type { PrefsService };
 
-export const PREFS_SERVICE = 'updraft/prefs@1';
+const PREFS_SERVICE = 'updraft/prefs@1';
 
 /** Provides `updraft/prefs@1` on top of the reactive preference state. Returns the unregister function. */
 export function providePrefsService() {

@@ -1,7 +1,7 @@
 import { m } from '../paraglide/messages';
 import { formatAlt, type Units } from '../ui/units';
 
-export type LimitRef = 'GND' | 'MSL' | 'STD';
+type LimitRef = 'GND' | 'MSL' | 'STD';
 export interface Limit {
   /** Metres. */
   value: number;

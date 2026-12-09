@@ -1,12 +1,12 @@
-import type { BadgeDef, BadgeFlight, BadgePlugin, BadgeUnit } from './api';
+import type { BadgeDef, BadgeFlight, BadgePlugin } from './api';
 
-export type { BadgeDef, BadgeFlight, BadgePlugin, BadgeUnit };
+export type { BadgeDef, BadgeFlight, BadgePlugin };
 
 /** apiVersion of the badge kind. */
-export const BADGE_API_VERSION = 1;
+const BADGE_API_VERSION = 1;
 
 /** Thresholds per badge, one for every tier. */
-export const TIER_COUNT = 8;
+const TIER_COUNT = 8;
 
 const BADGE_ID = /^[a-z0-9-]{1,40}$/;
 const UNITS: readonly string[] = ['distance', 'speed', 'duration', 'altitude', 'vario', 'count'];

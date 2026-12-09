@@ -25,7 +25,7 @@ async function loadTile(x: number, y: number, level: number): Promise<Float32Arr
 }
 
 /** Free, keyless terrain from AWS Terrain Tiles. Web Mercator tiles map 1:1 onto Cesium's tiling scheme. */
-export function createTerrariumTerrainProvider(): Cesium.CustomHeightmapTerrainProvider {
+function createTerrariumTerrainProvider(): Cesium.CustomHeightmapTerrainProvider {
   const provider = new Cesium.CustomHeightmapTerrainProvider({
     width: SAMPLES,
     height: SAMPLES,

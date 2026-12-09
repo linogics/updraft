@@ -7,7 +7,7 @@ import { syncClient } from '#lib/sync/client.svelte';
 
 export type { FlightsService };
 
-export const FLIGHTS_SERVICE = 'updraft/flights@1';
+const FLIGHTS_SERVICE = 'updraft/flights@1';
 
 /** Provides `updraft/flights@1` on top of the local logbook. Returns the unregister function. */
 export function provideFlightsService(repo = flightRepository) {

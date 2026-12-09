@@ -3,7 +3,7 @@ import { Code } from '@connectrpc/connect';
 import { ApiError, type SyncApi } from './api/http';
 
 /** The one prefs item of an account. */
-export const PREFS_ID = 'account';
+const PREFS_ID = 'account';
 const TIMES_KEY = 'updraft.prefsTimes';
 const TRIES = 3;
 

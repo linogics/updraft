@@ -40,7 +40,7 @@ export async function fetchPreset(): Promise<SyncConfig | null> {
 }
 
 // Storage can throw (private mode, blocked site data), so every access is guarded.
-export function readOverride(): SyncConfig | null {
+function readOverride(): SyncConfig | null {
   try {
     return parseSyncConfig(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   } catch {

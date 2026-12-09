@@ -16,7 +16,7 @@ import { ErrorInfoSchema, QuotaFailureSchema, retryDelayMs, RetryInfoSchema } fr
 export type Collection = SyncCollection;
 /** The synced collections and the one item of account prefs. */
 export type ItemCollection = Collection | 'prefs';
-export type Fields = Record<string, unknown>;
+type Fields = Record<string, unknown>;
 export interface Item {
   id: string;
   version: string;
@@ -96,7 +96,7 @@ export interface ClubFlightPage {
   items: ClubFlight[];
   cursor: string | null;
 }
-export interface LeaderboardRow {
+interface LeaderboardRow {
   rank: number;
   pilot: { id: string; name: string };
   points: number;

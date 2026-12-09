@@ -4,12 +4,12 @@ import { type OpenAirError, parseOpenAir } from './openair';
 import { deleteOpenAir, listOpenAir, MAX_OPENAIR_TEXT, type OpenAirRecord, putOpenAir } from './openairDb';
 import type { AirspaceFeature } from './tiles';
 
-export interface OpenAirFile extends OpenAirRecord {
+interface OpenAirFile extends OpenAirRecord {
   features: AirspaceFeature[];
   errors: OpenAirError[];
 }
 
-export const OPENAIR_PALETTE = ['#e91e63', '#ff9800', '#009688', '#3f51b5', '#795548', '#cddc39'];
+const OPENAIR_PALETTE = ['#e91e63', '#ff9800', '#009688', '#3f51b5', '#795548', '#cddc39'];
 
 const withParsed = (r: OpenAirRecord): OpenAirFile => ({ ...r, ...parseOpenAir(r.text) });
 const toRecord = ({ features: _f, errors: _e, ...r }: OpenAirFile): OpenAirRecord => r;

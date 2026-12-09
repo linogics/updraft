@@ -1,5 +1,5 @@
 /** Cache name the service worker looks in. It must not start with "updraft-", the activate step deletes those. */
-export const PLUGIN_CACHE = 'plugins';
+const PLUGIN_CACHE = 'plugins';
 
 /** Stores the plugin module once, so the service worker can serve it offline. Best effort. */
 export async function cachePlugin(url: string) {

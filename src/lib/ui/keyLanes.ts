@@ -59,7 +59,7 @@ export function laneDelta(dy: number, scale: Scale, height: number): number {
   return (-dy * (scale.hi - scale.lo)) / (height - 2 * LANE_PAD);
 }
 
-export function polyline(xs: number[], ys: number[]): string {
+function polyline(xs: number[], ys: number[]): string {
   return xs.map((x, i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${ys[i].toFixed(1)}`).join('');
 }
 

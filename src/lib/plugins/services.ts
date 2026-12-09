@@ -1,10 +1,10 @@
-import type { PluginBase, ServiceContext, ServiceFactory, ServiceSchema } from './api';
+import type { PluginBase, ServiceFactory, ServiceSchema } from './api';
 import { checkService } from './schema';
 
-export type { PluginBase, ServiceContext, ServiceFactory, ServiceSchema };
+export type { PluginBase, ServiceFactory, ServiceSchema };
 
 /** `vendor/service@major`, for example `updraft/studio@1`. */
-export const SERVICE_NAME = /^[a-z0-9-]{1,40}\/[a-z0-9-]{1,40}@[1-9][0-9]{0,3}$/;
+const SERVICE_NAME = /^[a-z0-9-]{1,40}\/[a-z0-9-]{1,40}@[1-9][0-9]{0,3}$/;
 
 /** Only bundled code may provide names in this namespace. */
 export const RESERVED_NAMESPACE = 'updraft/';
@@ -13,7 +13,7 @@ export const RESERVED_NAMESPACE = 'updraft/';
 const isInstalled = (owner: string) => owner !== 'updraft' && !owner.startsWith(RESERVED_NAMESPACE);
 
 /** The error for a write call that an installed plugin may not make. */
-export const deniedMessage = (pluginId: string, service: string) =>
+const deniedMessage = (pluginId: string, service: string) =>
   `${pluginId} may not change ${service}. Allow it in the plugin settings.`;
 
 /** Development and tests check every call, so a service that drifts from its schema fails early. */

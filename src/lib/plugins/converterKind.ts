@@ -3,7 +3,7 @@ import type { ConverterPlugin, PluginTrack } from './api';
 export type { ConverterPlugin, PluginTrack };
 
 /** apiVersion of the converter kind. */
-export const CONVERTER_API_VERSION = 1;
+const CONVERTER_API_VERSION = 1;
 
 export const EXTENSION = /^[a-z0-9]{1,10}$/;
 

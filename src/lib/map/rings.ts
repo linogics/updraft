@@ -3,7 +3,7 @@ import { radiusOf, type TaskPoint } from '#lib/domain/task';
 const M_PER_DEG = 111_320;
 
 /** Closed circle of a task point as `[lon, lat]` pairs. A flat earth approximation is exact enough at these radii. */
-export function ringCoordinates(p: TaskPoint): number[][] {
+function ringCoordinates(p: TaskPoint): number[][] {
   const r = radiusOf(p);
   const dLon = r / (M_PER_DEG * Math.max(Math.cos((p.lat * Math.PI) / 180), 0.01));
 

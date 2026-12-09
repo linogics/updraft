@@ -6,7 +6,7 @@ import { syncClient } from '#lib/sync/client.svelte';
 
 export type { SyncService };
 
-export const SYNC_SERVICE = 'updraft/sync@1';
+const SYNC_SERVICE = 'updraft/sync@1';
 
 /** Provides `updraft/sync@1` on top of the sync client. Returns the unregister function. */
 export function provideSyncService() {
