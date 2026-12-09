@@ -27,6 +27,16 @@ export const canSendComment = (text: string): boolean => {
   return n > 0 && n <= MAX_COMMENT;
 };
 
+type Kudos = { id: string; kudos: number; given: boolean };
+
+/** Puts the kudos state of comment `id` into `list`. */
+export const withKudos = <T extends Kudos>(list: T[], id: string, given: boolean, kudos: number): T[] =>
+  list.map((x) => (x.id === id ? { ...x, given, kudos } : x));
+
+/** The top comments rule of the spec: 2 kudos or more, most first, equal counts keep the order of `top`. */
+export const rankTop = <T extends Kudos>(top: T[]): T[] =>
+  top.filter((x) => x.kudos >= 2).toSorted((a, b) => b.kudos - a.kudos);
+
 /** The author, the owner of the flight and the admins and the owner of the club. A former member's comment has no author. */
 export const canDeleteComment = (
   comment: Pick<ClubComment, 'author'>,

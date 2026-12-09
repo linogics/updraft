@@ -5,7 +5,7 @@
 
   /**
    * The counts come with the club feed or the comment list. The button shows the new state at once and goes back when
-   * the call fails. With `commentId` it gives the kudos to that comment instead of the flight.
+   * the call fails. `onchange` reports the state once the server took it. With `commentId` it gives the kudos to that comment instead of the flight.
    */
   let {
     clubId,
@@ -14,7 +14,8 @@
     pilot,
     count,
     given,
-    onerror
+    onerror,
+    onchange
   }: {
     clubId: string;
     flightKey?: string;
@@ -23,6 +24,7 @@
     count: number;
     given: boolean;
     onerror?: (message: string) => void;
+    onchange?: (given: boolean, count: number) => void;
   } = $props();
 
   let shown = $derived({ count, given });
@@ -38,6 +40,8 @@
       const api = syncClient.clubsApi();
       if (commentId) await (on ? api.addCommentKudos(clubId, commentId) : api.removeCommentKudos(clubId, commentId));
       else await (on ? api.addKudos(clubId, flightKey) : api.removeKudos(clubId, flightKey));
+
+      onchange?.(shown.given, shown.count);
     } catch (e) {
       shown = before;
       onerror?.(clubError(e));
