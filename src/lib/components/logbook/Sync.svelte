@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
 
   import { PENDING_JOIN } from '#lib/club';
+  import NotificationSettings from '#lib/components/social/NotificationSettings.svelte';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
   import { downloadBackup } from '#lib/storage/backup';
@@ -186,6 +187,7 @@
       {/if}
       {#each usageLines as line (line)}<p class="muted" data-usage>{line}</p>{/each}
       <p class="muted">{m.sync_settings_note()}</p>
+      {#if client.hasNotifications}<NotificationSettings />{/if}
       <div class="row">
         <button onclick={askSignOut}>{m.sync_sign_out()}</button>
         <button onclick={() => client.disconnect()}>{m.sync_disconnect()}</button>

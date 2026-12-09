@@ -306,6 +306,10 @@ A club is a group on your server. You can create clubs, invite pilots and be in 
   - **Flights** lists everything that is shared, newest first. Click a pilot name in a flight to open the flight in the studio. In total airtime and most flights, click the pilot name to see only the flights of that pilot. Click "Show all" to clear the filter.
   - **Badges** shows, for each pilot, a medal for every badge reached from Bronze up. Hover over a medal or focus it to see the tier and the value. The tab sorts pilots by their badge score. Only flights shared with the club count. Only the badges that you installed count.
   - **Manage** shows the club, its members and what your role allows. See below.
+- Servers can offer kudos, comments and notifications. Without them, none of the following shows.
+  - In **Flights**, **☆** gives kudos to a flight. Click it again to take them back. **Comments** opens the comments of the flight, oldest first. Type a comment and click **Send**. Type **@** and pick a member to mention that member. You can edit and delete your own comments. The owner of the flight and the admins of the club can delete any comment. A comment of a pilot who left the club shows **Former member**.
+  - The bell at the top of the club page shows how many notifications you have not read. Open it to read them, newest first. Clicking one opens the flight, or the club management for a new application. Opening the list marks everything as read.
+  - In [Sync](#sync), **Notifications** lists which events the server may tell you about, for each channel the server offers. **Push notifications on this device** asks your browser for permission when you tick it. Clear it to stop push messages on this device.
 - Rankings count all time. Categories for single flights show each pilot once with their best flight. The app marks your own entries with **You**.
 - When you unshare a flight, the app removes it at once from the club list and the rankings. Nobody can open it any more. When you delete a flight, the same happens.
 

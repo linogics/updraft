@@ -16,12 +16,16 @@
   import ClubLeaderboard from '#lib/components/club/ClubLeaderboard.svelte';
   import ClubManage from '#lib/components/club/ClubManage.svelte';
   import JoinClub from '#lib/components/club/JoinClub.svelte';
+  import ClubComments from '#lib/components/social/ClubComments.svelte';
+  import KudosButton from '#lib/components/social/KudosButton.svelte';
+  import NotificationBell from '#lib/components/social/NotificationBell.svelte';
   import { m } from '#lib/paraglide/messages';
   import type { BadgeDef } from '#lib/plugins/badgeKind';
   import { pluginPrefs } from '#lib/plugins/pluginPrefs.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
   import { saveFile } from '#lib/storage/backup';
+  import type { ClubMember } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
   import { tagColor } from '#lib/ui/tagColor';
@@ -41,6 +45,10 @@
       error = m.club_error({ error: err instanceof Error ? err.message : String(err) });
     }
   }
+  // The flight whose comments are open, and the members the comment box offers for mentions.
+  let openKey = $state('');
+  let members = $state.raw<ClubMember[]>([]);
+  let membersOf = '';
   let view = $state<'rankings' | 'flights' | 'badges' | 'flydays' | 'manage'>('rankings');
   // The token of an invite link. A signed out pilot signs in in the logbook, so it waits in the session until then.
   let joinToken = $state('');
@@ -143,9 +151,10 @@
   // A slow answer of a club the pilot left again must not replace the current one.
   let run = 0;
 
-  async function loadEntries(id: string) {
+  async function loadEntries(id: string, quiet = false) {
     const mine = ++run;
-    loading = true;
+    // A change that arrives while the pilot reads comments must not replace the table with the loading text.
+    loading = !quiet;
     error = '';
 
     try {
@@ -203,6 +212,51 @@
     }
   }
 
+  const toggleComments = (key: string) => (openKey = openKey === key ? '' : key);
+
+  // The mention list of the open comment box. Mentions are optional, so a failed call only leaves it empty.
+  $effect(() => {
+    const id = clubId;
+    // The list of another club must not offer its members.
+    if (membersOf !== id && members.length) {
+      members = [];
+      membersOf = '';
+    }
+
+    if (!openKey || !id || !syncClient.hasSocial || membersOf === id) return;
+
+    let current = true;
+    void syncClient
+      .clubsApi()
+      .listMembers(id)
+      .then(
+        (list) => {
+          if (!current) return;
+
+          members = list;
+          membersOf = id;
+        },
+        () => {}
+      );
+    return () => (current = false);
+  });
+
+  // A link of a notification names the club, the flight or the management view.
+  $effect(() => {
+    const q = page.url.searchParams;
+    const [club, flight, v] = [q.get('club'), q.get('flight'), q.get('view')];
+    if (!club) return;
+
+    untrack(() => {
+      picked = club;
+      if (v === 'manage') view = 'manage';
+      else if (flight) {
+        view = 'flights';
+        openKey = flight;
+      }
+    });
+  });
+
   function showFlightsOf(o: string) {
     owner = o;
     view = 'flights';
@@ -225,7 +279,7 @@
     if (joinToken) sessionStorage.setItem(PENDING_JOIN, joinToken);
     void syncClient.init().then(() => syncClient.refreshClubs());
     return syncClient.onClubChange((id) => {
-      if (id === clubId) void loadEntries(id);
+      if (id === clubId) void loadEntries(id, true);
     });
   });
 </script>
@@ -261,6 +315,7 @@
             </select>
           </span>
         {/if}
+        {#if syncClient.hasNotifications}<NotificationBell />{/if}
         <button onclick={refresh} disabled={loading}>{m.club_refresh()}</button>
         <button onclick={() => clubDialog.open()} disabled={syncClient.readOnly}>{m.club_new()}</button>
       </div>
@@ -358,6 +413,7 @@
           <th>{m.export_row_pilot()}</th><th>{m.export_row_date()}</th><th class="hide">{m.export_row_site()}</th>
           <th class="num">{m.export_row_duration()}</th><th class="num hide">{m.logbook_col_distance()}</th>
           <th class="num hide">{m.logbook_col_points()}</th><th class="hide">{m.logbook_tags()}</th>
+          {#if syncClient.hasSocial}<th>{m.social_comments()}</th>{/if}
         </tr>
       </thead>
       <tbody>
@@ -389,7 +445,40 @@
             <td class="hide">
               {#each e.tags as t (t)}<span class="tag" style:--tag={tagColor(t)}>{t}</span>{/each}
             </td>
+            {#if syncClient.hasSocial}
+              <td class="social">
+                <KudosButton
+                  {clubId}
+                  flightKey={e.key}
+                  pilot={e.stats.pilot}
+                  count={e.kudosCount}
+                  given={e.kudosGiven}
+                  onerror={(msg) => (error = msg)}
+                />
+                <button
+                  aria-expanded={openKey === e.key}
+                  aria-label={m.social_comments_aria({ pilot: e.stats.pilot, count: e.commentCount })}
+                  onclick={() => toggleComments(e.key)}
+                >
+                  {m.social_comments_toggle({ count: e.commentCount })}
+                </button>
+              </td>
+            {/if}
           </tr>
+          {#if syncClient.hasSocial && openKey === e.key && club}
+            <tr>
+              <td colspan="8" class="comments">
+                <ClubComments
+                  {clubId}
+                  flightKey={e.key}
+                  role={club.role}
+                  flightOwner={e.mine}
+                  members={members.map((x) => ({ id: x.id, name: x.name }))}
+                  oncount={(n) => n !== e.commentCount && void loadEntries(clubId, true)}
+                />
+              </td>
+            </tr>
+          {/if}
         {/each}
       </tbody>
     </table>
@@ -571,6 +660,13 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--tag) 18%, transparent);
     font-size: var(--text-sm);
+  }
+  .social {
+    white-space: nowrap;
+  }
+  .comments {
+    padding: var(--space-3);
+    background: var(--surface);
   }
   .num {
     text-align: right;

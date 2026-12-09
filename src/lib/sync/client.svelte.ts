@@ -91,6 +91,10 @@ export class SyncClient {
   capabilities = $state.raw<Capabilities | null>(null);
   /** The clubs of the signed in pilot. Empty without club support. */
   clubs = $state.raw<Club[]>([]);
+  /** Unread notifications of the pilot. */
+  unread = $state(0);
+  /** Counts up when the notification list changed, so an open list reloads. */
+  notificationsRev = $state(0);
   /** What the account uses on the server. Null without the usage feature or before it was read. */
   usage = $state.raw<Usage | null>(null);
   /** Reactive status of the running engine. */
@@ -112,6 +116,8 @@ export class SyncClient {
   private listeners: ((count: number) => void)[] = [];
   private clubListeners: ((clubId: string) => void)[] = [];
   private stopWatch: (() => void) | null = null;
+  /** Counts the engine starts and stops, so a late answer can tell it is stale. */
+  private epoch = 0;
   private readonly repo: IndexedDbFlightRepository;
   private readonly engineOpts: SyncOptions;
   private readonly apiOpts: ClientDeps['api'];
@@ -179,6 +185,36 @@ export class SyncClient {
   /** True when signed in to a server that computes the badges of the members. */
   get hasBadges(): boolean {
     return this.hasClub && this.capabilities?.features.includes(Feature.BADGES) === true;
+  }
+
+  /** True when signed in to a server with kudos and comments on shared flights. */
+  get hasSocial(): boolean {
+    return this.hasClub && this.capabilities?.features.includes(Feature.SOCIAL) === true;
+  }
+
+  /** True when signed in to a server with a notification list. */
+  get hasNotifications(): boolean {
+    return this.hasClub && this.capabilities?.features.includes(Feature.NOTIFICATIONS) === true;
+  }
+
+  /** The Web Push key of the server, empty when it sends no push messages. */
+  get pushKey(): string {
+    return this.hasNotifications ? (this.capabilities?.webPushPublicKey ?? '') : '';
+  }
+
+  /** Reads the unread count again. A failure keeps the last count. */
+  async refreshUnread(): Promise<void> {
+    if (!this.hasNotifications) return;
+
+    const epoch = this.epoch;
+
+    try {
+      const { unread } = await this.signedInApi().listNotifications('', 1);
+      // A sign out or a new engine came first, so the count is not this pilot's any more.
+      if (epoch === this.epoch) this.unread = unread;
+    } catch {
+      // The badge keeps its count.
+    }
   }
 
   /** True when signed in to a server that reports usage. */
@@ -618,12 +654,20 @@ export class SyncClient {
       this.stopWatch = watch(this.api!, {
         pull: () => this.engine?.pullSoon(),
         club: (id) => this.clubListeners.forEach((fn) => fn(id)),
+        notifications: () => {
+          this.notificationsRev++;
+          void this.refreshUnread();
+        },
         seen: async (c, cursor) => c !== 'prefs' && (await this.repo.getSyncState()).cursors[c] === cursor
       });
     }
+
+    void this.refreshUnread();
   }
 
   private stopEngine() {
+    this.epoch++;
+    this.unread = 0;
     this.stopWatch?.();
     this.stopWatch = null;
     this.stopPrefs?.();

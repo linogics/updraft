@@ -145,6 +145,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - A pilot can allow club members to download the original file of a shared flight. It is off for each flight until the pilot turns it on.
 - Club management: create a club, invite with a link and QR code (1, 7 or 30 days, list and revoke open invites), join from a link, member list, change roles, remove members, hand off ownership, leave and delete. A pilot in several clubs picks one at the top.
 - With servers that offer them: questions for new members and applications that admins accept or reject, and club tags (admins manage them, suggested in the logbook, filter in the club flight list).
+- With servers that offer them: kudos and comments on shared flights (plain text, up to 2000 characters, edit and delete your own, `@` mentions of club members), a notification bell with an unread count in the club page, and notification settings and Web Push in Sync. The app hides all of it when the server does not offer it.
 
 ## Settings and app
 

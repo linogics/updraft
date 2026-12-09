@@ -1,0 +1,59 @@
+<script lang="ts">
+  import { clubError } from '#lib/club/errors';
+  import { m } from '#lib/paraglide/messages';
+  import { syncClient } from '#lib/sync/client.svelte';
+
+  /** The counts come with the club feed. The button shows the new state at once and goes back when the call fails. */
+  let {
+    clubId,
+    flightKey,
+    pilot,
+    count,
+    given,
+    onerror
+  }: {
+    clubId: string;
+    flightKey: string;
+    pilot: string;
+    count: number;
+    given: boolean;
+    onerror?: (message: string) => void;
+  } = $props();
+
+  let shown = $derived({ count, given });
+  let busy = $state(false);
+
+  async function toggle() {
+    const before = shown;
+    const on = !before.given;
+    busy = true;
+    shown = { given: on, count: Math.max(0, before.count + (on ? 1 : -1)) };
+
+    try {
+      const api = syncClient.clubsApi();
+      await (on ? api.addKudos(clubId, flightKey) : api.removeKudos(clubId, flightKey));
+    } catch (e) {
+      shown = before;
+      onerror?.(clubError(e));
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<button
+  class="kudos"
+  aria-pressed={shown.given}
+  aria-label={m.social_kudos_aria({ pilot, count: shown.count })}
+  disabled={busy || syncClient.readOnly}
+  onclick={toggle}
+>
+  <span aria-hidden="true">{shown.given ? '★' : '☆'}</span>
+  {shown.count}
+</button>
+
+<style>
+  .kudos {
+    font-variant-numeric: tabular-nums;
+  }
+</style>

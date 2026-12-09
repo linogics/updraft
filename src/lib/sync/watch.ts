@@ -8,6 +8,8 @@ export interface WatchHandlers {
   pull(): void;
   /** The feed of this club changed. */
   club(id: string): void;
+  /** The notification list changed. */
+  notifications(): void;
   /** Whether this device already pulled the feed up to `cursor`. */
   seen(collection: ItemCollection, cursor: string): Promise<boolean>;
 }
@@ -37,7 +39,8 @@ export function watch(api: SyncApi, on: WatchHandlers, wait = sleep): () => void
     while (!ctrl.signal.aborted) {
       try {
         await api.watchChanges(ctrl.signal, async (e) => {
-          if ('clubId' in e) on.club(e.clubId);
+          if ('notifications' in e) on.notifications();
+          else if ('clubId' in e) on.club(e.clubId);
           else if (!(await on.seen(e.collection, e.cursor))) on.pull();
         });
         delay = MIN_WAIT_MS;
