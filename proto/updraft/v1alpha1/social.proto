@@ -27,7 +27,7 @@ service SocialService {
   rpc RemoveKudos(RemoveKudosRequest) returns (RemoveKudosResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Oldest first.
+  // Newest first, in pages. The next page holds older comments.
   rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -92,10 +92,16 @@ message Comment {
 message ListCommentsRequest {
   string club_id = 1;
   string key = 2;
+  // A cursor after the last comment of the previous page, so an add or a delete does not shift the pages.
+  string page_token = 3;
+  // 0 means the server maximum, Limits.max_page.
+  int32 page_size = 4;
 }
 
 message ListCommentsResponse {
   repeated Comment comments = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
 }
 
 message AddCommentRequest {

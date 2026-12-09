@@ -8,25 +8,27 @@
 
   import CommentBox from './CommentBox.svelte';
 
-  /** The comments of one shared flight. `oncount` reports the new number after an add or a delete. */
+  /** The comments of one shared flight, oldest at the top. `onchange` reports an add or a delete. */
   let {
     clubId,
     flightKey,
     role,
     flightOwner,
     members,
-    oncount
+    onchange
   }: {
     clubId: string;
     flightKey: string;
     role: ClubRole;
     flightOwner: boolean;
     members: Mention[];
-    oncount?: (count: number) => void;
+    onchange?: () => void;
   } = $props();
 
   let comments = $state.raw<ClubComment[]>([]);
+  let next = $state('');
   let loaded = $state(false);
+  let busy = $state(false);
   let error = $state('');
   let editing = $state('');
   const self = $derived(syncClient.userId);
@@ -34,48 +36,59 @@
   // A slow answer for another flight must not replace the comments shown.
   let stamp = 0;
 
-  async function load() {
+  /** Loads the newest page, or with a token the next older one above the shown comments. */
+  async function load(token = '') {
     const mine = ++stamp;
+    busy = true;
 
     try {
-      const list = await syncClient.clubsApi().listComments(clubId, flightKey);
+      const page = await syncClient.clubsApi().listComments(clubId, flightKey, token);
       if (mine !== stamp) return;
 
-      comments = list;
+      const older = page.items.toReversed();
+      comments = token ? [...older, ...comments] : older;
+      next = page.next;
       loaded = true;
-      oncount?.(list.length);
+      error = '';
     } catch (e) {
       if (mine === stamp) error = clubError(e);
+    } finally {
+      if (mine === stamp) busy = false;
     }
   }
 
-  async function run(call: () => Promise<unknown>) {
+  async function run<T>(call: () => Promise<T>): Promise<T> {
     error = '';
     try {
-      await call();
+      return await call();
     } catch (e) {
       error = clubError(e);
       throw e;
     }
-
-    await load();
   }
 
-  const add = (text: string, ids: string[]) =>
-    run(() => syncClient.clubsApi().addComment(clubId, flightKey, text, ids));
+  async function add(text: string, ids: string[]) {
+    const c = await run(() => syncClient.clubsApi().addComment(clubId, flightKey, text, ids));
+    comments = [...comments, c];
+    onchange?.();
+  }
 
   async function edit(c: ClubComment, text: string, ids: string[]) {
-    await run(() => syncClient.clubsApi().editComment(clubId, c.id, text, ids));
+    const changed = await run(() => syncClient.clubsApi().editComment(clubId, c.id, text, ids));
+    comments = comments.map((x) => (x.id === c.id ? changed : x));
     editing = '';
   }
 
-  function remove(c: ClubComment) {
-    void run(() => syncClient.clubsApi().deleteComment(clubId, c.id)).catch(() => {});
+  async function remove(c: ClubComment) {
+    await run(() => syncClient.clubsApi().deleteComment(clubId, c.id));
+    comments = comments.filter((x) => x.id !== c.id);
+    onchange?.();
   }
 
   $effect(() => {
     void [clubId, flightKey];
     comments = [];
+    next = '';
     loaded = false;
     void load();
   });
@@ -83,6 +96,11 @@
 
 <div role="alert">{error}</div>
 {#if loaded && !comments.length}<p class="muted">{m.social_comments_empty()}</p>{/if}
+{#if next}
+  <button class="link older" aria-disabled={busy} onclick={() => busy || void load(next)}>
+    {m.social_comments_older()}
+  </button>
+{/if}
 <ul>
   {#each comments as c (c.id)}
     <li>
@@ -110,7 +128,9 @@
             </button>
           {/if}
           {#if canDeleteComment(c, self, role, flightOwner)}
-            <button class="link" disabled={syncClient.readOnly} onclick={() => remove(c)}>{m.social_delete()}</button>
+            <button class="link" disabled={syncClient.readOnly} onclick={() => void remove(c).catch(() => {})}>
+              {m.social_delete()}
+            </button>
           {/if}
         </p>
       {/if}
@@ -145,6 +165,9 @@
   .actions {
     display: flex;
     gap: var(--space-3);
+  }
+  .older {
+    margin-bottom: var(--space-3);
   }
   .muted {
     color: var(--muted);

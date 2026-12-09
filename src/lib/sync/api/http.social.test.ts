@@ -22,7 +22,8 @@ const handle = withFake(kit, {
     router
       .rpc(SocialService.method.addKudos, (req) => rec(['addKudos', req.clubId, req.key]))
       .rpc(SocialService.method.removeKudos, (req) => rec(['removeKudos', req.clubId, req.key]))
-      .rpc(SocialService.method.listComments, () => ({
+      .rpc(SocialService.method.listComments, (req) => ({
+        nextPageToken: req.pageToken || req.pageSize !== 20 ? '' : 'c2',
         comments: [
           { id: 'x1', author: { id: 'acc-a', name: 'Pia' }, text: 'hi', createTime: timestampFromDate(at) },
           {
@@ -86,8 +87,10 @@ describe('SyncApi social', () => {
   });
 
   it('maps comments, a former member and the edit time', async () => {
-    const list = await api.listComments('c1', 'k1');
+    const { items: list, next } = await api.listComments('c1', 'k1');
 
+    expect(next).toBe('c2');
+    expect((await api.listComments('c1', 'k1', 'c2')).next).toBe('');
     expect(list[0]).toEqual({
       id: 'x1',
       author: { id: 'acc-a', name: 'Pia' },
