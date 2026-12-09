@@ -107,6 +107,8 @@ describe('SyncApi social', () => {
     expect(next).toBe('c2');
     expect(top).toMatchObject([{ id: 'x1', kudos: 2, given: false }]);
     expect(await api.listComments('c1', 'k1', 'c2')).toMatchObject({ next: '', top: [] });
+    // The top block asks a first page of one comment again after a kudos, and that still carries the whole top.
+    expect(await api.listComments('c1', 'k1', '', 1)).toMatchObject({ next: '', top: [{ id: 'x1', kudos: 2 }] });
     expect(list[0]).toEqual({
       id: 'x1',
       author: { id: 'acc-a', name: 'Pia' },
