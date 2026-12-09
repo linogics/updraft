@@ -56,7 +56,7 @@ function serve() {
     routes,
     grpc: false,
     grpcWeb: false,
-    interceptors: [authRateLimit()],
+    interceptors: [authRateLimit(undefined, undefined, env.UPDRAFT_TRUST_PROXY === 'true')],
     readMaxBytes: 6_000_000,
     contextValues: (req) => createContextValues().set(remoteAddress, req.socket.remoteAddress ?? '')
   });
