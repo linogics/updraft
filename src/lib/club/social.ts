@@ -154,12 +154,7 @@ export function pushNotification(
 }
 
 /** The kinds a pilot can switch. KUDOS only shows in the list. */
-const SETTING_KINDS = [
-  'flight_shared',
-  'comment',
-  'mention',
-  'application'
-] as const satisfies NotificationKindName[];
+const SETTING_KINDS = ['flight_shared', 'comment', 'mention', 'application'] as const satisfies NotificationKindName[];
 
 export interface SettingsRow {
   kind: (typeof SETTING_KINDS)[number];
