@@ -12,6 +12,8 @@ services:
       UPDRAFT_SIGNUP: ${UPDRAFT_SIGNUP:-false}
       # Set to true to create the test pilots pilot-a@test.local and pilot-b@test.local (password secret-pass-1) in an empty server. For local tests only.
       UPDRAFT_SEED: ${UPDRAFT_SEED:-false}
+      # Caddy sits in front and sets X-Forwarded-For, so the rate limit may read it.
+      UPDRAFT_TRUST_PROXY: 'true'
     volumes:
       - data:/data
 

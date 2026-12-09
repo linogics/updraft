@@ -9,8 +9,8 @@ export const remoteAddress = createContextKey('');
 
 const LIMITED = new Set(['SignIn', 'SignUp']);
 
-/** At most `max` calls per `windowMs` from one client. The last `X-Forwarded-For` entry is the one the proxy added. */
-export function authRateLimit(max = 2, windowMs = 3000): Interceptor {
+/** At most `max` calls per `windowMs` from one client. With `trustProxy`, the last `X-Forwarded-For` entry is the one the proxy added. Without it the header is ignored, a client could forge it. */
+export function authRateLimit(max = 2, windowMs = 3000, trustProxy = false): Interceptor {
   // Entries older than the window are dropped on each call, so the map stays small.
   const buckets = new Map<string, { start: number; count: number }>();
 
@@ -20,7 +20,7 @@ export function authRateLimit(max = 2, windowMs = 3000): Interceptor {
     const now = Date.now();
     for (const [key, b] of buckets) if (now - b.start >= windowMs) buckets.delete(key);
 
-    const forwarded = req.header.get('x-forwarded-for')?.split(',').pop()?.trim();
+    const forwarded = trustProxy ? req.header.get('x-forwarded-for')?.split(',').pop()?.trim() : undefined;
     const client = forwarded || req.contextValues.get(remoteAddress);
     const bucket = buckets.get(client);
 

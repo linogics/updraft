@@ -105,6 +105,7 @@ The running server sees the change at once. A command without `UPDRAFT_PASSWORD`
 | `UPDRAFT_SEED`                | `true` creates the test pilots `pilot-a@test.local` and `pilot-b@test.local` (password `secret-pass-1`) when there are no users. For local tests only. |
 | `UPDRAFT_DATA`                | The folder of the database `updraft.db`. The default is `./data`. The image sets `/data`.                                               |
 | `UPDRAFT_PORT`                | The port of the server. The default is 8090.                                                                                            |
+| `UPDRAFT_TRUST_PROXY`         | `true` makes the sign in rate limit read the last `X-Forwarded-For` entry. Set it only behind a proxy that sets the header. The default is off, the limit then uses the socket address. |
 | `UPDRAFT_PASSWORD`            | The password for the CLI commands `user add` and `user reset`. The server does not read it.                                             |
 
 With Docker Compose, put the variables in the shell or in a `.env` file next to `server/compose.yaml`. Then restart the server:
