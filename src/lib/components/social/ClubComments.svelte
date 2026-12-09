@@ -1,6 +1,6 @@
 <script lang="ts">
   import { clubError } from '#lib/club/errors';
-  import { canDeleteComment, type Mention } from '#lib/club/social';
+  import { canDeleteComment, type Mention, rankTop, withKudos } from '#lib/club/social';
   import { m } from '#lib/paraglide/messages';
   import type { ClubComment, ClubRole } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
@@ -85,6 +85,12 @@
     editing = '';
   }
 
+  // The list and the top block show the same comment, so both take the new state.
+  function kudos(id: string, given: boolean, count: number) {
+    comments = withKudos(comments, id, given, count);
+    top = rankTop(withKudos(top, id, given, count));
+  }
+
   async function remove(c: ClubComment) {
     await run(() => syncClient.clubsApi().deleteComment(clubId, c.id));
     comments = comments.filter((x) => x.id !== c.id);
@@ -167,6 +173,7 @@
               count={c.kudos}
               given={c.given}
               onerror={(e) => (error = e)}
+              onchange={(given, n) => kudos(c.id, given, n)}
             />
           {/if}
           {#if c.author?.id === self}

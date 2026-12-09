@@ -12,8 +12,10 @@ import {
   mentionQuery,
   notificationText,
   pushNotification,
+  rankTop,
   setEntry,
-  vapidKey
+  vapidKey,
+  withKudos
 } from './social';
 
 const pia = { id: 'p', name: 'Pia' };
@@ -79,6 +81,18 @@ describe('comments', () => {
     expect(canDeleteComment(c, 'x', 'admin', false)).toBe(true);
     expect(canDeleteComment({ author: null }, 'x', 'owner', false)).toBe(true);
     expect(canDeleteComment({ author: null }, 'x', 'member', false)).toBe(false);
+  });
+});
+
+describe('top comments', () => {
+  const c = (id: string, kudos: number) => ({ id, kudos, given: false });
+
+  it('moves the new kudos state into the list', () => {
+    expect(withKudos([c('a', 2), c('b', 3)], 'a', true, 3)).toEqual([{ id: 'a', kudos: 3, given: true }, c('b', 3)]);
+  });
+
+  it('keeps comments with 2 kudos or more, most first, equal counts in page order', () => {
+    expect(rankTop([c('a', 2), c('b', 4), c('c', 1), c('d', 4)]).map((x) => x.id)).toEqual(['b', 'd', 'a']);
   });
 });
 
