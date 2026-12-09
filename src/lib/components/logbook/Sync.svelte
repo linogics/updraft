@@ -265,6 +265,7 @@
               spellcheck="false"
               required
               readonly={!!found}
+              tabindex={found ? -1 : undefined}
               bind:value={identity}
             />
           </label>
