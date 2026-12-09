@@ -10,7 +10,7 @@ import { file_updraft_v1alpha1_auth } from "./auth_pb.js";
  * Describes the file updraft/v1alpha1/social.proto.
  */
 export const file_updraft_v1alpha1_social = /*@__PURE__*/
-  fileDesc("Ch11cGRyYWZ0L3YxYWxwaGExL3NvY2lhbC5wcm90bxIQdXBkcmFmdC52MWFscGhhMSIvCg9BZGRLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiEgoQQWRkS3Vkb3NSZXNwb25zZSIyChJSZW1vdmVLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiFQoTUmVtb3ZlS3Vkb3NSZXNwb25zZSLCAQoHQ29tbWVudBIKCgJpZBgBIAEoCRImCgZhdXRob3IYAiABKAsyFi51cGRyYWZ0LnYxYWxwaGExLlVzZXISDAoEdGV4dBgDIAEoCRIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLdXBkYXRlX3RpbWUYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC21lbnRpb25faWRzGAYgAygJIloKE0xpc3RDb21tZW50c1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkSEgoKcGFnZV90b2tlbhgDIAEoCRIRCglwYWdlX3NpemUYBCABKAUiXAoUTGlzdENvbW1lbnRzUmVzcG9uc2USKwoIY29tbWVudHMYASADKAsyGS51cGRyYWZ0LnYxYWxwaGExLkNvbW1lbnQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIlQKEUFkZENvbW1lbnRSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSCwoDa2V5GAIgASgJEgwKBHRleHQYAyABKAkSEwoLbWVudGlvbl9pZHMYBCADKAkiQAoSQWRkQ29tbWVudFJlc3BvbnNlEioKB2NvbW1lbnQYASABKAsyGS51cGRyYWZ0LnYxYWxwaGExLkNvbW1lbnQiXAoSRWRpdENvbW1lbnRSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSEgoKY29tbWVudF9pZBgCIAEoCRIMCgR0ZXh0GAMgASgJEhMKC21lbnRpb25faWRzGAQgAygJIkEKE0VkaXRDb21tZW50UmVzcG9uc2USKgoHY29tbWVudBgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuQ29tbWVudCI7ChREZWxldGVDb21tZW50UmVxdWVzdBIPCgdjbHViX2lkGAEgASgJEhIKCmNvbW1lbnRfaWQYAiABKAkiFwoVRGVsZXRlQ29tbWVudFJlc3BvbnNlItABCgxOb3RpZmljYXRpb24SCgoCaWQYASABKAkSMAoEa2luZBgCIAEoDjIiLnVwZHJhZnQudjFhbHBoYTEuTm90aWZpY2F0aW9uS2luZBIPCgdjbHViX2lkGAMgASgJEgsKA2tleRgEIAEoCRIlCgVhY3RvchgFIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuVXNlchIvCgtjcmVhdGVfdGltZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEcmVhZBgHIAEoCCJBChhMaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QSEgoKcGFnZV90b2tlbhgBIAEoCRIRCglwYWdlX3NpemUYAiABKAUigQEKGUxpc3ROb3RpZmljYXRpb25zUmVzcG9uc2USNQoNbm90aWZpY2F0aW9ucxgBIAMoCzIeLnVwZHJhZnQudjFhbHBoYTEuTm90aWZpY2F0aW9uEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIUCgx1bnJlYWRfY291bnQYAyABKAUiNwocTWFya05vdGlmaWNhdGlvbnNSZWFkUmVxdWVzdBIXCg9ub3RpZmljYXRpb25faWQYASABKAkiHwodTWFya05vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2UiRQoTUmVnaXN0ZXJQdXNoUmVxdWVzdBIQCghlbmRwb2ludBgBIAEoCRIOCgZwMjU2ZGgYAiABKAkSDAoEYXV0aBgDIAEoCSIWChRSZWdpc3RlclB1c2hSZXNwb25zZSIpChVVbnJlZ2lzdGVyUHVzaFJlcXVlc3QSEAoIZW5kcG9pbnQYASABKAkiGAoWVW5yZWdpc3RlclB1c2hSZXNwb25zZSKQAQoTTm90aWZpY2F0aW9uU2V0dGluZxIwCgRraW5kGAEgASgOMiIudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25LaW5kEjYKB2NoYW5uZWwYAiABKA4yJS51cGRyYWZ0LnYxYWxwaGExLk5vdGlmaWNhdGlvbkNoYW5uZWwSDwoHZW5hYmxlZBgDIAEoCCIgCh5HZXROb3RpZmljYXRpb25TZXR0aW5nc1JlcXVlc3QikwEKH0dldE5vdGlmaWNhdGlvblNldHRpbmdzUmVzcG9uc2USNwoIY2hhbm5lbHMYASADKA4yJS51cGRyYWZ0LnYxYWxwaGExLk5vdGlmaWNhdGlvbkNoYW5uZWwSNwoIc2V0dGluZ3MYAiADKAsyJS51cGRyYWZ0LnYxYWxwaGExLk5vdGlmaWNhdGlvblNldHRpbmciXAohVXBkYXRlTm90aWZpY2F0aW9uU2V0dGluZ3NSZXF1ZXN0EjcKCHNldHRpbmdzGAEgAygLMiUudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25TZXR0aW5nIl0KIlVwZGF0ZU5vdGlmaWNhdGlvblNldHRpbmdzUmVzcG9uc2USNwoIc2V0dGluZ3MYASADKAsyJS51cGRyYWZ0LnYxYWxwaGExLk5vdGlmaWNhdGlvblNldHRpbmcq2AEKEE5vdGlmaWNhdGlvbktpbmQSIQodTk9USUZJQ0FUSU9OX0tJTkRfVU5TUEVDSUZJRUQQABIjCh9OT1RJRklDQVRJT05fS0lORF9GTElHSFRfU0hBUkVEEAESHQoZTk9USUZJQ0FUSU9OX0tJTkRfQ09NTUVOVBACEiEKHU5PVElGSUNBVElPTl9LSU5EX0FQUExJQ0FUSU9OEAMSHQoZTk9USUZJQ0FUSU9OX0tJTkRfTUVOVElPThAEEhsKF05PVElGSUNBVElPTl9LSU5EX0tVRE9TEAUqegoTTm90aWZpY2F0aW9uQ2hhbm5lbBIkCiBOT1RJRklDQVRJT05fQ0hBTk5FTF9VTlNQRUNJRklFRBAAEh0KGU5PVElGSUNBVElPTl9DSEFOTkVMX1BVU0gQARIeChpOT1RJRklDQVRJT05fQ0hBTk5FTF9FTUFJTBACMpgKCg1Tb2NpYWxTZXJ2aWNlElYKCEFkZEt1ZG9zEiEudXBkcmFmdC52MWFscGhhMS5BZGRLdWRvc1JlcXVlc3QaIi51cGRyYWZ0LnYxYWxwaGExLkFkZEt1ZG9zUmVzcG9uc2UiA5ACAhJfCgtSZW1vdmVLdWRvcxIkLnVwZHJhZnQudjFhbHBoYTEuUmVtb3ZlS3Vkb3NSZXF1ZXN0GiUudXBkcmFmdC52MWFscGhhMS5SZW1vdmVLdWRvc1Jlc3BvbnNlIgOQAgISYgoMTGlzdENvbW1lbnRzEiUudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXNwb25zZSIDkAIBElcKCkFkZENvbW1lbnQSIy51cGRyYWZ0LnYxYWxwaGExLkFkZENvbW1lbnRSZXF1ZXN0GiQudXBkcmFmdC52MWFscGhhMS5BZGRDb21tZW50UmVzcG9uc2USWgoLRWRpdENvbW1lbnQSJC51cGRyYWZ0LnYxYWxwaGExLkVkaXRDb21tZW50UmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuRWRpdENvbW1lbnRSZXNwb25zZRJgCg1EZWxldGVDb21tZW50EiYudXBkcmFmdC52MWFscGhhMS5EZWxldGVDb21tZW50UmVxdWVzdBonLnVwZHJhZnQudjFhbHBoYTEuRGVsZXRlQ29tbWVudFJlc3BvbnNlEnEKEUxpc3ROb3RpZmljYXRpb25zEioudXBkcmFmdC52MWFscGhhMS5MaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QaKy51cGRyYWZ0LnYxYWxwaGExLkxpc3ROb3RpZmljYXRpb25zUmVzcG9uc2UiA5ACARJ9ChVNYXJrTm90aWZpY2F0aW9uc1JlYWQSLi51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QaLy51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlIgOQAgISYgoMUmVnaXN0ZXJQdXNoEiUudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXNwb25zZSIDkAICEmgKDlVucmVnaXN0ZXJQdXNoEicudXBkcmFmdC52MWFscGhhMS5VbnJlZ2lzdGVyUHVzaFJlcXVlc3QaKC51cGRyYWZ0LnYxYWxwaGExLlVucmVnaXN0ZXJQdXNoUmVzcG9uc2UiA5ACAhKDAQoXR2V0Tm90aWZpY2F0aW9uU2V0dGluZ3MSMC51cGRyYWZ0LnYxYWxwaGExLkdldE5vdGlmaWNhdGlvblNldHRpbmdzUmVxdWVzdBoxLnVwZHJhZnQudjFhbHBoYTEuR2V0Tm90aWZpY2F0aW9uU2V0dGluZ3NSZXNwb25zZSIDkAIBEowBChpVcGRhdGVOb3RpZmljYXRpb25TZXR0aW5ncxIzLnVwZHJhZnQudjFhbHBoYTEuVXBkYXRlTm90aWZpY2F0aW9uU2V0dGluZ3NSZXF1ZXN0GjQudXBkcmFmdC52MWFscGhhMS5VcGRhdGVOb3RpZmljYXRpb25TZXR0aW5nc1Jlc3BvbnNlIgOQAgJiBnByb3RvMw", [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]);
+  fileDesc("Ch11cGRyYWZ0L3YxYWxwaGExL3NvY2lhbC5wcm90bxIQdXBkcmFmdC52MWFscGhhMSIvCg9BZGRLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiEgoQQWRkS3Vkb3NSZXNwb25zZSIyChJSZW1vdmVLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkiFQoTUmVtb3ZlS3Vkb3NSZXNwb25zZSLsAQoHQ29tbWVudBIKCgJpZBgBIAEoCRImCgZhdXRob3IYAiABKAsyFi51cGRyYWZ0LnYxYWxwaGExLlVzZXISDAoEdGV4dBgDIAEoCRIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLdXBkYXRlX3RpbWUYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC21lbnRpb25faWRzGAYgAygJEhMKC2t1ZG9zX2NvdW50GAcgASgFEhMKC2t1ZG9zX2dpdmVuGAggASgIIj0KFkFkZENvbW1lbnRLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRISCgpjb21tZW50X2lkGAIgASgJIhkKF0FkZENvbW1lbnRLdWRvc1Jlc3BvbnNlIkAKGVJlbW92ZUNvbW1lbnRLdWRvc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRISCgpjb21tZW50X2lkGAIgASgJIhwKGlJlbW92ZUNvbW1lbnRLdWRvc1Jlc3BvbnNlIloKE0xpc3RDb21tZW50c1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkSEgoKcGFnZV90b2tlbhgDIAEoCRIRCglwYWdlX3NpemUYBCABKAUijQEKFExpc3RDb21tZW50c1Jlc3BvbnNlEisKCGNvbW1lbnRzGAEgAygLMhkudXBkcmFmdC52MWFscGhhMS5Db21tZW50EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIvCgx0b3BfY29tbWVudHMYAyADKAsyGS51cGRyYWZ0LnYxYWxwaGExLkNvbW1lbnQiVAoRQWRkQ29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRILCgNrZXkYAiABKAkSDAoEdGV4dBgDIAEoCRITCgttZW50aW9uX2lkcxgEIAMoCSJAChJBZGRDb21tZW50UmVzcG9uc2USKgoHY29tbWVudBgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuQ29tbWVudCJcChJFZGl0Q29tbWVudFJlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCRISCgpjb21tZW50X2lkGAIgASgJEgwKBHRleHQYAyABKAkSEwoLbWVudGlvbl9pZHMYBCADKAkiQQoTRWRpdENvbW1lbnRSZXNwb25zZRIqCgdjb21tZW50GAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5Db21tZW50IjsKFERlbGV0ZUNvbW1lbnRSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkSEgoKY29tbWVudF9pZBgCIAEoCSIXChVEZWxldGVDb21tZW50UmVzcG9uc2Ui5AEKDE5vdGlmaWNhdGlvbhIKCgJpZBgBIAEoCRIwCgRraW5kGAIgASgOMiIudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25LaW5kEg8KB2NsdWJfaWQYAyABKAkSCwoDa2V5GAQgASgJEiUKBWFjdG9yGAUgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRyZWFkGAcgASgIEhIKCmNvbW1lbnRfaWQYCCABKAkiQQoYTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0EhIKCnBhZ2VfdG9rZW4YASABKAkSEQoJcGFnZV9zaXplGAIgASgFIoEBChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEjUKDW5vdGlmaWNhdGlvbnMYASADKAsyHi51cGRyYWZ0LnYxYWxwaGExLk5vdGlmaWNhdGlvbhIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSFAoMdW5yZWFkX2NvdW50GAMgASgFIjcKHE1hcmtOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QSFwoPbm90aWZpY2F0aW9uX2lkGAEgASgJIh8KHU1hcmtOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlIkUKE1JlZ2lzdGVyUHVzaFJlcXVlc3QSEAoIZW5kcG9pbnQYASABKAkSDgoGcDI1NmRoGAIgASgJEgwKBGF1dGgYAyABKAkiFgoUUmVnaXN0ZXJQdXNoUmVzcG9uc2UiKQoVVW5yZWdpc3RlclB1c2hSZXF1ZXN0EhAKCGVuZHBvaW50GAEgASgJIhgKFlVucmVnaXN0ZXJQdXNoUmVzcG9uc2UikAEKE05vdGlmaWNhdGlvblNldHRpbmcSMAoEa2luZBgBIAEoDjIiLnVwZHJhZnQudjFhbHBoYTEuTm90aWZpY2F0aW9uS2luZBI2CgdjaGFubmVsGAIgASgOMiUudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25DaGFubmVsEg8KB2VuYWJsZWQYAyABKAgiIAoeR2V0Tm90aWZpY2F0aW9uU2V0dGluZ3NSZXF1ZXN0IpMBCh9HZXROb3RpZmljYXRpb25TZXR0aW5nc1Jlc3BvbnNlEjcKCGNoYW5uZWxzGAEgAygOMiUudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25DaGFubmVsEjcKCHNldHRpbmdzGAIgAygLMiUudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25TZXR0aW5nIlwKIVVwZGF0ZU5vdGlmaWNhdGlvblNldHRpbmdzUmVxdWVzdBI3CghzZXR0aW5ncxgBIAMoCzIlLnVwZHJhZnQudjFhbHBoYTEuTm90aWZpY2F0aW9uU2V0dGluZyJdCiJVcGRhdGVOb3RpZmljYXRpb25TZXR0aW5nc1Jlc3BvbnNlEjcKCHNldHRpbmdzGAEgAygLMiUudXBkcmFmdC52MWFscGhhMS5Ob3RpZmljYXRpb25TZXR0aW5nKtgBChBOb3RpZmljYXRpb25LaW5kEiEKHU5PVElGSUNBVElPTl9LSU5EX1VOU1BFQ0lGSUVEEAASIwofTk9USUZJQ0FUSU9OX0tJTkRfRkxJR0hUX1NIQVJFRBABEh0KGU5PVElGSUNBVElPTl9LSU5EX0NPTU1FTlQQAhIhCh1OT1RJRklDQVRJT05fS0lORF9BUFBMSUNBVElPThADEh0KGU5PVElGSUNBVElPTl9LSU5EX01FTlRJT04QBBIbChdOT1RJRklDQVRJT05fS0lORF9LVURPUxAFKnoKE05vdGlmaWNhdGlvbkNoYW5uZWwSJAogTk9USUZJQ0FUSU9OX0NIQU5ORUxfVU5TUEVDSUZJRUQQABIdChlOT1RJRklDQVRJT05fQ0hBTk5FTF9QVVNIEAESHgoaTk9USUZJQ0FUSU9OX0NIQU5ORUxfRU1BSUwQAjL7CwoNU29jaWFsU2VydmljZRJWCghBZGRLdWRvcxIhLnVwZHJhZnQudjFhbHBoYTEuQWRkS3Vkb3NSZXF1ZXN0GiIudXBkcmFmdC52MWFscGhhMS5BZGRLdWRvc1Jlc3BvbnNlIgOQAgISXwoLUmVtb3ZlS3Vkb3MSJC51cGRyYWZ0LnYxYWxwaGExLlJlbW92ZUt1ZG9zUmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuUmVtb3ZlS3Vkb3NSZXNwb25zZSIDkAICEmsKD0FkZENvbW1lbnRLdWRvcxIoLnVwZHJhZnQudjFhbHBoYTEuQWRkQ29tbWVudEt1ZG9zUmVxdWVzdBopLnVwZHJhZnQudjFhbHBoYTEuQWRkQ29tbWVudEt1ZG9zUmVzcG9uc2UiA5ACAhJ0ChJSZW1vdmVDb21tZW50S3Vkb3MSKy51cGRyYWZ0LnYxYWxwaGExLlJlbW92ZUNvbW1lbnRLdWRvc1JlcXVlc3QaLC51cGRyYWZ0LnYxYWxwaGExLlJlbW92ZUNvbW1lbnRLdWRvc1Jlc3BvbnNlIgOQAgISYgoMTGlzdENvbW1lbnRzEiUudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5MaXN0Q29tbWVudHNSZXNwb25zZSIDkAIBElcKCkFkZENvbW1lbnQSIy51cGRyYWZ0LnYxYWxwaGExLkFkZENvbW1lbnRSZXF1ZXN0GiQudXBkcmFmdC52MWFscGhhMS5BZGRDb21tZW50UmVzcG9uc2USWgoLRWRpdENvbW1lbnQSJC51cGRyYWZ0LnYxYWxwaGExLkVkaXRDb21tZW50UmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuRWRpdENvbW1lbnRSZXNwb25zZRJgCg1EZWxldGVDb21tZW50EiYudXBkcmFmdC52MWFscGhhMS5EZWxldGVDb21tZW50UmVxdWVzdBonLnVwZHJhZnQudjFhbHBoYTEuRGVsZXRlQ29tbWVudFJlc3BvbnNlEnEKEUxpc3ROb3RpZmljYXRpb25zEioudXBkcmFmdC52MWFscGhhMS5MaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QaKy51cGRyYWZ0LnYxYWxwaGExLkxpc3ROb3RpZmljYXRpb25zUmVzcG9uc2UiA5ACARJ9ChVNYXJrTm90aWZpY2F0aW9uc1JlYWQSLi51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QaLy51cGRyYWZ0LnYxYWxwaGExLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlIgOQAgISYgoMUmVnaXN0ZXJQdXNoEiUudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXF1ZXN0GiYudXBkcmFmdC52MWFscGhhMS5SZWdpc3RlclB1c2hSZXNwb25zZSIDkAICEmgKDlVucmVnaXN0ZXJQdXNoEicudXBkcmFmdC52MWFscGhhMS5VbnJlZ2lzdGVyUHVzaFJlcXVlc3QaKC51cGRyYWZ0LnYxYWxwaGExLlVucmVnaXN0ZXJQdXNoUmVzcG9uc2UiA5ACAhKDAQoXR2V0Tm90aWZpY2F0aW9uU2V0dGluZ3MSMC51cGRyYWZ0LnYxYWxwaGExLkdldE5vdGlmaWNhdGlvblNldHRpbmdzUmVxdWVzdBoxLnVwZHJhZnQudjFhbHBoYTEuR2V0Tm90aWZpY2F0aW9uU2V0dGluZ3NSZXNwb25zZSIDkAIBEowBChpVcGRhdGVOb3RpZmljYXRpb25TZXR0aW5ncxIzLnVwZHJhZnQudjFhbHBoYTEuVXBkYXRlTm90aWZpY2F0aW9uU2V0dGluZ3NSZXF1ZXN0GjQudXBkcmFmdC52MWFscGhhMS5VcGRhdGVOb3RpZmljYXRpb25TZXR0aW5nc1Jlc3BvbnNlIgOQAgJiBnByb3RvMw", [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]);
 
 /**
  * Describes the message updraft.v1alpha1.AddKudosRequest.
@@ -48,158 +48,186 @@ export const CommentSchema = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_social, 4);
 
 /**
+ * Describes the message updraft.v1alpha1.AddCommentKudosRequest.
+ * Use `create(AddCommentKudosRequestSchema)` to create a new message.
+ */
+export const AddCommentKudosRequestSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 5);
+
+/**
+ * Describes the message updraft.v1alpha1.AddCommentKudosResponse.
+ * Use `create(AddCommentKudosResponseSchema)` to create a new message.
+ */
+export const AddCommentKudosResponseSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 6);
+
+/**
+ * Describes the message updraft.v1alpha1.RemoveCommentKudosRequest.
+ * Use `create(RemoveCommentKudosRequestSchema)` to create a new message.
+ */
+export const RemoveCommentKudosRequestSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 7);
+
+/**
+ * Describes the message updraft.v1alpha1.RemoveCommentKudosResponse.
+ * Use `create(RemoveCommentKudosResponseSchema)` to create a new message.
+ */
+export const RemoveCommentKudosResponseSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_social, 8);
+
+/**
  * Describes the message updraft.v1alpha1.ListCommentsRequest.
  * Use `create(ListCommentsRequestSchema)` to create a new message.
  */
 export const ListCommentsRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 5);
+  messageDesc(file_updraft_v1alpha1_social, 9);
 
 /**
  * Describes the message updraft.v1alpha1.ListCommentsResponse.
  * Use `create(ListCommentsResponseSchema)` to create a new message.
  */
 export const ListCommentsResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 6);
+  messageDesc(file_updraft_v1alpha1_social, 10);
 
 /**
  * Describes the message updraft.v1alpha1.AddCommentRequest.
  * Use `create(AddCommentRequestSchema)` to create a new message.
  */
 export const AddCommentRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 7);
+  messageDesc(file_updraft_v1alpha1_social, 11);
 
 /**
  * Describes the message updraft.v1alpha1.AddCommentResponse.
  * Use `create(AddCommentResponseSchema)` to create a new message.
  */
 export const AddCommentResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 8);
+  messageDesc(file_updraft_v1alpha1_social, 12);
 
 /**
  * Describes the message updraft.v1alpha1.EditCommentRequest.
  * Use `create(EditCommentRequestSchema)` to create a new message.
  */
 export const EditCommentRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 9);
+  messageDesc(file_updraft_v1alpha1_social, 13);
 
 /**
  * Describes the message updraft.v1alpha1.EditCommentResponse.
  * Use `create(EditCommentResponseSchema)` to create a new message.
  */
 export const EditCommentResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 10);
+  messageDesc(file_updraft_v1alpha1_social, 14);
 
 /**
  * Describes the message updraft.v1alpha1.DeleteCommentRequest.
  * Use `create(DeleteCommentRequestSchema)` to create a new message.
  */
 export const DeleteCommentRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 11);
+  messageDesc(file_updraft_v1alpha1_social, 15);
 
 /**
  * Describes the message updraft.v1alpha1.DeleteCommentResponse.
  * Use `create(DeleteCommentResponseSchema)` to create a new message.
  */
 export const DeleteCommentResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 12);
+  messageDesc(file_updraft_v1alpha1_social, 16);
 
 /**
  * Describes the message updraft.v1alpha1.Notification.
  * Use `create(NotificationSchema)` to create a new message.
  */
 export const NotificationSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 13);
+  messageDesc(file_updraft_v1alpha1_social, 17);
 
 /**
  * Describes the message updraft.v1alpha1.ListNotificationsRequest.
  * Use `create(ListNotificationsRequestSchema)` to create a new message.
  */
 export const ListNotificationsRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 14);
+  messageDesc(file_updraft_v1alpha1_social, 18);
 
 /**
  * Describes the message updraft.v1alpha1.ListNotificationsResponse.
  * Use `create(ListNotificationsResponseSchema)` to create a new message.
  */
 export const ListNotificationsResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 15);
+  messageDesc(file_updraft_v1alpha1_social, 19);
 
 /**
  * Describes the message updraft.v1alpha1.MarkNotificationsReadRequest.
  * Use `create(MarkNotificationsReadRequestSchema)` to create a new message.
  */
 export const MarkNotificationsReadRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 16);
+  messageDesc(file_updraft_v1alpha1_social, 20);
 
 /**
  * Describes the message updraft.v1alpha1.MarkNotificationsReadResponse.
  * Use `create(MarkNotificationsReadResponseSchema)` to create a new message.
  */
 export const MarkNotificationsReadResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 17);
+  messageDesc(file_updraft_v1alpha1_social, 21);
 
 /**
  * Describes the message updraft.v1alpha1.RegisterPushRequest.
  * Use `create(RegisterPushRequestSchema)` to create a new message.
  */
 export const RegisterPushRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 18);
+  messageDesc(file_updraft_v1alpha1_social, 22);
 
 /**
  * Describes the message updraft.v1alpha1.RegisterPushResponse.
  * Use `create(RegisterPushResponseSchema)` to create a new message.
  */
 export const RegisterPushResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 19);
+  messageDesc(file_updraft_v1alpha1_social, 23);
 
 /**
  * Describes the message updraft.v1alpha1.UnregisterPushRequest.
  * Use `create(UnregisterPushRequestSchema)` to create a new message.
  */
 export const UnregisterPushRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 20);
+  messageDesc(file_updraft_v1alpha1_social, 24);
 
 /**
  * Describes the message updraft.v1alpha1.UnregisterPushResponse.
  * Use `create(UnregisterPushResponseSchema)` to create a new message.
  */
 export const UnregisterPushResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 21);
+  messageDesc(file_updraft_v1alpha1_social, 25);
 
 /**
  * Describes the message updraft.v1alpha1.NotificationSetting.
  * Use `create(NotificationSettingSchema)` to create a new message.
  */
 export const NotificationSettingSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 22);
+  messageDesc(file_updraft_v1alpha1_social, 26);
 
 /**
  * Describes the message updraft.v1alpha1.GetNotificationSettingsRequest.
  * Use `create(GetNotificationSettingsRequestSchema)` to create a new message.
  */
 export const GetNotificationSettingsRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 23);
+  messageDesc(file_updraft_v1alpha1_social, 27);
 
 /**
  * Describes the message updraft.v1alpha1.GetNotificationSettingsResponse.
  * Use `create(GetNotificationSettingsResponseSchema)` to create a new message.
  */
 export const GetNotificationSettingsResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 24);
+  messageDesc(file_updraft_v1alpha1_social, 28);
 
 /**
  * Describes the message updraft.v1alpha1.UpdateNotificationSettingsRequest.
  * Use `create(UpdateNotificationSettingsRequestSchema)` to create a new message.
  */
 export const UpdateNotificationSettingsRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 25);
+  messageDesc(file_updraft_v1alpha1_social, 29);
 
 /**
  * Describes the message updraft.v1alpha1.UpdateNotificationSettingsResponse.
  * Use `create(UpdateNotificationSettingsResponseSchema)` to create a new message.
  */
 export const UpdateNotificationSettingsResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_social, 26);
+  messageDesc(file_updraft_v1alpha1_social, 30);
 
 /**
  * Describes the enum updraft.v1alpha1.NotificationKind.
@@ -232,6 +260,7 @@ export const NotificationChannel = /*@__PURE__*/
  *
  * Comment text is plain text. The server trims it. Empty text or text over 2000 characters answers INVALID_ARGUMENT.
  * A kudos or a comment changes the version of the club flight, so it shows up in the club feed and its counts.
+ * A kudos on a comment does not change the version of the club flight.
  *
  * Notifications never go to the member who caused them:
  * - FLIGHT_SHARED: every other member of the club.
@@ -239,7 +268,8 @@ export const NotificationChannel = /*@__PURE__*/
  * - MENTION: each member in `mention_ids`. That member gets no COMMENT for the same comment.
  *   An edit notifies only the ids it adds.
  * - APPLICATION: the admins and the owner of the club.
- * - KUDOS: the flight owner. In the list only, never sent on a channel.
+ * - KUDOS: the flight owner for a kudos on the flight, the comment author for a kudos on a comment.
+ *   In the list only, never sent on a channel.
  *
  * A Web Push message carries one Notification as proto JSON.
  *

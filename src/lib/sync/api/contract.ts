@@ -1039,6 +1039,69 @@ export function contractSuite(env: ContractEnv) {
           expect((await as(env.token2).social.listComments({ clubId: id, key })).comments).toHaveLength(1);
         });
 
+        it('gives kudos to a comment once per pilot, never to an own comment', async (ctx) => {
+          needTwo(ctx, Feature.SOCIAL);
+
+          const { id } = await club();
+          const key = await share(id);
+          const c = (await as(env.token2).social.addComment({ clubId: id, key, text: 'kudos me' })).comment;
+          const commentId = c?.id ?? '';
+          const version = (await flight(id, key))?.version;
+          expect(c).toMatchObject({ kudosCount: 0, kudosGiven: false });
+
+          await fails(as(env.token2).social.addCommentKudos({ clubId: id, commentId }), Code.FailedPrecondition);
+          await as().social.addCommentKudos({ clubId: id, commentId });
+          await as().social.addCommentKudos({ clubId: id, commentId });
+          const listed = async (token = env.token) =>
+            (await as(token).social.listComments({ clubId: id, key })).comments.find((x) => x.id === commentId);
+          expect(await listed()).toMatchObject({ kudosCount: 1, kudosGiven: true });
+          expect(await listed(env.token2)).toMatchObject({ kudosCount: 1, kudosGiven: false });
+          expect((await flight(id, key))?.version).toBe(version);
+
+          await as().social.removeCommentKudos({ clubId: id, commentId });
+          await as().social.removeCommentKudos({ clubId: id, commentId });
+          expect(await listed()).toMatchObject({ kudosCount: 0, kudosGiven: false });
+        });
+
+        it('lists the top comments on the first page only', async (ctx) => {
+          needTwo(ctx, Feature.SOCIAL);
+          const third = await fresh(ctx);
+
+          try {
+            const { id, invite } = await club();
+            await as(third.token).club.joinClub({ token: invite?.token ?? '' });
+            const key = await share(id);
+            const add = async (text: string) =>
+              (await as(env.token2).social.addComment({ clubId: id, key, text })).comment?.id ?? '';
+            const kudos = (commentId: string, ...tokens: string[]) =>
+              Promise.all(tokens.map((t) => as(t).social.addCommentKudos({ clubId: id, commentId })));
+
+            const [a, b, c, d, e] = [await add('a'), await add('b'), await add('c'), await add('d'), await add('e')];
+            await kudos(a, env.token, third.token);
+            await kudos(b, env.token, third.token);
+            await kudos(c, env.token);
+            await kudos(d, env.token, third.token);
+            await kudos(e, env.token, third.token);
+            await as().social.removeCommentKudos({ clubId: id, commentId: e });
+
+            // Ties at 2 kudos go newest first. c has too few, e lost one.
+            const first = await as().social.listComments({ clubId: id, key, pageSize: 2 });
+            expect(first.topComments.map((x) => x.id)).toEqual([d, b, a]);
+            expect(first.topComments[0]).toMatchObject({ kudosCount: 2, kudosGiven: true });
+            expect(first.comments.map((x) => x.id)).toEqual([e, d]);
+
+            const next = await as().social.listComments({
+              clubId: id,
+              key,
+              pageSize: 2,
+              pageToken: first.nextPageToken
+            });
+            expect(next.topComments).toEqual([]);
+          } finally {
+            await drop(third);
+          }
+        });
+
         it('pages comments newest first', async (ctx) => {
           needTwo(ctx, Feature.SOCIAL);
 
@@ -1133,6 +1196,23 @@ export function contractSuite(env: ContractEnv) {
             return k;
           }, 30_000);
           expect(kinds).not.toContain(NotificationKind.COMMENT);
+        });
+
+        it('notifies the comment author of a kudos on the comment', async (ctx) => {
+          needTwo(ctx, Feature.NOTIFICATIONS);
+          if (!features.includes(Feature.SOCIAL)) ctx.skip();
+
+          const { id, other } = await club();
+          const key = await share(id);
+          const commentId = (await as().social.addComment({ clubId: id, key, text: 'mine' })).comment?.id ?? '';
+          await as(env.token2).social.addCommentKudos({ clubId: id, commentId });
+
+          const got = await eventually(async () => {
+            const n = (await notes(id)).items.find((x) => x.kind === NotificationKind.KUDOS);
+            expect(n).toBeDefined();
+            return n!;
+          }, 30_000);
+          expect(got).toMatchObject({ key, commentId, actor: { id: other } });
         });
 
         it('keeps notification settings per kind and offered channel', async (ctx) => {
