@@ -15,6 +15,7 @@ import {
   type Club,
   type ClubInput,
   type JoinResult,
+  type SignInDiscovery,
   SyncApi,
   type Usage
 } from './api/http';
@@ -150,6 +151,11 @@ export class SyncClient {
 
   get canSignUp(): boolean {
     return this.capabilities?.auth.signup === true;
+  }
+
+  /** The server says how an address signs in, so the form asks for the email first. */
+  get canDiscover(): boolean {
+    return this.capabilities?.features.includes(Feature.SSO_DISCOVERY) === true;
   }
 
   /** True when signed in to a server that offers clubs. The pilot may still belong to none. */
@@ -321,6 +327,23 @@ export class SyncClient {
     }
 
     return this.finishSignIn(signing);
+  }
+
+  /** How the owner of `email` signs in. Null on a failure, which is kept in `error`. */
+  async discover(email: string): Promise<SignInDiscovery | null> {
+    const api = this.api;
+    if (!api || this.busy) return null;
+
+    this.busy = true;
+    this.error = null;
+    try {
+      return await api.discoverSignIn(email);
+    } catch (e) {
+      this.error = message(e);
+      return null;
+    } finally {
+      this.busy = false;
+    }
   }
 
   /** Creates an account and signs in, like the password path of `signIn`. */

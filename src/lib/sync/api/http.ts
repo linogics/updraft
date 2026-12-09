@@ -191,6 +191,12 @@ export interface Capabilities {
   webPushPublicKey: string;
   limits: { maxPage: number; maxItemBytes: number; maxTrackBytes: number };
 }
+export interface SignInDiscovery {
+  /** True when the address may sign in with a password. */
+  password: boolean;
+  /** The provider of the organization of the address. */
+  provider?: { id: string; label: string };
+}
 /** A GPS fix as the app stores it, `t` in ms. */
 export interface TrackFix {
   t: number;
@@ -434,6 +440,16 @@ export class SyncApi {
 
   signUp(email: string, password: string): Promise<Session> {
     return this.run(async () => session((await this.auth.signUp({ email, password })).session));
+  }
+
+  /** FEATURE_SSO_DISCOVERY. How the owner of `email` signs in. */
+  discoverSignIn(email: string): Promise<SignInDiscovery> {
+    return this.run(async () => {
+      const res = await this.auth.discoverSignIn({ email });
+      return res.provider
+        ? { password: res.password, provider: { id: res.provider.id, label: res.provider.label } }
+        : { password: res.password };
+    });
   }
 
   /** Hands over each streamed page as it arrives, so the caller can save the cursor page by page. */

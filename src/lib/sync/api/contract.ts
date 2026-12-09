@@ -33,6 +33,8 @@ export interface ContractEnv {
   token2?: string;
   /** A club id both accounts belong to. */
   club?: string;
+  /** An address of an organization with its own provider. Enables the provider case of sign in discovery. */
+  ssoEmail?: string;
   /** Replaces the HTTP transport, for a server that runs in the same process. */
   transport?: Transport;
 }
@@ -261,6 +263,33 @@ export function contractSuite(env: ContractEnv) {
         unlimited(() => as(null).auth.signIn({ email: `${prefix}@example.invalid`, password: 'wrong-password' })),
         Code.Unauthenticated
       );
+    });
+  });
+
+  describe('sign in discovery', () => {
+    const discover = (email: string) => unlimited(() => as(null).auth.discoverSignIn({ email }));
+
+    it('answers UNIMPLEMENTED without the feature', async (ctx) => {
+      if (features.includes(Feature.SSO_DISCOVERY)) ctx.skip();
+
+      await fails(discover(`${prefix}@example.invalid`), Code.Unimplemented);
+    });
+
+    it('answers password for an address of no organization', async (ctx) => {
+      if (!features.includes(Feature.SSO_DISCOVERY)) ctx.skip();
+
+      const res = await discover(`${prefix}@example.invalid`);
+      expect(res.password).toBe(true);
+      expect(res.provider).toBeUndefined();
+    });
+
+    it('answers the provider of an organization address', async (ctx) => {
+      if (!features.includes(Feature.SSO_DISCOVERY) || !env.ssoEmail) return ctx.skip();
+
+      const res = await discover(env.ssoEmail);
+      const oauth = (await as(null).meta.getCapabilities({})).auth?.oauth ?? [];
+      expect(res.provider?.id).toBeTruthy();
+      expect(oauth.map((p) => p.id)).toContain(res.provider?.id);
     });
   });
 
