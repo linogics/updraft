@@ -40,6 +40,7 @@
 
   // A slow answer for another flight must not replace the comments shown.
   let stamp = 0;
+  let topStamp = 0;
 
   /** Loads the newest page, or with a token the next older one above the shown comments. */
   async function load(token = '') {
@@ -91,6 +92,18 @@
   function kudos(id: string, given: boolean, count: number) {
     comments = withKudos(comments, id, given, count);
     topPage = withKudos(topPage, id, given, count);
+    void refreshTop();
+  }
+
+  // A kudos can lift a comment on a page not loaded yet into the top, so the first page sends the top again.
+  async function refreshTop() {
+    const mine = ++topStamp;
+    try {
+      const page = await syncClient.clubsApi().listComments(clubId, flightKey, '', 1);
+      if (mine === topStamp) topPage = page.top;
+    } catch {
+      // The kudos itself went through and the block keeps its local ranking.
+    }
   }
 
   async function remove(c: ClubComment) {
@@ -104,6 +117,7 @@
     void [clubId, flightKey];
     comments = [];
     topPage = [];
+    topStamp++;
     next = '';
     loaded = false;
     void load();
