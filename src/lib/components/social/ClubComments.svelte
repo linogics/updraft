@@ -27,9 +27,9 @@
   } = $props();
 
   let comments = $state.raw<ClubComment[]>([]);
-  // The top comments as the first page sent them, in page order. `top` ranks them again after a kudos.
+  // The top comments as the first page sent them. `top` ranks them with the loaded comments again after a kudos.
   let topPage = $state.raw<ClubComment[]>([]);
-  const top = $derived(rankTop(topPage));
+  const top = $derived(rankTop(topPage, comments));
   let next = $state('');
   let loaded = $state(false);
   let busy = $state(false);

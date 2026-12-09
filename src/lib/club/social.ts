@@ -33,9 +33,15 @@ type Kudos = { id: string; kudos: number; given: boolean };
 export const withKudos = <T extends Kudos>(list: T[], id: string, given: boolean, kudos: number): T[] =>
   list.map((x) => (x.id === id ? { ...x, given, kudos } : x));
 
-/** The top comments rule of the spec: 2 kudos or more, most first, equal counts keep the order of `top`. */
-export const rankTop = <T extends Kudos>(top: T[]): T[] =>
-  top.filter((x) => x.kudos >= 2).toSorted((a, b) => b.kudos - a.kudos);
+/**
+ * The top comments rule of the spec: 2 kudos or more, most first, equal counts newest first like the pages, at most 3.
+ * Ranks the server top and the loaded comments together, so a comment that reached 2 kudos since is taken in.
+ */
+export const rankTop = <T extends Kudos & { created: Date }>(top: T[], loaded: T[] = []): T[] =>
+  [...new Map([...top, ...loaded].map((x) => [x.id, x])).values()]
+    .filter((x) => x.kudos >= 2)
+    .sort((a, b) => b.kudos - a.kudos || b.created.getTime() - a.created.getTime())
+    .slice(0, 3);
 
 /** The author, the owner of the flight and the admins and the owner of the club. A former member's comment has no author. */
 export const canDeleteComment = (
