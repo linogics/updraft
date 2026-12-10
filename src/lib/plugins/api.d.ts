@@ -617,7 +617,7 @@ export interface FlightEfficiency {
 
 /** Wind from the drift of one thermal circle. */
 export interface WindSample {
-  /** Unix epoch milliseconds in the middle of the circle. */
+  /** Middle of the circle, in ms on the studio clock. */
   t: number;
   /** Average altitude of the circle in metres. */
   alt: number;
@@ -649,6 +649,93 @@ export interface FlightWind {
   profile: WindBand[];
   /** The median wind of all samples. Null without samples. */
   average: { speed: number; direction: number } | null;
+}
+
+/** One full turn of a climb. */
+export interface CircleStat {
+  /** Index of the first fix of the turn. */
+  start: number;
+  /** Index of the last fix of the turn. It is also the first fix of the next turn. */
+  end: number;
+  /** Seconds. */
+  duration: number;
+  /** The turn direction. */
+  direction: 'left' | 'right';
+  /** Average climb in m/s. */
+  climb: number;
+  /** Airspeed in m/s from the circle fit. Null when the turn gave no clean fit. */
+  airspeed: number | null;
+  /** Radius in metres, from the airspeed and the duration. Null without an airspeed. */
+  radius: number | null;
+  /** Bank angle in degrees, from the airspeed and the duration. Null without an airspeed. */
+  bank: number | null;
+  /**
+   * How far the centre moved toward the strongest lift of the turn before, with the wind drift taken out.
+   * -1..1, 1 is a full move onto it. Null for the first turn of a climb.
+   */
+  centring: number | null;
+}
+
+/** The turns of every climb of a flight, and a summary of left against right turns. */
+export interface FlightCircling {
+  /** The turns of each climb. All climbs count, not only the ones that pass the thermal filter. */
+  thermals: {
+    /** Index of the first fix of the climb. */
+    start: number;
+    /** Index of the last fix of the climb. */
+    end: number;
+    /** The full turns of the climb, in time order. A part turn at the end is left out. */
+    circles: CircleStat[];
+  }[];
+  /** Left against right turns over all climbs. */
+  summary: {
+    /** Share of the turning time in left turns, 0..1. */
+    leftShare: number;
+    /** Share of the turning time in right turns, 0..1. */
+    rightShare: number;
+    /** Average climb in m/s of the left turns, weighted by time. Null without left turns. */
+    leftClimb: number | null;
+    /** Average climb in m/s of the right turns, weighted by time. Null without right turns. */
+    rightClimb: number | null;
+    /** Average bank angle in degrees. Null without a clean fit. */
+    avgBank: number | null;
+    /** Average radius in metres. Null without a clean fit. */
+    avgRadius: number | null;
+  };
+}
+
+/** Safety figures of a flight. The values come from GPS only and are a guide. Times are in ms on the studio clock. */
+export interface SafetyMargins {
+  /** Lowest height above ground in flight, without the first and last 3 minutes. Null for a short flight. */
+  lowest: {
+    /** Metres above ground. */
+    agl: number;
+    /** When, in ms on the studio clock. */
+    t: number;
+  } | null;
+  /** Climbs that started below 300 m above ground and gained more than 300 m. */
+  lowSaves: {
+    /** Start of the climb, in ms on the studio clock. */
+    t: number;
+    /** Metres above ground at the start of the climb. */
+    startAgl: number;
+    /** Metres gained in the climb. */
+    gain: number;
+  }[];
+  /**
+   * Seconds below 300 m above ground over a slope of at least 15 degrees that faces downwind, with at least 2 m/s
+   * of wind. Null without a wind estimate or slope data.
+   */
+  leeTime: number | null;
+  /** The strongest wind sample. Null without a wind estimate. */
+  strongestWind: {
+    /** m/s. */
+    speed: number;
+    /** Degrees 0..360 that the wind comes from. */
+    direction: number;
+    /** Middle of the circle, in ms on the studio clock. */
+    t: number;
+  } | null;
 }
 
 /** Events of `AnalysisService.on`. */
@@ -684,6 +771,13 @@ export interface AnalysisService {
   transitions(id: string, ref: AltRef): TransitionSummary | null;
   /** Wind from the drift of the thermal circles, with a profile in height bands. All thermals count, not only filtered ones. */
   wind(id: string): FlightWind | null;
+  /** The turns of every climb, with radius, bank, direction, climb and centring, plus a left against right summary. */
+  circling(id: string): FlightCircling | null;
+  /**
+   * Lowest point, low saves, lee side time and strongest wind. Null until the ground heights load.
+   * Hold `ctx.need('ground')` while you ask for it.
+   */
+  safety(id: string): SafetyMargins | null;
 }
 
 /** Events of `PlanService.on`. */

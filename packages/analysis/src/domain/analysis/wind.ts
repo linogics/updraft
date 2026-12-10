@@ -17,13 +17,13 @@ const MIN_QUALITY = 0.8;
 /** A sample further away in time says little about a glide, ms. */
 const MAX_SAMPLE_AGE = 60 * 60 * 1000;
 
-interface Vec {
+export interface Vec {
   x: number;
   y: number;
 }
 
 /** Ground velocity at fix i (m/s east, north) from its neighbours. */
-function velocity(fixes: Fix[], i: number): Vec | null {
+export function velocity(fixes: Fix[], i: number): Vec | null {
   const a = fixes[Math.max(0, i - 1)];
   const b = fixes[Math.min(fixes.length - 1, i + 1)];
   const dt = (b.t - a.t) / 1000;
@@ -70,6 +70,18 @@ export function fitCircle(pts: Vec[]): { c: Vec; r: number; rms: number } | null
   const c = { x: uc + mx, y: vc + my };
   const rms = Math.sqrt(pts.reduce((s, p) => s + (Math.hypot(p.x - c.x, p.y - c.y) - r) ** 2, 0) / n);
   return { c, r, rms };
+}
+
+/** Vector (m/s east, north) the wind blows toward, from a speed and the direction it comes from. */
+export function windVector(w: { speed: number; direction: number }): Vec {
+  return { x: -w.speed * Math.sin(w.direction * RAD), y: -w.speed * Math.cos(w.direction * RAD) };
+}
+
+/** The sample nearest to time t, or null when none lies within an hour. */
+export function nearestSample(samples: WindSample[], t: number): WindSample | null {
+  if (!samples.length) return null;
+  const s = samples.reduce((best, x) => (Math.abs(x.t - t) < Math.abs(best.t - t) ? x : best));
+  return Math.abs(s.t - t) > MAX_SAMPLE_AGE ? null : s;
 }
 
 /** Wind vector toward (east, north) as a speed and the direction it comes from. */
@@ -143,10 +155,8 @@ export function estimateWind(fixes: Fix[], heading: number[], thermals: Thermal[
 export function tailwind(samples: WindSample[], fixes: Fix[], t: Transition): number | null {
   const a = fixes[t.start];
   const b = fixes[t.end];
-  if (!samples.length || distance(a, b) < 1) return null;
-  const mid = (a.t + b.t) / 2;
-  const s = samples.reduce((best, x) => (Math.abs(x.t - mid) < Math.abs(best.t - mid) ? x : best));
-  if (Math.abs(s.t - mid) > MAX_SAMPLE_AGE) return null;
+  const s = nearestSample(samples, (a.t + b.t) / 2);
+  if (!s || distance(a, b) < 1) return null;
   // The wind blows toward direction + 180.
   return s.speed * Math.cos((s.direction + 180 - bearing(a, b)) * RAD);
 }

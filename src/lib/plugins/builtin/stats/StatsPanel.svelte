@@ -7,7 +7,7 @@
   import type { AnalysisService } from '#lib/studio/analysisService.svelte';
   import type { StudioService } from '#lib/studio/studioService.svelte';
   import { phaseColor } from '#lib/ui/colors';
-  import { formatDuration, formatNumber } from '#lib/ui/format';
+  import { formatClock, formatDuration, formatNumber } from '#lib/ui/format';
   import { formatAlt, formatDistance, formatSpeed, formatVario } from '#lib/ui/units';
 
   /** Data comes only from the services. `need` is `ctx.need` of the hosting plugin. */
@@ -70,6 +70,28 @@
         ]
       : []
   );
+  const circling = $derived(analysis.circling(id)?.summary);
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const vario = (v: number | null) => (v == null ? '–' : formatVario(v, u));
+  const circlingItems = $derived(
+    circling && circling.leftShare + circling.rightShare > 0
+      ? [
+          [m.stats_turns_left(), pct(circling.leftShare)],
+          [m.stats_turns_right(), pct(circling.rightShare)],
+          [m.stats_climb_left(), vario(circling.leftClimb)],
+          [m.stats_climb_right(), vario(circling.rightClimb)],
+          [m.stats_avg_bank(), circling.avgBank == null ? '–' : `${Math.round(circling.avgBank)}°`],
+          [m.stats_avg_radius(), circling.avgRadius == null ? '–' : formatDistance(circling.avgRadius, u)]
+        ]
+      : []
+  );
+
+  // Ground heights load only while the safety section is open.
+  let safetyOpen = $state(false);
+  $effect(() => {
+    if (safetyOpen) return untrack(() => need('ground'));
+  });
+  const safety = $derived(safetyOpen ? analysis.safety(id) : null);
   const PHASE_LABELS = {
     thermalling: () => m.phase_thermalling(),
     gliding: () => m.phase_gliding(),
@@ -113,6 +135,15 @@
         {/each}
       </dl>
     {/if}
+    {#if circlingItems.length}
+      <h4>{m.stats_circling()}</h4>
+      <dl>
+        {#each circlingItems as [label, value] (label)}
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        {/each}
+      </dl>
+    {/if}
     {#if windItems.length}
       <h4>{m.stats_wind()}</h4>
       <dl>
@@ -122,6 +153,48 @@
         {/each}
       </dl>
     {/if}
+    <details bind:open={safetyOpen}>
+      <summary>{m.stats_safety()}</summary>
+      <p class="note">{m.stats_safety_note()}</p>
+      {#if !safety}
+        <p class="note">{m.stats_safety_loading()}</p>
+      {:else}
+        <dl>
+          <dt>{m.stats_lowest()}</dt>
+          <dd>
+            {#if safety.lowest}
+              {@const low = safety.lowest}
+              <button class="link" onclick={() => studio.seek(low.t)}>
+                {formatAlt(low.agl, u)} · {formatClock(low.t)}
+              </button>
+            {:else}–{/if}
+          </dd>
+          <dt>{m.stats_lee_time()}</dt>
+          <dd>{safety.leeTime == null ? '–' : formatDuration(safety.leeTime)}</dd>
+          <dt>{m.stats_strongest_wind()}</dt>
+          <dd>
+            {#if safety.strongestWind}
+              {@const w = safety.strongestWind}
+              <button class="link" onclick={() => studio.seek(w.t)}>{windValue(w)} · {formatClock(w.t)}</button>
+            {:else}–{/if}
+          </dd>
+          <dt>{m.stats_low_saves()}</dt>
+          <dd>
+            {#if safety.lowSaves.length}
+              {#each safety.lowSaves as save (save.t)}
+                <button class="link" onclick={() => studio.seek(save.t)}>
+                  {m.stats_low_save({
+                    time: formatClock(save.t),
+                    agl: formatAlt(save.startAgl, u),
+                    gain: formatAlt(save.gain, u)
+                  })}
+                </button>
+              {/each}
+            {:else}{m.stats_none()}{/if}
+          </dd>
+        </dl>
+      {/if}
+    </details>
   </section>
 {/if}
 
@@ -145,6 +218,28 @@
     text-align: right;
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
+  }
+  details {
+    margin-top: var(--space-4);
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: var(--text-md);
+  }
+  .note {
+    margin: var(--space-2) 0;
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+  .link {
+    all: unset;
+    display: block;
+    cursor: pointer;
+    text-decoration: underline dotted;
+  }
+  .link:focus-visible {
+    outline: 2px solid currentColor;
   }
   .phases {
     display: flex;

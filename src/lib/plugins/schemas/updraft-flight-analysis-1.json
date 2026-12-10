@@ -95,6 +95,50 @@
           }
         ]
       }
+    },
+    "circling": {
+      "description": "The turns of every climb, with radius, bank, direction, climb and centring, plus a left against right summary.",
+      "access": "read",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "returns": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/FlightCircling"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "safety": {
+      "description": "Lowest point, low saves, lee side time and strongest wind. Null until the ground heights load. Hold `ctx.need('ground')` while you ask for it.",
+      "access": "read",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "returns": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SafetyMargins"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
     }
   },
   "events": {
@@ -423,7 +467,7 @@
       "properties": {
         "t": {
           "type": "number",
-          "description": "Unix epoch milliseconds in the middle of the circle."
+          "description": "Middle of the circle, in ms on the studio clock."
         },
         "alt": {
           "type": "number",
@@ -476,6 +520,300 @@
         "speed",
         "direction",
         "count"
+      ]
+    },
+    "FlightCircling": {
+      "description": "The turns of every climb of a flight, and a summary of left against right turns.",
+      "type": "object",
+      "properties": {
+        "thermals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "number",
+                "description": "Index of the first fix of the climb."
+              },
+              "end": {
+                "type": "number",
+                "description": "Index of the last fix of the climb."
+              },
+              "circles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/CircleStat"
+                },
+                "description": "The full turns of the climb, in time order. A part turn at the end is left out."
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "circles"
+            ]
+          },
+          "description": "The turns of each climb. All climbs count, not only the ones that pass the thermal filter."
+        },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "leftShare": {
+              "type": "number",
+              "description": "Share of the turning time in left turns, 0..1."
+            },
+            "rightShare": {
+              "type": "number",
+              "description": "Share of the turning time in right turns, 0..1."
+            },
+            "leftClimb": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average climb in m/s of the left turns, weighted by time. Null without left turns."
+            },
+            "rightClimb": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average climb in m/s of the right turns, weighted by time. Null without right turns."
+            },
+            "avgBank": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average bank angle in degrees. Null without a clean fit."
+            },
+            "avgRadius": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average radius in metres. Null without a clean fit."
+            }
+          },
+          "required": [
+            "leftShare",
+            "rightShare",
+            "leftClimb",
+            "rightClimb",
+            "avgBank",
+            "avgRadius"
+          ],
+          "description": "Left against right turns over all climbs."
+        }
+      },
+      "required": [
+        "thermals",
+        "summary"
+      ]
+    },
+    "CircleStat": {
+      "description": "One full turn of a climb.",
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "number",
+          "description": "Index of the first fix of the turn."
+        },
+        "end": {
+          "type": "number",
+          "description": "Index of the last fix of the turn. It is also the first fix of the next turn."
+        },
+        "duration": {
+          "type": "number",
+          "description": "Seconds."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "description": "The turn direction."
+        },
+        "climb": {
+          "type": "number",
+          "description": "Average climb in m/s."
+        },
+        "airspeed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Airspeed in m/s from the circle fit. Null when the turn gave no clean fit."
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Radius in metres, from the airspeed and the duration. Null without an airspeed."
+        },
+        "bank": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bank angle in degrees, from the airspeed and the duration. Null without an airspeed."
+        },
+        "centring": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the centre moved toward the strongest lift of the turn before, with the wind drift taken out.\n-1..1, 1 is a full move onto it. Null for the first turn of a climb."
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "duration",
+        "direction",
+        "climb",
+        "airspeed",
+        "radius",
+        "bank",
+        "centring"
+      ]
+    },
+    "SafetyMargins": {
+      "description": "Safety figures of a flight. The values come from GPS only and are a guide. Times are in ms on the studio clock.",
+      "type": "object",
+      "properties": {
+        "lowest": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "agl": {
+                  "type": "number",
+                  "description": "Metres above ground."
+                },
+                "t": {
+                  "type": "number",
+                  "description": "When, in ms on the studio clock."
+                }
+              },
+              "required": [
+                "agl",
+                "t"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Lowest height above ground in flight, without the first and last 3 minutes. Null for a short flight."
+        },
+        "lowSaves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "t": {
+                "type": "number",
+                "description": "Start of the climb, in ms on the studio clock."
+              },
+              "startAgl": {
+                "type": "number",
+                "description": "Metres above ground at the start of the climb."
+              },
+              "gain": {
+                "type": "number",
+                "description": "Metres gained in the climb."
+              }
+            },
+            "required": [
+              "t",
+              "startAgl",
+              "gain"
+            ]
+          },
+          "description": "Climbs that started below 300 m above ground and gained more than 300 m."
+        },
+        "leeTime": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seconds below 300 m above ground over a slope of at least 15 degrees that faces downwind, with at least 2 m/s\nof wind. Null without a wind estimate or slope data."
+        },
+        "strongestWind": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "number",
+                  "description": "m/s."
+                },
+                "direction": {
+                  "type": "number",
+                  "description": "Degrees 0..360 that the wind comes from."
+                },
+                "t": {
+                  "type": "number",
+                  "description": "Middle of the circle, in ms on the studio clock."
+                }
+              },
+              "required": [
+                "speed",
+                "direction",
+                "t"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The strongest wind sample. Null without a wind estimate."
+        }
+      },
+      "required": [
+        "lowest",
+        "lowSaves",
+        "leeTime",
+        "strongestWind"
       ]
     }
   }

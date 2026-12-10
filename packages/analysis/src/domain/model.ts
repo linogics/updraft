@@ -135,6 +135,45 @@ export interface FlightWind {
   average: { speed: number; direction: number } | null;
 }
 
+/** One full turn of a climb. */
+export interface CircleStat {
+  /** Inclusive fix indices. */
+  start: number;
+  end: number;
+  /** Seconds. */
+  duration: number;
+  direction: 'left' | 'right';
+  /** m/s. */
+  climb: number;
+  /** m/s, null when the turn gave no clean fit. */
+  airspeed: number | null;
+  /** Metres, from airspeed and duration. */
+  radius: number | null;
+  /** Degrees, from airspeed and duration. */
+  bank: number | null;
+  /**
+   * -1..1: how far the centre moved toward the strongest lift of the turn before, wind drift removed.
+   * 1 is a full move onto it. Null for the first turn of a climb.
+   */
+  centring: number | null;
+}
+
+export interface FlightCircling {
+  /** Turns per climb, all climbs, not only filtered ones. */
+  thermals: { start: number; end: number; circles: CircleStat[] }[];
+  summary: {
+    /** Share of turning time, 0..1. */
+    leftShare: number;
+    rightShare: number;
+    /** m/s, time weighted, null without turns that way. */
+    leftClimb: number | null;
+    rightClimb: number | null;
+    /** Degrees and metres, null without a clean fit. */
+    avgBank: number | null;
+    avgRadius: number | null;
+  };
+}
+
 /** Per-fix derived series plus segment analysis. Arrays align with Flight.fixes. */
 export interface FlightAnalysis {
   vario: number[];
@@ -146,4 +185,5 @@ export interface FlightAnalysis {
   thermals: Thermal[];
   stats: FlightStats;
   wind: FlightWind;
+  circling: FlightCircling;
 }

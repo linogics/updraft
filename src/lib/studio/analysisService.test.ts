@@ -56,6 +56,30 @@ describe('updraft/flight-analysis@1', () => {
     expect(s.transitions('x', 'msl')).toBeNull();
   });
 
+  it('gives wind on the studio clock, circling and safety', () => {
+    const sample = { t: 1000, alt: 1500, speed: 4, direction: 270, quality: 0.9 };
+    const wind = { samples: [sample], profile: [], average: { speed: 4, direction: 270 } };
+    const circling = {
+      thermals: [],
+      summary: { leftShare: 0, rightShare: 0, leftClimb: null, rightClimb: null, avgBank: null, avgRadius: null }
+    };
+    const safety = { lowest: null, lowSaves: [], leeTime: null, strongestWind: null };
+    const studio = {
+      flights: [{ flight: { id: 'a' }, timeOffset: 500, analysis: { wind, circling } }],
+      safety: () => safety
+    };
+    provideAnalysisService(studio as never);
+    const s = services.use<AnalysisService>(ANALYSIS_SERVICE);
+
+    expect(s.wind('a')?.samples[0].t).toBe(1500);
+    expect(wind.samples[0].t).toBe(1000);
+    expect(s.circling('a')).toBe(circling);
+    expect(s.safety('a')).toBe(safety);
+    expect(s.wind('x')).toBeNull();
+    expect(s.circling('x')).toBeNull();
+    expect(s.safety('x')).toBeNull();
+  });
+
   it('has the changed event and refuses unknown ones', () => {
     provideAnalysisService({ flights: [] } as never);
     const s = services.use<AnalysisService>(ANALYSIS_SERVICE);

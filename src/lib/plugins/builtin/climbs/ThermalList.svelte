@@ -51,12 +51,18 @@
     () => agl
   );
   const windText = (t: Transition) => {
-    const w = sel ? tailwind(sel.analysis.wind.samples, sel.flight.fixes, t) : null;
+    const w = sel ? tailwind(sel.analysis.wind.samples, sel.source.fixes, t) : null;
     // Below 0.5 m/s the sign says little.
     if (w === null || Math.abs(w) < 0.5) return '';
     const speed = formatSpeed(Math.abs(w), u);
     return ` · ${w > 0 ? m.climbs_tailwind({ speed }) : m.climbs_headwind({ speed })}`;
   };
+  /** Climbs that show their turns, by start index. */
+  const open = $state<Record<number, boolean>>({});
+  const circlesOf = (start: number) => sel?.analysis.circling.thermals.find((th) => th.start === start)?.circles ?? [];
+  // -1 red, 0 yellow, 1 green. The value is also in the label, so colour is not the only cue.
+  const centringColor = (c: number | null) => (c === null ? 'var(--muted)' : `hsl(${60 + 60 * c} 70% 45%)`);
+  const dash = (v: number | null, f: (v: number) => string) => (v === null ? '–' : f(v));
   const alt = (t: Transition, end: 'start' | 'end') => {
     const v = transitionAlts(t, agl && sel ? (i) => studio.aglAt(sel, i) : undefined)[end];
     return v === undefined ? '–' : formatAlt(v, u);
@@ -150,6 +156,7 @@
     {:else}
       <ol>
         {#each thermals as t, i (t.start)}
+          {@const cs = circlesOf(t.start)}
           <li class:active={current >= t.start && current <= t.end}>
             <button class="row" onclick={() => studio.seek(sel.flight.fixes[t.start].t)}>
               <span class="n">
@@ -168,6 +175,40 @@
                 {m.climbs_thermal_meta({ duration: formatDuration(t.duration), alt: formatAlt(t.exitAlt, u) })}
               </span>
             </button>
+            {#if cs.length}
+              <button class="more" aria-expanded={!!open[t.start]} onclick={() => (open[t.start] = !open[t.start])}>
+                {open[t.start] ? '▴' : '▾'}
+                {m.climbs_circles({ count: cs.length })}
+              </button>
+            {/if}
+            {#if open[t.start] && cs.length}
+              {@const top = Math.max(0.1, ...cs.map((c) => c.climb))}
+              <ol class="circles">
+                {#each cs as c, k (c.start)}
+                  {@const label = m.climbs_circle_detail({
+                    n: k + 1,
+                    direction: c.direction === 'left' ? m.climbs_turn_left() : m.climbs_turn_right(),
+                    climb: formatVario(c.climb, u),
+                    radius: dash(c.radius, (r) => formatDistance(r, u)),
+                    bank: dash(c.bank, (b) => `${Math.round(b)}°`),
+                    centring: dash(c.centring, (x) => `${Math.round(x * 100)}%`)
+                  })}
+                  <li>
+                    <button
+                      class="bar"
+                      aria-label={label}
+                      title={label}
+                      onclick={() => studio.seek(sel.flight.fixes[c.start].t)}
+                    >
+                      <span
+                        style:height="{Math.max(2, (Math.max(0, c.climb) / top) * 100)}%"
+                        style:background={centringColor(c.centring)}
+                      ></span>
+                    </button>
+                  </li>
+                {/each}
+              </ol>
+            {/if}
           </li>
         {/each}
       </ol>
@@ -276,5 +317,42 @@
     grid-column: 2 / -1;
     font-size: var(--text-xs);
     color: var(--muted);
+  }
+  .more {
+    display: block;
+    min-height: 0;
+    margin: 0 0 var(--space-1) 34px;
+    padding: 0 var(--space-1);
+    font-size: var(--text-xs);
+  }
+  .circles {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 40px;
+    list-style: none;
+    margin: var(--space-1) 0 var(--space-2) 34px;
+    padding: 0;
+  }
+  .circles li {
+    height: 100%;
+    flex: 1;
+    max-width: 24px;
+  }
+  .bar {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .bar:focus-visible {
+    outline: 2px solid var(--accent, currentColor);
+  }
+  .bar span {
+    width: 100%;
+    border-radius: 2px 2px 0 0;
   }
 </style>
