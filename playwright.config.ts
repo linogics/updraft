@@ -9,7 +9,12 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // CI: list prints per-test durations, html feeds the playwright-report artifact.
   reporter: process.env.CI ? [['list'], ['html']] : undefined,
-  use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure' },
+  use: {
+    baseURL: 'http://localhost:4173',
+    trace: 'retain-on-failure',
+    // Menus and popovers then open in place, a click cannot land while they still move.
+    reducedMotion: 'reduce'
+  },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'npm run build && npx vite preview --port 4173 --strictPort',
