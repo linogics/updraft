@@ -2,6 +2,12 @@ import { analyzeFlight } from '@linogics/updraft-analysis/domain/analysis/analyz
 import { bestClimbOf, computeEfficiency } from '@linogics/updraft-analysis/domain/analysis/efficiency';
 import { DEFAULT_FILTER, filterThermals, type ThermalFilter } from '@linogics/updraft-analysis/domain/analysis/filter';
 import {
+  LOW_AGL,
+  type SafetyMargins,
+  safetyMargins,
+  type Slope
+} from '@linogics/updraft-analysis/domain/analysis/safety';
+import {
   climbKinds,
   extractTransitions,
   summarizeTransitions,
@@ -31,6 +37,7 @@ import {
 import { defaultSyncMode, shiftFixes, type SyncMode, syncOffsets } from '#lib/domain/sync';
 import { indexAt } from '#lib/domain/timeline';
 import { groundSeries } from '#lib/map/groundHeights';
+import { slopeSeries } from '#lib/map/slope';
 import type { NeedKind } from '#lib/plugins/api';
 import { toast } from '#lib/state/toast.svelte';
 import { xcPrefs } from '#lib/state/xcPrefs.svelte';
@@ -48,6 +55,9 @@ export type { NeedKind };
 const CAMERA_SAVE_DELAY = 300;
 
 /** Climbs that pass the thermal filter. Index-based, like the analysis. */
+/** Slope is sampled at every n-th fix and stands for the fixes up to the next sample. */
+const SLOPE_EVERY = 5;
+
 export interface Climbs {
   thermals: Thermal[];
   /** Glides between the filtered thermals. */
@@ -73,6 +83,8 @@ export interface LoadedFlight {
   altOffset: number;
   /** Ground height under each source fix, metres MSL. Undefined until loaded. */
   ground?: Float32Array;
+  /** Slope below the low fixes, by fix index, for the lee side check. Loaded with the ground when there is wind. */
+  slope?: Map<number, Slope>;
   /** XC score for the current league. Undefined while scoring, null when nothing could be scored. */
   xc?: XcScore | null;
 }
@@ -312,6 +324,23 @@ export class StudioState {
     this.pendingCameraSave = undefined;
   }
 
+  /**
+   * Slope below the low parts of the flight, only when the flight has wind. A failure leaves it out.
+   * It is sampled at every SLOPE_EVERY-th fix, slope changes slowly. A margin above LOW_AGL keeps fixes
+   * covered when the altitude offset changes after the load.
+   */
+  private async slopeOf(f: LoadedFlight, ground: Float32Array) {
+    if (!f.analysis.wind.samples.length) return undefined;
+    const { fixes } = f.source;
+    const lowAt = (i: number) => fixes[i].alt + f.altOffset - ground[i] < LOW_AGL + 100;
+    const picks = fixes.flatMap((_, i) => {
+      if (i % SLOPE_EVERY) return [];
+      for (let k = i; k < Math.min(i + SLOPE_EVERY, fixes.length); k++) if (lowAt(k)) return [i];
+      return [];
+    });
+    return slopeSeries(fixes, picks).catch(() => undefined);
+  }
+
   /** Fetches ground heights of the flights that have none. Failures leave ground undefined. */
   private async loadGround() {
     const gen = this.flightsGen;
@@ -325,6 +354,10 @@ export class StudioState {
             // Finished results are kept even when the need went away meanwhile.
             if (gen !== this.flightsGen) return;
             this.flights = this.flights.map((g) => (g.flight.id === f.flight.id ? { ...g, ground } : g));
+            // Slope comes second so AGL does not wait for it.
+            const slope = await this.slopeOf(f, ground);
+            if (!slope || gen !== this.flightsGen) return;
+            this.flights = this.flights.map((g) => (g.flight.id === f.flight.id ? { ...g, slope } : g));
           } catch {
             // Offline or tile error: AGL stays unavailable for this flight.
           }
@@ -382,6 +415,28 @@ export class StudioState {
   /** Height above ground of fix i in metres, or undefined until ground heights have loaded. */
   aglAt(f: LoadedFlight, i: number): number | undefined {
     return f.ground ? f.flight.fixes[i].alt + f.altOffset - f.ground[i] : undefined;
+  }
+
+  /** Safety figures with times on the studio clock, or null until ground heights have loaded. */
+  safety(f: LoadedFlight): SafetyMargins | null {
+    if (!f.ground) return null;
+    const { fixes } = f.source;
+    const agl = fixes.map((_, i) => this.aglAt(f, i)!);
+    const slope = f.slope;
+    const s = safetyMargins(
+      fixes,
+      agl,
+      f.analysis.thermals,
+      f.analysis.wind,
+      slope && ((i) => slope.get(i - (i % SLOPE_EVERY)))
+    );
+    const shift = <T extends { t: number }>(x: T) => ({ ...x, t: x.t + f.timeOffset });
+    return {
+      ...s,
+      lowest: s.lowest && shift(s.lowest),
+      lowSaves: s.lowSaves.map(shift),
+      strongestWind: s.strongestWind && shift(s.strongestWind)
+    };
   }
 
   /** Transition summary in MSL, or in AGL (altitudes null until ground heights have loaded). */
