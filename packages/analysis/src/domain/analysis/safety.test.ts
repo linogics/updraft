@@ -72,5 +72,9 @@ describe('safetyMargins', () => {
     expect(flat.leeTime).toBe(0);
     expect(safetyMargins(fixes, agl, [], NO_WIND, () => ({ slope: 25, aspect: 90 })).leeTime).toBeNull();
     expect(safetyMargins(fixes, agl, [], wind).leeTime).toBeNull();
+
+    // A recording gap of 5 minutes counts as 10 s at most.
+    const gap = fixes.map((f, i) => (i >= 350 ? { ...f, t: f.t + 300_000 } : f));
+    expect(safetyMargins(gap, agl, [], wind, () => ({ slope: 25, aspect: 90 })).leeTime).toBe(109);
   });
 });

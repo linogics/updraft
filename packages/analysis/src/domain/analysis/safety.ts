@@ -14,6 +14,8 @@ const MIN_SLOPE = 15;
 const LEE_SECTOR = 60;
 /** m/s, below it there is no lee worth naming. */
 const MIN_LEE_WIND = 2;
+/** Longest step that counts as lee time, so a recording gap does not, seconds. */
+const MAX_STEP = 10;
 
 /** Steepness (degrees) and the direction the slope faces downhill (degrees 0..360). */
 export interface Slope {
@@ -63,7 +65,7 @@ export function safetyMargins(
 
       // Lee: the slope faces the way the wind blows, toward direction + 180.
       if (Math.abs(headingDelta(g.aspect, w.direction + 180)) <= LEE_SECTOR) {
-        leeTime += (fixes[i + 1].t - fixes[i].t) / 1000;
+        leeTime += Math.min(MAX_STEP, (fixes[i + 1].t - fixes[i].t) / 1000);
       }
     }
   }

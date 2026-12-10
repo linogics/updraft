@@ -55,6 +55,9 @@ export type { NeedKind };
 const CAMERA_SAVE_DELAY = 300;
 
 /** Climbs that pass the thermal filter. Index-based, like the analysis. */
+/** Slope is sampled at every n-th fix and stands for the fixes up to the next sample. */
+const SLOPE_EVERY = 5;
+
 export interface Climbs {
   thermals: Thermal[];
   /** Glides between the filtered thermals. */
@@ -321,11 +324,21 @@ export class StudioState {
     this.pendingCameraSave = undefined;
   }
 
-  /** Slope below the fixes low enough for lee side, only when the flight has wind. A failure leaves it out. */
+  /**
+   * Slope below the low parts of the flight, only when the flight has wind. A failure leaves it out.
+   * It is sampled at every SLOPE_EVERY-th fix, slope changes slowly. A margin above LOW_AGL keeps fixes
+   * covered when the altitude offset changes after the load.
+   */
   private async slopeOf(f: LoadedFlight, ground: Float32Array) {
     if (!f.analysis.wind.samples.length) return undefined;
-    const low = f.source.fixes.flatMap((x, i) => (x.alt + f.altOffset - ground[i] < LOW_AGL ? [i] : []));
-    return slopeSeries(f.source.fixes, low).catch(() => undefined);
+    const { fixes } = f.source;
+    const lowAt = (i: number) => fixes[i].alt + f.altOffset - ground[i] < LOW_AGL + 100;
+    const picks = fixes.flatMap((_, i) => {
+      if (i % SLOPE_EVERY) return [];
+      for (let k = i; k < Math.min(i + SLOPE_EVERY, fixes.length); k++) if (lowAt(k)) return [i];
+      return [];
+    });
+    return slopeSeries(fixes, picks).catch(() => undefined);
   }
 
   /** Fetches ground heights of the flights that have none. Failures leave ground undefined. */
@@ -338,10 +351,13 @@ export class StudioState {
         todo.map(async (f) => {
           try {
             const ground = await groundSeries(f.source.fixes);
-            const slope = await this.slopeOf(f, ground);
             // Finished results are kept even when the need went away meanwhile.
             if (gen !== this.flightsGen) return;
-            this.flights = this.flights.map((g) => (g.flight.id === f.flight.id ? { ...g, ground, slope } : g));
+            this.flights = this.flights.map((g) => (g.flight.id === f.flight.id ? { ...g, ground } : g));
+            // Slope comes second so AGL does not wait for it.
+            const slope = await this.slopeOf(f, ground);
+            if (!slope || gen !== this.flightsGen) return;
+            this.flights = this.flights.map((g) => (g.flight.id === f.flight.id ? { ...g, slope } : g));
           } catch {
             // Offline or tile error: AGL stays unavailable for this flight.
           }
@@ -407,7 +423,13 @@ export class StudioState {
     const { fixes } = f.source;
     const agl = fixes.map((_, i) => this.aglAt(f, i)!);
     const slope = f.slope;
-    const s = safetyMargins(fixes, agl, f.analysis.thermals, f.analysis.wind, slope && ((i) => slope.get(i)));
+    const s = safetyMargins(
+      fixes,
+      agl,
+      f.analysis.thermals,
+      f.analysis.wind,
+      slope && ((i) => slope.get(i - (i % SLOPE_EVERY)))
+    );
     const shift = <T extends { t: number }>(x: T) => ({ ...x, t: x.t + f.timeOffset });
     return {
       ...s,

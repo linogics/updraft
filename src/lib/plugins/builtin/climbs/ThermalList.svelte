@@ -57,8 +57,9 @@
     const speed = formatSpeed(Math.abs(w), u);
     return ` · ${w > 0 ? m.climbs_tailwind({ speed }) : m.climbs_headwind({ speed })}`;
   };
-  /** Climbs that show their turns, by start index. */
-  const open = $state<Record<number, boolean>>({});
+  /** Climbs that show their turns, by flight id and start index. */
+  const open = $state<Record<string, boolean>>({});
+  const openKey = (start: number) => `${sel?.flight.id}:${start}`;
   const circlesOf = (start: number) => sel?.analysis.circling.thermals.find((th) => th.start === start)?.circles ?? [];
   // -1 red, 0 yellow, 1 green. The value is also in the label, so colour is not the only cue.
   const centringColor = (c: number | null) => (c === null ? 'var(--muted)' : `hsl(${60 + 60 * c} 70% 45%)`);
@@ -176,12 +177,13 @@
               </span>
             </button>
             {#if cs.length}
-              <button class="more" aria-expanded={!!open[t.start]} onclick={() => (open[t.start] = !open[t.start])}>
-                {open[t.start] ? '▴' : '▾'}
+              {@const key = openKey(t.start)}
+              <button class="more" aria-expanded={!!open[key]} onclick={() => (open[key] = !open[key])}>
+                <span aria-hidden="true">{open[key] ? '▴' : '▾'}</span>
                 {m.climbs_circles({ count: cs.length })}
               </button>
             {/if}
-            {#if open[t.start] && cs.length}
+            {#if open[openKey(t.start)] && cs.length}
               {@const top = Math.max(0.1, ...cs.map((c) => c.climb))}
               <ol class="circles">
                 {#each cs as c, k (c.start)}
@@ -322,8 +324,13 @@
     display: block;
     min-height: 0;
     margin: 0 0 var(--space-1) 34px;
-    padding: 0 var(--space-1);
+    padding: var(--space-half) var(--space-1);
     font-size: var(--text-xs);
+  }
+  @media (pointer: coarse) {
+    .more {
+      min-block-size: 44px;
+    }
   }
   .circles {
     display: flex;
