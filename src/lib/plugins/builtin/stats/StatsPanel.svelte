@@ -53,6 +53,23 @@
         ]
       : []
   );
+  const wind = $derived(analysis.wind(id));
+  // A calm wind has no direction worth showing.
+  const windValue = (w: { speed: number; direction: number }) =>
+    w.speed < 0.5
+      ? formatSpeed(w.speed, u)
+      : m.stats_wind_value({ speed: formatSpeed(w.speed, u), direction: Math.round(w.direction) % 360 });
+  const windItems = $derived(
+    wind?.average
+      ? [
+          [m.stats_wind_avg(), windValue(wind.average)],
+          // Highest band first, like an altitude axis.
+          ...wind.profile
+            .toReversed()
+            .map((b) => [m.stats_wind_band({ from: formatAlt(b.alt, u), to: formatAlt(b.alt + 250, u) }), windValue(b)])
+        ]
+      : []
+  );
   const PHASE_LABELS = {
     thermalling: () => m.phase_thermalling(),
     gliding: () => m.phase_gliding(),
@@ -91,6 +108,15 @@
       <AltRefSwitch />
       <dl>
         {#each transitionItems as [label, value] (label)}
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        {/each}
+      </dl>
+    {/if}
+    {#if windItems.length}
+      <h4>{m.stats_wind()}</h4>
+      <dl>
+        {#each windItems as [label, value] (label)}
           <dt>{label}</dt>
           <dd>{value}</dd>
         {/each}

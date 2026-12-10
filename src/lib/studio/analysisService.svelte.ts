@@ -21,6 +21,7 @@ export function provideAnalysisService(studio: Host) {
         // Flights are replaced on every change, ground heights arriving included.
         on: eventsOf<AnalysisEvent>(ANALYSIS_SERVICE, { changed: () => void studio.flights }),
         stats: (id) => find(id)?.analysis.stats ?? null,
+        wind: (id) => find(id)?.analysis.wind ?? null,
         efficiency: (id) => studio.efficiencies[id] ?? null,
         transitions(id, ref) {
           const lf = find(id);

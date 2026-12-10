@@ -20,6 +20,7 @@ Methods marked `write` change state, the others only read.
 | `stats(id: string): FlightStats \| null` | read | Duration, distances, altitudes, max climb and sink, glide ratio and phase shares of the flight. |
 | `efficiency(id: string): FlightEfficiency \| null` | read | Time per phase, average climb against the best climb, and glide against overall speed. The best climb is the best average climb of any thermal of all loaded flights. Thermals are the ones that pass the thermal filter. |
 | `transitions(id: string, ref: AltRef): TransitionSummary \| null` | read | Summary of the glides between climbs, with altitudes in `'msl'` or `'agl'`. AGL values are null until the ground heights load. Hold `ctx.need('ground')` while you ask for them. |
+| `wind(id: string): FlightWind \| null` | read | Wind from the drift of the thermal circles, with a profile in height bands. All thermals count, not only filtered ones. |
 
 ## Types
 
@@ -76,3 +77,36 @@ How efficiently one flight used its time and the thermals of the day. All values
 | `glideSpeed` | `number \| null` | Ground speed in m/s over the gliding phases. Null if there are none. |
 | `overallSpeed` | `number \| null` | Track length divided by duration in m/s. Null for a zero duration. |
 | `timeLost` | `number` | Seconds spent thermalling and searching. |
+
+### WindSample
+
+Wind from the drift of one thermal circle.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `t` | `number` | Unix epoch milliseconds in the middle of the circle. |
+| `alt` | `number` | Average altitude of the circle in metres. |
+| `speed` | `number` | m/s. |
+| `direction` | `number` | Degrees 0..360 that the wind comes from. 270 is a west wind. |
+| `quality` | `number` | How well the circle fits, 0..1. The app drops circles below 0.8. |
+
+### WindBand
+
+The median wind of the samples in one height band.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `alt` | `number` | Lower edge of the band in metres. |
+| `speed` | `number` | m/s. |
+| `direction` | `number` | Degrees 0..360 that the wind comes from. |
+| `count` | `number` | Number of samples in the band. |
+
+### FlightWind
+
+Wind of a flight, estimated from the drift of its thermal circles. The values come from GPS only.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `samples` | `WindSample[]` | One sample per clean thermal circle, in time order. |
+| `profile` | `WindBand[]` | Bands of 250 m that have at least one sample, lowest first. |
+| `average` | `{ speed: number; direction: number } \| null` | The median wind of all samples. Null without samples. |

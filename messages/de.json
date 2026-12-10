@@ -1054,5 +1054,11 @@
   "social_push_label": "Push-Benachrichtigungen auf diesem Gerät",
   "social_push_denied": "Der Browser blockiert Benachrichtigungen für diese Seite.",
   "social_error": "Benachrichtigungen fehlgeschlagen: {error}",
-  "social_push_fallback": "Du hast eine neue Benachrichtigung."
+  "social_push_fallback": "Du hast eine neue Benachrichtigung.",
+  "climbs_headwind": "Gegenwind {speed}",
+  "climbs_tailwind": "Rückenwind {speed}",
+  "stats_wind": "Wind aus Thermikversatz",
+  "stats_wind_avg": "Mittel",
+  "stats_wind_band": "{from} – {to}",
+  "stats_wind_value": "{speed} aus {direction}°"
 }
