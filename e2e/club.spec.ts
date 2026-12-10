@@ -56,7 +56,8 @@ async function mockClubServer(
   return server;
 }
 
-async function signIn(page: Page) {
+/** Fills and sends the sign in form, without waiting for its result. */
+async function sendSignIn(page: Page) {
   await page.getByRole('button', { name: 'Sync', exact: true }).click();
   const sync = page.getByRole('region', { name: 'Sync' });
   await sync.getByLabel('Server address').fill(SERVER);
@@ -64,6 +65,11 @@ async function signIn(page: Page) {
   await sync.getByLabel('Email or username').fill(EMAIL);
   await sync.getByLabel('Password').fill(PASSWORD);
   await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
+  return sync;
+}
+
+async function signIn(page: Page) {
+  const sync = await sendSignIn(page);
   await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
 }
 
@@ -338,9 +344,8 @@ test('an invite link asks a signed out pilot to sign in, then answers the questi
   await page.goto('/club?join=tok');
   await expect(page.getByText(/Sign in with the Sync button in the logbook/)).toBeVisible();
   await page.getByRole('link', { name: 'Logbook' }).first().click();
-  await signIn(page);
-  await page.getByRole('link', { name: /^Club/ }).click();
-
+  // A pending invite takes the pilot back to the club page right after the sign in.
+  await sendSignIn(page);
   await expect(page.getByRole('heading', { name: 'Join Hosts' })).toBeVisible();
   await page.getByLabel('Which glider?').fill('Delta');
   await page.getByRole('button', { name: 'Send application' }).click();
