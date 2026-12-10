@@ -80,12 +80,19 @@ const EDITED = new Date('2026-07-15T11:00:00Z');
 /** The signed in pilot of `mockServer`, as the account the fake social service writes comments for. */
 const SELF = { id: 'account-a', name: NAME };
 
+/** The pilot who shared the flight of the social tests. */
+const OTHER = { id: 'account-b', name: 'Ranked Pilot' };
+
+/** A comment of `OTHER` on every flight, with the kudos it already has. */
+export type SeedComment = { text: string; kudos: number };
+
 /**
  * A fake `SocialService` the kit does not offer, with state so that a reload sees what the pilot did.
- * `unread` seeds the bell, `comments` the first comments of every flight.
+ * `unread` seeds the bell, `seed` the first comments of every flight. `commentKudos` is by comment id.
  */
-export function socialFake({ unread = 0 }: { unread?: number } = {}) {
+export function socialFake({ unread = 0, seed = [] }: { unread?: number; seed?: SeedComment[] } = {}) {
   const kudos = new Set<string>();
+  const commentKudos = new Map<string, { count: number; given: boolean }>();
   const comments: {
     id: string;
     key: string;
@@ -97,27 +104,52 @@ export function socialFake({ unread = 0 }: { unread?: number } = {}) {
   let unreadCount = unread;
   let n = 0;
 
+  const seeded = seed.map((c, i) => ({
+    id: `seed${i + 1}`,
+    author: OTHER,
+    text: c.text,
+    mentionIds: [],
+    edited: false
+  }));
+  seed.forEach((c, i) => commentKudos.set(`seed${i + 1}`, { count: c.kudos, given: false }));
+  const giveKudos = (id: string, given: boolean) => {
+    const k = commentKudos.get(id) ?? { count: 0, given: false };
+    if (k.given !== given) commentKudos.set(id, { count: k.count + (given ? 1 : -1), given });
+    return {};
+  };
+
   const fake: Fake = {
     features: [Feature.SOCIAL, Feature.NOTIFICATIONS],
     routes: (router) =>
       router
         .rpc(SocialService.method.addKudos, (req) => (kudos.add(req.key), {}))
         .rpc(SocialService.method.removeKudos, (req) => (kudos.delete(req.key), {}))
-        .rpc(SocialService.method.addCommentKudos, () => ({}))
-        .rpc(SocialService.method.removeCommentKudos, () => ({}))
-        .rpc(SocialService.method.listComments, (req) => ({
-          comments: comments
-            .filter((c) => c.key === req.key)
-            .toReversed()
-            .map((c) => ({
-              id: c.id,
-              author: c.author,
-              text: c.text,
-              mentionIds: c.mentionIds,
-              createTime: timestampFromDate(new Date('2026-07-15T10:00:00Z')),
-              updateTime: c.edited ? timestampFromDate(EDITED) : undefined
-            }))
-        }))
+        .rpc(SocialService.method.addCommentKudos, (req) => giveKudos(req.commentId, true))
+        .rpc(SocialService.method.removeCommentKudos, (req) => giveKudos(req.commentId, false))
+        .rpc(SocialService.method.listComments, (req) => {
+          const list = [...seeded, ...comments.filter((c) => c.key === req.key)].toReversed().map((c) => ({
+            id: c.id,
+            author: c.author,
+            text: c.text,
+            mentionIds: c.mentionIds,
+            createTime: timestampFromDate(new Date('2026-07-15T10:00:00Z')),
+            updateTime: c.edited ? timestampFromDate(EDITED) : undefined,
+            kudosCount: commentKudos.get(c.id)?.count ?? 0,
+            kudosGiven: commentKudos.get(c.id)?.given ?? false
+          }));
+          // The page token is the offset of the page, so a page past the first can leave a top comment out.
+          const from = Number(req.pageToken || 0);
+          const to = req.pageSize ? from + req.pageSize : list.length;
+          const top = list
+            .filter((c) => c.kudosCount >= 2)
+            .toSorted((a, b) => b.kudosCount - a.kudosCount)
+            .slice(0, 3);
+          return {
+            comments: list.slice(from, to),
+            nextPageToken: to < list.length ? String(to) : '',
+            topComments: from ? [] : top
+          };
+        })
         .rpc(SocialService.method.addComment, (req) => {
           const c = {
             id: `c${++n}`,
@@ -159,7 +191,7 @@ export function socialFake({ unread = 0 }: { unread?: number } = {}) {
             kind: NotificationKind.MENTION,
             clubId: 'club1',
             key: 'shared-flight',
-            actor: { id: 'account-b', name: 'Ranked Pilot' },
+            actor: OTHER,
             createTime: timestampFromDate(new Date('2026-07-15T12:00:00Z')),
             read: unreadCount === 0
           }))
@@ -167,5 +199,5 @@ export function socialFake({ unread = 0 }: { unread?: number } = {}) {
         .rpc(SocialService.method.markNotificationsRead, () => ((unreadCount = 0), {}))
   };
 
-  return { fake, kudos, comments };
+  return { fake, kudos, commentKudos, comments };
 }
