@@ -54,8 +54,11 @@
       : []
   );
   const wind = $derived(analysis.wind(id));
+  // A calm wind has no direction worth showing.
   const windValue = (w: { speed: number; direction: number }) =>
-    m.stats_wind_value({ speed: formatSpeed(w.speed, u), direction: Math.round(w.direction) });
+    w.speed < 0.5
+      ? formatSpeed(w.speed, u)
+      : m.stats_wind_value({ speed: formatSpeed(w.speed, u), direction: Math.round(w.direction) % 360 });
   const windItems = $derived(
     wind?.average
       ? [

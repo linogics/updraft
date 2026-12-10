@@ -95,5 +95,7 @@ describe('wind', () => {
     expect(tailwind(wind.samples, fixes, glides[0])).toBeCloseTo(5, 0);
     expect(tailwind(wind.samples, fixes, glides[1])).toBeCloseTo(-5, 0);
     expect(tailwind([], fixes, glides[0])).toBeNull();
+    const old = wind.samples.map((x) => ({ ...x, t: x.t - 2 * 60 * 60 * 1000 }));
+    expect(tailwind(old, fixes, glides[0])).toBeNull();
   });
 });

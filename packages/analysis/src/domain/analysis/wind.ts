@@ -14,6 +14,8 @@ const MAX_CIRCLE_SECONDS = 60;
 const MIN_AIRSPEED = 5;
 const MAX_AIRSPEED = 30;
 const MIN_QUALITY = 0.8;
+/** A sample further away in time says little about a glide, ms. */
+const MAX_SAMPLE_AGE = 60 * 60 * 1000;
 
 interface Vec {
   x: number;
@@ -103,7 +105,8 @@ export function estimateWind(fixes: Fix[], heading: number[], thermals: Thermal[
       if (!fit || fit.r < MIN_AIRSPEED || fit.r > MAX_AIRSPEED) continue;
       const quality = Math.max(0, 1 - fit.rms / fit.r);
       const wind = polar(fit.c);
-      if (quality < MIN_QUALITY || wind.speed >= fit.r) continue;
+      // Negated so a NaN from a broken fix fails too.
+      if (!(quality >= MIN_QUALITY && wind.speed < fit.r)) continue;
       let alt = 0;
       for (let i = start; i <= end; i++) alt += fixes[i].alt;
       samples.push({
@@ -135,7 +138,7 @@ export function estimateWind(fixes: Fix[], heading: number[], thermals: Thermal[
 
 /**
  * Wind component along a transition from the sample nearest in time, m/s.
- * Positive is a tailwind. Null without samples or without a direction of travel.
+ * Positive is a tailwind. Null without a sample within an hour or without a direction of travel.
  */
 export function tailwind(samples: WindSample[], fixes: Fix[], t: Transition): number | null {
   const a = fixes[t.start];
@@ -143,6 +146,7 @@ export function tailwind(samples: WindSample[], fixes: Fix[], t: Transition): nu
   if (!samples.length || distance(a, b) < 1) return null;
   const mid = (a.t + b.t) / 2;
   const s = samples.reduce((best, x) => (Math.abs(x.t - mid) < Math.abs(best.t - mid) ? x : best));
+  if (Math.abs(s.t - mid) > MAX_SAMPLE_AGE) return null;
   // The wind blows toward direction + 180.
   return s.speed * Math.cos((s.direction + 180 - bearing(a, b)) * RAD);
 }
