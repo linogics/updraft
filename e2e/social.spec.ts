@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { EMAIL, mockServer, NAME, PASSWORD, SERVER, socialFake } from './server';
+import { EMAIL, mockServer, NAME, PASSWORD, type SeedComment, SERVER, socialFake } from './server';
 
 // The club feed drops a summary that does not have every field.
 const STATS = {
@@ -20,8 +20,8 @@ const STATS = {
 };
 
 /** A club with the signed in pilot and the pilot who shared one flight. */
-async function openClub(page: Page, unread = 0) {
-  const social = socialFake({ unread });
+async function openClub(page: Page, unread = 0, seed: SeedComment[] = []) {
+  const social = socialFake({ unread, seed });
   const server = await mockServer(page, {
     clubs: { club1: { name: 'Annecy club', members: ['account-a', 'account-b'] } },
     fake: social.fake
@@ -101,6 +101,31 @@ test('a pilot adds, edits and deletes a comment', async ({ page }) => {
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('No comments yet.')).toBeVisible();
   expect(comments).toEqual([]);
+});
+
+test('a kudos on a comment lifts it into the top comments', async ({ page }) => {
+  const { commentKudos } = await openClub(page, 0, [{ text: 'Nice thermal at the Dents', kudos: 1 }]);
+  await openComments(page);
+  await expect(page.getByText('Nice thermal at the Dents')).toBeVisible();
+  const top = page.getByRole('region', { name: 'Top comments' });
+  await expect(top).toBeHidden();
+
+  await page.getByRole('button', { name: 'Kudos for the comment of Ranked Pilot, 1' }).click();
+  await expect(page.getByRole('button', { name: 'Kudos for the comment of Ranked Pilot, 2' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  expect(commentKudos.get('seed1')).toEqual({ count: 2, given: true });
+  await expect(top).toContainText('Nice thermal at the Dents');
+});
+
+test('the top comments block shows a comment on a page not loaded yet', async ({ page }) => {
+  const newer = Array.from({ length: 20 }, (_, i) => ({ text: `Comment ${i}`, kudos: 0 }));
+  await openClub(page, 0, [{ text: 'Old classic', kudos: 2 }, ...newer]);
+  await openComments(page);
+
+  await expect(page.getByRole('region', { name: 'Top comments' })).toContainText('Old classic');
+  await expect(page.getByText('Old classic')).toHaveCount(1);
 });
 
 test('a mention is picked from the list by keyboard', async ({ page }) => {
