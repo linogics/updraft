@@ -1054,5 +1054,11 @@
   "social_push_label": "Notifications push sur cet appareil",
   "social_push_denied": "Le navigateur bloque les notifications pour ce site.",
   "social_error": "Échec des notifications : {error}",
-  "social_push_fallback": "Vous avez une nouvelle notification."
+  "social_push_fallback": "Vous avez une nouvelle notification.",
+  "climbs_headwind": "Vent de face {speed}",
+  "climbs_tailwind": "Vent arrière {speed}",
+  "stats_wind": "Vent d’après la dérive des thermiques",
+  "stats_wind_avg": "Moyenne",
+  "stats_wind_band": "{from} – {to}",
+  "stats_wind_value": "{speed} du {direction}°"
 }

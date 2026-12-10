@@ -73,6 +73,28 @@
           }
         ]
       }
+    },
+    "wind": {
+      "description": "Wind from the drift of the thermal circles, with a profile in height bands. All thermals count, not only filtered ones.",
+      "access": "read",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "returns": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/FlightWind"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
     }
   },
   "events": {
@@ -345,6 +367,115 @@
         "lowestArrival",
         "avgGlideRatio",
         "avgSpeed"
+      ]
+    },
+    "FlightWind": {
+      "description": "Wind of a flight, estimated from the drift of its thermal circles. The values come from GPS only.",
+      "type": "object",
+      "properties": {
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WindSample"
+          },
+          "description": "One sample per clean thermal circle, in time order."
+        },
+        "profile": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WindBand"
+          },
+          "description": "Bands of 250 m that have at least one sample, lowest first."
+        },
+        "average": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "number"
+                },
+                "direction": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "speed",
+                "direction"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The median wind of all samples. Null without samples."
+        }
+      },
+      "required": [
+        "samples",
+        "profile",
+        "average"
+      ]
+    },
+    "WindSample": {
+      "description": "Wind from the drift of one thermal circle.",
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "number",
+          "description": "Unix epoch milliseconds in the middle of the circle."
+        },
+        "alt": {
+          "type": "number",
+          "description": "Average altitude of the circle in metres."
+        },
+        "speed": {
+          "type": "number",
+          "description": "m/s."
+        },
+        "direction": {
+          "type": "number",
+          "description": "Degrees 0..360 that the wind comes from. 270 is a west wind."
+        },
+        "quality": {
+          "type": "number",
+          "description": "How well the circle fits, 0..1. The app drops circles below 0.8."
+        }
+      },
+      "required": [
+        "t",
+        "alt",
+        "speed",
+        "direction",
+        "quality"
+      ]
+    },
+    "WindBand": {
+      "description": "The median wind of the samples in one height band.",
+      "type": "object",
+      "properties": {
+        "alt": {
+          "type": "number",
+          "description": "Lower edge of the band in metres."
+        },
+        "speed": {
+          "type": "number",
+          "description": "m/s."
+        },
+        "direction": {
+          "type": "number",
+          "description": "Degrees 0..360 that the wind comes from."
+        },
+        "count": {
+          "type": "number",
+          "description": "Number of samples in the band."
+        }
+      },
+      "required": [
+        "alt",
+        "speed",
+        "direction",
+        "count"
       ]
     }
   }

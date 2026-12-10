@@ -1054,5 +1054,11 @@
   "social_push_label": "Push notifications on this device",
   "social_push_denied": "The browser blocks notifications for this site.",
   "social_error": "Notifications failed: {error}",
-  "social_push_fallback": "You have a new notification."
+  "social_push_fallback": "You have a new notification.",
+  "climbs_headwind": "Headwind {speed}",
+  "climbs_tailwind": "Tailwind {speed}",
+  "stats_wind": "Wind from thermal drift",
+  "stats_wind_avg": "Average",
+  "stats_wind_band": "{from} – {to}",
+  "stats_wind_value": "{speed} from {direction}°"
 }

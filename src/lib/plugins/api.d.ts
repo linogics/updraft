@@ -615,6 +615,42 @@ export interface FlightEfficiency {
   timeLost: number;
 }
 
+/** Wind from the drift of one thermal circle. */
+export interface WindSample {
+  /** Unix epoch milliseconds in the middle of the circle. */
+  t: number;
+  /** Average altitude of the circle in metres. */
+  alt: number;
+  /** m/s. */
+  speed: number;
+  /** Degrees 0..360 that the wind comes from. 270 is a west wind. */
+  direction: number;
+  /** How well the circle fits, 0..1. The app drops circles below 0.8. */
+  quality: number;
+}
+
+/** The median wind of the samples in one height band. */
+export interface WindBand {
+  /** Lower edge of the band in metres. */
+  alt: number;
+  /** m/s. */
+  speed: number;
+  /** Degrees 0..360 that the wind comes from. */
+  direction: number;
+  /** Number of samples in the band. */
+  count: number;
+}
+
+/** Wind of a flight, estimated from the drift of its thermal circles. The values come from GPS only. */
+export interface FlightWind {
+  /** One sample per clean thermal circle, in time order. */
+  samples: WindSample[];
+  /** Bands of 250 m that have at least one sample, lowest first. */
+  profile: WindBand[];
+  /** The median wind of all samples. Null without samples. */
+  average: { speed: number; direction: number } | null;
+}
+
 /** Events of `AnalysisService.on`. */
 export type AnalysisEvent =
   /** Flights changed or ground heights arrived. Stats and transitions may therefore differ. */
@@ -646,6 +682,8 @@ export interface AnalysisService {
    * AGL values are null until the ground heights load. Hold `ctx.need('ground')` while you ask for them.
    */
   transitions(id: string, ref: AltRef): TransitionSummary | null;
+  /** Wind from the drift of the thermal circles, with a profile in height bands. All thermals count, not only filtered ones. */
+  wind(id: string): FlightWind | null;
 }
 
 /** Events of `PlanService.on`. */

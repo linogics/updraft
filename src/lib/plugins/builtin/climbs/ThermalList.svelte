@@ -1,5 +1,6 @@
 <script lang="ts">
   import { type Transition, transitionAlts } from '@linogics/updraft-analysis/domain/analysis/transitions';
+  import { tailwind } from '@linogics/updraft-analysis/domain/analysis/wind';
 
   import { indexAt } from '#lib/domain/timeline';
   import { m } from '#lib/paraglide/messages';
@@ -49,6 +50,13 @@
     'ground',
     () => agl
   );
+  const windText = (t: Transition) => {
+    const w = sel ? tailwind(sel.analysis.wind.samples, sel.flight.fixes, t) : null;
+    // Below 0.5 m/s the sign says little.
+    if (w === null || Math.abs(w) < 0.5) return '';
+    const speed = formatSpeed(Math.abs(w), u);
+    return ` · ${w > 0 ? m.climbs_tailwind({ speed }) : m.climbs_headwind({ speed })}`;
+  };
   const alt = (t: Transition, end: 'start' | 'end') => {
     const v = transitionAlts(t, agl && sel ? (i) => studio.aglAt(sel, i) : undefined)[end];
     return v === undefined ? '–' : formatAlt(v, u);
@@ -121,7 +129,7 @@
                     agl: agl ? ' AGL' : '',
                     speed: formatSpeed(t.speed, u),
                     duration: formatDuration(t.duration)
-                  })}
+                  })}{windText(t)}
                 {:else}
                   {m.climbs_meta_kind({
                     kind: KIND_LABELS[t.kind](),
@@ -130,7 +138,7 @@
                     agl: agl ? ' AGL' : '',
                     speed: formatSpeed(t.speed, u),
                     duration: formatDuration(t.duration)
-                  })}
+                  })}{windText(t)}
                 {/if}
               </span>
             </button>

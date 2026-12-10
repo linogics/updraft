@@ -33,10 +33,21 @@ export function straight(
   return fixes;
 }
 
-/** Circling around a centre east of the start point. direction 1 = clockwise (right turns). */
+/**
+ * Circling around a centre east of the start point. direction 1 = clockwise (right turns).
+ * drift moves the circle with a wind in m/s toward east and north.
+ */
 export function circle(
   from: Start,
-  opts: { radius: number; period: number; climb: number; duration: number; direction?: 1 | -1; dt?: number }
+  opts: {
+    radius: number;
+    period: number;
+    climb: number;
+    duration: number;
+    direction?: 1 | -1;
+    dt?: number;
+    drift?: { east: number; north: number };
+  }
 ): Fix[] {
   const dt = opts.dt ?? 1;
   const dir = opts.direction ?? 1;
@@ -45,8 +56,8 @@ export function circle(
     // Centre lies `radius` east of the start; angle π puts the first fix on the start point.
     // Clockwise seen from above (north up) means a decreasing math angle.
     const a = Math.PI - dir * ((2 * Math.PI * s) / opts.period);
-    const dx = opts.radius + opts.radius * Math.cos(a);
-    const dy = opts.radius * Math.sin(a);
+    const dx = opts.radius + opts.radius * Math.cos(a) + (opts.drift?.east ?? 0) * s;
+    const dy = opts.radius * Math.sin(a) + (opts.drift?.north ?? 0) * s;
     const p = offset(from.lat, from.lon, dx, dy);
     fixes.push({ t: from.t + s * 1000, ...p, alt: from.alt + opts.climb * s });
   }

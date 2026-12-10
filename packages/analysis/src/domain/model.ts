@@ -103,6 +103,38 @@ export interface FlightEfficiency {
   timeLost: number;
 }
 
+/** Wind from the drift of one thermal circle. */
+export interface WindSample {
+  /** Unix epoch milliseconds, middle of the circle. */
+  t: number;
+  /** Metres, average altitude of the circle. */
+  alt: number;
+  /** m/s. */
+  speed: number;
+  /** Degrees 0..360 the wind comes from (270 = west wind). */
+  direction: number;
+  /** Fit quality, 0..1. Circles below 0.8 are dropped. */
+  quality: number;
+}
+
+/** Median wind of the samples in one height band. */
+export interface WindBand {
+  /** Metres, lower edge of the band. */
+  alt: number;
+  speed: number;
+  direction: number;
+  /** Number of samples in the band. */
+  count: number;
+}
+
+export interface FlightWind {
+  samples: WindSample[];
+  /** Bands of 250 m with at least one sample, lowest first. */
+  profile: WindBand[];
+  /** Median wind over all samples, null without samples. */
+  average: { speed: number; direction: number } | null;
+}
+
 /** Per-fix derived series plus segment analysis. Arrays align with Flight.fixes. */
 export interface FlightAnalysis {
   vario: number[];
@@ -113,4 +145,5 @@ export interface FlightAnalysis {
   phases: Phase[];
   thermals: Thermal[];
   stats: FlightStats;
+  wind: FlightWind;
 }
