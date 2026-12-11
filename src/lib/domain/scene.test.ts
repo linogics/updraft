@@ -32,6 +32,12 @@ describe('scene config', () => {
     expect(scene).toEqual({ ...DEFAULT_SCENE, flightIds: ['a'] });
   });
 
+  it('decodes the national topo maps', () => {
+    for (const map of ['ign-fr', 'ign-es']) {
+      expect(decodeScene(new URLSearchParams(`f=a&map=${map}`)).basemap).toBe(map);
+    }
+  });
+
   it('leaves terrain and sync unset when absent so the app picks a default', () => {
     const scene = decodeScene(new URLSearchParams('f=a'));
 
