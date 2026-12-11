@@ -7,7 +7,7 @@ import { SYNC_MODES, type SyncMode } from './sync';
 export const CAMERA_MODES = ['follow', 'cockpit', 'orbit', 'free', 'keys'] as const;
 export const COLOR_MODES = ['vario', 'phase', 'climb', 'pilot'] as const;
 export const LAYOUTS = ['3d', '2d', 'split'] as const;
-export const BASEMAP_IDS = ['satellite', 'topo', 'osm'] as const;
+export const BASEMAP_IDS = ['satellite', 'topo', 'osm', 'ign-fr', 'ign-es'] as const;
 const TERRAIN_SOURCES = ['ion', 'terrarium', 'none'] as const;
 export const TRACK_STYLES = ['solid', 'outline', 'dashed', 'curtain', 'glow'] as const;
 export const TRACK_WIDTH = { min: 1, max: 10 } as const;

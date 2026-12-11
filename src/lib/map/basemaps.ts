@@ -31,6 +31,23 @@ export const BASEMAPS: Record<BasemapId, Basemap> = {
     tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
     maxZoom: 19,
     attribution: '© OpenStreetMap contributors'
+  },
+  // shortcut: the national maps show blank tiles outside their country, add source bounds if pilots ask.
+  'ign-fr': {
+    label: () => 'IGN France',
+    tiles: [
+      'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png'
+    ],
+    maxZoom: 19,
+    attribution: '© IGN, Géoplateforme'
+  },
+  'ign-es': {
+    label: () => 'IGN España',
+    tiles: [
+      'https://www.ign.es/wmts/mapa-raster?service=WMTS&request=GetTile&version=1.0.0&layer=MTN&style=default&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}&format=image/jpeg'
+    ],
+    maxZoom: 19,
+    attribution: '© Instituto Geográfico Nacional de España'
   }
 };
 

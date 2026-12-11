@@ -53,7 +53,7 @@ The app is a static site with no backend. Build it. Serve `build/` from any stat
 
 The official instance deploys when a `v*` tag is pushed. `.github/workflows/deploy.yml` runs the check and the tests, builds the app and deploys it to GitHub Pages.
 
-The keyless tile services (AWS Terrain Tiles, Esri World Imagery, OpenTopoMap, OpenStreetMap) are for moderate traffic. For heavy public use, host the tiles yourself or switch to a keyed provider. `src/lib/map/basemaps.ts` configures the sources.
+The keyless tile services (AWS Terrain Tiles, Esri World Imagery, OpenTopoMap, OpenStreetMap, IGN France, IGN España) are for moderate traffic. For heavy public use, host the tiles yourself or switch to a keyed provider. `src/lib/map/basemaps.ts` configures the sources.
 
 ## License
 
