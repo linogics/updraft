@@ -9,6 +9,7 @@
   import { qnhState } from '#lib/airspace/qnh.svelte';
   import { useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
   import { chartData, indexAt, resampleSeries } from '#lib/domain/timeline';
+  import { pngFilename, slugify } from '#lib/export/filename';
   import { m } from '#lib/paraglide/messages';
   import { altRefPrefs } from '#lib/state/altRefPrefs.svelte';
   import { CHART_MODES, type ChartMode } from '#lib/state/chartModePrefs';
@@ -16,17 +17,35 @@
   import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { useNeed } from '#lib/state/useNeed.svelte';
+  import {
+    axisLabel,
+    chartModeLabel,
+    fixIndexAt,
+    fixSeries,
+    flightCsv,
+    formatChartValue,
+    valuesAt,
+    windAt,
+    windOnGrid,
+    type WindPoint,
+    windPoints
+  } from '#lib/ui/chartValues';
   import { phaseColor } from '#lib/ui/colors';
+  import { downloadBlob } from '#lib/ui/download';
   import { formatClock } from '#lib/ui/format';
-  import { formatAlt, formatSpeed, formatVario, toAlt, toSpeed, toVario, UNIT_LABELS } from '#lib/ui/units';
+  import { formatAlt } from '#lib/ui/units';
 
   let { studio }: { studio: StudioState } = $props();
 
-  // The AGL chart and the MSL ground fill need ground heights.
+  // The AGL values and the MSL ground fill need ground heights.
   useNeed(
     () => studio,
     'ground',
-    () => altRefPrefs.ref === 'agl' || chartModePrefs.mode === 'alt'
+    () =>
+      altRefPrefs.ref === 'agl' ||
+      chartModePrefs.mode === 'alt' ||
+      chartModePrefs.mode === 'agl' ||
+      chartModePrefs.second === 'agl'
   );
 
   useAirspaces(
@@ -47,15 +66,19 @@
   // Full data range in seconds, set by build().
   let full: [number, number] = [0, 0];
   let cursorX = $state<number | null>(null);
-  /** AGL was chosen but a visible flight has no ground heights yet, so the chart stays MSL. */
+  /** AGL was chosen but a visible flight has no ground heights yet, so there is no AGL line (or the chart stays MSL). */
   let needsGround = $state(false);
   // Set by build(), read by the draw hooks.
   let agl = false;
   let mode: ChartMode = 'alt';
+  let second: ChartMode | null = null;
+  // Wind samples of the selected flight and the scale they are drawn on, for the arrows.
+  let wind: { points: WindPoint[]; scale: 'y' | 'y2'; color: string } | null = null;
   let tooltip = $state<{
     left: number;
     time: string;
     rows: { name: string; color: string; alt: string }[];
+    values: { label: string; text: string }[];
     airspaces: { label: string; color: string }[];
   } | null>(null);
 
@@ -262,6 +285,41 @@
     ctx.restore();
   }
 
+  /** Small arrows at the wind samples, pointing where the wind blows to. */
+  function drawWindArrows(u: uPlot) {
+    if (!wind) return;
+    const { ctx } = u;
+    const px = uPlot.pxRatio;
+    const len = 14 * px;
+    ctx.save();
+    ctx.strokeStyle = wind.color;
+    ctx.lineWidth = 1.5 * px;
+    for (const p of wind.points) {
+      if (p.t < u.scales.x.min! || p.t > u.scales.x.max!) continue;
+      const x = u.valToPos(p.t, 'x', true);
+      const y = u.valToPos(p.speed, wind.scale, true);
+      const to = ((p.direction + 180) * Math.PI) / 180;
+      const dx = Math.sin(to);
+      const dy = -Math.cos(to);
+      const tipX = x + dx * len;
+      const tipY = y + dy * len;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(tipX, tipY);
+      for (const side of [-1, 1]) {
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(
+          tipX - (dx * Math.cos(0.5) - side * dy * Math.sin(0.5)) * 5 * px,
+          tipY - (dy * Math.cos(0.5) + side * dx * Math.sin(0.5)) * 5 * px
+        );
+      }
+
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
   /** Sets the visible time window in seconds, clamped to the data. */
   function setWindow(lo: number, width: number) {
     const w = Math.min(full[1] - full[0], width);
@@ -269,55 +327,52 @@
     plot?.setScale('x', { min, max: min + w });
   }
 
-  function fmtValue(v: number): string {
-    return mode === 'speed'
-      ? formatSpeed(v, unitPrefs.units)
-      : mode === 'vario'
-        ? formatVario(v, unitPrefs.units)
-        : formatAlt(v, unitPrefs.units);
-  }
-
-  function axisLabel(v: number): string {
-    const u = unitPrefs.units;
-    if (mode === 'speed') return `${Math.round(toSpeed(v, u.speed))} ${UNIT_LABELS.speed[u.speed]}`;
-
-    if (mode === 'vario') {
-      const val = toVario(v, u.vario);
-      return `${u.vario === 'fpm' ? Math.round(val) : Math.round(val * 10) / 10} ${UNIT_LABELS.vario[u.vario]}`;
-    }
-
-    return `${Math.round(toAlt(v, u.alt))} ${UNIT_LABELS.alt[u.alt]}`;
-  }
-
   function build() {
     plot?.destroy();
     const flights = studio.flights.filter((f) => f.visible);
     if (!flights.length || !container) return;
     mode = chartModePrefs.mode;
+    second = chartModePrefs.second;
     const alt = mode === 'alt';
-    agl = alt && altRefPrefs.ref === 'agl' && flights.every((f) => f.ground);
-    needsGround = alt && altRefPrefs.ref === 'agl' && !agl;
-    const sel = studio.selected;
+    const hasGround = flights.every((f) => f.ground);
+    agl = alt && altRefPrefs.ref === 'agl' && hasGround;
+    needsGround = ((alt && altRefPrefs.ref === 'agl') || mode === 'agl' || second === 'agl') && !hasGround;
+    const sel = studio.selected?.visible ? studio.selected : undefined;
     // Ground heights of the selected flight, drawn as a fill under the curves (MSL only).
-    const groundFlight = alt && !agl && sel?.visible && sel.ground ? sel : undefined;
+    const groundFlight = alt && !agl && sel?.ground ? sel : undefined;
     const tracks = flights.map((f) => f.flight.fixes);
-    const values: ArrayLike<number>[] = flights.map((f) =>
-      mode === 'speed'
-        ? f.analysis.speed
-        : mode === 'vario'
-          ? f.analysis.vario
-          : agl
-            ? f.flight.fixes.map((_, i) => studio.aglAt(f, i)!)
-            : f.flight.fixes.map((fix) => fix.alt)
-    );
+    // Wind has no value per fix, its series are filled after resampling.
+    const perFix = (f: (typeof flights)[number], v: ChartMode) =>
+      fixSeries(f, v === 'alt' && agl ? 'agl' : v) ?? f.flight.fixes.map(() => NaN);
+    const values: ArrayLike<number>[] = flights.map((f) => perFix(f, mode));
 
     if (groundFlight) {
       tracks.push(groundFlight.flight.fixes);
       values.push(groundFlight.ground!);
     }
 
+    // Thin second line of the selected flight, resampled with the rest.
+    if (second && sel) {
+      tracks.push(sel.flight.fixes);
+      values.push(perFix(sel, second));
+    }
+
     const { x, series: all } = resampleSeries(tracks, values, 2);
-    const series = all.slice(0, flights.length);
+    // uPlot draws gaps for null, NaN (no ground yet, no glide) must become null.
+    const clean = (a: (number | null)[]) => a.map((v) => (v == null || Number.isNaN(v) ? null : v));
+    const nulls = () => x.map(() => null);
+    const windOf = (f: (typeof flights)[number]) =>
+      f.flight.id === sel?.flight.id ? windOnGrid(x, windPoints(f)) : nulls();
+    const series = all.slice(0, flights.length).map((a, i) => clean(mode === 'wind' ? windOf(flights[i]) : a));
+    const secondary = second && sel ? clean(second === 'wind' ? windOf(sel) : all[all.length - 1]) : undefined;
+    wind =
+      sel && (mode === 'wind' || second === 'wind')
+        ? { points: windPoints(sel), scale: mode === 'wind' ? 'y' : 'y2', color: sel.color }
+        : null;
+    // All values of the selected flight for the tooltip.
+    const selSeries = sel
+      ? Object.fromEntries(CHART_MODES.map((v) => [v, fixSeries(sel, v)]).filter(([, s]) => s))
+      : {};
     full = [x[0], x[x.length - 1]];
     zoomed = false;
     const selectedId = sel?.flight.id;
@@ -338,8 +393,23 @@
             label: f.flight.pilot,
             stroke: f.color,
             width: f.flight.id === selectedId ? 2 : 1.25,
-            spanGaps: false
-          }))
+            // Wind is sparse, its points are joined by a line.
+            spanGaps: mode === 'wind',
+            points: { show: mode === 'wind', size: 6 }
+          })),
+          ...(secondary
+            ? [
+                {
+                  label: second!,
+                  scale: 'y2',
+                  stroke: sel!.color,
+                  width: 1,
+                  dash: [4, 3],
+                  spanGaps: second === 'wind',
+                  points: { show: second === 'wind', size: 5 }
+                }
+              ]
+            : [])
         ],
         axes: [
           {
@@ -354,12 +424,25 @@
             ticks: { stroke: GRID },
             size: 64,
             // Data stays in SI units, only the labels follow the unit preferences.
-            values: (_u, vals) => vals.map(axisLabel)
-          }
+            values: (_u, vals) => vals.map((v) => axisLabel(mode, v, unitPrefs.units))
+          },
+          ...(secondary
+            ? [
+                {
+                  scale: 'y2',
+                  side: 1,
+                  stroke: INK,
+                  grid: { show: false },
+                  ticks: { stroke: GRID },
+                  size: 64,
+                  values: (_u: uPlot, vals: number[]) => vals.map((v) => axisLabel(second!, v, unitPrefs.units))
+                }
+              ]
+            : [])
         ],
         hooks: {
           drawClear: [drawPhases, drawAirspaces, drawWorkingBand],
-          draw: [drawZeroLine, drawTransitionMarks, drawViolations],
+          draw: [drawZeroLine, drawTransitionMarks, drawViolations, drawWindArrows],
           setScale: [
             (u, key) => {
               if (key !== 'x') return;
@@ -371,20 +454,28 @@
             (u) => {
               const idx = u.cursor.idx;
               if (idx == null || u.cursor.left == null || u.cursor.left < 0) return void (tooltip = null);
+              const t = x[idx];
+              const inRange = sel && t >= sel.flight.fixes[0].t / 1000 && t <= sel.flight.fixes.at(-1)!.t / 1000;
               tooltip = {
                 left: u.cursor.left,
-                time: formatClock(x[idx] * 1000),
+                time: formatClock(t * 1000),
                 rows: flights
                   .map((f, i) => ({ name: f.flight.pilot, color: f.color, v: series[i][idx] }))
                   .filter((r) => r.v != null)
-                  .map((r) => ({ name: r.name, color: r.color, alt: fmtValue(r.v!) })),
-                airspaces: airspacesAt(x[idx])
+                  .map((r) => ({ name: r.name, color: r.color, alt: formatChartValue(mode, r.v!, unitPrefs.units) })),
+                values: inRange
+                  ? valuesAt(selSeries, windAt(windPoints(sel), t), fixIndexAt(sel, t), unitPrefs.units)
+                  : [],
+                airspaces: airspacesAt(t)
               };
             }
           ]
         }
       },
-      chartData(x, all, flights.length, !!groundFlight) as uPlot.AlignedData,
+      [
+        ...chartData(x, [...series, ...all.slice(flights.length)], flights.length, !!groundFlight),
+        ...(secondary ? [secondary] : [])
+      ] as uPlot.AlignedData,
       container
     );
 
@@ -418,6 +509,37 @@
     );
   }
 
+  let menu: HTMLDetailsElement;
+
+  /** The visible window as drawn on the canvas (axes and pilot colours included), on a dark background. */
+  function savePng() {
+    menu.open = false;
+    const src = plot?.ctx.canvas;
+    const sel = studio.selected;
+    if (!src || !sel) return;
+    const out = document.createElement('canvas');
+    out.width = src.width;
+    out.height = src.height;
+    const ctx = out.getContext('2d')!;
+    ctx.fillStyle = '#14161b';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(src, 0, 0);
+    out.toBlob(
+      (blob) => blob && downloadBlob(blob, pngFilename(sel.source.pilot, sel.source.date, out.width, out.height))
+    );
+  }
+
+  /** Time and all values of the selected pilot, in the unit preferences. */
+  function saveCsv() {
+    menu.open = false;
+    const sel = studio.selected;
+    if (!sel) return;
+    downloadBlob(
+      new Blob([flightCsv(sel, unitPrefs.units)], { type: 'text/csv' }),
+      `updraft-${slugify(sel.source.pilot)}-${sel.source.date}.csv`
+    );
+  }
+
   function resetZoom() {
     plot?.setScale('x', { min: full[0], max: full[1] });
   }
@@ -439,6 +561,7 @@
     void studio.selected;
     void altRefPrefs.ref;
     void chartModePrefs.mode;
+    void chartModePrefs.second;
     // build() reads and replaces `plot`; untrack it so the effect does not re-trigger itself.
     untrack(build);
   });
@@ -481,11 +604,28 @@
     <span class="group" role="group" aria-label={m.chart_mode_label()}>
       {#each CHART_MODES as c (c)}
         <button aria-pressed={chartModePrefs.mode === c} onclick={() => chartModePrefs.set(c)}>
-          {c === 'alt' ? m.chart_mode_alt() : c === 'speed' ? m.chart_mode_speed() : m.chart_mode_vario()}
+          {chartModeLabel(c)}
         </button>
       {/each}
     </span>
+    <select
+      aria-label={m.chart_second_label()}
+      value={chartModePrefs.second ?? ''}
+      onchange={(e) => chartModePrefs.setSecond(CHART_MODES.find((c) => c === e.currentTarget.value) ?? null)}
+    >
+      <option value="">{m.chart_second_none()}</option>
+      {#each CHART_MODES.filter((c) => c !== chartModePrefs.mode) as c (c)}
+        <option value={c}>{chartModeLabel(c)}</option>
+      {/each}
+    </select>
     {#if zoomed}<button class="reset" onclick={resetZoom}>{m.chart_zoom_reset()}</button>{/if}
+    <details class="menu" bind:this={menu}>
+      <summary>{m.chart_export()}</summary>
+      <div class="items">
+        <button onclick={savePng}>{m.chart_export_png()}</button>
+        <button onclick={saveCsv} disabled={!studio.selected}>{m.chart_export_csv()}</button>
+      </div>
+    </details>
   </div>
   <div class="plot" bind:this={container}>
     {#if needsGround}<div class="note">{m.chart_agl_needs_ground()}</div>{/if}
@@ -500,8 +640,11 @@
     {#if plot && tooltip}
       <div class="tip" style:left="{plot.over.offsetLeft + tooltip.left + 12}px">
         <div class="tip-time">{tooltip.time}</div>
-        {#each tooltip.rows as r (r.name)}
+        {#each tooltip.rows as r, i (i)}
           <div class="tip-row"><span class="dot" style:background={r.color}></span>{r.name}<b>{r.alt}</b></div>
+        {/each}
+        {#each tooltip.values as v, i (i)}
+          <div class="tip-row sub">{v.label}<b>{v.text}</b></div>
         {/each}
         {#each tooltip.airspaces as a, i (i)}
           <div class="tip-row"><span class="dot" style:background={a.color}></span>{a.label}</div>
@@ -544,6 +687,30 @@
   }
   .group button:last-child {
     border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .menu {
+    position: relative;
+    margin-left: auto;
+    font-size: var(--text-xs);
+  }
+  .menu summary {
+    cursor: pointer;
+  }
+  .items {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-half);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    white-space: nowrap;
+  }
+  .sub {
+    color: var(--muted);
   }
   .reset {
     padding: 0 var(--space-2);
