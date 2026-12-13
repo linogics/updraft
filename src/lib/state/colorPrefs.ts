@@ -3,6 +3,8 @@ import { DEFAULT_CHOICE, type ScaleChoice, VALUE_MODES, type ValueMode } from '#
 export interface ColorPrefsValue {
   /** Colour legend in the 2D and 3D view. */
   legend: boolean;
+  /** Wind arrow at each climb in the 2D and 3D view. */
+  windArrows: boolean;
   /** Scale choice per value mode, range in SI units. */
   scales: Record<ValueMode, ScaleChoice>;
 }
@@ -24,5 +26,9 @@ export function parseColorPrefs(raw: unknown): ColorPrefsValue {
     };
   }
 
-  return { legend: typeof o.legend === 'boolean' ? o.legend : true, scales };
+  return {
+    legend: typeof o.legend === 'boolean' ? o.legend : true,
+    windArrows: typeof o.windArrows === 'boolean' ? o.windArrows : false,
+    scales
+  };
 }

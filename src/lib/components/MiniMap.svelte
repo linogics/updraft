@@ -18,12 +18,14 @@
   import { bindAirspacePopup, syncAirspaces, syncOpenAir } from '#lib/airspace/layers';
   import { openAirFiles } from '#lib/airspace/openairFiles.svelte';
   import { airspacePrefs } from '#lib/airspace/prefs.svelte';
+  import { arrowLine, climbWinds } from '#lib/domain/climbWind';
   import { BASEMAP_IDS, type BasemapId, type TrackStyle } from '#lib/domain/scene';
   import { smoothPath } from '#lib/domain/smooth';
   import { goalLine } from '#lib/domain/taskRoute';
   import { positionAt } from '#lib/domain/timeline';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
   import { rings } from '#lib/map/rings';
+  import { colorPrefs } from '#lib/state/colorPrefs.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
@@ -31,6 +33,7 @@
   import { pointColor } from '#lib/task/style';
   import { syncThermals } from '#lib/thermals/layers';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
+  import { windPoints } from '#lib/ui/chartValues';
   import { varioColor } from '#lib/ui/colors';
   import { colorRuns, trackColorAt } from '#lib/ui/trackColors';
   import { ring } from '#lib/xc/ring';
@@ -119,6 +122,25 @@
         properties: { label: `+${Math.round(t.gain)}`, color: varioColor(t.avgClimb) },
         geometry: { type: 'Point', coordinates: [t.centerLon, t.centerLat] }
       }))
+    };
+  }
+
+  /** One arrow per climb of the selected pilot, from the climb to where the wind blows to. */
+  function windData(): FeatureCollection {
+    const sel = colorPrefs.value.windArrows ? studio.selected : undefined;
+    const { thermals } = sel?.climbs ?? { thermals: [] };
+    return {
+      type: 'FeatureCollection',
+      features: sel
+        ? climbWinds(thermals, sel.flight.fixes, windPoints(sel)).map((w) => ({
+            type: 'Feature' as const,
+            properties: {},
+            geometry: {
+              type: 'LineString' as const,
+              coordinates: arrowLine({ lat: thermals[w.climb].centerLat, lon: thermals[w.climb].centerLon }, w)
+            }
+          }))
+        : []
     };
   }
 
@@ -270,6 +292,14 @@
         source: 'thermals',
         paint: { 'circle-radius': 5, 'circle-color': ['get', 'color'], 'circle-opacity': 0.7 }
       });
+      m.addSource('wind', { type: 'geojson', data: windData() });
+      m.addLayer({
+        id: 'wind',
+        type: 'line',
+        source: 'wind',
+        layout: round,
+        paint: { 'line-color': '#fff', 'line-width': 2.5 }
+      });
       m.addSource('xc', { type: 'geojson', data: xcData() });
       m.addLayer({
         id: 'xc-casing',
@@ -398,9 +428,11 @@
     void studio.colorBy;
     void studio.colorRange;
     void studio.smoothTrack;
+    void colorPrefs.value.windArrows;
     if (!ready || !map) return;
     void (map.getSource('tracks') as GeoJSONSource).setData(trackData());
     void (map.getSource('thermals') as GeoJSONSource).setData(thermalData());
+    void (map.getSource('wind') as GeoJSONSource).setData(windData());
   });
 
   $effect(() => {

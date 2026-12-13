@@ -20,6 +20,7 @@
   import { viewAt } from '#lib/domain/cameraPath';
   import type { BasemapId, TerrainSource } from '#lib/domain/scene';
   import { m } from '#lib/paraglide/messages';
+  import { colorPrefs } from '#lib/state/colorPrefs.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { thermalPrefs } from '#lib/state/thermalPrefs.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
@@ -230,7 +231,7 @@
     if (!ready) return;
     const id = studio.selected?.flight.id;
     const units = unitPrefs.units;
-    const parts = { columns: thermalPrefs.columns, labels: thermalPrefs.labels };
+    const parts = { columns: thermalPrefs.columns, labels: thermalPrefs.labels, wind: colorPrefs.value.windArrows };
     void studio.flights;
     void studio.exaggeration;
     for (const [key, layer] of layers) layer.renderThermals(key === id, units, parts);
