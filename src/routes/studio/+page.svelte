@@ -20,6 +20,7 @@
   import { drag } from '#lib/components/studio/panelDrag.svelte';
   import Toolbar from '#lib/components/Toolbar.svelte';
   import TopBar from '#lib/components/TopBar.svelte';
+  import TrackLegend from '#lib/components/TrackLegend.svelte';
   import { loadRuntimeConfig } from '#lib/config';
   import { loadFlights } from '#lib/data/loadFlights';
   import { decodeScene, encodeScene, resolveTerrain } from '#lib/domain/scene';
@@ -51,6 +52,12 @@
     () => studio,
     'ground',
     () => (airspacePrefs.show && !!airspacePrefs.key) || openAirFiles.visibleFeatures.length > 0
+  );
+  // The AGL colour mode needs ground heights.
+  useNeed(
+    () => studio,
+    'ground',
+    () => studio.colorBy === 'agl'
   );
   // Scoring follows the XC switch, not whether the panel is open.
   useNeed(
@@ -353,7 +360,10 @@
 
     <div class="views panel" bind:clientWidth={viewsWidth} bind:this={studio.viewsEl}>
       {#if studio.layout !== '2d'}
-        <div class="view3d"><CesiumView {studio} /></div>
+        <div class="view3d">
+          <CesiumView {studio} />
+          <TrackLegend {studio} />
+        </div>
       {/if}
       {#if studio.layout === 'split'}
         <div class="split-handle">
@@ -370,7 +380,10 @@
         </div>
       {/if}
       {#if studio.layout !== '3d'}
-        <div class="view2d"><MiniMap {studio} follow={studio.layout === '2d'} /></div>
+        <div class="view2d">
+          <MiniMap {studio} follow={studio.layout === '2d'} />
+          <TrackLegend {studio} />
+        </div>
       {/if}
       <!-- Docks without a visible panel are not rendered, so a drag offers a strip for each of them. -->
       {#if drag.id}

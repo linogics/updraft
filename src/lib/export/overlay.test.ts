@@ -2,14 +2,21 @@ import { describe, expect, it } from 'vitest';
 
 import { ALL_PARTS, overlayLayout, type OverlayParts, type Rect } from './overlay';
 
-const NONE: OverlayParts = { hud: false, altitudeGraph: false, stats: false, minimap: false, credits: false };
+const NONE: OverlayParts = {
+  hud: false,
+  altitudeGraph: false,
+  stats: false,
+  minimap: false,
+  legend: false,
+  credits: false
+};
 
 const inside = (r: Rect, w: number, h: number) => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 function rects(w: number, h: number, parts: OverlayParts): Rect[] {
   const l = overlayLayout(w, h, parts);
-  return [l.hud, l.altitudeGraph, l.stats, l.minimap, l.credits].filter((r): r is Rect => r !== null);
+  return [l.hud, l.altitudeGraph, l.stats, l.minimap, l.legend, l.credits].filter((r): r is Rect => r !== null);
 }
 
 describe('overlayLayout', () => {
@@ -22,7 +29,7 @@ describe('overlayLayout', () => {
       [4096, 2304]
     ]) {
       const all = rects(w, h, ALL_PARTS);
-      expect(all).toHaveLength(5);
+      expect(all).toHaveLength(6);
       all.forEach((r) => expect(inside(r, w, h)).toBe(true));
       for (let i = 0; i < all.length; i++) {
         for (let j = i + 1; j < all.length; j++) expect(overlaps(all[i], all[j])).toBe(false);
@@ -65,6 +72,6 @@ describe('overlayLayout', () => {
 
   it('returns no panels when everything is off', () => {
     const l = overlayLayout(1920, 1080, NONE);
-    expect([l.hud, l.altitudeGraph, l.stats, l.minimap, l.credits].every((r) => r === null)).toBe(true);
+    expect([l.hud, l.altitudeGraph, l.stats, l.minimap, l.legend, l.credits].every((r) => r === null)).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { decodeScene, DEFAULT_SCENE, encodeScene, resolveTerrain, type SceneConfig } from './scene';
+import { COLOR_MODES, decodeScene, DEFAULT_SCENE, encodeScene, resolveTerrain, type SceneConfig } from './scene';
 
 describe('scene config', () => {
   it('round-trips through URL search params', () => {
@@ -24,6 +24,15 @@ describe('scene config', () => {
     };
 
     expect(decodeScene(new URLSearchParams(encodeScene(scene)))).toEqual(scene);
+  });
+
+  it('round-trips every colour mode', () => {
+    for (const colorBy of COLOR_MODES) {
+      const scene = { ...DEFAULT_SCENE, colorBy };
+      expect(decodeScene(new URLSearchParams(encodeScene(scene))).colorBy).toBe(colorBy);
+    }
+
+    expect(COLOR_MODES).toEqual(expect.arrayContaining(['altitude', 'agl', 'speed', 'glide']));
   });
 
   it('falls back to defaults for missing or unknown values', () => {

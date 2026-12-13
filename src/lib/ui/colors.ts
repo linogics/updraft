@@ -27,10 +27,36 @@ function hex([r, g, b]: [number, number, number]): string {
   return '#' + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, '0')).join('');
 }
 
-/** Diverging scale: sink blue, neutral grey at 0, climb red. Clamped at ±VARIO_LIMIT. */
-export function varioColor(vario: number): string {
-  const k = Math.max(-1, Math.min(1, vario / VARIO_LIMIT));
+/**
+ * Diverging scale: sink blue, neutral grey at 0, climb red. Clamped at min and max, each side
+ * has its own range so an uneven range still puts 0 in the middle of the colours.
+ */
+export function varioColor(vario: number, min = -VARIO_LIMIT, max = VARIO_LIMIT): string {
+  const k = vario >= 0 ? Math.min(1, vario / max) : -Math.min(1, vario / min);
   const end = k >= 0 ? CLIMB : SINK;
   const a = Math.abs(k);
   return hex([0, 1, 2].map((c) => NEUTRAL[c] + (end[c] - NEUTRAL[c]) * a) as [number, number, number]);
 }
+
+// Viridis-like, lifted at the dark end so the low values stay visible on map and terrain.
+// Lightness rises steadily from blue to yellow, so the order reads without a legend too.
+const SEQUENTIAL: [number, number, number][] = [
+  [0x5e, 0x6f, 0xe0],
+  [0x2e, 0x90, 0xb5],
+  [0x22, 0xb0, 0x8a],
+  [0x8b, 0xd6, 0x46],
+  [0xfd, 0xe7, 0x25]
+];
+
+/** Sequential scale for k from 0 (low) to 1 (high), clamped. */
+export function sequentialColor(k: number): string {
+  const x = Math.max(0, Math.min(1, k)) * (SEQUENTIAL.length - 1);
+  const i = Math.min(SEQUENTIAL.length - 2, Math.floor(x));
+  const a = x - i;
+  return hex(
+    [0, 1, 2].map((c) => SEQUENTIAL[i][c] + (SEQUENTIAL[i + 1][c] - SEQUENTIAL[i][c]) * a) as [number, number, number]
+  );
+}
+
+/** Track colour where a mode has no value: no ground heights yet, circling in glide ratio. */
+export const NO_VALUE_COLOR = '#808080';

@@ -6,6 +6,7 @@ import { indexAt, positionAt } from '#lib/domain/timeline';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 import { varioColor } from '#lib/ui/colors';
 import { colorRuns, trackColorAt } from '#lib/ui/trackColors';
+import type { Range } from '#lib/ui/trackScale';
 import { formatAlt, formatVario, type Units } from '#lib/ui/units';
 
 /** Black or white text, whichever reads better on the label background. */
@@ -64,6 +65,7 @@ export class FlightLayer {
   private trackKey = '';
   /** Climbs the track was coloured from; the 'climb' mode rebuilds when the thermal filter changes. */
   private trackClimbs: LoadedFlight['climbs'] | undefined;
+  private trackGround: LoadedFlight['ground'];
   private pilot: Cesium.Entity;
   private tail: Cesium.Entity;
   private thermals: Cesium.Entity[] = [];
@@ -144,12 +146,22 @@ export class FlightLayer {
   }
 
   /** Rebuilds the static track, e.g. after colour mode, style, width or altitude offset changes. */
-  renderTrack(colorBy: ColorMode, style: TrackStyle, width: number, smooth: boolean) {
-    const key = `${colorBy}|${style}|${width}|${smooth}|${this.loaded.color}|${this.loaded.altOffset}|${this.getExaggeration()}`;
+  renderTrack(colorBy: ColorMode, style: TrackStyle, width: number, smooth: boolean, range: Range | null = null) {
+    const key = `${colorBy}|${range?.min}|${range?.max}|${style}|${width}|${smooth}|${this.loaded.color}|${this.loaded.altOffset}|${this.getExaggeration()}`;
     const climbs = this.loaded.climbs;
-    if (this.track.length && key === this.trackKey && (colorBy !== 'climb' || climbs === this.trackClimbs)) return;
+    const ground = this.loaded.ground;
+    if (
+      this.track.length &&
+      key === this.trackKey &&
+      (colorBy !== 'climb' || climbs === this.trackClimbs) &&
+      (colorBy !== 'agl' || ground === this.trackGround)
+    ) {
+      return;
+    }
+
     this.trackKey = key;
     this.trackClimbs = climbs;
+    this.trackGround = ground;
     this.tailWidth = width * 2;
     this.replaceTrack();
 
@@ -179,13 +191,13 @@ export class FlightLayer {
       return;
     }
 
-    const css = trackColorAt(this.loaded, colorBy);
+    const css = trackColorAt(this.loaded, colorBy, false, range);
     const outline = style === 'outline';
     if (style === 'dashed') {
       // Dash material is single-colour, so draw one primitive per colour with a polyline per run.
       // Coarse vario buckets cap the number of colours, so materials stay few.
       const byColor = new Map<string, Cesium.GeometryInstance[]>();
-      for (const run of colorRuns(fixes.length, trackColorAt(this.loaded, colorBy, true))) {
+      for (const run of colorRuns(fixes.length, trackColorAt(this.loaded, colorBy, true, range))) {
         const instance = new Cesium.GeometryInstance({
           geometry: new Cesium.PolylineGeometry({
             positions: positions.slice(path.index[run.start], path.index[run.end] + 1),

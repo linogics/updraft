@@ -3,6 +3,7 @@ import { indexAt } from '../domain/timeline';
 import { m } from '../paraglide/messages';
 import type { LoadedFlight } from '../state/studio.svelte';
 import { formatClock, formatDuration } from '../ui/format';
+import type { Legend } from '../ui/legend';
 import { formatAlt, formatDistance, formatSpeed, formatVario, type Units } from '../ui/units';
 
 export interface OverlayParts {
@@ -10,16 +11,25 @@ export interface OverlayParts {
   altitudeGraph: boolean;
   stats: boolean;
   minimap: boolean;
+  legend: boolean;
   credits: boolean;
 }
 
-export const ALL_PARTS: OverlayParts = { hud: true, altitudeGraph: true, stats: true, minimap: true, credits: true };
+export const ALL_PARTS: OverlayParts = {
+  hud: true,
+  altitudeGraph: true,
+  stats: true,
+  minimap: true,
+  legend: true,
+  credits: true
+};
 
 export const PART_LABELS: { key: keyof OverlayParts; label: () => string }[] = [
   { key: 'hud', label: () => m.export_part_hud() },
   { key: 'altitudeGraph', label: () => m.export_part_graph() },
   { key: 'stats', label: () => m.export_part_stats() },
   { key: 'minimap', label: () => m.export_part_minimap() },
+  { key: 'legend', label: () => m.export_part_legend() },
   { key: 'credits', label: () => m.export_part_credits() }
 ];
 
@@ -31,6 +41,8 @@ export interface OverlayData {
   /** Playback clock, Unix ms. */
   studioTime: number;
   units: Units;
+  /** Colour legend of the track mode, null when there is nothing to show yet. */
+  legend: Legend | null;
   /** Map and terrain attribution, one line. */
   credits: string;
 }
@@ -49,6 +61,7 @@ export interface OverlayLayout {
   altitudeGraph: Rect | null;
   stats: Rect | null;
   minimap: Rect | null;
+  legend: Rect | null;
   credits: Rect | null;
 }
 
@@ -65,6 +78,8 @@ const STATS_W = 340;
 const HUD_H = 2 * PAD + HUD_ROWS * ROW;
 const STATS_H = 2 * PAD + STATS_ROWS * ROW;
 const MAP_SIZE = 260;
+const LEGEND_W = 300;
+const LEGEND_ROW = 30;
 const GRAPH_H = 160;
 const CREDITS_H = 26;
 const RADIUS = 12;
@@ -74,11 +89,14 @@ const TEXT = '#fff';
 const MUTED = 'rgba(255, 255, 255, 0.7)';
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
+/** Rows of text the legend needs: a title and a bar with labels, or a title and one row per swatch. */
+export const legendRows = (l: Legend) => (l.kind === 'gradient' ? 2.5 : 1 + l.items.length);
+
 /**
  * Panel boxes for a frame. Landscape and square put panels in the corners,
- * portrait stacks them top to bottom. Disabled parts return null.
+ * portrait stacks them top to bottom. Disabled parts return null. `rows` is the height of the legend in text rows.
  */
-export function overlayLayout(w: number, h: number, parts: OverlayParts): OverlayLayout {
+export function overlayLayout(w: number, h: number, parts: OverlayParts, rows = 2.5): OverlayLayout {
   const s = Math.min(w, h) / BASE;
   const m = MARGIN * s;
   const g = GAP * s;
@@ -86,10 +104,19 @@ export function overlayLayout(w: number, h: number, parts: OverlayParts): Overla
   const creditsH = CREDITS_H * s;
   const credits = parts.credits ? { x: m, y: h - m - creditsH, w: w - 2 * m, h: creditsH } : null;
   const bottom = credits ? credits.y - g : h - m;
-  const out: OverlayLayout = { scale: s, hud: null, altitudeGraph: null, stats: null, minimap: null, credits };
+  const out: OverlayLayout = {
+    scale: s,
+    hud: null,
+    altitudeGraph: null,
+    stats: null,
+    minimap: null,
+    legend: null,
+    credits
+  };
   const hudH = HUD_H * s;
   const statsH = STATS_H * s;
   const mapS = MAP_SIZE * s;
+  const legendH = (2 * PAD + rows * LEGEND_ROW) * s;
 
   if (h > w * 1.15) {
     let y = m;
@@ -103,6 +130,11 @@ export function overlayLayout(w: number, h: number, parts: OverlayParts): Overla
       y += statsH + g;
     }
 
+    if (parts.legend) {
+      out.legend = { x: m, y, w: w - 2 * m, h: legendH };
+      y += legendH + g;
+    }
+
     let mapBottom = bottom;
     if (parts.altitudeGraph) {
       out.altitudeGraph = { x: m, y: bottom - graphH, w: w - 2 * m, h: graphH };
@@ -114,6 +146,7 @@ export function overlayLayout(w: number, h: number, parts: OverlayParts): Overla
   }
 
   if (parts.hud) out.hud = { x: m, y: m, w: HUD_W * s, h: hudH };
+  if (parts.legend) out.legend = { x: m, y: m + (parts.hud ? hudH + g : 0), w: LEGEND_W * s, h: legendH };
   if (parts.stats) out.stats = { x: w - m - STATS_W * s, y: m, w: STATS_W * s, h: statsH };
   if (parts.minimap) out.minimap = { x: w - m - mapS, y: bottom - mapS, w: mapS, h: mapS };
 
@@ -133,7 +166,13 @@ export function paintOverlay(
   data: OverlayData,
   parts: OverlayParts
 ) {
-  const layout = overlayLayout(w, h, parts);
+  const { legend } = data;
+  const layout = overlayLayout(
+    w,
+    h,
+    { ...parts, legend: parts.legend && !!legend },
+    legend ? legendRows(legend) : undefined
+  );
   const { scale: s } = layout;
   ctx.save();
   ctx.textBaseline = 'middle';
@@ -141,6 +180,7 @@ export function paintOverlay(
   if (layout.stats) paintStats(ctx, layout.stats, s, data);
   if (layout.altitudeGraph) paintGraph(ctx, layout.altitudeGraph, s, data);
   if (layout.minimap) paintMinimap(ctx, layout.minimap, s, data);
+  if (layout.legend && legend) paintLegend(ctx, layout.legend, s, legend);
   if (layout.credits) paintCredits(ctx, layout.credits, s, data.credits);
   ctx.restore();
 }
@@ -318,6 +358,46 @@ function paintMinimap(ctx: CanvasRenderingContext2D, r: Rect, s: number, d: Over
     ctx.lineWidth = 2 * s;
     ctx.stroke();
   }
+}
+
+function paintLegend(ctx: CanvasRenderingContext2D, r: Rect, s: number, l: Legend) {
+  panel(ctx, r, RADIUS * s);
+  const pad = PAD * s;
+  const row = LEGEND_ROW * s;
+  const inner = r.w - 2 * pad;
+  font(ctx, 20 * s, 600);
+  ctx.fillStyle = TEXT;
+  ctx.textAlign = 'left';
+  ctx.fillText(l.title, r.x + pad, r.y + pad + row / 2, inner);
+  if (l.kind === 'swatches') {
+    font(ctx, 20 * s);
+    l.items.forEach((item, k) => {
+      const y = r.y + pad + (k + 1.5) * row;
+      ctx.beginPath();
+      ctx.arc(r.x + pad + 7 * s, y, 7 * s, 0, Math.PI * 2);
+      ctx.fillStyle = item.color;
+      ctx.fill();
+      ctx.fillStyle = TEXT;
+      ctx.fillText(item.label, r.x + pad + 24 * s, y, inner - 24 * s);
+    });
+    return;
+  }
+
+  const grad = ctx.createLinearGradient(r.x + pad, 0, r.x + pad + inner, 0);
+  l.stops.forEach((c, k) => grad.addColorStop(k / (l.stops.length - 1), c));
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(r.x + pad, r.y + pad + row + 2 * s, inner, 14 * s, 3 * s);
+  ctx.fill();
+  font(ctx, 18 * s);
+  ctx.fillStyle = MUTED;
+  const y = r.y + pad + 2 * row;
+  ctx.textAlign = 'left';
+  ctx.fillText(l.labels[0], r.x + pad, y);
+  ctx.textAlign = 'center';
+  ctx.fillText(l.labels[1], r.x + r.w / 2, y);
+  ctx.textAlign = 'right';
+  ctx.fillText(l.labels[2], r.x + r.w - pad, y);
 }
 
 /** Right-aligned attribution, boxed to the width of its text. */
