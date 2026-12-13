@@ -64,7 +64,7 @@ export function scaleUnit(mode: ValueMode, u: Units) {
   }
 }
 
-function format(mode: ValueMode, v: number, u: Units): string {
+export function formatValue(mode: ValueMode, v: number, u: Units): string {
   switch (mode) {
     case 'vario':
       return formatVario(v, u);
@@ -94,7 +94,7 @@ export function legendOf(
       kind: 'gradient',
       title,
       stops: Array.from({ length: GRADIENT_STOPS }, (_, i) => valueColor(mode, at(i / (GRADIENT_STOPS - 1)), range)),
-      labels: [format(mode, at(0), u), format(mode, at(0.5), u), format(mode, at(1), u)]
+      labels: [formatValue(mode, at(0), u), formatValue(mode, at(0.5), u), formatValue(mode, at(1), u)]
     };
   }
 

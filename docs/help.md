@@ -166,7 +166,7 @@ The "Climbs & glides" panel has two tabs:
 
 The **Min gain** and **Min climb** sliders hide weak thermals. The filter applies to the list, the map, the timeline and "Next thermal".
 
-The stats switch the transition altitudes between MSL and AGL. With AGL, the altitude chart plots the height above ground. The chart header switches the chart between altitude, speed and vario. With MSL, the altitude view fills the ground under the selected pilot.
+The stats switch the transition altitudes between MSL and AGL. With AGL, the altitude chart plots the height above ground. The chart header switches the chart between altitude, height above ground (AGL), speed, vario, glide ratio, total energy and wind. The **Second axis** list adds a second value as a thin dashed line with its own axis on the right. AGL loads the ground heights and shows no line until they arrive. Total energy is the altitude plus speed squared over 2g. Wind shows the wind speed of the selected pilot at each thermal circle, joined by a line, with an arrow that points where the wind blows to. The hover lists all values of the selected pilot at the cursor time. The **Export** menu has **Save as PNG** (the visible window with axes) and **Save as CSV** (time and all values of the selected pilot, in your units). The chart keeps your choices in this browser. With MSL, the altitude view fills the ground under the selected pilot.
 
 ### Efficiency
 
