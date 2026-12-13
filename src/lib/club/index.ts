@@ -17,6 +17,8 @@ export interface ValidClubEntry {
   tags: string[];
   /** The owner lets members download the original file. */
   allowOriginal: boolean;
+  /** The flight has a track the studio can open. */
+  hasTrack: boolean;
   kudosCount: number;
   commentCount: number;
   kudosGiven: boolean;
@@ -42,6 +44,7 @@ export async function loadClubFeed(feed: Feed): Promise<ValidClubEntry[]> {
             mine: row.mine,
             tags: row.tags,
             allowOriginal: row.allowOriginal,
+            hasTrack: row.hasTrack,
             kudosCount: row.kudosCount,
             commentCount: row.commentCount,
             kudosGiven: row.kudosGiven,

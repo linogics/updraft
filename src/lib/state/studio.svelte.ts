@@ -24,6 +24,7 @@ import type {
 import type { Viewer } from 'cesium';
 
 import type { BeginCapture } from '#lib/cesium/capture';
+import type { ValidClubEntry } from '#lib/club';
 import { type CameraTracks, type CameraView, clampTracks, DEFAULT_TRACKS } from '#lib/domain/cameraPath';
 import {
   type BasemapId,
@@ -43,6 +44,7 @@ import { colorPrefs } from '#lib/state/colorPrefs.svelte';
 import { toast } from '#lib/state/toast.svelte';
 import { xcPrefs } from '#lib/state/xcPrefs.svelte';
 import { flightRepository } from '#lib/storage';
+import type { ClubRole } from '#lib/sync/api/http';
 import { OfflineError } from '#lib/sync/errors';
 import { TaskResults } from '#lib/task/results.svelte';
 import { pilotColor } from '#lib/ui/colors';
@@ -131,6 +133,8 @@ export class StudioState {
   ionAvailable = $state(false);
   /** A flight from the club is shown. Nothing about it is written to this browser. */
   readOnly = false;
+  /** The club and the feed entries of the flights opened from it, null for a studio of local flights. */
+  club = $state.raw<{ id: string; role: ClubRole; entries: ValidClubEntry[] } | null>(null);
   syncMode = $state<SyncMode>('real');
   /** Manual time shift per flight id on top of the sync mode, ms. */
   nudges = $state.raw<Record<string, number>>({});

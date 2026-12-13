@@ -123,10 +123,17 @@ const KIND_OF_PB: Partial<Record<NotificationKind, NotificationKindName>> = {
   [NotificationKind.KUDOS]: 'kudos'
 };
 
-/** The app link of a notification. An application opens the club management, the others open the flight. */
-export function notificationHref(n: { kind: NotificationKindName; clubId: string; key: string }): string {
+/**
+ * The app link of a notification. An application opens the club management. The others open the flight in the
+ * studio when it has a track, else in the club page.
+ */
+export function notificationHref(
+  n: { kind: NotificationKindName; clubId: string; key: string },
+  hasTrack = false
+): string {
   const q = new URLSearchParams({ club: n.clubId });
   if (n.kind === 'application') q.set('view', 'manage');
+  else if (n.key && hasTrack) return `/studio?${new URLSearchParams({ club: n.clubId, key: n.key })}`;
   else if (n.key) q.set('flight', n.key);
 
   return `/club?${q}`;

@@ -425,14 +425,17 @@ export class SyncClient {
     return this.changeClubs((api) => api.joinClub(token, answers));
   }
 
-  /** Shared flights with their tracks, for the studio. A key no longer shared is left out, at most 20 load. */
-  async clubFlights(clubId: string, keys: string[]): Promise<Flight[]> {
+  /** Shared flights with their tracks and feed entries, for the studio. A key no longer shared is left out, at most 20 load. */
+  async clubFlights(clubId: string, keys: string[]): Promise<{ flights: Flight[]; entries: ValidClubEntry[] }> {
     const api = this.signedInApi();
     const entries = await this.clubEntries(clubId);
     const found = keys.flatMap((key) => entries.filter((e) => e.key === key)).slice(0, MAX_STUDIO_FLIGHTS);
     if (!found.length) throw new Error('The shared flight was not found.');
 
-    return Promise.all(found.map(async (e) => clubFlightOf(e, parseFixes(await api.getClubFixes(clubId, e.key)))));
+    const flights = await Promise.all(
+      found.map(async (e) => clubFlightOf(e, parseFixes(await api.getClubFixes(clubId, e.key))))
+    );
+    return { flights, entries: found };
   }
 
   /** Downloads the track of a flight that came from another device and keeps it. Throws when it cannot. */

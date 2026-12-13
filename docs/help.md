@@ -308,6 +308,8 @@ A club is a group on your server. You can create clubs, invite pilots and be in 
   - **Manage** shows the club, its members and what your role allows. See below.
 - Servers can offer kudos, comments and notifications. Without them, none of the following shows.
   - In **Flights**, **☆** gives kudos to a flight. Click it again to take them back. **Comments** opens the comments of the flight, oldest first. Type a comment and click **Send**. Type **@** and pick a member to mention that member. You can edit and delete your own comments. The owner of the flight and the admins of the club can delete any comment. A comment of a pilot who left the club shows **Former member**.
+  - A flight opened from the club in the studio shows the same kudos and comments in the **Kudos and comments** panel, for the selected pilot.
+  - A notification opens the flight in the studio when it has a track, else the club page.
   - The bell at the top of the club page shows how many notifications you have not read. Open it to read them, newest first. Clicking one opens the flight, or the club management for a new application. Opening the list marks everything as read.
   - In [Sync](#sync), **Notifications** lists which events the server may tell you about, for each channel the server offers. **Push notifications on this device** asks your browser for permission when you tick it. Clear it to stop push messages on this device.
 - Rankings count all time. Categories for single flights show each pilot once with their best flight. The app marks your own entries with **You**.

@@ -56,6 +56,7 @@ describe('club feed', () => {
       mine: false,
       tags: [],
       allowOriginal: false,
+      hasTrack: true,
       kudosCount: 0,
       commentCount: 0,
       kudosGiven: false,

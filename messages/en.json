@@ -1040,6 +1040,8 @@
   "social_comments": "Comments",
   "social_comments_toggle": "Comments ({count})",
   "social_comments_aria": "Comments on the flight of {pilot}, {count}",
+  "social_panel_title": "Kudos and comments",
+  "social_panel_empty": "Open a flight shared in a club to give kudos and comment on it here.",
   "social_comments_empty": "No comments yet.",
   "social_comments_older": "Show older comments",
   "social_comment_label": "Write a comment",
