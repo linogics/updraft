@@ -5,7 +5,7 @@ import { DEFAULT_FILTER, type ThermalFilter } from '@linogics/updraft-analysis/d
 import { SYNC_MODES, type SyncMode } from './sync';
 
 export const CAMERA_MODES = ['follow', 'cockpit', 'orbit', 'free', 'keys'] as const;
-export const COLOR_MODES = ['vario', 'phase', 'climb', 'pilot'] as const;
+export const COLOR_MODES = ['vario', 'altitude', 'agl', 'speed', 'glide', 'phase', 'climb', 'pilot'] as const;
 export const LAYOUTS = ['3d', '2d', 'split'] as const;
 export const BASEMAP_IDS = ['satellite', 'topo', 'osm', 'ign-fr', 'ign-es'] as const;
 const TERRAIN_SOURCES = ['ion', 'terrarium', 'none'] as const;

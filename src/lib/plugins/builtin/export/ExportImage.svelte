@@ -9,6 +9,7 @@
   import { unitPrefs } from '#lib/state/units.svelte';
   import { exportPlugins, paintPlugins } from '#lib/studio/exportHooks.svelte';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
+  import { legendOf } from '#lib/ui/legend';
 
   let { studio }: { studio: StudioState } = $props();
 
@@ -66,6 +67,12 @@
           flights: studio.flights.filter((f) => f.visible),
           studioTime: studio.time,
           units: unitPrefs.units,
+          legend: legendOf(
+            studio.colorBy,
+            studio.colorRange,
+            studio.flights.filter((f) => f.visible),
+            unitPrefs.units
+          ),
           credits
         },
         parts

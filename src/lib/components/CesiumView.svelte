@@ -220,8 +220,9 @@
     if (!ready) return;
     const { colorBy, trackStyle, trackWidth, smoothTrack } = studio;
     void studio.exaggeration;
+    const range = studio.colorRange;
     for (const lf of studio.flights) {
-      layers.get(lf.flight.id)?.renderTrack(colorBy, trackStyle, trackWidth, smoothTrack);
+      layers.get(lf.flight.id)?.renderTrack(colorBy, trackStyle, trackWidth, smoothTrack, range);
     }
   });
 

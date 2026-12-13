@@ -39,12 +39,14 @@ import { indexAt } from '#lib/domain/timeline';
 import { groundSeries } from '#lib/map/groundHeights';
 import { slopeSeries } from '#lib/map/slope';
 import type { NeedKind } from '#lib/plugins/api';
+import { colorPrefs } from '#lib/state/colorPrefs.svelte';
 import { toast } from '#lib/state/toast.svelte';
 import { xcPrefs } from '#lib/state/xcPrefs.svelte';
 import { flightRepository } from '#lib/storage';
 import { OfflineError } from '#lib/sync/errors';
 import { TaskResults } from '#lib/task/results.svelte';
 import { pilotColor } from '#lib/ui/colors';
+import { isValueMode, type Range, resolveRange } from '#lib/ui/trackScale';
 import { yieldToMain } from '#lib/ui/yield';
 import { scoreFlight, type XcScore } from '#lib/xc/score';
 
@@ -112,6 +114,16 @@ export class StudioState {
   selectedId = $state<string | null>(null);
   camera = $state<CameraMode>(DEFAULT_SCENE.camera);
   colorBy = $state<ColorMode>(DEFAULT_SCENE.colorBy);
+  /** Colour scale of the value modes over the visible flights, null in the other modes or without data. */
+  colorRange = $derived.by<Range | null>(() => {
+    const mode = this.colorBy;
+    if (!isValueMode(mode)) return null;
+    return resolveRange(
+      this.flights.filter((f) => f.visible),
+      mode,
+      colorPrefs.value.scales[mode]
+    );
+  });
   layout = $state<Layout>(DEFAULT_SCENE.layout);
   basemap = $state<BasemapId>(DEFAULT_SCENE.basemap);
   terrain = $state<TerrainSource>('terrarium');

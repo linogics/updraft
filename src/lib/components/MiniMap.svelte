@@ -82,7 +82,7 @@
           const { fixes } = f.flight;
           const selected = f.flight.id === studio.selected?.flight.id;
           const path = smoothPath(fixes, studio.smoothTrack ? 3 : 0);
-          return colorRuns(fixes.length, trackColorAt(f, studio.colorBy, true)).map((run) => ({
+          return colorRuns(fixes.length, trackColorAt(f, studio.colorBy, true, studio.colorRange)).map((run) => ({
             type: 'Feature' as const,
             properties: { color: run.color, selected },
             geometry: {
@@ -396,6 +396,7 @@
     void studio.flights;
     void studio.selected;
     void studio.colorBy;
+    void studio.colorRange;
     void studio.smoothTrack;
     if (!ready || !map) return;
     void (map.getSource('tracks') as GeoJSONSource).setData(trackData());

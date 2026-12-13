@@ -2,6 +2,7 @@
   import { BASEMAP_IDS, EXAGGERATION } from '#lib/domain/scene';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { m } from '#lib/paraglide/messages';
+  import { colorPrefs } from '#lib/state/colorPrefs.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { thermalPrefs } from '#lib/state/thermalPrefs.svelte';
   import { formatNumber } from '#lib/ui/format';
@@ -43,6 +44,13 @@
   <input id="view-sun" type="checkbox" bind:checked={studio.lighting} />
   <label for="view-labels">{m.view_pilot_names()}</label>
   <input id="view-labels" type="checkbox" bind:checked={studio.labels} />
+  <label for="view-legend">{m.view_legend()}</label>
+  <input
+    id="view-legend"
+    type="checkbox"
+    checked={colorPrefs.value.legend}
+    onchange={(e) => colorPrefs.set({ legend: e.currentTarget.checked })}
+  />
   <label for="view-thermal-columns">{m.view_thermal_columns()}</label>
   <input
     id="view-thermal-columns"

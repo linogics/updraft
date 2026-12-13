@@ -28,6 +28,7 @@
   import { exportPlugins, paintPlugins } from '#lib/studio/exportHooks.svelte';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
   import { formatClock, formatDuration } from '#lib/ui/format';
+  import { legendOf } from '#lib/ui/legend';
 
   let { studio }: { studio: StudioState } = $props();
 
@@ -212,6 +213,12 @@
         throw new Error(m.export_video_cannot_encode({ width, height }));
       }
 
+      const legend = legendOf(
+        studio.colorBy,
+        studio.colorRange,
+        studio.flights.filter((f) => f.visible),
+        units
+      );
       const audio = music ? await renderMusic(music, timing.seconds) : undefined;
       session = await begin(width, height);
       const blob = await enc.renderVideo({
@@ -229,7 +236,7 @@
             ctx,
             width,
             height,
-            { selected: sel, flights: studio.flights.filter((f) => f.visible), studioTime: t, units, credits },
+            { selected: sel, flights: studio.flights.filter((f) => f.visible), studioTime: t, units, legend, credits },
             overlay
           );
           paintPlugins(ctx, drawn, t, failed, (p) => (pluginNotice = m.export_plugin_failed({ name: p.name })));

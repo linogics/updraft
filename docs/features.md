@@ -45,7 +45,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Altitude chart for all pilots, with phase bands of the selected pilot. Click or drag to seek. A switch shows altitude, ground speed or vario, and the choice stays in this browser. In altitude (MSL) the chart fills the ground under the selected pilot. The mouse wheel zooms the time axis, double-click resets it, and the window follows the playhead.
 - Pilot list with altitude and height above ground (AGL).
 - Add pilots without a switch of page. The "Add pilot" button opens a picker over the logbook (filter, multi-select, import files). You can also drop track files anywhere on the page.
-- Track colour by vario, flight phase, climb and transition, or pilot. You can pick any pilot colour.
+- Track colour by vario, altitude, height above ground, ground speed, glide ratio, flight phase, climb and transition, or pilot. You can pick any pilot colour. Glide ratio uses a 20 s window over straight glides only, circling and climbs are grey. A colour legend shows the scale in your units in 2D and 3D, and it is an optional part of PNG and MP4 exports. The scale is automatic (2nd to 98th percentile of the visible flights) or a fixed range you type, kept per mode in this browser.
 - Track style: solid, outline, dashed, curtain (3D wall down to the ground) or glow. Width 1 to 10 px. Smoothing (on by default).
 - Scene panel with the view toggles: pilot names, height exaggeration 1× to 3×, sun lighting at the recorded time, thermal columns and labels. A full screen button is in the top bar.
 - Terrain: free AWS Terrain Tiles, Cesium World Terrain with your own ion token, or flat. The app shifts each track so that takeoff is on the ground (at most ±150 m).
