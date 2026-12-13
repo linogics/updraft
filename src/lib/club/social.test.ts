@@ -10,6 +10,7 @@ import {
   mentionIdsFor,
   mentionIdsIn,
   mentionQuery,
+  notificationHref,
   notificationText,
   pushNotification,
   rankTop,
@@ -169,6 +170,19 @@ describe('notifications', () => {
     const de = pushNotification(json, 'de');
     expect(de?.body).toBe(notificationText('comment', 'Ben', '', 'de'));
     expect(de?.body).not.toBe(notificationText('comment', 'Ben', '', 'en'));
+  });
+});
+
+describe('notification link', () => {
+  const n = { kind: 'comment', clubId: 'c 1', key: 'k1' } as const;
+
+  it('opens the studio for a flight with a track and the club page without one', () => {
+    expect(notificationHref(n, true)).toBe('/studio?club=c+1&key=k1');
+    expect(notificationHref(n)).toBe('/club?club=c+1&flight=k1');
+  });
+
+  it('opens the club management for an application', () => {
+    expect(notificationHref({ ...n, kind: 'application', key: '' }, true)).toBe('/club?club=c+1&view=manage');
   });
 });
 

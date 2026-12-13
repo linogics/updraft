@@ -315,7 +315,9 @@
             </select>
           </span>
         {/if}
-        {#if syncClient.hasNotifications}<NotificationBell />{/if}
+        {#if syncClient.hasNotifications}<NotificationBell
+            hasTrack={(id, key) => id === clubId && !!byKey.get(key)?.hasTrack}
+          />{/if}
         <button onclick={refresh} disabled={loading}>{m.club_refresh()}</button>
         <button onclick={() => clubDialog.open()} disabled={syncClient.readOnly}>{m.club_new()}</button>
       </div>

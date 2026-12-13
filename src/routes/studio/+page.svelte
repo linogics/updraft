@@ -176,7 +176,10 @@
       }
 
       try {
-        flights = await syncClient.clubFlights(clubId, clubKeys);
+        const found = await syncClient.clubFlights(clubId, clubKeys);
+        flights = found.flights;
+        const role = syncClient.clubs.find((c) => c.id === clubId)?.role ?? 'member';
+        studio.club = { id: clubId, role, entries: found.entries };
       } catch (err) {
         console.error('Could not load club flight', err);
         error = m.club_studio_not_found();

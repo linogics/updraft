@@ -6,7 +6,7 @@ import { FeedService } from '../src/lib/sync/gen/updraft/v1alpha1/feed_pb';
 import { LeagueService } from '../src/lib/sync/gen/updraft/v1alpha1/league_pb';
 import { Feature } from '../src/lib/sync/gen/updraft/v1alpha1/meta_pb';
 import { expect, test } from './fixtures';
-import { EMAIL, mockServer, NAME, PASSWORD, SERVER } from './server';
+import { EMAIL, mockServer, NAME, PASSWORD, SERVER, socialFake } from './server';
 
 const CLUB = 'club1';
 
@@ -103,6 +103,33 @@ test('shows the club rankings and opens a shared flight read-only', async ({ pag
   expect(writes).toEqual([]);
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'load demo flights' })).toBeVisible();
+});
+
+test('a shared flight in the studio takes kudos and comments', async ({ page }) => {
+  const { fake, kudos, comments } = socialFake({});
+  await mockClubServer(page, undefined, { fake });
+  await page.goto('/');
+  await signIn(page);
+  await page.getByRole('link', { name: /^Club/ }).click();
+  await page.getByRole('button', { name: 'Flights' }).click();
+  await page
+    .getByRole('cell', { name: /^Ranked Pilot/ })
+    .getByRole('link')
+    .click();
+  await page.waitForURL(/\/studio\?.*club=club1&key=/);
+
+  const panel = page.getByRole('region', { name: 'Kudos and comments' });
+  await panel.getByRole('button', { name: 'Kudos for the flight of Ranked Pilot, 0' }).click();
+  await expect(panel.getByRole('button', { name: 'Kudos for the flight of Ranked Pilot, 1' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await expect.poll(() => kudos.size).toBe(1);
+
+  await panel.getByLabel('Write a comment').fill('Great flight');
+  await panel.getByRole('button', { name: 'Send' }).click();
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Great flight' })).toBeVisible();
+  expect(comments.map((c) => c.text)).toEqual(['Great flight']);
 });
 
 test('a totals pilot filters the flights and the menu marks the current page', async ({ page }) => {
