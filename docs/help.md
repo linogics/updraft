@@ -122,7 +122,7 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 ### Track and view
 
 - **Track** panel: colour by vario, altitude, height above ground, ground speed, glide ratio, phase, climb / transition or pilot. The value modes have a scale: tick **Auto scale** (2nd to 98th percentile of the visible flights) or type a min and max. Height above ground needs the ground heights and stays grey until they load. Glide ratio shows straight glides only, circling and climbs are grey. The colour legend sits in the top left corner of the 2D and 3D view. Hide it with **Colour legend** in the **Scene** panel. The export dialogs have a **Colour legend** checkbox. Also style (solid, outline, dashed, curtain, glow), width and smoothing.
-- **Scene** panel: the base map and terrain, pilot names, height exaggeration, sun lighting, thermal columns and labels, thermal overlay (thermals, skyways, season, time of day, opacity) and airspaces.
+- **Scene** panel: the base map and terrain, pilot names, height exaggeration, sun lighting, thermal columns and labels, wind arrows, thermal overlay (thermals, skyways, season, time of day, opacity) and airspaces.
 - The full screen button at the right end of the top bar hides the browser UI.
 
 The studio URL holds the flights and most view settings. Bookmark it to come back to the same view in this browser.
@@ -166,7 +166,7 @@ The "Climbs & glides" panel has two tabs:
 
 The **Min gain** and **Min climb** sliders hide weak thermals. The filter applies to the list, the map, the timeline and "Next thermal".
 
-The stats switch the transition altitudes between MSL and AGL. With AGL, the altitude chart plots the height above ground. The chart header switches the chart between altitude, height above ground (AGL), speed, vario, glide ratio, total energy and wind. The **Second axis** list adds a second value as a thin dashed line with its own axis on the right. AGL loads the ground heights and shows no line until they arrive. Total energy is the altitude plus speed squared over 2g. Wind shows the wind speed of the selected pilot at each thermal circle, joined by a line, with an arrow that points where the wind blows to. The hover lists all values of the selected pilot at the cursor time. The **Export** menu has **Save as PNG** (the visible window with axes) and **Save as CSV** (time and all values of the selected pilot, in your units). The chart keeps your choices in this browser. With MSL, the altitude view fills the ground under the selected pilot.
+The stats switch the transition altitudes between MSL and AGL. With AGL, the altitude chart plots the height above ground. The chart header switches the chart between altitude, height above ground (AGL), speed, vario, glide ratio, total energy and wind. The **Second axis** list adds a second value as a thin dashed line with its own axis on the right. AGL loads the ground heights and shows no line until they arrive. Total energy is the altitude plus speed squared over 2g. Wind shows the wind speed of the selected pilot at each thermal circle, joined by a line, with an arrow that points where the wind blows to. The **Wind arrows** switch in the Scene panel draws an arrow at each climb of the selected pilot in 2D and 3D. It points where the wind blows to. The length shows the speed, and 3D adds the speed in your units and the direction. The hover lists all values of the selected pilot at the cursor time. The **Export** menu has **Save as PNG** (the visible window with axes) and **Save as CSV** (time and all values of the selected pilot, in your units). The chart keeps your choices in this browser. With MSL, the altitude view fills the ground under the selected pilot.
 
 ### Efficiency
 
@@ -203,7 +203,7 @@ Open "XC Planner" in the navigation.
 - The Task panel also reads the QR code of an XCTrack task. **Paste QR text** takes the text that starts with `XCTSK:`. **Scan QR code** uses the camera of your device, or an image of the code with **Pick image**. The task replaces the route, and Undo reverts it.
 - The Glide panel shows where you can glide to. To set the start point, click the crosshair button, then click the map.
   1. Enter the start altitude (MSL). The height above ground follows.
-  2. Enter the glide ratio, the trim airspeed, the wind speed and the direction that the wind comes from.
+  2. Enter the glide ratio, the trim airspeed, the wind speed and the direction that the wind comes from. **Use wind of flight** fills the wind from a logbook flight you pick, using the average wind of its thermal circles.
   3. Enter a safety margin.
 
   The blue area is the ground that you reach with that margin above terrain. To fill the glide ratio and the airspeed, pick a glider from your logbook. The values come from the straight glides of that glider. You can still edit them. The Legs panel shows the height that you need at the start of each leg with these values, over flat ground.

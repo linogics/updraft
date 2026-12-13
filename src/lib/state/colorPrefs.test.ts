@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { parseColorPrefs } from './colorPrefs';
 
 describe('parseColorPrefs', () => {
+  it('hides wind arrows by default and keeps a stored choice', () => {
+    expect(parseColorPrefs(null).windArrows).toBe(false);
+    expect(parseColorPrefs({ windArrows: true }).windArrows).toBe(true);
+    expect(parseColorPrefs({ windArrows: 1 }).windArrows).toBe(false);
+  });
+
   it('defaults to a shown legend, fixed vario and auto for the rest', () => {
     const p = parseColorPrefs(null);
     expect(p.legend).toBe(true);

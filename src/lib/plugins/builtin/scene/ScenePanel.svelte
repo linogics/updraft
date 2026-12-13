@@ -51,6 +51,13 @@
     checked={colorPrefs.value.legend}
     onchange={(e) => colorPrefs.set({ legend: e.currentTarget.checked })}
   />
+  <label for="view-wind-arrows">{m.view_wind_arrows()}</label>
+  <input
+    id="view-wind-arrows"
+    type="checkbox"
+    checked={colorPrefs.value.windArrows}
+    onchange={(e) => colorPrefs.set({ windArrows: e.currentTarget.checked })}
+  />
   <label for="view-thermal-columns">{m.view_thermal_columns()}</label>
   <input
     id="view-thermal-columns"

@@ -1,13 +1,15 @@
 import * as Cesium from 'cesium';
 
+import { arrowTip, climbWinds } from '#lib/domain/climbWind';
 import type { ColorMode, TrackStyle } from '#lib/domain/scene';
 import { smoothPath } from '#lib/domain/smooth';
 import { indexAt, positionAt } from '#lib/domain/timeline';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
+import { windPoints } from '#lib/ui/chartValues';
 import { varioColor } from '#lib/ui/colors';
 import { colorRuns, trackColorAt } from '#lib/ui/trackColors';
 import type { Range } from '#lib/ui/trackScale';
-import { formatAlt, formatVario, type Units } from '#lib/ui/units';
+import { formatAlt, formatSpeed, formatVario, type Units } from '#lib/ui/units';
 
 /** Black or white text, whichever reads better on the label background. */
 function labelText(css: string): Cesium.Color {
@@ -307,13 +309,45 @@ export class FlightLayer {
   /**
    * Thermal columns and climb labels. Shown for the selected pilot only to limit clutter.
    * Each part has its own toggle, so either can be off while the other stays on.
+   * A wind arrow starts at the climb and points where the wind blows to, its length scales with the speed.
    */
-  renderThermals(show: boolean, units: Units, parts: { columns: boolean; labels: boolean }) {
+  renderThermals(show: boolean, units: Units, parts: { columns: boolean; labels: boolean; wind: boolean }) {
     for (const e of this.thermals) this.viewer.entities.remove(e);
     this.thermals = [];
-    if (!show || (!parts.columns && !parts.labels)) return;
+    if (!show || (!parts.columns && !parts.labels && !parts.wind)) return;
 
-    for (const th of this.loaded.climbs.thermals) {
+    const { thermals } = this.loaded.climbs;
+    for (const w of parts.wind ? climbWinds(thermals, this.loaded.flight.fixes, windPoints(this.loaded)) : []) {
+      const th = thermals[w.climb];
+      const alt = th.exitAlt;
+      const tip = arrowTip({ lat: th.centerLat, lon: th.centerLon }, w);
+      this.thermals.push(
+        this.viewer.entities.add({
+          position: this.cartesian(tip.lon, tip.lat, alt, new Cesium.Cartesian3()),
+          polyline: {
+            positions: [
+              this.cartesian(th.centerLon, th.centerLat, alt, new Cesium.Cartesian3()),
+              this.cartesian(tip.lon, tip.lat, alt, new Cesium.Cartesian3())
+            ],
+            width: 14,
+            material: new Cesium.PolylineArrowMaterialProperty(Cesium.Color.WHITE)
+          },
+          label: {
+            text: `${formatSpeed(w.speed, units)} ${Math.round(w.direction)}°`,
+            font: '12px sans-serif',
+            fillColor: Cesium.Color.WHITE,
+            showBackground: true,
+            backgroundColor: Cesium.Color.BLACK.withAlpha(0.6),
+            pixelOffset: new Cesium.Cartesian2(0, -14),
+            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 30_000)
+          }
+        })
+      );
+    }
+
+    if (!parts.columns && !parts.labels) return;
+
+    for (const th of thermals) {
       const mid = (th.entryAlt + th.exitAlt) / 2;
       // Hide the column while the pilot is circling in it, otherwise it blocks the chase camera.
       const outside = new Cesium.CallbackProperty(() => {

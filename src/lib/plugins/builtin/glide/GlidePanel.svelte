@@ -24,6 +24,17 @@
   let glider = $state('');
   let profile = $state<{ ld: number; speed: number; count: number } | null>(null);
   let run = 0;
+  let windId = $state('');
+  let windMissing = $state(false);
+  const tracked = $derived(summaries.filter((f) => f.fixCount > 0).toSorted((a, b) => b.startTime - a.startTime));
+
+  /** Fills the wind inputs from the average wind that the thermal circles of one logbook flight give. */
+  async function useFlightWind() {
+    const [flight] = await loadFlights([windId || tracked[0].id]).catch(() => []);
+    const avg = flight ? analyzeFlight(flight).wind.average : null;
+    windMissing = !avg;
+    if (avg) glide.set({ windSpeed: avg.speed, windFrom: Math.round(avg.direction) % 360 });
+  }
 
   /** Median glide of the glider's logbook flights, applied to the inputs when `apply` is set. */
   async function pick(name: string, apply: boolean) {
@@ -99,6 +110,22 @@
       {:else}
         {m.glide_no_data()}
       {/if}
+    </p>
+  {/if}
+
+  {#if tracked.length}
+    <label>
+      {m.glide_wind_flight()}
+      <select
+        value={windId || tracked[0].id}
+        onchange={(e) => ((windId = e.currentTarget.value), (windMissing = false))}
+      >
+        {#each tracked as f (f.id)}<option value={f.id}>{f.date} {f.pilot}</option>{/each}
+      </select>
+    </label>
+    <p class="muted">
+      <button type="button" onclick={useFlightWind}>{m.glide_use_flight_wind()}</button>
+      {#if windMissing}{m.glide_no_wind()}{/if}
     </p>
   {/if}
 
