@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { affected, classify, foehnDay, foehnToday, leeCells, loadFoehn, pairFor, PAIRS } from './foehn';
+import { affected, classify, foehnDay, foehnToday, leeCells, loadFoehn, pairFor, PAIRS, ridgeLat } from './foehn';
 
 describe('foehn', () => {
   it('finds the station pair for a place in the Alps', () => {
-    expect(pairFor({ lat: 46.8, lon: 8.2 })?.id).toBe('west');
-    expect(pairFor({ lat: 47.1, lon: 11.0 })?.id).toBe('east');
+    expect(pairFor({ lat: 46.0, lon: 7.0 })?.id).toBe('aosta');
+    expect(pairFor({ lat: 46.8, lon: 8.2 })?.id).toBe('gotthard');
+    expect(pairFor({ lat: 47.1, lon: 11.0 })?.id).toBe('brenner');
+    expect(pairFor({ lat: 47.0, lon: 12.7 })?.id).toBe('tauern');
+    expect(pairFor({ lat: 47.0, lon: 14.0 })?.id).toBe('carinthia');
     expect(pairFor({ lat: 52, lon: 8 })).toBeUndefined();
+    expect(pairFor({ lat: 47, lon: 16 })).toBeUndefined();
   });
 
   it('classifies the regime from pressure and ridge wind', () => {
@@ -21,11 +25,24 @@ describe('foehn', () => {
   });
 
   it('marks the lee side of the ridge as affected', () => {
-    const west = PAIRS[0];
-    expect(affected({ lat: 47, lon: 8.5 }, west, 'south')).toBe(true);
-    expect(affected({ lat: 46.2, lon: 8.5 }, west, 'south')).toBe(false);
-    expect(affected({ lat: 46.2, lon: 8.5 }, west, 'north')).toBe(true);
-    expect(affected({ lat: 47, lon: 8.5 }, west, 'none')).toBe(false);
+    const gotthard = PAIRS.find((p) => p.id === 'gotthard')!;
+    expect(affected({ lat: 47, lon: 8.5 }, gotthard, 'south')).toBe(true);
+    expect(affected({ lat: 46.2, lon: 8.5 }, gotthard, 'south')).toBe(false);
+    expect(affected({ lat: 46.2, lon: 8.5 }, gotthard, 'north')).toBe(true);
+    expect(affected({ lat: 47, lon: 8.5 }, gotthard, 'none')).toBe(false);
+    // Visp lies north of Monte Rosa but south of the Gotthard latitude.
+    expect(affected({ lat: 46.29, lon: 7.88 }, gotthard, 'south')).toBe(true);
+    // Domodossola lies south of the Simplon.
+    expect(affected({ lat: 46.12, lon: 8.29 }, gotthard, 'south')).toBe(false);
+    expect(affected({ lat: 46.12, lon: 8.29 }, gotthard, 'north')).toBe(true);
+  });
+
+  it('follows the ridge line between its points', () => {
+    expect(ridgeLat(11.51)).toBeCloseTo(47.0);
+    const mid = ridgeLat(8.3);
+    expect(mid).toBeGreaterThan(46.25);
+    expect(mid).toBeLessThan(46.56);
+    expect(ridgeLat(3)).toBeUndefined();
   });
 
   it('reads the three points of a pair', async () => {

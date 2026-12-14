@@ -7,7 +7,7 @@ interface Point {
 
 /** A station pair across the main Alpine ridge, with a ridge point for the 700 hPa wind. */
 export interface FoehnPair {
-  id: 'west' | 'east';
+  id: 'aosta' | 'gotthard' | 'brenner' | 'tauern' | 'carinthia';
   south: Point;
   north: Point;
   ridge: Point;
@@ -17,28 +17,93 @@ export interface FoehnPair {
 }
 
 export const PAIRS: readonly FoehnPair[] = [
+  // Aosta to Geneva, ridge at the Great St Bernard.
+  {
+    id: 'aosta',
+    south: { lat: 45.74, lon: 7.32 },
+    north: { lat: 46.2, lon: 6.14 },
+    ridge: { lat: 45.87, lon: 7.17 },
+    west: 6.5,
+    east: 7.6
+  },
   // Lugano to Zurich, ridge at the Gotthard.
   {
-    id: 'west',
+    id: 'gotthard',
     south: { lat: 46.0, lon: 8.96 },
     north: { lat: 47.38, lon: 8.54 },
     ridge: { lat: 46.56, lon: 8.57 },
-    west: 5.8,
+    west: 7.6,
     east: 10.2
   },
   // Bolzano to Innsbruck, ridge at the Brenner.
   {
-    id: 'east',
+    id: 'brenner',
     south: { lat: 46.5, lon: 11.35 },
     north: { lat: 47.27, lon: 11.39 },
     ridge: { lat: 47.0, lon: 11.51 },
     west: 10.2,
-    east: 14.0
+    east: 12.3
+  },
+  // Lienz to Zell am See, ridge at the Grossglockner.
+  {
+    id: 'tauern',
+    south: { lat: 46.83, lon: 12.77 },
+    north: { lat: 47.32, lon: 12.8 },
+    ridge: { lat: 47.07, lon: 12.69 },
+    west: 12.3,
+    east: 13.3
+  },
+  // Villach to Radstadt, ridge at the Radstaedter Tauern pass.
+  {
+    id: 'carinthia',
+    south: { lat: 46.61, lon: 13.85 },
+    north: { lat: 47.38, lon: 13.46 },
+    ridge: { lat: 47.25, lon: 13.56 },
+    west: 13.3,
+    east: 14.8
   }
 ];
 
-/** South and north edge of the Alps for this first version. */
-const ALPS_SOUTH = 45.6;
+/** The main Alpine ridge from Mont Blanc to the Niedere Tauern, west to east, as [lat, lon]. */
+const RIDGE: readonly (readonly [number, number])[] = [
+  [45.83, 6.5],
+  [45.83, 6.86], // Mont Blanc
+  [45.87, 7.17], // Great St Bernard
+  [45.98, 7.66], // Matterhorn
+  [45.94, 7.87], // Monte Rosa
+  [46.25, 8.03], // Simplon
+  [46.56, 8.57], // Gotthard
+  [46.56, 8.8], // Lukmanier
+  [46.5, 9.17], // San Bernardino
+  [46.51, 9.33], // Spluegen
+  [46.4, 9.69], // Maloja
+  [46.41, 10.02], // Bernina
+  [46.83, 10.51], // Reschen
+  [46.91, 11.1], // Timmelsjoch
+  [47.0, 11.51], // Brenner
+  [46.97, 11.73], // Hochfeiler
+  [47.07, 12.21], // Dreiherrnspitze
+  [47.07, 12.69], // Grossglockner
+  [47.01, 13.32], // Hochalmspitze
+  [47.25, 13.56], // Radstaedter Tauern
+  // Niedere Tauern, approximate.
+  [47.3, 14.0],
+  [47.35, 14.8]
+];
+
+/** Latitude of the main ridge at a longitude, undefined outside the line. */
+export function ridgeLat(lon: number): number | undefined {
+  for (let i = 1; i < RIDGE.length; i++) {
+    const [lat0, lon0] = RIDGE[i - 1];
+    const [lat1, lon1] = RIDGE[i];
+    if (lon >= lon0 && lon <= lon1) return lat0 + ((lon - lon0) / (lon1 - lon0)) * (lat1 - lat0);
+  }
+
+  return undefined;
+}
+
+/** South and north edge of the Alps. */
+const ALPS_SOUTH = 45.4;
 const ALPS_NORTH = 48.0;
 
 /** The station pair for a place, or undefined outside the Alps. */
@@ -82,12 +147,14 @@ export function classify(dp: number, speed: number, dir: number): Pick<FoehnHour
 }
 
 /**
- * True when a place is on the lee side of a foehn: north of the ridge for a south foehn.
- * shortcut: the ridge is a line of constant latitude per pair, use a ridge polygon when more regions come.
+ * True when a place is on the lee side of a foehn: north of the main ridge for a south foehn.
+ * shortcut: one ridge line, side valleys that cross it (Ticino north of the line) count by latitude only.
  */
-export const affected = (p: Point, pair: FoehnPair, regime: Regime) =>
-  pairFor(p) === pair &&
-  (regime === 'south' ? p.lat > pair.ridge.lat : regime === 'north' ? p.lat < pair.ridge.lat : false);
+export function affected(p: Point, pair: FoehnPair, regime: Regime) {
+  const ridge = ridgeLat(p.lon);
+  if (pairFor(p) !== pair || ridge === undefined) return false;
+  return regime === 'south' ? p.lat > ridge : regime === 'north' ? p.lat < ridge : false;
+}
 
 /** Hourly foehn values for a pair. The three points come in one request, kept for one hour. */
 export async function loadFoehn(pair: FoehnPair, options?: LoadOptions): Promise<FoehnHour[]> {
