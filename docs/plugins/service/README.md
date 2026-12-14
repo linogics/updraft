@@ -71,6 +71,8 @@ Each service has a generated reference page with its events, members and types.
 - [updraft/prefs@1](reference/updraft-prefs-1.md), provided on every page. It gives units, altitude reference, XC league and thermal switches.
 - [updraft/sync@1](reference/updraft-sync-1.md), provided on every page. It gives the sync status and a manual sync.
 - [updraft/terrain@1](reference/updraft-terrain-1.md), provided on every page. It gives ground heights in m MSL under points and along a straight line, from the open terrain tiles.
+- [updraft/airspace@1](reference/updraft-airspace-1.md), provided on every page. It gives the airspaces the user shows in a box, as plain polygons with floor and ceiling, and the height of a limit over the ground.
+- [updraft/glide@1](reference/updraft-glide-1.md), provided by the planner. It gives the inputs of the Glide panel and the glide ratio over the ground on a track, with the wind and the chosen glider.
 
 ## Example
 

@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { provideAirspaceService } from '#lib/airspace/airspaceService.svelte';
 import { provideFlightsService } from '#lib/data/flights';
 import { providePrefsService } from '#lib/data/prefs';
 import { provideSyncService } from '#lib/data/sync';
 import { provideTerrainService } from '#lib/map/terrainService';
+import { provideGlideService } from '#lib/plan/glideService.svelte';
 import { MapLayers, provideMapService } from '#lib/plan/mapService.svelte';
 import { providePlanService } from '#lib/plan/planService.svelte';
 import { providePlansService } from '#lib/plan/plansService.svelte';
@@ -13,8 +15,10 @@ import { provideStudioService } from '#lib/studio/studioService.svelte';
 
 import type { ServiceSchema } from './api';
 import {
+  airspaceSchema,
   analysisSchema,
   flightsSchema,
+  glideSchema,
   mapSchema,
   planSchema,
   plansSchema,
@@ -51,7 +55,9 @@ describe('core schemas match the services', () => {
     [flightsSchema, () => rawService(() => provideFlightsService())],
     [prefsSchema, () => rawService(() => providePrefsService())],
     [syncSchema, () => rawService(() => provideSyncService())],
-    [terrainSchema, () => rawService(() => provideTerrainService())]
+    [terrainSchema, () => rawService(() => provideTerrainService())],
+    [airspaceSchema, () => rawService(() => provideAirspaceService())],
+    [glideSchema, () => rawService(() => provideGlideService())]
   ];
 
   it.each(cases.map((c) => [c[0].name, ...c] as const))('%s', (_, schema, build) => {

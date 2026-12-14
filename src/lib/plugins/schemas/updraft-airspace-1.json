@@ -1,0 +1,131 @@
+{
+  "name": "updraft/airspace@1",
+  "description": "The airspaces the user shows: openAIP when a key is set and own OpenAir files. The app provides it on every page.",
+  "methods": {
+    "features": {
+      "description": "The shown airspaces that touch the box `[west, south, east, north]` in degrees, with the same class and floor filter as the map. Flight information regions are left out. It throws when a side of the box is more than 3 degrees. The promise rejects when the openAIP tiles cannot load.",
+      "access": "read",
+      "params": [
+        {
+          "name": "bbox",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Airspace"
+          }
+        }
+      }
+    },
+    "height": {
+      "description": "Height in m MSL of a limit over ground that is `ground` m MSL. Flight levels use the standard pressure of 1013.25 hPa.",
+      "access": "read",
+      "params": [
+        {
+          "name": "limit",
+          "schema": {
+            "$ref": "#/$defs/AirspaceLimit"
+          }
+        },
+        {
+          "name": "ground",
+          "schema": {
+            "type": "number"
+          }
+        }
+      ],
+      "returns": {
+        "type": "number"
+      }
+    }
+  },
+  "events": {
+    "change": {
+      "description": "The user changed which airspaces are shown, the openAIP key, or the own OpenAir files."
+    }
+  },
+  "$defs": {
+    "Airspace": {
+      "description": "One airspace.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name as the source gives it."
+        },
+        "class": {
+          "type": "string",
+          "description": "ICAO class `A` to `G`, or `other`."
+        },
+        "color": {
+          "type": "string",
+          "description": "CSS colour the app draws it in."
+        },
+        "lower": {
+          "$ref": "#/$defs/AirspaceLimit",
+          "description": "Floor."
+        },
+        "upper": {
+          "$ref": "#/$defs/AirspaceLimit",
+          "description": "Ceiling."
+        },
+        "polygons": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "description": "Polygons as rings of `[lon, lat]`. The first ring of a polygon is its outline, the others are holes."
+        }
+      },
+      "required": [
+        "name",
+        "class",
+        "color",
+        "lower",
+        "upper",
+        "polygons"
+      ]
+    },
+    "AirspaceLimit": {
+      "description": "A height limit of an airspace.",
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "description": "Metres. Above the ground for `GND`, above sea level for `MSL`, pressure altitude for `STD`."
+        },
+        "ref": {
+          "type": "string",
+          "enum": [
+            "GND",
+            "MSL",
+            "STD"
+          ],
+          "description": "`'GND'`, `'MSL'` or `'STD'` (a flight level)."
+        }
+      },
+      "required": [
+        "value",
+        "ref"
+      ]
+    }
+  }
+}
