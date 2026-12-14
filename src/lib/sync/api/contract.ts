@@ -1199,10 +1199,6 @@ export function contractSuite(env: ContractEnv) {
           }, 30_000);
           expect(shared).toMatchObject({ key, actor: { id: other }, read: false, hasTrack: false });
 
-          const tracked = await share(id, { hasTrack: true });
-          await eventually(async () => {
-            expect((await notes(id)).items.find((x) => x.key === tracked)).toMatchObject({ hasTrack: true });
-          }, 30_000);
           expect((await notes(id, env.token2)).items).toEqual([]);
 
           await as().social.addComment({ clubId: id, key, text: 'nice' });
@@ -1221,6 +1217,16 @@ export function contractSuite(env: ContractEnv) {
           const after = await notes(id, env.token2);
           expect(after.unread).toBeLessThanOrEqual(before.unread - before.items.length);
           expect(after.items.every((x) => x.read)).toBe(true);
+        });
+
+        it('flags a notice whose flight has a track', async (ctx) => {
+          needTwo(ctx, Feature.NOTIFICATIONS);
+
+          const { id } = await club();
+          const key = await share(id, { hasTrack: true });
+          await eventually(async () => {
+            expect((await notes(id)).items.find((x) => x.key === key)).toMatchObject({ hasTrack: true });
+          }, 30_000);
         });
 
         it('sends a mention instead of a comment notice and drops ids outside the club', async (ctx) => {
