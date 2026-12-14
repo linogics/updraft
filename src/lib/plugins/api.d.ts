@@ -830,6 +830,89 @@ export interface PlanService {
   setLeague(id: string): void;
 }
 
+/** Events of `MapService.on`. */
+export type MapEvent =
+  /** The map moved, zoomed or changed size. Positions from `project` changed. */
+  | 'view'
+  /** The user clicked the map. Read the place with `lastClick`. The planner also handles the click as usual. */
+  | 'click'
+  /** The pointer moved over the map or left it. Read the place with `pointer`. */
+  | 'move';
+
+/** A GeoJSON geometry. Coordinates are `[lon, lat]` like in GeoJSON. */
+export interface MapGeometry {
+  /** The geometry type. */
+  type: 'Point' | 'MultiPoint' | 'LineString' | 'MultiLineString' | 'Polygon' | 'MultiPolygon';
+  /** The coordinates, nested as GeoJSON says for the type. */
+  coordinates: number[] | number[][] | number[][][] | number[][][][];
+}
+
+/** A GeoJSON feature. */
+export interface MapFeature {
+  /** Always `'Feature'`. */
+  type: 'Feature';
+  /** The shape. */
+  geometry: MapGeometry;
+}
+
+/** GeoJSON data for a map layer: a feature or a feature collection. */
+export interface MapData {
+  /** `'Feature'` or `'FeatureCollection'`. */
+  type: 'Feature' | 'FeatureCollection';
+  /** The shape of a feature. */
+  geometry?: MapGeometry;
+  /** The features of a collection. */
+  features?: MapFeature[];
+}
+
+/** How a layer looks. Lines and polygon outlines use `color`, `width`, `opacity` and `dash`. Polygons are filled when `fill` is set. Points are circles. */
+export interface MapLayerStyle {
+  /** CSS colour of lines, outlines and points. Default `#ffd400`. */
+  color?: string;
+  /** Line width in px, 0 to 20. Default 2. */
+  width?: number;
+  /** Opacity of lines and points, 0 to 1. Default 1. */
+  opacity?: number;
+  /** Dash pattern in line widths, for example `[2, 2]`. */
+  dash?: number[];
+  /** CSS colour of the polygon fill. No fill without it. */
+  fill?: string;
+  /** Opacity of the fill, 0 to 1. Default 0.2. */
+  fillOpacity?: number;
+  /** Radius of points in px, 1 to 30. Default 4. */
+  radius?: number;
+}
+
+/**
+ * Service `updraft/map@1`. The 2D map of the planner. The planner provides it while it is open. The studio does not.
+ * Layers are drawn under the route. Each plugin has its own layer ids, and its layers go away when it unmounts.
+ */
+export interface MapService {
+  /**
+   * Calls `fn` after the named event fires, at most once per animation frame. `fn` gets no payload. Read the
+   * current values through the functions of this service. It does not fire for the state at the time you
+   * subscribe, so draw once yourself. Returns a function that stops the subscription. Inside a plugin, every
+   * subscription made through a service from `ctx.use` also stops when the plugin unmounts. An unknown event
+   * throws `Unknown event "x" of updraft/map@1.`.
+   */
+  on(event: MapEvent, fn: () => void): () => void;
+  /**
+   * Adds the layer `id` or replaces its data and style. It throws when `id` is not 1 to 80 characters or when
+   * `data` is not a GeoJSON feature or feature collection. Layers set before the map loads appear when it is ready.
+   */
+  setLayer(id: string, data: MapData, style?: MapLayerStyle): void;
+  /** Removes the layer `id`. An unknown id does nothing. */
+  removeLayer(id: string): void;
+  /** Pixel position on the map of a place. `x` and `y` count from the top left corner of the map. Null until the map loads. */
+  project(at: { lat: number; lon: number }): { x: number; y: number } | null;
+  /** The place at a pixel position of the map. Null until the map loads. */
+  unproject(at: { x: number; y: number }): { lat: number; lon: number } | null;
+  /** The place of the last click on the map. Null before the first click. */
+  lastClick(): { lat: number; lon: number } | null;
+  /** The place under the pointer. Null when the pointer is not over the map. */
+  pointer(): { lat: number; lon: number } | null;
+}
+
 /** Events of `PlansService.on`. */
 export type PlansEvent =
   /** Saved plans were added, changed or removed. */

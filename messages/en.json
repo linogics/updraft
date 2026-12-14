@@ -1148,5 +1148,15 @@
   "gliders_stat_best_xc": "best XC",
   "gliders_no_polar": "No polar",
   "gliders_edit_aria": "Edit {name}",
-  "gliders_delete_aria": "Delete {name}"
+  "gliders_delete_aria": "Delete {name}",
+  "fai_title": "FAI triangle",
+  "fai_switch": "FAI triangle",
+  "fai_short": "under 28 %",
+  "fai_valid": "Valid FAI triangle, {distance}",
+  "fai_invalid": "Not an FAI triangle: every side needs 28 % of the total.",
+  "fai_hint": "Place three points or suggest a triangle.",
+  "fai_suggest_title": "Suggest a triangle",
+  "fai_size": "Total distance ({unit})",
+  "fai_direction": "Direction (degrees)",
+  "fai_suggest": "Suggest"
 }

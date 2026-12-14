@@ -1,6 +1,7 @@
 import type { ServiceSchema } from './api';
 import analysis from './schemas/updraft-flight-analysis-1.json';
 import flights from './schemas/updraft-flights-1.json';
+import map from './schemas/updraft-map-1.json';
 import plan from './schemas/updraft-plan-1.json';
 import plans from './schemas/updraft-plans-1.json';
 import prefs from './schemas/updraft-prefs-1.json';
@@ -11,6 +12,7 @@ import sync from './schemas/updraft-sync-1.json';
 export const studioSchema = studio as unknown as ServiceSchema;
 export const analysisSchema = analysis as unknown as ServiceSchema;
 export const planSchema = plan as unknown as ServiceSchema;
+export const mapSchema = map as unknown as ServiceSchema;
 export const plansSchema = plans as unknown as ServiceSchema;
 export const flightsSchema = flights as unknown as ServiceSchema;
 export const prefsSchema = prefs as unknown as ServiceSchema;
@@ -21,6 +23,7 @@ export const coreSchemas: readonly ServiceSchema[] = [
   studioSchema,
   analysisSchema,
   planSchema,
+  mapSchema,
   plansSchema,
   flightsSchema,
   prefsSchema,

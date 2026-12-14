@@ -129,7 +129,7 @@ A plugin with `'plan'` in `hosts` shows in the XC planner (`/plan`) after the bu
 `ctx` has the same shape, with these differences:
 
 - Events come from the planner service `updraft/plan@1`, see [its reference](../service/reference/updraft-plan-1.md).
-- `overlay` covers the map.
+- `overlay` covers the map. To draw places on the map, use `updraft/map@1`, see [its reference](../service/reference/updraft-map-1.md). The bundled FAI triangle panel uses only `updraft/plan@1` and `updraft/map@1`.
 - `need(kind)` throws `need is not available in the planner.`.
 - The planner does not provide the studio services (`updraft/studio@1`, `updraft/flight-analysis@1`). A plugin that lists both hosts must not require them, or must check the host first.
 
