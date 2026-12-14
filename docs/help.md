@@ -354,7 +354,7 @@ Airspaces need a free key from [openaip.net](https://www.openaip.net). Enter the
 Airspace limits in 3D follow the data:
 
 - AGL limits follow the terrain. The terrain comes from coarse height tiles, so the volume edge can differ from the real ground by some metres.
-- Flight levels use the air pressure (QNH) of the selected flight at the time of the flight. The Airspace panel shows the QNH. If the pressure cannot be loaded, the standard pressure of 1013 hPa applies. The planner always uses the standard pressure.
+- Flight levels use the air pressure (QNH) of the selected flight at the time of the flight. The Airspace panel shows the QNH. If the pressure cannot be loaded, the standard pressure of 1013 hPa applies. The route profile in the planner uses the forecast pressure for now at the middle of the route and shows it under the chart. The other planner views use the standard pressure.
 - FIR and UIR are not shown.
 
 The altitude chart shows the airspaces that the selected pilot flies through, only in the altitude view. Each box spans the floor to the ceiling over the time inside the airspace. In the AGL view, the limits are drawn as height above ground. The hover lists the airspaces at the cursor time. The chart uses the same classes, floor filter and key as the 3D view. Own airspace files show in the chart in their file colour, also without a key.

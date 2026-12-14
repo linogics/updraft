@@ -50,6 +50,18 @@ describe('updraft/airspace@1', () => {
     expect(a.height(f.lower, 700)).toBe(700);
   });
 
+  it('puts flight levels lower on a low pressure day', () => {
+    provideAirspaceService();
+    const a = services.use<AirspaceService>(AIRSPACE_SERVICE);
+    const fl = { ref: 'STD', value: 3048 } as const;
+    const std = a.height(fl, 0);
+    expect(a.height(fl, 0, 1013.25)).toBeCloseTo(std);
+    expect(a.height(fl, 0, 990)).toBeLessThan(std - 150);
+    // Out of range falls back to the standard pressure, the schema refuses NaN.
+    expect(a.height(fl, 0, 500)).toBeCloseTo(std);
+    expect(() => a.height(fl, 0, NaN)).toThrow('qnh');
+  });
+
   it('refuses boxes that are wrong or too big', async () => {
     provideAirspaceService();
     const a = services.use<AirspaceService>(AIRSPACE_SERVICE);

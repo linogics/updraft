@@ -27,7 +27,7 @@
       }
     },
     "height": {
-      "description": "Height in m MSL of a limit over ground that is `ground` m MSL. Flight levels use the standard pressure of 1013.25 hPa.",
+      "description": "Height in m MSL of a limit over ground that is `ground` m MSL. Flight levels use `qnh`, the sea level pressure in hPa. Without it, or outside 900 to 1100 hPa, they use the standard pressure of 1013.25 hPa.",
       "access": "read",
       "params": [
         {
@@ -38,6 +38,13 @@
         },
         {
           "name": "ground",
+          "schema": {
+            "type": "number"
+          }
+        },
+        {
+          "name": "qnh",
+          "optional": true,
           "schema": {
             "type": "number"
           }

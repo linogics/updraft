@@ -1183,6 +1183,8 @@
   "profile_chart": "Side view of the route: terrain, airspace, glide line and legal ceiling",
   "profile_glide": "Glide",
   "profile_legal": "Max legal altitude",
+  "profile_qnh": "QNH {hpa} hPa",
+  "profile_qnh_standard": "QNH 1013 hPa, standard",
   "profile_leg": "Leg {n}",
   "profile_arrival": "arrives {height} above ground",
   "profile_unflyable": "cannot be flown against the wind",

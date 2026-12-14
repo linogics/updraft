@@ -1183,6 +1183,8 @@
   "profile_chart": "Vue de côté de la route : relief, espace aérien, ligne de plané et plafond légal",
   "profile_glide": "Plané",
   "profile_legal": "Altitude max. légale",
+  "profile_qnh": "QNH {hpa} hPa",
+  "profile_qnh_standard": "QNH 1013 hPa, standard",
   "profile_leg": "Segment {n}",
   "profile_arrival": "arrive à {height} sol",
   "profile_unflyable": "impossible contre le vent",

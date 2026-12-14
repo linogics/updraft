@@ -18,7 +18,7 @@ Methods marked `write` change state, the others only read.
 | Member | Access | Description |
 | --- | --- | --- |
 | `features(bbox: readonly number[]): Promise<Airspace[]>` | read | The shown airspaces that touch the box `[west, south, east, north]` in degrees, with the same class and floor filter as the map. Flight information regions are left out. It throws when a side of the box is more than 3 degrees. The promise rejects when the openAIP tiles cannot load. |
-| `height(limit: AirspaceLimit, ground: number): number` | read | Height in m MSL of a limit over ground that is `ground` m MSL. Flight levels use the standard pressure of 1013.25 hPa. |
+| `height(limit: AirspaceLimit, ground: number, qnh?: number): number` | read | Height in m MSL of a limit over ground that is `ground` m MSL. Flight levels use `qnh`, the sea level pressure in hPa. Without it, or outside 900 to 1100 hPa, they use the standard pressure of 1013.25 hPa. |
 
 ## Types
 

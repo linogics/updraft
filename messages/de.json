@@ -1183,6 +1183,8 @@
   "profile_chart": "Seitenansicht der Route: Gelände, Luftraum, Gleitlinie und erlaubte Höhe",
   "profile_glide": "Gleitpfad",
   "profile_legal": "Max. erlaubte Höhe",
+  "profile_qnh": "QNH {hpa} hPa",
+  "profile_qnh_standard": "QNH 1013 hPa, Standard",
   "profile_leg": "Abschnitt {n}",
   "profile_arrival": "kommt {height} über Grund an",
   "profile_unflyable": "gegen den Wind nicht fliegbar",
