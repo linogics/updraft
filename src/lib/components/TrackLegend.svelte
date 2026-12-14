@@ -27,7 +27,9 @@
         {#each legend.labels as label, i (i)}<span>{label}</span>{/each}
       </div>
     {:else}
-      <ul>
+      <!-- Focusable so the keyboard can scroll a long pilot list. -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <ul tabindex="0" aria-label={legend.title}>
         {#each legend.items as item, i (i)}
           <li><i style:background={item.color}></i>{item.label}</li>
         {/each}
@@ -65,6 +67,9 @@
     margin: var(--space-1) 0 0;
     padding: 0;
     list-style: none;
+    max-height: 40vh;
+    overflow-y: auto;
+    pointer-events: auto;
   }
   li {
     display: flex;

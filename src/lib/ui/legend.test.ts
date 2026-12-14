@@ -37,6 +37,15 @@ describe('legendOf', () => {
   });
 });
 
+describe('legendOf pilots', () => {
+  it('lists every pilot', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ color: '#111111', source: { pilot: `P${i}` } }));
+    const l = legendOf('pilot', null, many, UNIT_PRESETS.metric);
+    expect(l).toMatchObject({ kind: 'swatches' });
+    expect(l && l.kind === 'swatches' && l.items).toHaveLength(12);
+  });
+});
+
 describe('scaleUnit', () => {
   it('converts between SI and the display unit', () => {
     const s = scaleUnit('altitude', UNIT_PRESETS.imperial);

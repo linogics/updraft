@@ -511,7 +511,7 @@
 
   let menu: HTMLDetailsElement;
 
-  /** The visible window as drawn on the canvas (axes and pilot colours included), on a dark background. */
+  /** The visible window as drawn on the canvas (axes and pilot colours included), on the theme surface colour. */
   function savePng() {
     menu.open = false;
     const src = plot?.ctx.canvas;
@@ -521,7 +521,7 @@
     out.width = src.width;
     out.height = src.height;
     const ctx = out.getContext('2d')!;
-    ctx.fillStyle = '#14161b';
+    ctx.fillStyle = getComputedStyle(container).getPropertyValue('--surface').trim() || '#161617';
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.drawImage(src, 0, 0);
     out.toBlob(
