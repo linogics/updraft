@@ -6,9 +6,6 @@
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatDateTime } from '#lib/ui/format';
 
-  /** Tells whether a flight of the club shown has a track. Other clubs are not known, their links open the club page. */
-  let { hasTrack = () => false }: { hasTrack?: (clubId: string, key: string) => boolean } = $props();
-
   let open = $state(false);
   let items = $state.raw<SocialNotification[]>([]);
   let next = $state('');
@@ -81,7 +78,7 @@
       <ul>
         {#each items as n (n.id)}
           <li class:unread={!n.read}>
-            <a href={notificationHref(n, hasTrack(n.clubId, n.key))} onclick={() => (open = false)}>
+            <a href={notificationHref(n, n.hasTrack)} onclick={() => (open = false)}>
               {notificationText(n.kind, n.actor, n.commentId)}
             </a>
             <span class="muted">{formatDateTime(n.time.getTime())}</span>

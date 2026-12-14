@@ -1023,9 +1023,9 @@ export function contractSuite(env: ContractEnv) {
 
       describe('social', () => {
         /** Shares a flight of the second account with the club. Returns its club key. */
-        async function share(clubId: string) {
+        async function share(clubId: string, data: Record<string, unknown> = {}) {
           const id = newId();
-          await put(id, { clubs: [clubId], club: { tag: id } }, {}, undefined, env.token2);
+          await put(id, { ...data, clubs: [clubId], club: { tag: id } }, {}, undefined, env.token2);
           return (await feed(clubId)).items.find((f) => summaryOf(f).tag === id)?.key ?? '';
         }
 
@@ -1197,7 +1197,12 @@ export function contractSuite(env: ContractEnv) {
             expect(n).toBeDefined();
             return n!;
           }, 30_000);
-          expect(shared).toMatchObject({ key, actor: { id: other }, read: false });
+          expect(shared).toMatchObject({ key, actor: { id: other }, read: false, hasTrack: false });
+
+          const tracked = await share(id, { hasTrack: true });
+          await eventually(async () => {
+            expect((await notes(id)).items.find((x) => x.key === tracked)).toMatchObject({ hasTrack: true });
+          }, 30_000);
           expect((await notes(id, env.token2)).items).toEqual([]);
 
           await as().social.addComment({ clubId: id, key, text: 'nice' });
