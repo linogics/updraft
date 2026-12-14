@@ -451,6 +451,13 @@ export declare type Notification = Message<"updraft.v1alpha1.Notification"> & {
    * @generated from field: string comment_id = 8;
    */
   commentId: string;
+
+  /**
+   * The flight of `key` has a track, so the app can open it in the studio. False without a key.
+   *
+   * @generated from field: bool has_track = 9;
+   */
+  hasTrack: boolean;
 };
 
 /**

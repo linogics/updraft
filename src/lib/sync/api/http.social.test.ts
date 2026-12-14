@@ -64,7 +64,15 @@ const handle = withFake(kit, {
             createTime: timestampFromDate(at),
             read: false
           },
-          { id: 'n3', kind: NotificationKind.KUDOS, clubId: 'c1', key: 'k1', commentId: 'x1', read: true }
+          {
+            id: 'n3',
+            kind: NotificationKind.KUDOS,
+            clubId: 'c1',
+            key: 'k1',
+            commentId: 'x1',
+            read: true,
+            hasTrack: true
+          }
         ],
         nextPageToken: req.pageToken ? '' : 'p2',
         unreadCount: 3
@@ -128,7 +136,17 @@ describe('SyncApi social', () => {
 
     expect(page).toEqual({
       items: [
-        { id: 'n2', kind: 'mention', clubId: 'c1', key: 'k1', commentId: '', actor: 'Ben', time: at, read: false },
+        {
+          id: 'n2',
+          kind: 'mention',
+          clubId: 'c1',
+          key: 'k1',
+          commentId: '',
+          actor: 'Ben',
+          time: at,
+          read: false,
+          hasTrack: false
+        },
         {
           id: 'n3',
           kind: 'kudos',
@@ -137,7 +155,8 @@ describe('SyncApi social', () => {
           commentId: 'x1',
           actor: '',
           time: new Date(0),
-          read: true
+          read: true,
+          hasTrack: true
         }
       ],
       next: 'p2',

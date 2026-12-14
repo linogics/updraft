@@ -161,6 +161,7 @@ describe('notifications', () => {
       body: notificationText('comment', 'Ben'),
       url: '/club?club=c+1&flight=k1'
     });
+    expect(pushNotification({ ...json, hasTrack: true })?.url).toBe('/studio?club=c+1&key=k1');
     expect(pushNotification({ ...json, kind: 'NOTIFICATION_KIND_APPLICATION' })?.url).toBe(
       '/club?club=c+1&view=manage'
     );

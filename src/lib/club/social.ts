@@ -153,7 +153,7 @@ export function pushNotification(
       title: 'updraft',
       body: notificationText(kind, n.actor?.name ?? '', '', locale),
       tag: n.id,
-      url: notificationHref({ kind, clubId: n.clubId, key: n.key })
+      url: notificationHref({ kind, clubId: n.clubId, key: n.key }, n.hasTrack)
     };
   } catch {
     return null;

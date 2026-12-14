@@ -161,6 +161,8 @@ export interface SocialNotification {
   actor: string;
   time: Date;
   read: boolean;
+  /** The flight of `key` has a track. */
+  hasTrack: boolean;
 }
 export interface CommentPage {
   items: ClubComment[];
@@ -755,7 +757,8 @@ export class SyncApi {
                   commentId: n.commentId,
                   actor: n.actor?.name ?? '',
                   time: n.createTime ? timestampDate(n.createTime) : new Date(0),
-                  read: n.read
+                  read: n.read,
+                  hasTrack: n.hasTrack
                 }
               ]
             : [];

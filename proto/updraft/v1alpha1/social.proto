@@ -194,6 +194,8 @@ message Notification {
   bool read = 7;
   // The comment, for a KUDOS on a comment. Empty for a KUDOS on the flight.
   string comment_id = 8;
+  // The flight of `key` has a track, so the app can open it in the studio. False without a key.
+  bool has_track = 9;
 }
 
 message ListNotificationsRequest {
