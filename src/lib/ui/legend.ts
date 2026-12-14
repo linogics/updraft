@@ -79,7 +79,7 @@ export function formatValue(mode: ValueMode, v: number, u: Units): string {
 
 const GRADIENT_STOPS = 8;
 
-/** What the legend of a mode shows, null when a value mode has no range yet. Pilots are capped to keep the box small. */
+/** What the legend of a mode shows, null when a value mode has no range yet. */
 export function legendOf(
   mode: ColorMode,
   range: Range | null,
@@ -102,7 +102,7 @@ export function legendOf(
     return {
       kind: 'swatches',
       title,
-      items: flights.slice(0, 8).map((f) => ({ color: f.color, label: f.source.pilot }))
+      items: flights.map((f) => ({ color: f.color, label: f.source.pilot }))
     };
   }
 
