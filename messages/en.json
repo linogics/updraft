@@ -223,6 +223,7 @@
   "club_leave": "Leave club",
   "club_leave_confirm": "Leave {club}? Your shared flights disappear from the club feed. You can join again with an invite.",
   "club_leave_owner": "As the owner, hand the club off to another member before you leave.",
+  "club_owner_first": "You own a club. Hand it off to another member or delete it first.",
   "club_delete": "Delete club",
   "club_delete_confirm": "Delete {club} for all members? This cannot be undone.",
   "club_action_error": "Could not complete the action: {error}",

@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
 
   import { PENDING_JOIN } from '#lib/club';
+  import { ownerFirst } from '#lib/club/errors';
   import NotificationSettings from '#lib/components/social/NotificationSettings.svelte';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
@@ -71,7 +72,7 @@
       accountNote = (await run()) ?? '';
     } catch (err) {
       accountError = true;
-      accountNote = err instanceof Error ? err.message : String(err);
+      accountNote = ownerFirst(err) ?? (err instanceof Error ? err.message : String(err));
     }
   }
 

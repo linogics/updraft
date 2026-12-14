@@ -18,6 +18,8 @@
 //   CURSOR_EXPIRED and domain updraft. That is a bad cursor, one the server never handed out, or one older
 //   than the deletes it still keeps. The client then pulls again from the start and drops each item it got from
 //   the server that the full pull does not list and that it did not change meanwhile.
+// - A call a club owner must not make before handing the club off (LeaveClub, DeleteAccount) answers
+//   FAILED_PRECONDITION with a google.rpc.ErrorInfo of reason CLUB_OWNER and domain updraft.
 // - Rate limits answer RESOURCE_EXHAUSTED with a google.rpc.RetryInfo detail. Account limits answer
 //   RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure detail.
 // - OAuth sign in uses two plain HTTP routes, because a browser redirect cannot be an RPC:

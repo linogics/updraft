@@ -1,6 +1,12 @@
 import type { Duration } from '@bufbuild/protobuf/wkt';
 
-export { CURSOR_EXPIRED, ErrorInfoSchema, QuotaFailureSchema, RetryInfoSchema } from '@linogics/updraft-kit/details';
+export {
+  CLUB_OWNER,
+  CURSOR_EXPIRED,
+  ErrorInfoSchema,
+  QuotaFailureSchema,
+  RetryInfoSchema
+} from '@linogics/updraft-kit/details';
 
 /** The wait in ms that a RetryInfo detail asks for, or null without one. */
 export function retryDelayMs(details: { retryDelay?: Duration }[]): number | null {

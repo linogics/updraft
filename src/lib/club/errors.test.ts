@@ -2,7 +2,8 @@ import { Code } from '@connectrpc/connect';
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../sync/api/http';
-import { clubError } from './errors';
+import { CLUB_OWNER } from '../sync/api/retry';
+import { clubError, ownerFirst } from './errors';
 
 describe('clubError', () => {
   it('turns the codes a club call answers into readable text', () => {
@@ -18,5 +19,14 @@ describe('clubError', () => {
     expect(clubError(new ApiError('boom', Code.Internal))).toContain('boom');
     expect(clubError(new Error('offline'))).toContain('offline');
     expect(clubError('x')).toContain('x');
+  });
+
+  it('asks a club owner to hand the club off first', () => {
+    const owner = new ApiError('raw', Code.FailedPrecondition, CLUB_OWNER);
+    expect(ownerFirst(owner)).toBeTruthy();
+    expect(clubError(owner)).toBe(ownerFirst(owner));
+    expect(clubError(owner)).not.toBe(clubError(new ApiError('raw', Code.FailedPrecondition)));
+    expect(ownerFirst(new ApiError('raw', Code.FailedPrecondition))).toBeNull();
+    expect(ownerFirst(new Error('x'))).toBeNull();
   });
 });

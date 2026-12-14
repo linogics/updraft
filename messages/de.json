@@ -223,6 +223,7 @@
   "club_leave": "Club verlassen",
   "club_leave_confirm": "{club} verlassen? Deine geteilten Flüge verschwinden aus dem Club-Feed. Mit einer Einladung kannst du wieder beitreten.",
   "club_leave_owner": "Als Besitzer musst du den Club vor dem Verlassen an ein anderes Mitglied übergeben.",
+  "club_owner_first": "Du bist Besitzer eines Clubs. Übergib ihn zuerst an ein anderes Mitglied oder lösche ihn.",
   "club_delete": "Club löschen",
   "club_delete_confirm": "{club} für alle Mitglieder löschen? Das lässt sich nicht rückgängig machen.",
   "club_action_error": "Die Aktion ist fehlgeschlagen: {error}",
