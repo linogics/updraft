@@ -119,7 +119,13 @@
 
   $effect(() => () => map.removeLayer('lee'));
 
-  const PAIR = { west: () => m.foehn_pair_west(), east: () => m.foehn_pair_east() };
+  const PAIR = {
+    aosta: () => m.foehn_pair_aosta(),
+    gotthard: () => m.foehn_pair_gotthard(),
+    brenner: () => m.foehn_pair_brenner(),
+    tauern: () => m.foehn_pair_tauern(),
+    carinthia: () => m.foehn_pair_carinthia()
+  };
 
   const speed = (v: number) => (Number.isFinite(v) ? formatSpeed(v, units) : '-');
   const hpa = (v: number) => (Number.isFinite(v) ? `${v > 0 ? '+' : ''}${v.toFixed(1)} hPa` : '-');
