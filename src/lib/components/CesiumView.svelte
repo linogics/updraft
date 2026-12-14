@@ -10,6 +10,7 @@
   import { CameraController, viewFromCamera } from '#lib/cesium/cameraModes';
   import { beginCapture, captureFrame } from '#lib/cesium/capture';
   import { FlightLayer } from '#lib/cesium/flightLayer';
+  import { attachMeasure3d } from '#lib/cesium/measureLayer.svelte';
   import { TagLayer } from '#lib/cesium/tagLayer';
   import { TaskLayer } from '#lib/cesium/taskLayer';
   import { ThermalLayer } from '#lib/cesium/thermalLayer';
@@ -23,6 +24,7 @@
   import { fallbackColors } from '#lib/gliders/wingModel';
   import { m } from '#lib/paraglide/messages';
   import { colorPrefs } from '#lib/state/colorPrefs.svelte';
+  import { measure } from '#lib/state/measure.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { thermalPrefs } from '#lib/state/thermalPrefs.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
@@ -44,6 +46,7 @@
   let tagLayer: TagLayer | undefined = $state.raw();
   let airspaceLayer: AirspaceLayer | undefined = $state.raw();
   let thermalLayer: ThermalLayer | undefined = $state.raw();
+  let detachMeasure: (() => void) | undefined;
 
   /** Loads a terrain source and re-aligns every track so takeoff sits on the ground. */
   let terrainRequest = 0;
@@ -105,6 +108,7 @@
       tagLayer = new TagLayer(v);
       airspaceLayer = new AirspaceLayer(v);
       thermalLayer = new ThermalLayer(v);
+      detachMeasure = attachMeasure3d(v, measure, () => studio.exaggeration);
 
       v.scene.preRender.addEventListener(() => {
         const sel = studio.selected;
@@ -154,6 +158,7 @@
       tagLayer?.destroy();
       airspaceLayer?.destroy();
       thermalLayer?.destroy();
+      detachMeasure?.();
       if (viewer && !viewer.isDestroyed()) viewer.destroy();
     };
   });

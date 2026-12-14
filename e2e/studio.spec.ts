@@ -612,3 +612,18 @@ test('the wing model loads in the 3D scene without a page error', async ({ page 
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Show wing' })).toBeChecked({ timeout: 30_000 });
 });
+
+test('the measure tool takes the pilot position with its flight height', async ({ page }) => {
+  await openDemoStudio(page);
+  await showOnly2D(page);
+  await page.getByRole('button', { name: 'Measure', exact: true }).click();
+  const card = page.getByRole('region', { name: 'Measure' });
+  await card.getByRole('button', { name: 'Add pilot position' }).click();
+  await expect(card.getByLabel(/^Height of point 1/)).not.toHaveValue('');
+
+  await page.locator('.maplibregl-canvas').click({ position: { x: 40, y: 40 } });
+  await expect(page.getByRole('button', { name: /^Measure point \d+$/ })).toHaveCount(2);
+  await expect(card.getByRole('row', { name: /^1-2/ })).toBeVisible();
+  await page.keyboard.press('m');
+  await expect(card).toBeHidden();
+});

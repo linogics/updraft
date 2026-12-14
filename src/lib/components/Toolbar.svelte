@@ -5,6 +5,7 @@
   import type { StudioState } from '#lib/state/studio.svelte';
 
   import HistoryButtons from './HistoryButtons.svelte';
+  import MeasureButton from './measure/MeasureButton.svelte';
   import PanelsMenu from './studio/PanelsMenu.svelte';
   import TopBar from './TopBar.svelte';
 
@@ -39,6 +40,7 @@
     </select>
   {/snippet}
   {#snippet actions()}
+    <MeasureButton />
     <HistoryButtons {history} />
     <PanelsMenu />
   {/snippet}

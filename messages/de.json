@@ -1159,5 +1159,18 @@
   "fai_size": "Gesamtstrecke ({unit})",
   "fai_direction": "Richtung (Grad)",
   "fai_suggest": "Vorschlagen",
-  "fai_replace": "Route durch ein neues Dreieck ersetzen? Du kannst es rückgängig machen."
+  "fai_replace": "Route durch ein neues Dreieck ersetzen? Du kannst es rückgängig machen.",
+  "measure_tool": "Messen",
+  "measure_title": "Distanz, Kurs, Gleitzahl und Abstand zum Gelände messen (M)",
+  "measure_hint": "Klicke in die Karte, um Punkte zu setzen. Ziehe einen Punkt, um ihn zu verschieben, Entf löscht den gewählten. M oder Escape beendet das Werkzeug.",
+  "measure_pilot": "Pilotenposition hinzufügen",
+  "measure_point_height": "Höhe von Punkt {n} ({unit})",
+  "measure_distance": "Distanz",
+  "measure_bearing": "Kurs",
+  "measure_height": "Höhe",
+  "measure_glide": "Gleitzahl",
+  "measure_clearance": "Geländeabstand",
+  "measure_total": "Gesamt",
+  "measure_profile": "Gelände und gerade Linie von Abschnitt {n}",
+  "measure_point": "Messpunkt {n}"
 }

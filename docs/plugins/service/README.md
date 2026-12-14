@@ -70,6 +70,7 @@ Each service has a generated reference page with its events, members and types.
 - [updraft/flights@1](reference/updraft-flights-1.md), provided on every page. It gives the logbook: list, read tracks, save, edit and delete flights. Methods return promises.
 - [updraft/prefs@1](reference/updraft-prefs-1.md), provided on every page. It gives units, altitude reference, XC league and thermal switches.
 - [updraft/sync@1](reference/updraft-sync-1.md), provided on every page. It gives the sync status and a manual sync.
+- [updraft/terrain@1](reference/updraft-terrain-1.md), provided on every page. It gives ground heights in m MSL under points and along a straight line, from the open terrain tiles.
 
 ## Example
 

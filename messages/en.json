@@ -1159,5 +1159,18 @@
   "fai_size": "Total distance ({unit})",
   "fai_direction": "Direction (degrees)",
   "fai_suggest": "Suggest",
-  "fai_replace": "Replace the route with a new triangle? You can undo it."
+  "fai_replace": "Replace the route with a new triangle? You can undo it.",
+  "measure_tool": "Measure",
+  "measure_title": "Measure distance, bearing, glide and terrain clearance (M)",
+  "measure_hint": "Click the map to add points. Drag a point to move it, Delete removes the selected one. M or Escape leaves the tool.",
+  "measure_pilot": "Add pilot position",
+  "measure_point_height": "Height of point {n} ({unit})",
+  "measure_distance": "Distance",
+  "measure_bearing": "Bearing",
+  "measure_height": "Height",
+  "measure_glide": "Glide",
+  "measure_clearance": "Clearance",
+  "measure_total": "Total",
+  "measure_profile": "Ground and straight line of leg {n}",
+  "measure_point": "Measure point {n}"
 }

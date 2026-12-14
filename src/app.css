@@ -412,3 +412,23 @@ body {
     outline-color: Highlight;
   }
 }
+
+/* Points of the measure tool on the 2D maps. Base button styles would push the number off centre. */
+.measure-pt {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #0b0c0f;
+  background: #fff;
+  color: #0b0c0f;
+  font: 600 12px/1 var(--display, sans-serif);
+  cursor: grab;
+}
+.measure-pt.sel,
+.measure-pt:focus-visible {
+  outline: 2px solid #ffd400;
+}

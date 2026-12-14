@@ -24,8 +24,10 @@
   import { goalLine } from '#lib/domain/taskRoute';
   import { positionAt } from '#lib/domain/timeline';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
+  import { attachMeasure } from '#lib/map/measureLayer.svelte';
   import { rings } from '#lib/map/rings';
   import { colorPrefs } from '#lib/state/colorPrefs.svelte';
+  import { measure } from '#lib/state/measure.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
@@ -74,6 +76,21 @@
   let container: HTMLDivElement;
   let map: maplibregl.Map | undefined;
   let ready = $state(false);
+  let detachMeasure: (() => void) | undefined;
+
+  /** The fix of the selected track closest to a place, when it is within 20 px. */
+  function nearFix(click: { lat: number; lon: number }, mm: maplibregl.Map) {
+    const sel = studio.selected;
+    if (!sel) return null;
+    let best = 0;
+    let bestDist = Infinity;
+    sel.flight.fixes.forEach((f, i) => {
+      const d = distance(click, f);
+      if (d < bestDist) [best, bestDist] = [i, d];
+    });
+    const pxPerMetre = 1 / ((156543 * Math.cos((click.lat * Math.PI) / 180)) / 2 ** mm.getZoom());
+    return bestDist * pxPerMetre < 20 ? sel.flight.fixes[best] : null;
+  }
 
   function trackData(): FeatureCollection {
     return {
@@ -351,30 +368,27 @@
           'circle-stroke-width': 2
         }
       });
+      detachMeasure = attachMeasure(m, measure, (p, mm) => {
+        const fix = nearFix(p, mm);
+        return fix && { lat: fix.lat, lon: fix.lon, alt: fix.alt + (studio.selected?.altOffset ?? 0) };
+      });
       ready = true;
     });
 
     bindAirspacePopup(m, () => unitPrefs.units);
 
-    // Click near the selected track to jump there in time.
+    // Click near the selected track to jump there in time. With the measure tool on, the click adds a point instead.
     m.on('click', (e) => {
-      const sel = studio.selected;
-      if (!sel) return;
-      const click = { lat: e.lngLat.lat, lon: e.lngLat.lng };
-      let best = 0;
-      let bestDist = Infinity;
-      sel.flight.fixes.forEach((f, i) => {
-        const d = distance(click, f);
-        if (d < bestDist) [best, bestDist] = [i, d];
-      });
-      const pxPerMetre = 1 / ((156543 * Math.cos((click.lat * Math.PI) / 180)) / 2 ** m.getZoom());
-      if (bestDist * pxPerMetre < 20) studio.seek(sel.flight.fixes[best].t);
+      if (measure.active) return;
+      const fix = nearFix({ lat: e.lngLat.lat, lon: e.lngLat.lng }, m);
+      if (fix) studio.seek(fix.t);
     });
 
     const resize = new ResizeObserver(() => m.resize());
     resize.observe(container);
     return () => {
       resize.disconnect();
+      detachMeasure?.();
       m.remove();
     };
   });

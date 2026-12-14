@@ -351,3 +351,24 @@ test('place search picks a result with the keyboard and adds no route point', as
   await expect(option).toBeHidden();
   expect(new URL(page.url()).searchParams.get('r')).toBeNull();
 });
+
+test('the measure tool adds points on the map without touching the route', async ({ page }) => {
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2~47.2,8.1'));
+  const canvas = page.locator('.maplibregl-canvas');
+  await expect(canvas).toBeVisible();
+  await page.keyboard.press('m');
+  const card = page.getByRole('region', { name: 'Measure' });
+  await expect(card).toContainText('Click the map');
+
+  await canvas.click({ position: { x: 100, y: 100 } });
+  await canvas.click({ position: { x: 300, y: 200 } });
+  await expect(page.getByRole('button', { name: /^Measure point \d+$/ })).toHaveCount(2);
+  await expect(card.getByRole('row', { name: /^1-2/ })).toContainText('km');
+  await expect(page.getByRole('button', { name: /^Point \d+$/ })).toHaveCount(3);
+
+  await page.keyboard.press('Delete');
+  await expect(page.getByRole('button', { name: /^Measure point \d+$/ })).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Point \d+$/ })).toHaveCount(3);
+});
