@@ -227,7 +227,7 @@
 
   let reachRun = 0;
   $effect(() => {
-    const { start } = glide;
+    const { start, polar } = glide;
     const { altitude, ...params } = glide.inputs;
     const id = ++reachRun;
     if (!start) {
@@ -237,7 +237,7 @@
     }
 
     const timer = setTimeout(() => {
-      void computeReach(start, altitude, params)
+      void computeReach(start, altitude, params, polar)
         .then((r) => {
           if (id !== reachRun) return;
           glide.reach = r.polygon;

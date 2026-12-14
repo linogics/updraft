@@ -9,6 +9,8 @@ import {
   type TaskMeta,
   type TaskPoint
 } from '#lib/domain/task';
+import { parsePolar } from '#lib/gliders/glider';
+import type { Polar } from '#lib/gliders/polar';
 import { m } from '#lib/paraglide/messages';
 import type { GlideInputs } from '#lib/state/glide.svelte';
 
@@ -23,6 +25,8 @@ export interface SavedPlan {
   /** League id. */
   league: string;
   glide: GlideInputs;
+  /** Polar of the glider chosen for the glide inputs. Absent in older plans and when the inputs were typed. */
+  polar?: Polar;
   /** The reach start point of the glide panel. */
   start: LatLon | null;
   note: string;
@@ -66,6 +70,9 @@ export function parseSavedPlan(raw: unknown): SavedPlan | null {
     glide[k] = v;
   }
 
+  const polar = raw.polar === undefined || raw.polar === null ? undefined : parsePolar(raw.polar);
+  if (raw.polar !== undefined && raw.polar !== null && !polar) return null;
+
   const { id, name, speed, league, note, date, createdAt, updatedAt } = raw;
   if (typeof id !== 'string' || !id || typeof name !== 'string' || typeof league !== 'string') return null;
 
@@ -82,6 +89,7 @@ export function parseSavedPlan(raw: unknown): SavedPlan | null {
     speed,
     league,
     glide,
+    ...(polar && { polar }),
     start,
     note,
     date,

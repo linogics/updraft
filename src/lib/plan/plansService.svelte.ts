@@ -136,6 +136,7 @@ export function providePlansService(plan: PlanState, { commit }: { commit: (next
             speed: v.speed ?? plan.speed,
             league: xcPrefs.league,
             glide: { ...glide.inputs },
+            ...(glide.polar && { polar: glide.polar }),
             start: glide.start,
             note: v.note ?? '',
             date: v.date ?? '',

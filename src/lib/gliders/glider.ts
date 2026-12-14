@@ -31,7 +31,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 
-function parsePolar(raw: unknown): Polar | null {
+export function parsePolar(raw: unknown): Polar | null {
   if (!isObj(raw)) return null;
   const { vMinSink, minSink, vBestGlide, bestGlide, vTop } = raw;
   if (![vMinSink, minSink, vBestGlide, bestGlide, vTop].every(isNum)) return null;

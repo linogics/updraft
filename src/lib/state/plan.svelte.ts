@@ -34,6 +34,7 @@ export class PlanState {
       this.speed,
       xcPrefs.league,
       glide.inputs,
+      glide.polar,
       glide.start,
       this.name,
       this.note,
