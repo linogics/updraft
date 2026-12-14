@@ -23,7 +23,7 @@ describe('glideRatioSeries', () => {
     expect(g[0]).toBeCloseTo(10, 1);
   });
 
-  it('gives NaN in thermalling and searching phases', () => {
+  it('gives NaN in thermalling phases', () => {
     const fixes = track(60, 10, 1);
     const g = glideRatioSeries(fixes, [
       { kind: 'gliding', start: 0, end: 29 },
@@ -31,6 +31,24 @@ describe('glideRatioSeries', () => {
     ]);
     expect(Number.isNaN(g[45])).toBe(true);
     expect(Number.isNaN(g[29])).toBe(false);
+  });
+
+  it('counts straight parts of a searching phase', () => {
+    const fixes = track(60, 10, 1);
+    const g = glideRatioSeries(fixes, [{ kind: 'searching', start: 0, end: 59 }]);
+    expect(g[30]).toBeCloseTo(10, 1);
+  });
+
+  it('gives NaN where a searching phase turns', () => {
+    // Zigzag: 5 s east, 5 s west, so the window covers little ground for its path.
+    const fixes = Array.from({ length: 60 }, (_, i) => ({
+      t: i * 1000,
+      lat: 0,
+      lon: (Math.floor(i / 5) % 2 ? 5 - (i % 5) : i % 5) * (10 / M_PER_DEG),
+      alt: 2000 - i
+    }));
+    const g = glideRatioSeries(fixes, [{ kind: 'searching', start: 0, end: 59 }]);
+    expect(g.every(Number.isNaN)).toBe(true);
   });
 
   it('does not mix fixes of a neighbouring phase into the window', () => {
@@ -52,6 +70,12 @@ describe('glideRatioSeries', () => {
   it('gives NaN for a phase much shorter than the window', () => {
     const fixes = track(60, 10, 1);
     const g = glideRatioSeries(fixes, [{ kind: 'gliding', start: 0, end: 3 }]);
+    expect(g.every(Number.isNaN)).toBe(true);
+  });
+
+  it('gives NaN where a searching phase does not move', () => {
+    const fixes = track(60, 0, 1);
+    const g = glideRatioSeries(fixes, [{ kind: 'searching', start: 0, end: 59 }]);
     expect(g.every(Number.isNaN)).toBe(true);
   });
 });
