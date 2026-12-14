@@ -587,9 +587,23 @@
     void altRefPrefs.ref;
     void chartModePrefs.mode;
     void chartModePrefs.second;
-    void chartModePrefs.scales;
     // build() reads and replaces `plot`; untrack it so the effect does not re-trigger itself.
     untrack(build);
+  });
+
+  // An axis range change rebuilds the plot but keeps the time zoom.
+  let builtScales = chartModePrefs.scales;
+  $effect(() => {
+    const scales = chartModePrefs.scales;
+    untrack(() => {
+      if (scales === builtScales) return;
+      builtScales = scales;
+      if (!plot) return;
+      const { min, max } = plot.scales.x;
+      const was = zoomed;
+      build();
+      if (was) setWindow(min!, max! - min!);
+    });
   });
 
   // Redraw the boxes when features, prefs, QNH or ground heights change.
