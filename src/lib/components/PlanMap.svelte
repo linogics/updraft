@@ -110,7 +110,11 @@
   let startMarker: maplibregl.Marker | undefined;
 
   function marker(el: HTMLElement, p: LatLon, draggable: boolean) {
-    const mk = new maplibregl.Marker({ element: el, draggable }).setLngLat([p.lon, p.lat]).addTo(map!);
+    // While measuring, clicks go through to the map and the route cannot change by mistake.
+    if (measure.active) el.style.pointerEvents = 'none';
+    const mk = new maplibregl.Marker({ element: el, draggable: draggable && !measure.active })
+      .setLngLat([p.lon, p.lat])
+      .addTo(map!);
     markers.push(mk);
     return mk;
   }
@@ -266,6 +270,7 @@
     void (map.getSource('route') as GeoJSONSource).setData(line(points));
     void (map.getSource('rings') as GeoJSONSource).setData(rings(points));
     void selected;
+    void measure.active;
     rebuild();
   });
 

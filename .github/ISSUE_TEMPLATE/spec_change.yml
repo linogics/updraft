@@ -1,7 +1,7 @@
 name: Server spec change
 description: Change the sync server spec (proto/). Affects the app, the server kit and every other server.
 labels:
-  - spec
+  - area:spec
 body:
   - type: textarea
     id: problem

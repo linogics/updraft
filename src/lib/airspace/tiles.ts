@@ -54,8 +54,37 @@ export function mergePieces(features: AirspaceFeature[]): AirspaceFeature[] {
   });
 }
 
+/** Decoded tiles by key and tile, shared by every caller. Loads in flight are shared too. */
+const cache = new Map<string, Promise<AirspaceFeature[]>>();
+const MAX_CACHED = 256;
+
+function tile(key: string, x: number, y: number, z: number): Promise<AirspaceFeature[]> {
+  const id = `${key}|${z}/${x}/${y}`;
+  const hit = cache.get(id);
+  if (hit) {
+    // Newest use last, so the oldest entry goes first.
+    cache.delete(id);
+    cache.set(id, hit);
+    return hit;
+  }
+
+  const job = fetch(
+    `${TILE_URL.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))}?apiKey=${encodeURIComponent(key)}`
+  ).then(async (r) => {
+    if (r.status === 404 || r.status === 204) return [];
+    if (!r.ok) throw new Error(`openAIP tile ${z}/${x}/${y}: HTTP ${r.status}`);
+    return decodeTile(await r.arrayBuffer(), x, y, z);
+  });
+  // A failed tile loads again next time.
+  job.catch(() => cache.get(id) === job && cache.delete(id));
+  cache.set(id, job);
+  if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value!);
+  return job;
+}
+
 /**
- * Airspaces of the tiles covering bbox [west, south, east, north].
+ * Airspaces of the tiles covering bbox [west, south, east, north]. Tiles are cached, so a repeated or overlapping
+ * box loads only its new tiles.
  */
 export async function loadAirspaces(
   bbox: [number, number, number, number],
@@ -66,15 +95,7 @@ export async function loadAirspaces(
   const jobs: Promise<AirspaceFeature[]>[] = [];
   for (let x = tileX(w, zoom); x <= tileX(e, zoom); x++) {
     for (let y = tileY(n, zoom); y <= tileY(s, zoom); y++) {
-      jobs.push(
-        fetch(
-          `${TILE_URL.replace('{z}', String(zoom)).replace('{x}', String(x)).replace('{y}', String(y))}?apiKey=${encodeURIComponent(key)}`
-        ).then(async (r) => {
-          if (r.status === 404 || r.status === 204) return [];
-          if (!r.ok) throw new Error(`openAIP tile ${zoom}/${x}/${y}: HTTP ${r.status}`);
-          return decodeTile(await r.arrayBuffer(), x, y, zoom);
-        })
-      );
+      jobs.push(tile(key, x, y, zoom));
     }
   }
 
