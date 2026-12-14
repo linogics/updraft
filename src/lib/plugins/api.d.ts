@@ -1263,6 +1263,35 @@ export interface SyncInfo {
   busy: boolean;
 }
 
+/** The ground under one point of a line. */
+export interface TerrainSample {
+  /** Latitude in degrees. */
+  lat: number;
+  /** Longitude in degrees. */
+  lon: number;
+  /** Distance from the start of the line in m. */
+  distance: number;
+  /** Ground height in m MSL. */
+  height: number;
+}
+
+/**
+ * Service `updraft/terrain@1`. Ground heights from the open terrain tiles of the app, about 10 m per pixel in the Alps.
+ * The app provides it on every page. Methods return promises that reject when the tiles cannot load.
+ */
+export interface TerrainService {
+  /**
+   * Ground height in m MSL under each point, in the same order. It throws for more than 2000 points or for a point
+   * without a finite `lat` in [-85, 85] and `lon` in [-180, 180).
+   */
+  heights(points: readonly { lat: number; lon: number }[]): Promise<number[]>;
+  /**
+   * The ground along the straight line from `a` to `b`, every `step` m (default 50, at least 10), both ends included.
+   * At most 500 samples, so long lines get a wider step.
+   */
+  profile(a: { lat: number; lon: number }, b: { lat: number; lon: number }, step?: number): Promise<TerrainSample[]>;
+}
+
 /**
  * Service `updraft/sync@1`. The sync of the logbook with a server. The app provides it on every page.
  * Only the user signs in or out.

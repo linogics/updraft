@@ -1,0 +1,130 @@
+{
+  "name": "updraft/terrain@1",
+  "description": "Ground heights from the open terrain tiles of the app, about 10 m per pixel in the Alps. The app provides it on every page. Methods return promises that reject when the tiles cannot load.",
+  "methods": {
+    "heights": {
+      "description": "Ground height in m MSL under each point, in the same order. It throws for more than 2000 points or for a point without a finite `lat` in [-85, 85] and `lon` in [-180, 180).",
+      "access": "read",
+      "params": [
+        {
+          "name": "points",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lat": {
+                  "type": "number"
+                },
+                "lon": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "lat",
+                "lon"
+              ]
+            }
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "profile": {
+      "description": "The ground along the straight line from `a` to `b`, every `step` m (default 50, at least 10), both ends included. At most 500 samples, so long lines get a wider step.",
+      "access": "read",
+      "params": [
+        {
+          "name": "a",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          }
+        },
+        {
+          "name": "b",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          }
+        },
+        {
+          "name": "step",
+          "optional": true,
+          "schema": {
+            "type": "number"
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "promise",
+        "resolves": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TerrainSample"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "TerrainSample": {
+      "description": "The ground under one point of a line.",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "description": "Latitude in degrees."
+        },
+        "lon": {
+          "type": "number",
+          "description": "Longitude in degrees."
+        },
+        "distance": {
+          "type": "number",
+          "description": "Distance from the start of the line in m."
+        },
+        "height": {
+          "type": "number",
+          "description": "Ground height in m MSL."
+        }
+      },
+      "required": [
+        "lat",
+        "lon",
+        "distance",
+        "height"
+      ]
+    }
+  }
+}

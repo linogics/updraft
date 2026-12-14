@@ -10,6 +10,7 @@
   import { useAirspaces } from '#lib/airspace/studioAirspaces.svelte';
   import CesiumView from '#lib/components/CesiumView.svelte';
   import LoadScreen from '#lib/components/LoadScreen.svelte';
+  import MeasureCard from '#lib/components/measure/MeasureCard.svelte';
   import MiniMap from '#lib/components/MiniMap.svelte';
   import NavRail from '#lib/components/NavRail.svelte';
   import PlayerBar from '#lib/components/PlayerBar.svelte';
@@ -24,8 +25,10 @@
   import { loadRuntimeConfig } from '#lib/config';
   import { loadFlights } from '#lib/data/loadFlights';
   import { decodeScene, encodeScene, resolveTerrain } from '#lib/domain/scene';
+  import { positionAt } from '#lib/domain/timeline';
   import { m } from '#lib/paraglide/messages';
   import { History, historyKey } from '#lib/state/history.svelte';
+  import { measure } from '#lib/state/measure.svelte';
   import { StudioState } from '#lib/state/studio.svelte';
   import { LAYOUT_LIMITS as L } from '#lib/state/studioLayout';
   import { studioLayout } from '#lib/state/studioLayout.svelte';
@@ -220,6 +223,8 @@
   onDestroy(() => {
     unprovide();
     unprovideAnalysis();
+    measure.clear();
+    measure.toggle(false);
     unprovideState();
     studio.destroy();
   });
@@ -289,8 +294,17 @@
     });
   });
 
+  /** The selected pilot at the playhead, with the aligned altitude. */
+  function pilotNow() {
+    const sel = studio.selected;
+    if (!sel) return null;
+    const p = positionAt(sel.flight.fixes, studio.time);
+    return { lat: p.lat, lon: p.lon, alt: p.alt + sel.altOffset };
+  }
+
   function onKey(e: KeyboardEvent) {
     if (loaded && historyKey(e, history)) return;
+    if (loaded && measure.key(e, pilotNow)) return e.preventDefault();
     if (!loaded || (e.target as HTMLElement).closest('input, select, textarea')) return;
     if (e.code === 'Space') {
       e.preventDefault();
@@ -388,6 +402,7 @@
           <TrackLegend {studio} />
         </div>
       {/if}
+      {#if measure.active}<MeasureCard pilot={pilotNow} />{/if}
       <!-- Docks without a visible panel are not rendered, so a drag offers a strip for each of them. -->
       {#if drag.id}
         {#each DOCKS.filter((d) => !docked(d) || !layout.open[d]) as d (d)}

@@ -15,9 +15,11 @@
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import type { TaskPoint } from '#lib/domain/task';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
+  import { attachMeasure } from '#lib/map/measureLayer.svelte';
   import { rings } from '#lib/map/rings';
   import { m } from '#lib/paraglide/messages';
   import type { MapLayers } from '#lib/plan/mapService.svelte';
+  import { measure } from '#lib/state/measure.svelte';
   import { syncThermals } from '#lib/thermals/layers';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
 
@@ -88,6 +90,7 @@
   const VIEW_KEY = 'planView';
   let ready = $state(false);
   let markers: maplibregl.Marker[] = [];
+  let detachMeasure: (() => void) | undefined;
 
   const line = (pts: LatLon[]) => ({
     type: 'Feature' as const,
@@ -239,9 +242,11 @@
         paint: { 'line-color': '#ffd400', 'line-width': 3 }
       });
       layers.attach(m, 'route-casing');
+      detachMeasure = attachMeasure(m, measure);
       ready = true;
     });
     m.on('click', (e) => {
+      if (measure.active) return;
       onselect(null);
       if (armed) return onstart({ lat: e.lngLat.lat, lon: e.lngLat.lng });
       onadd({ lat: e.lngLat.lat, lon: e.lngLat.lng });
@@ -251,6 +256,7 @@
     return () => {
       resize.disconnect();
       layers.detach();
+      detachMeasure?.();
       m.remove();
     };
   });

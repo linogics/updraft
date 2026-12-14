@@ -7,4 +7,5 @@
 - [updraft/plans@1](updraft-plans-1.md) The saved plans of this browser.
 - [updraft/flights@1](updraft-flights-1.md) The logbook that this browser stores.
 - [updraft/prefs@1](updraft-prefs-1.md) The personal preferences of the user.
+- [updraft/terrain@1](updraft-terrain-1.md) Ground heights from the open terrain tiles of the app, about 10 m per pixel in the Alps.
 - [updraft/sync@1](updraft-sync-1.md) The sync of the logbook with a server.

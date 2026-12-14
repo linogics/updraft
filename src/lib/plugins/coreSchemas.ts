@@ -7,6 +7,7 @@ import plans from './schemas/updraft-plans-1.json';
 import prefs from './schemas/updraft-prefs-1.json';
 import studio from './schemas/updraft-studio-1.json';
 import sync from './schemas/updraft-sync-1.json';
+import terrain from './schemas/updraft-terrain-1.json';
 
 // The JSON files are generated from `api.d.ts` by `npm run docs:api`, their literal types are wider than the schema types.
 export const studioSchema = studio as unknown as ServiceSchema;
@@ -17,6 +18,7 @@ export const plansSchema = plans as unknown as ServiceSchema;
 export const flightsSchema = flights as unknown as ServiceSchema;
 export const prefsSchema = prefs as unknown as ServiceSchema;
 export const syncSchema = sync as unknown as ServiceSchema;
+export const terrainSchema = terrain as unknown as ServiceSchema;
 
 /** The schemas of the core services, available without the studio or the planner being open. */
 export const coreSchemas: readonly ServiceSchema[] = [
@@ -27,5 +29,6 @@ export const coreSchemas: readonly ServiceSchema[] = [
   plansSchema,
   flightsSchema,
   prefsSchema,
-  syncSchema
+  syncSchema,
+  terrainSchema
 ];

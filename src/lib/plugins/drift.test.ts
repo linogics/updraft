@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { provideFlightsService } from '#lib/data/flights';
 import { providePrefsService } from '#lib/data/prefs';
 import { provideSyncService } from '#lib/data/sync';
+import { provideTerrainService } from '#lib/map/terrainService';
 import { MapLayers, provideMapService } from '#lib/plan/mapService.svelte';
 import { providePlanService } from '#lib/plan/planService.svelte';
 import { providePlansService } from '#lib/plan/plansService.svelte';
@@ -19,7 +20,8 @@ import {
   plansSchema,
   prefsSchema,
   studioSchema,
-  syncSchema
+  syncSchema,
+  terrainSchema
 } from './coreSchemas';
 import { services } from './services';
 
@@ -48,7 +50,8 @@ describe('core schemas match the services', () => {
     [plansSchema, () => rawService(() => providePlansService(new PlanState(), { commit: () => {} }))],
     [flightsSchema, () => rawService(() => provideFlightsService())],
     [prefsSchema, () => rawService(() => providePrefsService())],
-    [syncSchema, () => rawService(() => provideSyncService())]
+    [syncSchema, () => rawService(() => provideSyncService())],
+    [terrainSchema, () => rawService(() => provideTerrainService())]
   ];
 
   it.each(cases.map((c) => [c[0].name, ...c] as const))('%s', (_, schema, build) => {

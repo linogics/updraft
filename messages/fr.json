@@ -1159,5 +1159,18 @@
   "fai_size": "Distance totale ({unit})",
   "fai_direction": "Direction (degrés)",
   "fai_suggest": "Proposer",
-  "fai_replace": "Remplacer la route par un nouveau triangle ? Vous pouvez l’annuler."
+  "fai_replace": "Remplacer la route par un nouveau triangle ? Vous pouvez l’annuler.",
+  "measure_tool": "Mesurer",
+  "measure_title": "Mesurer distance, cap, finesse et marge au relief (M)",
+  "measure_hint": "Cliquez sur la carte pour ajouter des points. Faites glisser un point pour le déplacer, Suppr retire le point choisi. M ou Échap quitte l’outil.",
+  "measure_pilot": "Ajouter la position du pilote",
+  "measure_point_height": "Hauteur du point {n} ({unit})",
+  "measure_distance": "Distance",
+  "measure_bearing": "Cap",
+  "measure_height": "Hauteur",
+  "measure_glide": "Finesse",
+  "measure_clearance": "Marge au relief",
+  "measure_total": "Total",
+  "measure_profile": "Relief et ligne droite du segment {n}",
+  "measure_point": "Point de mesure {n}"
 }

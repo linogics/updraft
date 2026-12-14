@@ -4,6 +4,8 @@
   import { beforeNavigate, replaceState } from '$app/navigation';
 
   import HistoryButtons from '#lib/components/HistoryButtons.svelte';
+  import MeasureButton from '#lib/components/measure/MeasureButton.svelte';
+  import MeasureCard from '#lib/components/measure/MeasureCard.svelte';
   import NavRail from '#lib/components/NavRail.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import PlanPanelsMenu from '#lib/components/plan/PlanPanelsMenu.svelte';
@@ -39,6 +41,7 @@
   import type { PluginEntry } from '#lib/plugins/entries';
   import { glide } from '#lib/state/glide.svelte';
   import { History, historyKey } from '#lib/state/history.svelte';
+  import { measure } from '#lib/state/measure.svelte';
   import { PlanState } from '#lib/state/plan.svelte';
   import { LEGS_PANEL, planLayout } from '#lib/state/planLayout.svelte';
   import { PLAN_SIDEBAR, planSidebar } from '#lib/state/planSidebar.svelte';
@@ -102,6 +105,8 @@
   onDestroy(() => {
     unprovide();
     unprovideMap();
+    measure.clear();
+    measure.toggle(false);
     unprovidePlans();
     unprovideState();
   });
@@ -165,8 +170,11 @@
     plan.points.length < MAX_ROUTE_POINTS && commit(plan.points.toSpliced(i, 0, p));
   const remove = () => plan.selected !== null && commit(plan.points.toSpliced(plan.selected, 1));
 
+  const mapCenter = () => (mapEl ? mapLayers.unproject({ x: mapEl.clientWidth / 2, y: mapEl.clientHeight / 2 }) : null);
+
   function onkey(e: KeyboardEvent) {
     if (mounted && historyKey(e, history)) return;
+    if (mounted && measure.key(e, mapCenter)) return e.preventDefault();
     const t = e.target as HTMLElement;
     // The desktop sidebar is a closed popover, so only the open mobile drawer keeps the keys for its controls.
     if (
@@ -352,6 +360,7 @@
           glide.armed = false;
         }}
       />
+      {#if measure.active}<MeasureCard />{/if}
     {/if}
   </main>
 </div>
@@ -368,6 +377,7 @@
       </div>
     {/snippet}
     {#snippet actions()}
+      <MeasureButton />
       <HistoryButtons {history} />
       <PlanPanelsMenu
         onadd={(el) => {
