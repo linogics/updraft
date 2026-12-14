@@ -72,4 +72,10 @@ describe('glideRatioSeries', () => {
     const g = glideRatioSeries(fixes, [{ kind: 'gliding', start: 0, end: 3 }]);
     expect(g.every(Number.isNaN)).toBe(true);
   });
+
+  it('gives NaN where a searching phase does not move', () => {
+    const fixes = track(60, 0, 1);
+    const g = glideRatioSeries(fixes, [{ kind: 'searching', start: 0, end: 59 }]);
+    expect(g.every(Number.isNaN)).toBe(true);
+  });
 });

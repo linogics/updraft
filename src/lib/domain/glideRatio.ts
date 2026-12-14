@@ -32,7 +32,8 @@ export function glideRatioSeries(fixes: Fix[], phases: Phase[], windowMs = GLIDE
       const loss = fixes[lo].alt - fixes[hi].alt;
       if (fixes[hi].t - fixes[lo].t < half || loss < MIN_LOSS) continue;
       const d = distance(fixes[lo], fixes[hi]);
-      if (kind === 'searching' && d < MIN_STRAIGHTNESS * (path[hi] - path[lo])) continue;
+      // A window that did not move has no straightness, so it gives no ratio.
+      if (kind === 'searching' && !(d > 0 && d >= MIN_STRAIGHTNESS * (path[hi] - path[lo]))) continue;
       out[i] = d / loss;
     }
   }
