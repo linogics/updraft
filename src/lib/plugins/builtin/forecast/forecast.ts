@@ -123,6 +123,7 @@ export interface Store {
 /** Stores an answer and drops expired, old-version and surplus answers, newest kept. */
 function keep(store: Store | undefined, key: string, body: unknown, now: number) {
   if (!store) return;
+
   try {
     const keys = Array.from({ length: store.length ?? 0 }, (_, i) => store.key?.(i) ?? '').filter(
       (k) => k.startsWith(OLD) && k !== PLACES_KEY && k !== key
