@@ -10,7 +10,8 @@ import {
   windAt,
   windOnGrid,
   windPoints,
-  windRows} from './chartValues';
+  windRows
+} from './chartValues';
 import { UNIT_PRESETS } from './units';
 
 const fixes = [0, 1000, 2000].map((t, i) => ({ t, lat: 47, lon: 8, alt: 1000 + i * 10 }));
