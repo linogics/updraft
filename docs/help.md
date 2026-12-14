@@ -121,7 +121,7 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 
 ### Track and view
 
-- **Track** panel: colour by vario, altitude, height above ground, ground speed, glide ratio, phase, climb / transition or pilot. The value modes have a scale: tick **Auto scale** (2nd to 98th percentile of the visible flights) or type a min and max. Height above ground needs the ground heights and stays grey until they load. Glide ratio shows straight glides only, circling and climbs are grey. The colour legend sits in the top left corner of the 2D and 3D view. Hide it with **Colour legend** in the **Scene** panel. The export dialogs have a **Colour legend** checkbox. Also style (solid, outline, dashed, curtain, glow), width and smoothing.
+- **Track** panel: colour by vario, altitude, height above ground, ground speed, glide ratio, phase, climb / transition or pilot. The value modes have a scale: tick **Auto scale** (2nd to 98th percentile of the visible flights) or type a min and max. Height above ground needs the ground heights and stays grey until they load. Glide ratio shows straight flight only (glides and straight parts of searching), circling, turns and climbs are grey. The colour legend sits in the top left corner of the 2D and 3D view. Hide it with **Colour legend** in the **Scene** panel. The export dialogs have a **Colour legend** checkbox. Also style (solid, outline, dashed, curtain, glow), width and smoothing.
 - **Scene** panel: the base map and terrain, pilot names, height exaggeration, sun lighting, thermal columns and labels, wind arrows, thermal overlay (thermals, skyways, season, time of day, opacity) and airspaces.
 - The full screen button at the right end of the top bar hides the browser UI.
 
