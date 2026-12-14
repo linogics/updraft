@@ -19,7 +19,7 @@ Methods marked `write` change state, the others only read.
 
 | Member | Access | Description |
 | --- | --- | --- |
-| `setLayer(id: string, data: MapData, style?: MapLayerStyle): void` | read | Adds the layer `id` or replaces its data and style. It throws when `id` is not 1 to 80 characters or when `data` is not a GeoJSON feature or feature collection. Layers set before the map loads appear when it is ready. |
+| `setLayer(id: string, data: MapData, style?: MapLayerStyle): void` | read | Adds the layer `id` or replaces its data and style. It throws when `id` is not 1 to 80 characters, when `data` is not a GeoJSON feature or feature collection, when `data` has more than 50000 positions, or when the plugin already has 50 layers. Layers set before the map loads appear when it is ready. |
 | `removeLayer(id: string): void` | read | Removes the layer `id`. An unknown id does nothing. |
 | `project(at: { lat: number; lon: number }): { x: number; y: number } \| null` | read | Pixel position on the map of a place. `x` and `y` count from the top left corner of the map. Null until the map loads. |
 | `unproject(at: { x: number; y: number }): { lat: number; lon: number } \| null` | read | The place at a pixel position of the map. Null until the map loads. |

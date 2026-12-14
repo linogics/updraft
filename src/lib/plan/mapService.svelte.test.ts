@@ -49,6 +49,23 @@ describe('MapLayers', () => {
     expect(map.sources.size).toBe(0);
   });
 
+  it('refuses layers with too many coordinates', () => {
+    const state = new MapLayers();
+    const line = (n: number): MapData => ({
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: Array.from({ length: n }, (_, i) => [8 + i * 1e-5, 46]) }
+    });
+    expect(() => state.setLayer('a', line(50_000))).not.toThrow();
+    expect(() => state.setLayer('a', line(50_001))).toThrow('50000');
+    expect(() =>
+      state.setLayer('a', { type: 'FeatureCollection', features: [line(30_000), line(30_000)] as never })
+    ).toThrow('50000');
+    const geometries = [line(30_000).geometry, line(30_000).geometry];
+    expect(() =>
+      state.setLayer('a', { type: 'Feature', geometry: { type: 'GeometryCollection', geometries } } as never)
+    ).toThrow('50000');
+  });
+
   it('refuses bad ids and data', () => {
     const state = new MapLayers();
     expect(() => state.setLayer('', POINT)).toThrow('id');
@@ -88,6 +105,16 @@ describe('scopeMap', () => {
     expect(stops).toHaveLength(1);
     stops.forEach((s) => s());
     expect(state.layers.size).toBe(0);
+  });
+
+  it('caps the layers of one plugin', () => {
+    const state = new MapLayers();
+    const scoped = scopeMap(state as unknown as MapService, 'acme/x', (s) => s);
+    for (let i = 0; i < 50; i++) scoped.setLayer(`l${i}`, POINT);
+    scoped.setLayer('l0', POINT);
+    expect(() => scoped.setLayer('l50', POINT)).toThrow('50 layers');
+    scoped.removeLayer('l0');
+    expect(() => scoped.setLayer('l50', POINT)).not.toThrow();
   });
 
   it('checks the id length before prefixing', () => {

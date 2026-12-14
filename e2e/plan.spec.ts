@@ -430,6 +430,31 @@ test('the measure tool adds points on the map without touching the route', async
   await expect(page.getByRole('button', { name: /^Point \d+$/ })).toHaveCount(3);
 });
 
+test('route points stay locked while the measure tool is on', async ({ page }) => {
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2~47.2,8.1'));
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+  // Point 1 sits under the sidebar panels at this window size.
+  const point = page.getByRole('button', { name: 'Point 3' });
+  await expect(point).toBeVisible();
+  const url = page.url();
+  await page.keyboard.press('m');
+
+  const box = (await point.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  // A click on the point adds a measure point, a drag moves the map, not the point.
+  await page.mouse.click(x, y);
+  await expect(page.getByRole('button', { name: /^Measure point \d+$/ })).toHaveCount(1);
+  await page.mouse.move(x + 5, y + 5);
+  await page.mouse.down();
+  await page.mouse.move(x + 80, y + 60, { steps: 5 });
+  await page.mouse.up();
+  expect(page.url()).toBe(url);
+
+  await page.keyboard.press('Escape');
+  await expect(point).toHaveCSS('pointer-events', 'auto');
+});
+
 test('the route profile lists each leg and asks for a route without one', async ({ page }) => {
   await page.goto('/plan');
   await page.getByRole('button', { name: 'Route profile', exact: true }).click();

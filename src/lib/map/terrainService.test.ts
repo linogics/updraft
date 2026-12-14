@@ -5,7 +5,8 @@ import { services } from '#lib/plugins/services';
 
 import { provideTerrainService, TERRAIN_SERVICE } from './terrainService';
 
-vi.mock('./groundHeights', () => ({
+vi.mock('./groundHeights', async (real) => ({
+  ...(await real<typeof import('./groundHeights')>()),
   groundSeries: async (pts: { lat: number }[]) => Float32Array.from(pts, (p) => p.lat * 10)
 }));
 
@@ -32,5 +33,16 @@ describe('updraft/terrain@1', () => {
     await expect(t.heights([{ lat: 95, lon: 0 }])).rejects.toThrow('Point 0');
     expect(() => t.profile({ lat: 1, lon: 1 }, { lat: 2, lon: 2 }, Number.NaN)).toThrow('step');
     await expect(t.heights(Array(2001).fill({ lat: 0, lon: 0 }))).rejects.toThrow('2000');
+  });
+
+  it('refuses points that spread over too many tiles', async () => {
+    provideTerrainService();
+    const t = services.use<TerrainService>(TERRAIN_SERVICE);
+    // One point per degree of longitude, each in its own tile.
+    const far = Array.from({ length: 200 }, (_, i) => ({ lat: 46, lon: i - 100 }));
+    await expect(t.heights(far)).rejects.toThrow('tiles');
+    await expect(t.profile({ lat: 46, lon: -100 }, { lat: 46, lon: 100 })).rejects.toThrow('tiles');
+    const near = Array.from({ length: 200 }, (_, i) => ({ lat: 46, lon: 8 + i * 1e-4 }));
+    expect(await t.heights(near)).toHaveLength(200);
   });
 });

@@ -4,7 +4,7 @@ import { resampleTerrarium } from '../domain/terrarium';
 import { TERRARIUM_URL } from './basemaps';
 
 /** Zoom of the ground lookup: 256 px tiles of ~10 m in the Alps. Same level as takeoff alignment. */
-const GROUND_ZOOM = 13;
+export const GROUND_ZOOM = 13;
 const TILE = 256;
 
 /** Tile and pixel (within the tile) under a lat/lon, Web Mercator. */

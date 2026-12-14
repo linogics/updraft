@@ -897,8 +897,9 @@ export interface MapService {
    */
   on(event: MapEvent, fn: () => void): () => void;
   /**
-   * Adds the layer `id` or replaces its data and style. It throws when `id` is not 1 to 80 characters or when
-   * `data` is not a GeoJSON feature or feature collection. Layers set before the map loads appear when it is ready.
+   * Adds the layer `id` or replaces its data and style. It throws when `id` is not 1 to 80 characters, when
+   * `data` is not a GeoJSON feature or feature collection, when `data` has more than 50000 positions, or when the
+   * plugin already has 50 layers. Layers set before the map loads appear when it is ready.
    */
   setLayer(id: string, data: MapData, style?: MapLayerStyle): void;
   /** Removes the layer `id`. An unknown id does nothing. */
@@ -1369,13 +1370,14 @@ export interface TerrainSample {
  */
 export interface TerrainService {
   /**
-   * Ground height in m MSL under each point, in the same order. It throws for more than 2000 points or for a point
+   * Ground height in m MSL under each point, in the same order. It throws for more than 2000 points, for points
+   * that cover more than 128 terrain tiles (a tile is about 3.5 km wide in the Alps), or for a point
    * without a finite `lat` in [-85, 85] and `lon` in [-180, 180).
    */
   heights(points: readonly { lat: number; lon: number }[]): Promise<number[]>;
   /**
    * The ground along the straight line from `a` to `b`, every `step` m (default 50, at least 10), both ends included.
-   * At most 500 samples, so long lines get a wider step.
+   * At most 500 samples, so long lines get a wider step. It throws when the samples cover more than 128 terrain tiles.
    */
   profile(a: { lat: number; lon: number }, b: { lat: number; lon: number }, step?: number): Promise<TerrainSample[]>;
 }

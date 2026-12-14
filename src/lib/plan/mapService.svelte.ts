@@ -12,6 +12,36 @@ export const MAP_SERVICE = 'updraft/map@1';
 const MAX_ID = 80;
 const MAX_SCOPED_ID = 200;
 const KINDS = ['fill', 'line', 'circle'];
+/** Limits per plugin, so one plugin cannot slow the planner map down. */
+const MAX_LAYERS = 50;
+const MAX_COORDS = 50_000;
+
+/** Positions in a GeoJSON value: arrays of numbers inside `coordinates`. */
+function countCoords(v: unknown): number {
+  if (!Array.isArray(v)) return 0;
+  if (typeof v[0] === 'number') return 1;
+  let n = 0;
+  for (const x of v) n += countCoords(x);
+  return n;
+}
+
+/** Positions of a geometry. A GeometryCollection is not in the API but MapLibre draws it, so it counts too. */
+function geomCoords(g: unknown): number {
+  const { coordinates, geometries } = (typeof g === 'object' && g !== null ? g : {}) as Record<string, unknown>;
+  let n = countCoords(coordinates);
+  if (Array.isArray(geometries)) {
+    for (const x of geometries) n += geomCoords(x);
+  }
+
+  return n;
+}
+
+function coordsOf(data: MapData): number {
+  const geoms = data.type === 'Feature' ? [data.geometry] : (data.features ?? []).map((f) => f?.geometry);
+  let n = 0;
+  for (const g of geoms) n += geomCoords(g);
+  return n;
+}
 
 const clamp = (v: unknown, lo: number, hi: number, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
@@ -28,6 +58,7 @@ function checkData(data: unknown): asserts data is MapData {
     (d.type === 'Feature' && typeof d.geometry === 'object' && d.geometry !== null) ||
     (d.type === 'FeatureCollection' && Array.isArray(d.features));
   if (!ok) throw new Error('Layer data must be a GeoJSON Feature or FeatureCollection.');
+  if (coordsOf(data as MapData) > MAX_COORDS) throw new Error(`Layer data must have at most ${MAX_COORDS} positions.`);
 }
 
 /** The MapLibre layers of one plugin layer. Polygons fill, lines and outlines stroke, points are circles. */
@@ -155,6 +186,11 @@ export function scopeMap(map: MapService, owner: string, keep: (stop: () => void
           checkId(id, MAX_ID);
           // Without a slash, `owner/id` names exactly one plugin layer.
           if (id.includes('/')) throw new Error('Layer id must not contain "/".');
+
+          if (!stops.has(id) && stops.size >= MAX_LAYERS) {
+            throw new Error(`A plugin can have at most ${MAX_LAYERS} layers.`);
+          }
+
           const full = `${owner}/${id}`;
           map.setLayer(full, data, style);
           if (stops.has(id)) return;
