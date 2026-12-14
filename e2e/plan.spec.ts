@@ -554,3 +554,32 @@ test('the forecast shows the days, rates them and keeps a saved place', async ({
   await panel.getByRole('button', { name: 'Save place' }).click();
   await expect(panel.getByRole('combobox', { name: 'Place', exact: true })).toContainText('Home hill');
 });
+
+test('the forecast warns of a south foehn when the route is in the lee', async ({ page }) => {
+  const forecast = JSON.stringify(fakeForecast());
+  const time = fakeForecast().hourly.time;
+  const point = (pressure: number, speed = 0, dir = 0) => ({
+    hourly: {
+      time,
+      pressure_msl: time.map(() => pressure),
+      wind_speed_700hPa: time.map(() => speed),
+      wind_direction_700hPa: time.map(() => dir)
+    }
+  });
+  const foehn = JSON.stringify([point(1021), point(1014), point(1000, 15, 185)]);
+  await page.route(/api\.open-meteo\.com/, (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: route.request().url().includes('pressure_msl,wind_speed_700hPa') ? foehn : forecast
+    })
+  );
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2'));
+  await page.getByRole('button', { name: 'Forecast', exact: true }).click();
+  const section = page.getByRole('region', { name: 'Foehn', exact: true });
+
+  await expect(section).toContainText('South foehn');
+  await expect(section).toContainText('the route is on the lee side');
+  await expect(section).toContainText('+7.0 hPa');
+  await expect(section).toContainText('No warning does not mean the day is safe.');
+  await expect(page.locator('.foehn-banner')).toContainText('South foehn');
+});

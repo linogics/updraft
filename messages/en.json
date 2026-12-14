@@ -1230,5 +1230,18 @@
   "forecast_wind_map": "Wind aloft on the map",
   "forecast_show_wind": "Show wind arrows for the chosen hour",
   "forecast_level": "Level",
-  "forecast_reason_missing": "missing wind data"
+  "forecast_reason_missing": "missing wind data",
+  "foehn_title": "Foehn",
+  "foehn_south": "South foehn",
+  "foehn_north": "North foehn",
+  "foehn_none": "No foehn",
+  "foehn_lee": "Strong wind across the ridge, lee waves and rotors are likely",
+  "foehn_warning": "{regime}: the route is on the lee side. Expect strong wind and rotors in the valleys.",
+  "foehn_hourly": "Foehn by hour, {pair}",
+  "foehn_pair_west": "Lugano to Zurich, wind at the Gotthard",
+  "foehn_pair_east": "Bolzano to Innsbruck, wind at the Brenner",
+  "foehn_difference": "Pressure south − north",
+  "foehn_ridge_wind": "700 hPa wind",
+  "foehn_show_lee": "Show lee slopes on the map",
+  "foehn_no_warning": "No warning does not mean the day is safe."
 }

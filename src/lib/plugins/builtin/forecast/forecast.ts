@@ -54,7 +54,7 @@ const SURFACE = [
 const ALOFT = LEVELS.flatMap((l) => [`temperature_${l}hPa`, `dew_point_${l}hPa`, `geopotential_height_${l}hPa`]);
 const WIND_ALOFT = [850, 700].flatMap((l) => [`wind_speed_${l}hPa`, `wind_direction_${l}hPa`]);
 
-const BASE = 'https://api.open-meteo.com/v1/forecast';
+export const BASE = 'https://api.open-meteo.com/v1/forecast';
 export const DAYS = 7;
 
 export function forecastUrl(lat: number, lon: number): string {
@@ -62,9 +62,9 @@ export function forecastUrl(lat: number, lon: number): string {
   return `${BASE}?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=${vars}&wind_speed_unit=ms&timezone=auto&forecast_days=${DAYS}`;
 }
 
-type Hourly = Record<string, unknown[] | undefined>;
+export type Hourly = Record<string, unknown[] | undefined>;
 
-const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
+export const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
 
 /** Reads an Open-Meteo answer. Missing values become NaN. Throws when the answer has no hourly times. */
 export function parseForecast(body: unknown): Forecast {
@@ -148,17 +148,22 @@ function keep(store: Store | undefined, key: string, body: unknown, now: number)
 
 const browserStore = (): Store | undefined => (typeof localStorage === 'undefined' ? undefined : localStorage);
 
-/** The forecast for a place. Answers are kept in the browser for one hour. */
-export async function loadForecast(
-  lat: number,
-  lon: number,
-  { fetcher = fetch, store = browserStore(), now = Date.now() } = {}
-): Promise<Forecast> {
-  const url = forecastUrl(lat, lon);
-  const key = PREFIX + url.slice(url.indexOf('?') + 1, url.indexOf('&hourly'));
+export interface LoadOptions {
+  fetcher?: typeof fetch;
+  store?: Store;
+  now?: number;
+}
+
+/** A weather answer kept in the browser for one hour under `name`. */
+export async function cachedJson(
+  url: string,
+  name: string,
+  { fetcher = fetch, store = browserStore(), now = Date.now() }: LoadOptions = {}
+): Promise<unknown> {
+  const key = PREFIX + name;
   try {
     const hit = JSON.parse(store?.getItem(key) ?? 'null') as { at: number; body: unknown } | null;
-    if (hit && now - hit.at < HOUR) return parseForecast(hit.body);
+    if (hit && now - hit.at < HOUR) return hit.body;
   } catch {
     // A broken entry is loaded again.
   }
@@ -166,10 +171,14 @@ export async function loadForecast(
   const res = await fetcher(url);
   if (!res.ok) throw new Error(`Weather service: HTTP ${res.status}`);
   const body: unknown = await res.json();
-  const forecast = parseForecast(body);
   keep(store, key, body, now);
+  return body;
+}
 
-  return forecast;
+/** The forecast for a place. Answers are kept in the browser for one hour. */
+export async function loadForecast(lat: number, lon: number, options?: LoadOptions): Promise<Forecast> {
+  const url = forecastUrl(lat, lon);
+  return parseForecast(await cachedJson(url, url.slice(url.indexOf('?') + 1, url.indexOf('&hourly')), options));
 }
 
 /** Cloud base above ground from the dew point spread, about 125 m per °C. */
@@ -288,26 +297,12 @@ export function gridAround(lat: number, lon: number, size = 5, step = 0.25): { l
 /** Wind aloft for many points in one request. Kept in the browser for one hour like the forecast. */
 export async function loadWindGrid(
   points: readonly { lat: number; lon: number }[],
-  { fetcher = fetch, store = browserStore(), now = Date.now() } = {}
+  options?: LoadOptions
 ): Promise<GridPoint[]> {
   const lats = points.map((p) => p.lat.toFixed(2)).join(',');
   const lons = points.map((p) => p.lon.toFixed(2)).join(',');
   const url = `${BASE}?latitude=${lats}&longitude=${lons}&hourly=${WIND_ALOFT.join(',')}&wind_speed_unit=ms&timezone=auto&forecast_days=${DAYS}`;
-  const key = `${PREFIX}grid.${lats}.${lons}`;
-  let body: unknown;
-  try {
-    const hit = JSON.parse(store?.getItem(key) ?? 'null') as { at: number; body: unknown } | null;
-    if (hit && now - hit.at < HOUR) body = hit.body;
-  } catch {
-    // Loaded again.
-  }
-
-  if (body === undefined) {
-    const res = await fetcher(url);
-    if (!res.ok) throw new Error(`Weather service: HTTP ${res.status}`);
-    body = await res.json();
-    keep(store, key, body, now);
-  }
+  const body = await cachedJson(url, `grid.${lats}.${lons}`, options);
 
   // One location answers with an object, several with an array.
   const list = (Array.isArray(body) ? body : [body]) as { hourly?: Hourly }[];

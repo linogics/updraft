@@ -3,9 +3,10 @@
   import { onMount } from 'svelte';
 
   import { m } from '#lib/paraglide/messages';
-  import type { MapService, PlanService } from '#lib/plugins/api';
+  import type { MapService, PlanService, TerrainService } from '#lib/plugins/api';
   import { formatAlt, formatSpeed, UNIT_PRESETS } from '#lib/ui/units';
 
+  import FoehnSection from './FoehnSection.svelte';
   import {
     cloudBase,
     daysOf,
@@ -20,7 +21,19 @@
   } from './forecast';
   import { addPlace, loadPlaces, type Place, removePlace } from './places';
 
-  let { plan, map, center }: { plan: PlanService; map: MapService; center: () => LatLon | null } = $props();
+  let {
+    plan,
+    map,
+    terrain,
+    overlay,
+    center
+  }: {
+    plan: PlanService;
+    map: MapService;
+    terrain: TerrainService;
+    overlay: HTMLElement;
+    center: () => LatLon | null;
+  } = $props();
 
   let points = $state<ReturnType<PlanService['points']>>([]);
   let units = $state<ReturnType<PlanService['units']>>(UNIT_PRESETS.metric);
@@ -39,7 +52,6 @@
   let viewTimer: ReturnType<typeof setTimeout> | undefined;
 
   const place = $derived<LatLon | null>(chosen ?? points[0] ?? mapCenter);
-  /** Rounded so small map moves do not load again. */
   // The map centre is rounded to 0.1 degrees so panning loads only now and then. Picked places keep 0.01.
   const key = $derived.by(() => {
     if (!place) return '';
@@ -242,6 +254,10 @@
         {m.forecast_guide_only()}
       </p>
     {/each}
+
+    {#if place}
+      <FoehnSection {place} route={points} {day} {units} {map} {terrain} {overlay} />
+    {/if}
 
     <div class="table" role="region" aria-label={m.forecast_hourly()}>
       <table>
