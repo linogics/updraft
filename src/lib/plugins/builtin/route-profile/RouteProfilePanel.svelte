@@ -24,7 +24,8 @@
     maxLegal,
     type RouteSample,
     slice,
-    unique  } from './profile';
+    unique
+  } from './profile';
 
   let {
     plan,
