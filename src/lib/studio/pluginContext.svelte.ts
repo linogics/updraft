@@ -1,4 +1,5 @@
-import type { PluginContext } from '#lib/plugins/api';
+import { MAP_SERVICE, scopeMap } from '#lib/plan/mapService.svelte';
+import type { MapService, PluginContext } from '#lib/plugins/api';
 import { RESERVED_NAMESPACE, services } from '#lib/plugins/services';
 import type { StudioState } from '#lib/state/studio.svelte';
 
@@ -59,25 +60,26 @@ export function createPluginContext(
       const service = services.use<T>(name, pluginId) as T & { on?: (event: string, fn: () => void) => () => void };
       const on = service.on;
       if (typeof on !== 'function') return service;
-      let wrapped = wrappers.get(service);
-      if (!wrapped) {
-        const guarded = (fn: () => void) => () => {
-          try {
-            fn();
-          } catch (err) {
-            onError(err);
-          }
-        };
+      const hit = wrappers.get(service);
+      if (hit) return hit as T;
 
-        // Same service with its own `on`, so the subscriptions stop with this context.
-        wrapped = Object.freeze(
-          Object.create(service, {
-            on: { value: (event: string, fn: () => void) => keep(on.call(service, event, guarded(fn))) }
-          })
-        ) as object;
-        wrappers.set(service, wrapped);
-      }
+      const guarded = (fn: () => void) => () => {
+        try {
+          fn();
+        } catch (err) {
+          onError(err);
+        }
+      };
 
+      // Same service with its own `on`, so the subscriptions stop with this context.
+      let wrapped = Object.freeze(
+        Object.create(service, {
+          on: { value: (event: string, fn: () => void) => keep(on.call(service, event, guarded(fn))) }
+        })
+      ) as object;
+      // Map layers belong to the plugin, like its subscriptions.
+      if (name === MAP_SERVICE) wrapped = scopeMap(wrapped as MapService, pluginId, keep);
+      wrappers.set(service, wrapped);
       return wrapped as T;
     },
     get overlay() {

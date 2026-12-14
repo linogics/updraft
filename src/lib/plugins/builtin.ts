@@ -110,6 +110,14 @@ export const BUILTIN_PLUGINS: readonly BuiltinPlugin[] = [
     load: () => import('./builtin/task')
   },
   {
+    id: 'updraft/fai-triangle',
+    title: () => m.fai_title(),
+    dock: 'right',
+    collapsed: true,
+    hosts: ['plan'],
+    load: () => import('./builtin/fai-triangle')
+  },
+  {
     id: 'updraft/glide',
     title: () => m.glide_title(),
     dock: 'right',

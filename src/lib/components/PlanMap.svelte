@@ -17,6 +17,7 @@
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
   import { rings } from '#lib/map/rings';
   import { m } from '#lib/paraglide/messages';
+  import type { MapLayers } from '#lib/plan/mapService.svelte';
   import { syncThermals } from '#lib/thermals/layers';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
 
@@ -24,6 +25,7 @@
     points,
     selected,
     basemap,
+    layers,
     onadd,
     onmove,
     oninsert,
@@ -36,6 +38,8 @@
     points: TaskPoint[];
     selected: number | null;
     basemap: BasemapId;
+    /** Plugin layers, drawn under the route. */
+    layers: MapLayers;
     onadd: (p: LatLon) => void;
     /** Called once when a drag ends. */
     onmove: (i: number, p: LatLon) => void;
@@ -234,6 +238,7 @@
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#ffd400', 'line-width': 3 }
       });
+      layers.attach(m, 'route-casing');
       ready = true;
     });
     m.on('click', (e) => {
@@ -245,6 +250,7 @@
     resize.observe(container);
     return () => {
       resize.disconnect();
+      layers.detach();
       m.remove();
     };
   });

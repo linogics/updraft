@@ -30,6 +30,7 @@
   import { BASEMAPS } from '#lib/map/basemaps';
   import { computeReach } from '#lib/map/reach';
   import { m } from '#lib/paraglide/messages';
+  import { MapLayers, provideMapService } from '#lib/plan/mapService.svelte';
   import { providePlanService, providePlanState } from '#lib/plan/planService.svelte';
   import { providePlansService } from '#lib/plan/plansService.svelte';
   import { planRegistry } from '#lib/plan/registry.svelte';
@@ -96,8 +97,11 @@
   const unprovide = providePlanService(plan, { commit });
   const unprovideState = providePlanState(plan);
   const unprovidePlans = providePlansService(plan, { commit });
+  const mapLayers = new MapLayers();
+  const unprovideMap = provideMapService(mapLayers);
   onDestroy(() => {
     unprovide();
+    unprovideMap();
     unprovidePlans();
     unprovideState();
   });
@@ -335,6 +339,7 @@
         points={plan.points}
         selected={plan.selected}
         {basemap}
+        layers={mapLayers}
         onadd={add}
         onmove={move}
         oninsert={insert}

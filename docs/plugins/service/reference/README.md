@@ -3,6 +3,7 @@
 - [updraft/studio@1](updraft-studio-1.md) The studio provides it while it is open.
 - [updraft/flight-analysis@1](updraft-flight-analysis-1.md) The studio provides it while it is open.
 - [updraft/plan@1](updraft-plan-1.md) The planner provides it while it is open.
+- [updraft/map@1](updraft-map-1.md) The 2D map of the planner.
 - [updraft/plans@1](updraft-plans-1.md) The saved plans of this browser.
 - [updraft/flights@1](updraft-flights-1.md) The logbook that this browser stores.
 - [updraft/prefs@1](updraft-prefs-1.md) The personal preferences of the user.

@@ -1148,5 +1148,16 @@
   "gliders_stat_best_xc": "meilleur XC",
   "gliders_no_polar": "Pas de polaire",
   "gliders_edit_aria": "Modifier {name}",
-  "gliders_delete_aria": "Supprimer {name}"
+  "gliders_delete_aria": "Supprimer {name}",
+  "fai_title": "Triangle FAI",
+  "fai_switch": "Triangle FAI",
+  "fai_short": "moins de 28 %",
+  "fai_valid": "Triangle FAI valide, {distance}",
+  "fai_invalid": "Pas un triangle FAI : chaque côté doit faire 28 % du total.",
+  "fai_hint": "Placez trois points ou proposez un triangle.",
+  "fai_suggest_title": "Proposer un triangle",
+  "fai_size": "Distance totale ({unit})",
+  "fai_direction": "Direction (degrés)",
+  "fai_suggest": "Proposer",
+  "fai_replace": "Remplacer la route par un nouveau triangle ? Vous pouvez l’annuler."
 }

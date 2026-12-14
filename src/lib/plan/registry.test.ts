@@ -11,11 +11,12 @@ describe('planner registry', () => {
       'plugin:updraft/thermal-overlay',
       'plugin:updraft/plan-xc',
       'plugin:updraft/task',
+      'plugin:updraft/fai-triangle',
       'plugin:updraft/glide',
       'plugin:updraft/airspace',
       'plugin:updraft/plan-export'
     ]);
-    expect(planRegistry.collapsed).toEqual(planRegistry.bundled.slice(1, 6));
+    expect(planRegistry.collapsed).toEqual(planRegistry.bundled.slice(1, 7));
   });
 
   it('keeps planner only plugins out of the studio', () => {

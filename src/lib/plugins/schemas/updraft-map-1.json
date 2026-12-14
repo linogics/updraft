@@ -1,0 +1,360 @@
+{
+  "name": "updraft/map@1",
+  "description": "The 2D map of the planner. The planner provides it while it is open. The studio does not. Layers are drawn under the route. Each plugin has its own layer ids, and its layers go away when it unmounts.",
+  "methods": {
+    "setLayer": {
+      "description": "Adds the layer `id` or replaces its data and style. It throws when `id` is not 1 to 80 characters or when `data` is not a GeoJSON feature or feature collection. Layers set before the map loads appear when it is ready.",
+      "access": "read",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "data",
+          "schema": {
+            "$ref": "#/$defs/MapData"
+          }
+        },
+        {
+          "name": "style",
+          "optional": true,
+          "schema": {
+            "$ref": "#/$defs/MapLayerStyle"
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "void"
+      }
+    },
+    "removeLayer": {
+      "description": "Removes the layer `id`. An unknown id does nothing.",
+      "access": "read",
+      "params": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "returns": {
+        "x-kind": "void"
+      }
+    },
+    "project": {
+      "description": "Pixel position on the map of a place. `x` and `y` count from the top left corner of the map. Null until the map loads.",
+      "access": "read",
+      "params": [
+        {
+          "name": "at",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "unproject": {
+      "description": "The place at a pixel position of the map. Null until the map loads.",
+      "access": "read",
+      "params": [
+        {
+          "name": "at",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "lastClick": {
+      "description": "The place of the last click on the map. Null before the first click.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "pointer": {
+      "description": "The place under the pointer. Null when the pointer is not over the map.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  },
+  "events": {
+    "view": {
+      "description": "The map moved, zoomed or changed size. Positions from `project` changed."
+    },
+    "click": {
+      "description": "The user clicked the map. Read the place with `lastClick`. The planner also handles the click as usual."
+    },
+    "move": {
+      "description": "The pointer moved over the map or left it. Read the place with `pointer`."
+    }
+  },
+  "$defs": {
+    "MapData": {
+      "description": "GeoJSON data for a map layer: a feature or a feature collection.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "Feature",
+            "FeatureCollection"
+          ],
+          "description": "`'Feature'` or `'FeatureCollection'`."
+        },
+        "geometry": {
+          "$ref": "#/$defs/MapGeometry",
+          "description": "The shape of a feature."
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MapFeature"
+          },
+          "description": "The features of a collection."
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "MapGeometry": {
+      "description": "A GeoJSON geometry. Coordinates are `[lon, lat]` like in GeoJSON.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "Point",
+            "MultiPoint",
+            "LineString",
+            "MultiLineString",
+            "Polygon",
+            "MultiPolygon"
+          ],
+          "description": "The geometry type."
+        },
+        "coordinates": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "description": "The coordinates, nested as GeoJSON says for the type."
+        }
+      },
+      "required": [
+        "type",
+        "coordinates"
+      ]
+    },
+    "MapFeature": {
+      "description": "A GeoJSON feature.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Feature",
+          "description": "Always `'Feature'`."
+        },
+        "geometry": {
+          "$ref": "#/$defs/MapGeometry",
+          "description": "The shape."
+        }
+      },
+      "required": [
+        "type",
+        "geometry"
+      ]
+    },
+    "MapLayerStyle": {
+      "description": "How a layer looks. Lines and polygon outlines use `color`, `width`, `opacity` and `dash`. Polygons are filled when `fill` is set. Points are circles.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "description": "CSS colour of lines, outlines and points. Default `#ffd400`."
+        },
+        "width": {
+          "type": "number",
+          "description": "Line width in px, 0 to 20. Default 2."
+        },
+        "opacity": {
+          "type": "number",
+          "description": "Opacity of lines and points, 0 to 1. Default 1."
+        },
+        "dash": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Dash pattern in line widths, for example `[2, 2]`."
+        },
+        "fill": {
+          "type": "string",
+          "description": "CSS colour of the polygon fill. No fill without it."
+        },
+        "fillOpacity": {
+          "type": "number",
+          "description": "Opacity of the fill, 0 to 1. Default 0.2."
+        },
+        "radius": {
+          "type": "number",
+          "description": "Radius of points in px, 1 to 30. Default 4."
+        }
+      }
+    }
+  }
+}

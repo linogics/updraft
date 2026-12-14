@@ -8,9 +8,9 @@ test('planner panels start collapsed, move, persist and reset', async ({ page })
   await page.goto('/plan');
   await expect
     .poll(() => titles(page))
-    .toEqual(['Saved plans', 'Thermal overlay', 'XC score', 'Task', 'Glide', 'Airspace', 'Export']);
+    .toEqual(['Saved plans', 'Thermal overlay', 'XC score', 'Task', 'FAI triangle', 'Glide', 'Airspace', 'Export']);
 
-  for (const name of ['Thermal overlay', 'XC score', 'Task', 'Glide', 'Airspace']) {
+  for (const name of ['Thermal overlay', 'XC score', 'Task', 'FAI triangle', 'Glide', 'Airspace']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-expanded', 'false');
   }
 
@@ -20,19 +20,19 @@ test('planner panels start collapsed, move, persist and reset', async ({ page })
   await page.getByRole('menuitem', { name: 'Move down' }).click();
   await expect
     .poll(() => titles(page))
-    .toEqual(['Saved plans', 'XC score', 'Thermal overlay', 'Task', 'Glide', 'Airspace', 'Export']);
+    .toEqual(['Saved plans', 'XC score', 'Thermal overlay', 'Task', 'FAI triangle', 'Glide', 'Airspace', 'Export']);
 
   await page.reload();
   await expect
     .poll(() => titles(page))
-    .toEqual(['Saved plans', 'XC score', 'Thermal overlay', 'Task', 'Glide', 'Airspace', 'Export']);
+    .toEqual(['Saved plans', 'XC score', 'Thermal overlay', 'Task', 'FAI triangle', 'Glide', 'Airspace', 'Export']);
 
   await page.getByRole('button', { name: 'Airspace', exact: true }).click();
   await page.getByRole('button', { name: 'XC score panel actions' }).click();
   await page.getByRole('menuitem', { name: 'Reset layout' }).click();
   await expect
     .poll(() => titles(page))
-    .toEqual(['Saved plans', 'Thermal overlay', 'XC score', 'Task', 'Glide', 'Airspace', 'Export']);
+    .toEqual(['Saved plans', 'Thermal overlay', 'XC score', 'Task', 'FAI triangle', 'Glide', 'Airspace', 'Export']);
   await expect(page.getByRole('button', { name: 'Airspace', exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -51,6 +51,20 @@ test('the XC switch turns scoring on and off, legs show with a route', async ({ 
 
   await xc.getByRole('checkbox', { name: 'Score flights' }).uncheck();
   await expect(xc).not.toContainText(/\d+ points/);
+});
+
+test('the FAI triangle panel closes the route and suggests a valid triangle', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept());
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2~47.2,8.1'));
+  await page.getByRole('button', { name: 'FAI triangle', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'FAI triangle' });
+  await expect(panel).toContainText('AB');
+
+  await panel.getByRole('checkbox', { name: 'FAI triangle' }).check();
+  await expect(page.getByRole('button', { name: /^Point \d+$/ })).toHaveCount(4);
+
+  await panel.getByRole('button', { name: 'Suggest', exact: true }).click();
+  await expect(panel).toContainText('Valid FAI triangle');
 });
 
 test('a route is saved, reopened from the URL, edited and deleted', async ({ page }) => {
@@ -156,6 +170,7 @@ test.describe('plugins', () => {
         'Thermal overlay',
         'XC score',
         'Task',
+        'FAI triangle',
         'Glide',
         'Airspace',
         'Export',

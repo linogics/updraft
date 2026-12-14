@@ -1148,5 +1148,16 @@
   "gliders_stat_best_xc": "bester XC",
   "gliders_no_polar": "Keine Polare",
   "gliders_edit_aria": "{name} bearbeiten",
-  "gliders_delete_aria": "{name} löschen"
+  "gliders_delete_aria": "{name} löschen",
+  "fai_title": "FAI-Dreieck",
+  "fai_switch": "FAI-Dreieck",
+  "fai_short": "unter 28 %",
+  "fai_valid": "Gültiges FAI-Dreieck, {distance}",
+  "fai_invalid": "Kein FAI-Dreieck: Jede Seite braucht 28 % der Gesamtstrecke.",
+  "fai_hint": "Setze drei Punkte oder lass ein Dreieck vorschlagen.",
+  "fai_suggest_title": "Dreieck vorschlagen",
+  "fai_size": "Gesamtstrecke ({unit})",
+  "fai_direction": "Richtung (Grad)",
+  "fai_suggest": "Vorschlagen",
+  "fai_replace": "Route durch ein neues Dreieck ersetzen? Du kannst es rückgängig machen."
 }

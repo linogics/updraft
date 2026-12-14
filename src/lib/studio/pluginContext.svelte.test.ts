@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { MapLayers, provideMapService } from '#lib/plan/mapService.svelte';
+import type { MapData, MapService } from '#lib/plugins/api';
 import { services } from '#lib/plugins/services';
 
 import { createPluginContext, type PluginHostEnv } from './pluginContext.svelte';
@@ -31,6 +33,21 @@ describe('plugin context use()', () => {
     expect(() => user.ctx.use('updraft/x-state@1')).toThrow('internal to bundled plugins');
     const own = createPluginContext(host, 'updraft/p', ['updraft/x-state@1'], () => {});
     expect(own.ctx.use('updraft/x-state@1')).toEqual({});
+  });
+
+  it('scopes map layers to the plugin and removes them on dispose', () => {
+    const state = new MapLayers();
+    const stop = provideMapService(state);
+    const a = createPluginContext(host, 't/a', ['updraft/map@1'], () => {});
+    const b = createPluginContext(host, 't/b', ['updraft/map@1'], () => {});
+    const data: MapData = { type: 'Feature', geometry: { type: 'Point', coordinates: [8, 46] } };
+    a.ctx.use<MapService>('updraft/map@1').setLayer('x', data);
+    b.ctx.use<MapService>('updraft/map@1').setLayer('x', data);
+    expect([...state.layers.keys()]).toEqual(['t/a/x', 't/b/x']);
+    a.dispose();
+    expect([...state.layers.keys()]).toEqual(['t/b/x']);
+    b.dispose();
+    stop();
   });
 
   it('creates the overlay on first access only', () => {
