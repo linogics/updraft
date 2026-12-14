@@ -26,6 +26,7 @@
     flightCsv,
     formatChartValue,
     valuesAt,
+    windAt,
     windOnGrid,
     type WindPoint,
     windPoints,
@@ -482,19 +483,37 @@
               if (idx == null || u.cursor.left == null || u.cursor.left < 0) return void (tooltip = null);
               const t = x[idx];
               const inRange = sel && t >= sel.flight.fixes[0].t / 1000 && t <= sel.flight.fixes.at(-1)!.t / 1000;
+              // Wind on the chart lists each pilot's wind, otherwise only the selected pilot's, with its other values.
+              const pilotWinds = winds.length
+                ? windRows(
+                    flights.map((f, i) => ({ name: f.flight.pilot, color: f.color, points: windLists[i] })),
+                    t,
+                    unitPrefs.units
+                  )
+                : [];
               tooltip = {
                 left: u.cursor.left,
                 time: formatClock(t * 1000),
-                rows: flights
-                  .map((f, i) => ({ name: f.flight.pilot, color: f.color, v: series[i][idx] }))
-                  .filter((r) => r.v != null)
-                  .map((r) => ({ name: r.name, color: r.color, alt: formatChartValue(mode, r.v!, unitPrefs.units) })),
-                values: inRange ? valuesAt(selSeries, null, fixIndexAt(sel, t), unitPrefs.units) : [],
-                winds: windRows(
-                  flights.map((f, i) => ({ name: f.flight.pilot, color: f.color, points: windLists[i] })),
-                  t,
-                  unitPrefs.units
-                ),
+                rows:
+                  mode === 'wind'
+                    ? pilotWinds.map((w) => ({ name: w.name, color: w.color, alt: w.text }))
+                    : flights
+                        .map((f, i) => ({ name: f.flight.pilot, color: f.color, v: series[i][idx] }))
+                        .filter((r) => r.v != null)
+                        .map((r) => ({
+                          name: r.name,
+                          color: r.color,
+                          alt: formatChartValue(mode, r.v!, unitPrefs.units)
+                        })),
+                values: inRange
+                  ? valuesAt(
+                      selSeries,
+                      winds.length ? null : windAt(windPoints(sel), t),
+                      fixIndexAt(sel, t),
+                      unitPrefs.units
+                    )
+                  : [],
+                winds: mode === 'wind' ? [] : pilotWinds,
                 airspaces: airspacesAt(t)
               };
             }
