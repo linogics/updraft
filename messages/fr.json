@@ -223,6 +223,7 @@
   "club_leave": "Quitter le club",
   "club_leave_confirm": "Quitter {club} ? Vos vols partagés disparaissent du fil du club. Vous pourrez revenir avec une invitation.",
   "club_leave_owner": "En tant que propriétaire, transmettez le club à un autre membre avant de partir.",
+  "club_owner_first": "Vous êtes propriétaire d'un club. Transmettez-le d'abord à un autre membre ou supprimez-le.",
   "club_delete": "Supprimer le club",
   "club_delete_confirm": "Supprimer {club} pour tous les membres ? Cette action est irréversible.",
   "club_action_error": "Action impossible : {error}",

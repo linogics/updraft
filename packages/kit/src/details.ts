@@ -86,3 +86,6 @@ export const ErrorInfoSchema = registry.getMessage('google.rpc.ErrorInfo') as Ge
 
 /** The ErrorInfo reason of a cursor the server cannot serve. The client then pulls again from the start. */
 export const CURSOR_EXPIRED = 'CURSOR_EXPIRED';
+
+/** The ErrorInfo reason of a call a club owner must not make before handing the club off: leave it or delete the account. */
+export const CLUB_OWNER = 'CLUB_OWNER';

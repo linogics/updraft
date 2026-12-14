@@ -22,7 +22,7 @@ import {
   SyncService,
   type WatchChangesResponse
 } from '../gen/updraft/v1alpha1/sync_pb';
-import { CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
+import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
 
 export interface ContractEnv {
   /** Server address, any path prefix stays. Not needed with a `transport`. */
@@ -655,7 +655,10 @@ export function contractSuite(env: ContractEnv) {
 
       if (hasClubs()) {
         const id = (await as(a.token).club.createClub({ name: `${prefix}-own` })).club?.id ?? '';
-        await fails(as(a.token).account.deleteAccount({ confirmEmail: a.email }), Code.FailedPrecondition);
+        const e = await fails(as(a.token).account.deleteAccount({ confirmEmail: a.email }), Code.FailedPrecondition);
+        expect(e.findDetails(ErrorInfoSchema)[0]?.reason).toBe(CLUB_OWNER);
+        const left = await fails(as(a.token).club.leaveClub({ clubId: id }), Code.FailedPrecondition);
+        expect(left.findDetails(ErrorInfoSchema)[0]?.reason).toBe(CLUB_OWNER);
         await as(a.token).club.deleteClub({ clubId: id });
       }
 

@@ -19,7 +19,7 @@ import {
   type UserRow,
   verifyPassword
 } from './accounts.ts';
-import { CURSOR_EXPIRED, ErrorInfoSchema } from './details.ts';
+import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema } from './details.ts';
 import { AccountService } from './gen/updraft/v1alpha1/account_pb.js';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb.js';
 import { ClubService, Role } from './gen/updraft/v1alpha1/club_pb.js';
@@ -91,6 +91,11 @@ const fail = (code: Code, message: string) => new ConnectError(message, code);
 const toPb = (s: Stored): Item => create(ItemSchema, s);
 const conflict = (code: Code, s: Stored) =>
   new ConnectError('Version conflict', code, undefined, [{ desc: ItemSchema, value: toPb(s) }]);
+
+const ownerFirst = (message: string) =>
+  new ConnectError(message, Code.FailedPrecondition, undefined, [
+    { desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: CLUB_OWNER, domain: 'updraft' }) }
+  ]);
 
 const expired = () =>
   new ConnectError('Unknown cursor', Code.InvalidArgument, undefined, [
@@ -588,7 +593,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       leaveClub(req, ctx) {
         const account = who(ctx);
         const c = club(account, req.clubId);
-        if (roleOf(c, account) === Role.OWNER) throw fail(Code.FailedPrecondition, 'Transfer the club first');
+        if (roleOf(c, account) === Role.OWNER) throw ownerFirst('Transfer the club first');
 
         c.members.delete(account);
         dropEntries(c, account);
@@ -661,7 +666,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         }
 
         if ([...clubs.values()].some((c) => c.members.get(account) === Role.OWNER)) {
-          throw fail(Code.FailedPrecondition, 'Transfer or delete your clubs first');
+          throw ownerFirst('Transfer or delete your clubs first');
         }
 
         for (const c of clubs.values()) {
