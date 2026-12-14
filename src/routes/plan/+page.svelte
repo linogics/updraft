@@ -353,6 +353,7 @@
         layers={mapLayers}
         onadd={add}
         onmove={move}
+        ondraft={(r) => (plan.drag = r)}
         oninsert={insert}
         onselect={(i) => (plan.selected = i)}
         reach={glide.reach}

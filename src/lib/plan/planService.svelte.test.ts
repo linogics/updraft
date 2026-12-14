@@ -59,10 +59,37 @@ describe('updraft/plan@1', () => {
     expect(s.speed()).toBe(40);
   });
 
+  it('gives the dragged route as draft and the committed route otherwise', () => {
+    const plan = new PlanState();
+    plan.points = [
+      { lat: 1, lon: 2 },
+      { lat: 1, lon: 3 }
+    ];
+    providePlanService(plan, { commit: (n) => plan.commit(n) });
+    const s = services.use<PlanService>(PLAN_SERVICE);
+
+    expect(s.draft()).toBe(s.points());
+    plan.drag = [
+      { lat: 1, lon: 2 },
+      { lat: 5, lon: 3 }
+    ];
+    const live = s.draft();
+    expect(live).toEqual([
+      { lat: 1, lon: 2 },
+      { lat: 5, lon: 3 }
+    ]);
+    expect(Object.isFrozen(live) && Object.isFrozen(live[1])).toBe(true);
+    expect(s.draft()).toBe(live);
+    expect(s.points()[1]).toEqual({ lat: 1, lon: 3 });
+
+    plan.drag = null;
+    expect(s.draft()).toBe(s.points());
+  });
+
   it('has events and refuses unknown ones', () => {
     providePlanService(new PlanState(), { commit: () => {} });
     const s = services.use<PlanService>(PLAN_SERVICE);
-    for (const e of ['route', 'speed', 'units', 'league'] as const) s.on(e, () => {})();
+    for (const e of ['route', 'draft', 'speed', 'units', 'league'] as const) s.on(e, () => {})();
     expect(() => s.on('x' as 'route', () => {})).toThrow('Unknown event "x" of updraft/plan@1.');
   });
 

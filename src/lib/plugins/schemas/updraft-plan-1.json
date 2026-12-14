@@ -25,6 +25,29 @@
         }
       }
     },
+    "draft": {
+      "description": "The route as the map shows it. While the user drags a point, it has the point at the pointer. Otherwise it is `points()`. Use it for a preview that follows the drag. The drag is not in the undo history until the drop.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "lat": {
+              "type": "number"
+            },
+            "lon": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "lat",
+            "lon"
+          ]
+        }
+      }
+    },
     "distance": {
       "description": "Route length in m.",
       "access": "read",
@@ -128,7 +151,10 @@
   },
   "events": {
     "route": {
-      "description": "The route changed."
+      "description": "The route changed. It fires once a dragged point is dropped, not during the drag."
+    },
+    "draft": {
+      "description": "The route of `draft()` changed: during a point drag, on the drop and whenever `route` fires."
     },
     "speed": {
       "description": "The planned speed changed."
