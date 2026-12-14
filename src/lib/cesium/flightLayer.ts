@@ -11,6 +11,8 @@ import { colorRuns, trackColorAt } from '#lib/ui/trackColors';
 import type { Range } from '#lib/ui/trackScale';
 import { formatAlt, formatSpeed, formatVario, type Units } from '#lib/ui/units';
 
+import { WingLayer, type WingStyle } from './wingLayer';
+
 /** Black or white text, whichever reads better on the label background. */
 function labelText(css: string): Cesium.Color {
   const c = Cesium.Color.fromCssColorString(css);
@@ -72,6 +74,7 @@ export class FlightLayer {
   private tail: Cesium.Entity;
   private thermals: Cesium.Entity[] = [];
   private scratch = new Cesium.Cartesian3();
+  private wing: WingLayer;
 
   constructor(
     private viewer: Cesium.Viewer,
@@ -105,6 +108,14 @@ export class FlightLayer {
         scaleByDistance: new Cesium.NearFarScalar(1_000, 1, 50_000, 0.6)
       }
     });
+
+    this.wing = new WingLayer(
+      viewer,
+      () => this.loaded.flight.fixes,
+      this.getTime,
+      (t, result) => this.cartesianAt(t, result)
+    );
+    this.wing.setVisible(loaded.visible);
 
     this.tail = viewer.entities.add({
       polyline: {
@@ -399,6 +410,11 @@ export class FlightLayer {
     this.tail.polyline!.material = new Cesium.PolylineGlowMaterialProperty({ color, glowPower: 0.25 });
   }
 
+  /** The 3D wing next to the pilot marker, null removes it. */
+  setWing(style: WingStyle | null) {
+    this.wing.set(style);
+  }
+
   setLabelVisible(visible: boolean) {
     this.pilot.label!.show = new Cesium.ConstantProperty(visible);
   }
@@ -407,6 +423,7 @@ export class FlightLayer {
     for (const p of [...this.track, ...this.stale]) p.show = visible;
     this.pilot.show = visible;
     this.tail.show = visible;
+    this.wing.setVisible(visible);
   }
 
   /** Bounding sphere around the whole track, for the initial camera view. */
@@ -419,6 +436,7 @@ export class FlightLayer {
 
   destroy() {
     this.removeStale();
+    this.wing.destroy();
     for (const p of this.track) this.viewer.scene.primitives.remove(p);
     this.viewer.entities.remove(this.pilot);
     this.viewer.entities.remove(this.tail);

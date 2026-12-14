@@ -9,6 +9,12 @@ describe('parseColorPrefs', () => {
     expect(parseColorPrefs({ windArrows: 1 }).windArrows).toBe(false);
   });
 
+  it('hides the wing by default and clamps its size to 1..20', () => {
+    expect(parseColorPrefs(null)).toMatchObject({ showWing: false, wingScale: 5 });
+    expect(parseColorPrefs({ showWing: true, wingScale: 50 })).toMatchObject({ showWing: true, wingScale: 20 });
+    expect(parseColorPrefs({ wingScale: 0 }).wingScale).toBe(1);
+  });
+
   it('defaults to a shown legend, fixed vario and auto for the rest', () => {
     const p = parseColorPrefs(null);
     expect(p.legend).toBe(true);

@@ -5,9 +5,15 @@ export interface ColorPrefsValue {
   legend: boolean;
   /** Wind arrow at each climb in the 2D and 3D view. */
   windArrows: boolean;
+  /** 3D wing model next to the pilot marker. */
+  showWing: boolean;
+  /** Wing size as a multiple of the real size, 1..20. */
+  wingScale: number;
   /** Scale choice per value mode, range in SI units. */
   scales: Record<ValueMode, ScaleChoice>;
 }
+
+export const WING_SCALE = { min: 1, max: 20, default: 5 };
 
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 
@@ -29,6 +35,8 @@ export function parseColorPrefs(raw: unknown): ColorPrefsValue {
   return {
     legend: typeof o.legend === 'boolean' ? o.legend : true,
     windArrows: typeof o.windArrows === 'boolean' ? o.windArrows : false,
+    showWing: typeof o.showWing === 'boolean' ? o.showWing : false,
+    wingScale: Math.min(WING_SCALE.max, Math.max(WING_SCALE.min, num(o.wingScale, WING_SCALE.default))),
     scales
   };
 }

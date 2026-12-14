@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
 
   import { glideFromFlights } from '#lib/gliders/fromFlights';
-  import { DEFAULT_COLORS, type Glider, GLIDER_CLASSES, sameGlider } from '#lib/gliders/glider';
+  import { DEFAULT_COLORS, type Glider, GLIDER_CLASSES, GLIDER_PATTERNS, sameGlider } from '#lib/gliders/glider';
   import { gliders } from '#lib/gliders/gliders.svelte';
   import { type Polar, polarCurve, validPolar } from '#lib/gliders/polar';
   import { flightsOf, gliderStats } from '#lib/gliders/stats';
@@ -16,9 +16,16 @@
   import { formatAirtime, formatDate } from '#lib/ui/format';
   import { formatVario, fromSpeed, fromVario, toSpeed, toVario, UNIT_LABELS } from '#lib/ui/units';
 
+  import WingPreview from './WingPreview.svelte';
+
   let { flights, points, ondone }: { flights: FlightSummary[]; points: Record<string, number>; ondone: () => void } =
     $props();
 
+  const PATTERN_LABELS = {
+    plain: m.gliders_pattern_plain,
+    chevron: m.gliders_pattern_chevron,
+    stripes: m.gliders_pattern_stripes
+  };
   const u = $derived(unitPrefs.units);
   const names = $derived([...new Set(flights.flatMap((f) => (f.glider ? [f.glider] : [])))].sort());
 
@@ -30,6 +37,7 @@
     size: string;
     class: Glider['class'];
     colors: Glider['colors'];
+    pattern: NonNullable<Glider['pattern']>;
     // Display units, empty when not set.
     vMinSink: string | number | null;
     minSink: string | number | null;
@@ -59,6 +67,7 @@
       size: g?.size ?? '',
       class: g?.class ?? '',
       colors: { ...(g?.colors ?? DEFAULT_COLORS) },
+      pattern: g?.pattern ?? 'plain',
       vMinSink: p ? show(p.vMinSink, (v) => toSpeed(v, u.speed)) : '',
       minSink: p ? show(p.minSink, (v) => toVario(v, u.vario)) : '',
       vBestGlide: p ? show(p.vBestGlide, (v) => toSpeed(v, u.speed)) : '',
@@ -133,6 +142,7 @@
         size: d.size.trim(),
         class: d.class,
         colors: $state.snapshot(d.colors),
+        pattern: d.pattern,
         polar,
         createdAt: d.createdAt,
         updatedAt: Date.now()
@@ -206,7 +216,20 @@
         <label>{m.gliders_color_main()}<input type="color" bind:value={draft.colors.main} /></label>
         <label>{m.gliders_color_accent()}<input type="color" bind:value={draft.colors.accent} /></label>
         <label>{m.gliders_color_detail()}<input type="color" bind:value={draft.colors.detail} /></label>
+        <label>
+          {m.gliders_pattern()}
+          <select bind:value={draft.pattern}>
+            {#each GLIDER_PATTERNS as p (p)}
+              <option value={p}>{PATTERN_LABELS[p]()}</option>
+            {/each}
+          </select>
+        </label>
       </div>
+      <WingPreview
+        kind={draft.class === 'hang' ? 'hang' : 'paraglider'}
+        colors={draft.colors}
+        pattern={draft.pattern}
+      />
 
       <fieldset>
         <legend>{m.gliders_polar()}</legend>
