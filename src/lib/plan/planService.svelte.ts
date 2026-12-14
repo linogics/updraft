@@ -17,7 +17,7 @@ export const PLAN_SERVICE = 'updraft/plan@1';
 
 /** Provides `updraft/plan@1` for as long as the planner is open. Returns the unregister function. */
 export function providePlanService(
-  plan: Pick<PlanState, 'points' | 'total' | 'speed'>,
+  plan: Pick<PlanState, 'points' | 'drag' | 'total' | 'speed'>,
   { commit }: { commit: (next: LatLon[]) => void }
 ) {
   return services.provide(
@@ -25,6 +25,8 @@ export function providePlanService(
     (): PlanService => {
       let src: unknown;
       let points: ReturnType<PlanService['points']> = [];
+      let draftSrc: unknown;
+      let draft: ReturnType<PlanService['points']> = [];
       let unitsSrc: Units | undefined;
       let units: Readonly<Units>;
 
@@ -33,20 +35,33 @@ export function providePlanService(
 
       const on = eventsOf<PlanEvent>(PLAN_SERVICE, {
         route: () => void plan.points,
+        draft: () => void (plan.drag ?? plan.points),
         speed: () => void plan.speed,
         units: () => void unitPrefs.units,
         league: () => void xcPrefs.league
       });
 
+      const current = () => {
+        if (src !== plan.points) {
+          src = plan.points;
+          points = Object.freeze(plan.points.map((p) => Object.freeze({ lat: p.lat, lon: p.lon })));
+        }
+
+        return points;
+      };
+
       return Object.freeze<PlanService>({
         on,
-        points() {
-          if (src !== plan.points) {
-            src = plan.points;
-            points = Object.freeze(plan.points.map((p) => Object.freeze({ lat: p.lat, lon: p.lon })));
+        points: current,
+        draft() {
+          if (!plan.drag) return current();
+
+          if (draftSrc !== plan.drag) {
+            draftSrc = plan.drag;
+            draft = Object.freeze(plan.drag.map((p) => Object.freeze({ lat: p.lat, lon: p.lon })));
           }
 
-          return points;
+          return draft;
         },
         distance: () => plan.total,
         speed: () => plan.speed,

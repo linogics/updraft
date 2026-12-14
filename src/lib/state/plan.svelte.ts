@@ -10,6 +10,8 @@ import { xcPrefs } from './xcPrefs.svelte';
 /** Route state of the planner, shared by the page and its panels. Points are replaced, never changed in place. */
 export class PlanState {
   points = $state.raw<TaskPoint[]>([]);
+  /** The route while a point is dragged on the map, null otherwise. Not part of the undo history. */
+  drag = $state.raw<TaskPoint[] | null>(null);
   task = $state.raw<TaskMeta>(DEFAULT_TASK);
   selected = $state<number | null>(null);
   /** km/h */

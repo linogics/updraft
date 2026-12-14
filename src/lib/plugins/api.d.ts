@@ -782,8 +782,10 @@ export interface AnalysisService {
 
 /** Events of `PlanService.on`. */
 export type PlanEvent =
-  /** The route changed. */
+  /** The route changed. It fires once a dragged point is dropped, not during the drag. */
   | 'route'
+  /** The route of `draft()` changed: during a point drag, on the drop and whenever `route` fires. */
+  | 'draft'
   /** The planned speed changed. */
   | 'speed'
   /** The user changed the display units. */
@@ -806,6 +808,11 @@ export interface PlanService {
   on(event: PlanEvent, fn: () => void): () => void;
   /** The route. The same frozen array until the route changes. */
   points(): readonly Readonly<{ lat: number; lon: number }>[];
+  /**
+   * The route as the map shows it. While the user drags a point, it has the point at the pointer. Otherwise it is
+   * `points()`. Use it for a preview that follows the drag. The drag is not in the undo history until the drop.
+   */
+  draft(): readonly Readonly<{ lat: number; lon: number }>[];
   /** Route length in m. */
   distance(): number;
   /** Planned speed in km/h. */

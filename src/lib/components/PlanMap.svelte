@@ -30,6 +30,7 @@
     layers,
     onadd,
     onmove,
+    ondraft,
     oninsert,
     onselect,
     reach,
@@ -45,6 +46,8 @@
     onadd: (p: LatLon) => void;
     /** Called once when a drag ends. */
     onmove: (i: number, p: LatLon) => void;
+    /** The route during a drag, then null right before `onmove`. */
+    ondraft: (route: TaskPoint[] | null) => void;
     /** Insert a point at index i. */
     oninsert: (i: number, p: LatLon) => void;
     onselect: (i: number | null) => void;
@@ -120,6 +123,8 @@
   }
 
   function rebuild() {
+    // A route change during a drag (undo, a plugin) removes the dragged marker before its dragend.
+    ondraft(null);
     for (const mk of markers) mk.remove();
     markers = [];
     points.forEach((p, i) => {
@@ -141,8 +146,12 @@
         next[i] = { ...points[i], ...at() };
         void (map!.getSource('route') as GeoJSONSource).setData(line(next));
         void (map!.getSource('rings') as GeoJSONSource).setData(rings(next));
+        ondraft(next);
       });
-      mk.on('dragend', () => onmove(i, at()));
+      mk.on('dragend', () => {
+        ondraft(null);
+        onmove(i, at());
+      });
       if (i === 0) return;
       const q = points[i - 1];
       const mid = { lat: (p.lat + q.lat) / 2, lon: (p.lon + q.lon) / 2 };

@@ -10,6 +10,8 @@
   let { plan, map, center }: { plan: PlanService; map: MapService; center: () => LatLon | null } = $props();
 
   let points = $state<ReturnType<PlanService['points']>>([]);
+  /** The route as the map shows it, so the sector follows a dragged point. */
+  let live = $state<ReturnType<PlanService['draft']>>([]);
   let units = $state<ReturnType<PlanService['units']>>(UNIT_PRESETS.metric);
   let on = $state(false);
   let size = $state(60);
@@ -17,6 +19,7 @@
 
   onMount(() => {
     points = plan.points();
+    live = plan.draft();
     units = plan.units();
     const stops = [
       plan.on('route', () => {
@@ -24,6 +27,7 @@
         // With the switch on, a third point closes the triangle.
         if (on && points.length === 3) plan.setRoute([...points, points[0]]);
       }),
+      plan.on('draft', () => (live = plan.draft())),
       plan.on('units', () => (units = plan.units()))
     ];
     return () => stops.forEach((stop) => stop());
@@ -31,7 +35,7 @@
 
   const same = (a: LatLon, b: LatLon) => a.lat === b.lat && a.lon === b.lon;
   const closed = $derived(points.length === 4 && same(points[0], points[3]));
-  const tri = $derived(points.length >= 3 ? triangleSides(points[0], points[1], points[2]) : null);
+  const tri = $derived(live.length >= 3 ? triangleSides(live[0], live[1], live[2]) : null);
   const unit = $derived(UNIT_LABELS.distance[units.distance]);
   const NAMES = ['AB', 'BC', 'CA'];
 
@@ -52,12 +56,12 @@
 
   // The area where C keeps the triangle FAI. With C placed, only the side it is on.
   $effect(() => {
-    if (!on || points.length < 2) {
+    if (!on || live.length < 2) {
       map.removeLayer('sector');
       return;
     }
 
-    const [a, b, c] = points;
+    const [a, b, c] = live;
     let rings = faiSector(a, b);
     if (rings.length && c && !same(c, a)) rings = [rings[headingDelta(bearing(a, b), bearing(a, c)) < 0 ? 0 : 1]];
     map.setLayer(
