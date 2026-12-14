@@ -1,3 +1,5 @@
+import { deflateSync } from 'node:zlib';
+
 import { expect, test } from './fixtures';
 
 const column = (page: import('@playwright/test').Page) => page.getByRole('group', { name: 'Panels' });
@@ -8,9 +10,19 @@ test('planner panels start collapsed, move, persist and reset', async ({ page })
   await page.goto('/plan');
   await expect
     .poll(() => titles(page))
-    .toEqual(['Saved plans', 'Thermal overlay', 'XC score', 'Task', 'FAI triangle', 'Glide', 'Airspace', 'Export']);
+    .toEqual([
+      'Saved plans',
+      'Thermal overlay',
+      'XC score',
+      'Task',
+      'FAI triangle',
+      'Glide',
+      'Route profile',
+      'Airspace',
+      'Export'
+    ]);
 
-  for (const name of ['Thermal overlay', 'XC score', 'Task', 'FAI triangle', 'Glide', 'Airspace']) {
+  for (const name of ['Thermal overlay', 'XC score', 'Task', 'FAI triangle', 'Glide', 'Route profile', 'Airspace']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-expanded', 'false');
   }
 
@@ -20,19 +32,49 @@ test('planner panels start collapsed, move, persist and reset', async ({ page })
   await page.getByRole('menuitem', { name: 'Move down' }).click();
   await expect
     .poll(() => titles(page))
-    .toEqual(['Saved plans', 'XC score', 'Thermal overlay', 'Task', 'FAI triangle', 'Glide', 'Airspace', 'Export']);
+    .toEqual([
+      'Saved plans',
+      'XC score',
+      'Thermal overlay',
+      'Task',
+      'FAI triangle',
+      'Glide',
+      'Route profile',
+      'Airspace',
+      'Export'
+    ]);
 
   await page.reload();
   await expect
     .poll(() => titles(page))
-    .toEqual(['Saved plans', 'XC score', 'Thermal overlay', 'Task', 'FAI triangle', 'Glide', 'Airspace', 'Export']);
+    .toEqual([
+      'Saved plans',
+      'XC score',
+      'Thermal overlay',
+      'Task',
+      'FAI triangle',
+      'Glide',
+      'Route profile',
+      'Airspace',
+      'Export'
+    ]);
 
   await page.getByRole('button', { name: 'Airspace', exact: true }).click();
   await page.getByRole('button', { name: 'XC score panel actions' }).click();
   await page.getByRole('menuitem', { name: 'Reset layout' }).click();
   await expect
     .poll(() => titles(page))
-    .toEqual(['Saved plans', 'Thermal overlay', 'XC score', 'Task', 'FAI triangle', 'Glide', 'Airspace', 'Export']);
+    .toEqual([
+      'Saved plans',
+      'Thermal overlay',
+      'XC score',
+      'Task',
+      'FAI triangle',
+      'Glide',
+      'Route profile',
+      'Airspace',
+      'Export'
+    ]);
   await expect(page.getByRole('button', { name: 'Airspace', exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -172,6 +214,7 @@ test.describe('plugins', () => {
         'Task',
         'FAI triangle',
         'Glide',
+        'Route profile',
         'Airspace',
         'Export',
         'Legs',
@@ -371,4 +414,65 @@ test('the measure tool adds points on the map without touching the route', async
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
   await expect(page.getByRole('button', { name: /^Point \d+$/ })).toHaveCount(3);
+});
+
+test('the route profile lists each leg and asks for a route without one', async ({ page }) => {
+  await page.goto('/plan');
+  await page.getByRole('button', { name: 'Route profile', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Route profile' });
+  await expect(panel).toContainText('Add two or more route points');
+
+  // Terrain tiles are blocked offline, so the panel says so instead of drawing.
+  // The panel stays open after the reload.
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2~47.2,8.1'));
+  await expect(panel.getByRole('alert')).toContainText('terrain could not load');
+});
+
+/** A 256 px Terrarium tile of flat ground at 512 m: red 130, green 0, blue 0. */
+function flatTile(): Buffer {
+  const crc = (b: Buffer) => {
+    let c = -1;
+    for (const x of b) {
+      c ^= x;
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+
+    return (c ^ -1) >>> 0;
+  };
+
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body), body.length + 4);
+    return out;
+  };
+
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(256, 0);
+  header.writeUInt32BE(256, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: 256 }, () => [130, 0, 0]).flat())]);
+  const raw = Buffer.concat(Array.from({ length: 256 }, () => row));
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+test('the route profile draws the terrain and checks each leg against the glide', async ({ page }) => {
+  const tile = flatTile();
+  await page.route(/elevation-tiles-prod/, (route) => route.fulfill({ contentType: 'image/png', body: tile }));
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2~47.2,8.1'));
+  await page.getByRole('button', { name: 'Route profile', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Route profile' });
+  await expect(panel.getByRole('img', { name: /Side view of the route/ })).toBeVisible();
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Leg 1' })).toContainText('above ground');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Leg 2' })).toBeVisible();
+
+  await panel.getByRole('img', { name: /Side view of the route/ }).click();
+  await expect(panel).toContainText('No airspace over this point.');
 });

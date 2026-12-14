@@ -1,6 +1,8 @@
 import type { ServiceSchema } from './api';
+import airspace from './schemas/updraft-airspace-1.json';
 import analysis from './schemas/updraft-flight-analysis-1.json';
 import flights from './schemas/updraft-flights-1.json';
+import glideJson from './schemas/updraft-glide-1.json';
 import map from './schemas/updraft-map-1.json';
 import plan from './schemas/updraft-plan-1.json';
 import plans from './schemas/updraft-plans-1.json';
@@ -19,6 +21,8 @@ export const flightsSchema = flights as unknown as ServiceSchema;
 export const prefsSchema = prefs as unknown as ServiceSchema;
 export const syncSchema = sync as unknown as ServiceSchema;
 export const terrainSchema = terrain as unknown as ServiceSchema;
+export const airspaceSchema = airspace as unknown as ServiceSchema;
+export const glideSchema = glideJson as unknown as ServiceSchema;
 
 /** The schemas of the core services, available without the studio or the planner being open. */
 export const coreSchemas: readonly ServiceSchema[] = [
@@ -30,5 +34,7 @@ export const coreSchemas: readonly ServiceSchema[] = [
   flightsSchema,
   prefsSchema,
   syncSchema,
-  terrainSchema
+  terrainSchema,
+  airspaceSchema,
+  glideSchema
 ];

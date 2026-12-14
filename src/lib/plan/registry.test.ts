@@ -13,10 +13,11 @@ describe('planner registry', () => {
       'plugin:updraft/task',
       'plugin:updraft/fai-triangle',
       'plugin:updraft/glide',
+      'plugin:updraft/route-profile',
       'plugin:updraft/airspace',
       'plugin:updraft/plan-export'
     ]);
-    expect(planRegistry.collapsed).toEqual(planRegistry.bundled.slice(1, 7));
+    expect(planRegistry.collapsed).toEqual(planRegistry.bundled.slice(1, 8));
   });
 
   it('keeps planner only plugins out of the studio', () => {

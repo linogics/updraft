@@ -913,6 +913,94 @@ export interface MapService {
   pointer(): { lat: number; lon: number } | null;
 }
 
+/** A height limit of an airspace. */
+export interface AirspaceLimit {
+  /** Metres. Above the ground for `GND`, above sea level for `MSL`, pressure altitude for `STD`. */
+  value: number;
+  /** `'GND'`, `'MSL'` or `'STD'` (a flight level). */
+  ref: 'GND' | 'MSL' | 'STD';
+}
+
+/** One airspace. */
+export interface Airspace {
+  /** Name as the source gives it. */
+  name: string;
+  /** ICAO class `A` to `G`, or `other`. */
+  class: string;
+  /** CSS colour the app draws it in. */
+  color: string;
+  /** Floor. */
+  lower: AirspaceLimit;
+  /** Ceiling. */
+  upper: AirspaceLimit;
+  /** Polygons as rings of `[lon, lat]`. The first ring of a polygon is its outline, the others are holes. */
+  polygons: number[][][][];
+}
+
+/** Events of `AirspaceService.on`. */
+export type AirspaceEvent =
+  /** The user changed which airspaces are shown, the openAIP key, or the own OpenAir files. */
+  'change';
+
+/**
+ * Service `updraft/airspace@1`. The airspaces the user shows: openAIP when a key is set and own OpenAir files.
+ * The app provides it on every page.
+ */
+export interface AirspaceService {
+  /**
+   * Calls `fn` after the named event fires, at most once per animation frame. `fn` gets no payload. Returns a
+   * function that stops the subscription. Inside a plugin, every subscription made through a service from
+   * `ctx.use` also stops when the plugin unmounts. An unknown event throws `Unknown event "x" of updraft/airspace@1.`.
+   */
+  on(event: AirspaceEvent, fn: () => void): () => void;
+  /**
+   * The shown airspaces that touch the box `[west, south, east, north]` in degrees, with the same class and floor
+   * filter as the map. Flight information regions are left out. It throws when a side of the box is more than
+   * 3 degrees. The promise rejects when the openAIP tiles cannot load.
+   */
+  features(bbox: readonly number[]): Promise<Airspace[]>;
+  /** Height in m MSL of a limit over ground that is `ground` m MSL. Flight levels use the standard pressure of 1013.25 hPa. */
+  height(limit: AirspaceLimit, ground: number): number;
+}
+
+/** Glider and air of the Glide panel. SI units. */
+export interface GlideInputs {
+  /** Start height in m MSL. */
+  altitude: number;
+  /** Still air glide ratio. */
+  ld: number;
+  /** Trim airspeed in m/s. */
+  airspeed: number;
+  /** Wind speed in m/s. */
+  windSpeed: number;
+  /** Direction the wind blows from, degrees. */
+  windFrom: number;
+  /** Height to keep above the ground in m. */
+  margin: number;
+}
+
+/** Events of `GlideService.on`. */
+export type GlideEvent =
+  /** The inputs or the chosen glider changed. */
+  'change';
+
+/** Service `updraft/glide@1`. The glide settings of the planner. The planner provides it while it is open. */
+export interface GlideService {
+  /**
+   * Calls `fn` after the named event fires, at most once per animation frame. `fn` gets no payload. Returns a
+   * function that stops the subscription. Inside a plugin, every subscription made through a service from
+   * `ctx.use` also stops when the plugin unmounts. An unknown event throws `Unknown event "x" of updraft/glide@1.`.
+   */
+  on(event: GlideEvent, fn: () => void): () => void;
+  /** The same frozen object until the inputs change. */
+  inputs(): Readonly<GlideInputs>;
+  /**
+   * Metres over the ground per metre of height on a track in degrees (0 is north), with the wind and, when the
+   * user picked a glider, its polar. 0 when the track cannot be flown.
+   */
+  ratio(track: number): number;
+}
+
 /** Events of `PlansService.on`. */
 export type PlansEvent =
   /** Saved plans were added, changed or removed. */

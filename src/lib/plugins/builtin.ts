@@ -118,6 +118,14 @@ export const BUILTIN_PLUGINS: readonly BuiltinPlugin[] = [
     load: () => import('./builtin/fai-triangle')
   },
   {
+    id: 'updraft/route-profile',
+    title: () => m.profile_title(),
+    dock: 'right',
+    collapsed: true,
+    hosts: ['plan'],
+    load: () => import('./builtin/route-profile')
+  },
+  {
     id: 'updraft/glide',
     title: () => m.glide_title(),
     dock: 'right',

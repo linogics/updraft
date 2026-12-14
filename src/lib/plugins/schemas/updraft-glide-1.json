@@ -1,0 +1,74 @@
+{
+  "name": "updraft/glide@1",
+  "description": "The glide settings of the planner. The planner provides it while it is open.",
+  "methods": {
+    "inputs": {
+      "description": "The same frozen object until the inputs change.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "$ref": "#/$defs/GlideInputs"
+      }
+    },
+    "ratio": {
+      "description": "Metres over the ground per metre of height on a track in degrees (0 is north), with the wind and, when the user picked a glider, its polar. 0 when the track cannot be flown.",
+      "access": "read",
+      "params": [
+        {
+          "name": "track",
+          "schema": {
+            "type": "number"
+          }
+        }
+      ],
+      "returns": {
+        "type": "number"
+      }
+    }
+  },
+  "events": {
+    "change": {
+      "description": "The inputs or the chosen glider changed."
+    }
+  },
+  "$defs": {
+    "GlideInputs": {
+      "description": "Glider and air of the Glide panel. SI units.",
+      "type": "object",
+      "properties": {
+        "altitude": {
+          "type": "number",
+          "description": "Start height in m MSL."
+        },
+        "ld": {
+          "type": "number",
+          "description": "Still air glide ratio."
+        },
+        "airspeed": {
+          "type": "number",
+          "description": "Trim airspeed in m/s."
+        },
+        "windSpeed": {
+          "type": "number",
+          "description": "Wind speed in m/s."
+        },
+        "windFrom": {
+          "type": "number",
+          "description": "Direction the wind blows from, degrees."
+        },
+        "margin": {
+          "type": "number",
+          "description": "Height to keep above the ground in m."
+        }
+      },
+      "required": [
+        "altitude",
+        "ld",
+        "airspeed",
+        "windSpeed",
+        "windFrom",
+        "margin"
+      ]
+    }
+  }
+}
