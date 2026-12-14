@@ -90,6 +90,7 @@ export class MapLayers {
 
   detach() {
     this.map = undefined;
+    this.pointer = null;
   }
 
   setLayer(id: string, data: MapData, style?: MapLayerStyle) {
@@ -152,6 +153,8 @@ export function scopeMap(map: MapService, owner: string, keep: (stop: () => void
       setLayer: {
         value(id: string, data: MapData, style?: MapLayerStyle) {
           checkId(id, MAX_ID);
+          // Without a slash, `owner/id` names exactly one plugin layer.
+          if (id.includes('/')) throw new Error('Layer id must not contain "/".');
           const full = `${owner}/${id}`;
           map.setLayer(full, data, style);
           if (stops.has(id)) return;

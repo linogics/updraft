@@ -18,7 +18,14 @@
   onMount(() => {
     points = plan.points();
     units = plan.units();
-    const stops = [plan.on('route', () => (points = plan.points())), plan.on('units', () => (units = plan.units()))];
+    const stops = [
+      plan.on('route', () => {
+        points = plan.points();
+        // With the switch on, a third point closes the triangle.
+        if (on && points.length === 3) plan.setRoute([...points, points[0]]);
+      }),
+      plan.on('units', () => (units = plan.units()))
+    ];
     return () => stops.forEach((stop) => stop());
   });
 
@@ -38,6 +45,7 @@
   function suggest() {
     const start = points[0] ?? center();
     if (!start || !(size > 0)) return;
+    if (points.length > 1 && !confirm(m.fai_replace())) return;
     on = true;
     plan.setRoute(suggestTriangle(start, size / toDistance(1, units.distance), direction));
   }
@@ -51,7 +59,7 @@
 
     const [a, b, c] = points;
     let rings = faiSector(a, b);
-    if (c && !same(c, a)) rings = [rings[headingDelta(bearing(a, b), bearing(a, c)) < 0 ? 0 : 1]];
+    if (rings.length && c && !same(c, a)) rings = [rings[headingDelta(bearing(a, b), bearing(a, c)) < 0 ? 0 : 1]];
     map.setLayer(
       'sector',
       {

@@ -93,6 +93,7 @@ describe('scopeMap', () => {
   it('checks the id length before prefixing', () => {
     const scoped = scopeMap(new MapLayers() as unknown as MapService, 'acme/x', (s) => s);
     expect(() => scoped.setLayer('x'.repeat(81), POINT)).toThrow('id');
+    expect(() => scoped.setLayer('a/b', POINT)).toThrow('/');
   });
 });
 

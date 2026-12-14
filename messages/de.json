@@ -1158,5 +1158,6 @@
   "fai_suggest_title": "Dreieck vorschlagen",
   "fai_size": "Gesamtstrecke ({unit})",
   "fai_direction": "Richtung (Grad)",
-  "fai_suggest": "Vorschlagen"
+  "fai_suggest": "Vorschlagen",
+  "fai_replace": "Route durch ein neues Dreieck ersetzen? Du kannst es rückgängig machen."
 }

@@ -1158,5 +1158,6 @@
   "fai_suggest_title": "Proposer un triangle",
   "fai_size": "Distance totale ({unit})",
   "fai_direction": "Direction (degrés)",
-  "fai_suggest": "Proposer"
+  "fai_suggest": "Proposer",
+  "fai_replace": "Remplacer la route par un nouveau triangle ? Vous pouvez l’annuler."
 }
