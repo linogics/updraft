@@ -982,8 +982,11 @@ export interface AirspaceService {
    * 3 degrees. The promise rejects when the openAIP tiles cannot load.
    */
   features(bbox: readonly number[]): Promise<Airspace[]>;
-  /** Height in m MSL of a limit over ground that is `ground` m MSL. Flight levels use the standard pressure of 1013.25 hPa. */
-  height(limit: AirspaceLimit, ground: number): number;
+  /**
+   * Height in m MSL of a limit over ground that is `ground` m MSL. Flight levels use `qnh`, the sea level pressure in
+   * hPa. Without it, or outside 900 to 1100 hPa, they use the standard pressure of 1013.25 hPa.
+   */
+  height(limit: AirspaceLimit, ground: number, qnh?: number): number;
 }
 
 /** Glider and air of the Glide panel. SI units. */

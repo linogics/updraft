@@ -94,8 +94,8 @@ export function provideAirspaceService() {
           }
         }),
         features: async (bbox) => shownAirspaces(checkBox(bbox)),
-        // shortcut: flight levels use ISA pressure because a planned day has no QNH. Use a forecast QNH once there is one.
-        height: (limit, ground) => limitHeight(limit, { qnh: ISA_QNH, ground })
+        height: (limit, ground, qnh) =>
+          limitHeight(limit, { qnh: typeof qnh === 'number' && qnh >= 900 && qnh <= 1100 ? qnh : ISA_QNH, ground })
       }),
     'updraft',
     airspaceSchema

@@ -2,6 +2,7 @@
   import { bearing } from '@linogics/updraft-analysis/domain/geo';
   import { onMount } from 'svelte';
 
+  import { fetchQnh } from '#lib/airspace/qnh';
   import { m } from '#lib/paraglide/messages';
   import type {
     Airspace,
@@ -51,6 +52,8 @@
   let spaces = $state.raw<Airspace[]>([]);
   let terrainError = $state(false);
   let airspaceError = $state(false);
+  /** Sea level pressure now at the middle of the route, undefined until it loads or when it cannot. */
+  let qnh = $state<number | undefined>();
   let hover = $state<number | null>(null);
   let picked = $state<number | null>(null);
   let request = 0;
@@ -73,6 +76,8 @@
         .then((l) => id === request && (legs = l))
         .catch(() => id === request && (terrainError = true));
       loadAirspace(pts);
+      const [w, s, e, n] = bboxOf(pts, 0);
+      void fetchQnh((s + n) / 2, (w + e) / 2, Date.now()).then((v) => id === request && (qnh = v));
     }, 300);
   }
 
@@ -115,7 +120,7 @@
     };
   });
 
-  const height: AirspaceService['height'] = (limit, ground) => airspace.height(limit, ground);
+  const height: AirspaceService['height'] = (limit, ground) => airspace.height(limit, ground, qnh);
   const route = $derived(legs ? joinLegs(legs) : null);
   const boxes = $derived(route ? airspaceBoxes(route.samples, spaces, height) : []);
   const legal = $derived(route ? maxLegal(route.samples, boxes) : []);
@@ -281,6 +286,7 @@
     <p class="legend muted">
       <span class="key glide-key"></span>{m.profile_glide()}
       <span class="key legal-key"></span>{m.profile_legal()}
+      · {qnh === undefined ? m.profile_qnh_standard() : m.profile_qnh({ hpa: Math.round(qnh) })}
       {#if hover !== null && route.samples[hover]}
         · {formatDistance(route.samples[hover].distance, units)}, {formatAlt(route.samples[hover].height, units)}
       {/if}
