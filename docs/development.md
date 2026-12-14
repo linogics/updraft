@@ -38,7 +38,7 @@ The diagram shows the main layers and the data flow.
 
 1. The Svelte UI (`components/`, `cesium/`) reads preferences from `state/`. It uses the analysis code in `domain/`. It loads plugins through `plugins/`.
 2. `state/` saves the preferences in localStorage.
-3. `storage/` uses the types from `domain/`. It reads and writes IndexedDB. IndexedDB has 9 stores: `summaries`, `tracks`, `originals`, `cameraPaths`, `xcScores`, `badgeStats`, `sync`, `syncState` and `routes` (saved plans).
+3. `storage/` uses the types from `domain/`. It reads and writes IndexedDB. IndexedDB has 10 stores: `summaries`, `tracks`, `originals`, `cameraPaths`, `xcScores`, `badgeStats`, `sync`, `syncState`, `routes` (saved plans) and `gliders` (glider profiles).
 4. `data/` provides the core services to the plugins. The flights service reads `storage/`. The sync service reads the status of the sync engine.
 5. `SyncEngine` (`src/lib/sync/engine.svelte.ts`) mirrors the flights in `storage/` to the server.
 6. `SyncEngine` calls the server through the typed client `src/lib/sync/api/http.ts`. The calls use HTTPS and follow the Connect server spec.
@@ -77,7 +77,7 @@ Without a server, IndexedDB is the main copy. With a server and a session, the s
 - A create sends `PutItem` with the `create` precondition. An update sends the stored version.
 - If the server cannot be reached or refuses the write with `RESOURCE_EXHAUSTED`, the change stays in the cache and the `sync` record gets a `pending` number. A refused delete leaves a tombstone record (`deleted`) with the last server version. Each sync run sends the pending records in `pending` order, so a write then a delete of the same item ends deleted, and a delete then a re-create ends created. On a conflict (`FAILED_PRECONDITION` or `ALREADY_EXISTS`), the cache takes the server item and the write throws a `ConflictError`. The UI shows it as a toast. The user applies the change again. There is no merge.
 - After the server accepted a flight item, the app uploads the original file and the parsed `track.json` one time. A failed upload is retried by the next pull. A pulled flight shows in the logbook from its metadata. The app fetches its fixes on first use.
-- A run of the engine goes through `flights`, `camera-paths` and `routes`. For each collection, it pulls the changes from the stored cursor, page by page. A pulled item replaces the cached one. Then the run retries unfinished track uploads.
+- A run of the engine goes through `flights`, `camera-paths`, `routes` and `gliders`. For each collection, it pulls the changes from the stored cursor, page by page. A pulled item replaces the cached one. Then the run retries unfinished track uploads.
 - When the user signs in to an account for the first time, `uploadAll` sends all local records. A record that fails is listed in the sync panel.
 - While the user is signed in and the browser is offline, `syncClient.readOnly` is true. The app shows a banner and disables the write actions.
 - Preferences never sync. They stay in localStorage on each device. A backup includes them (`src/lib/storage/backup.ts`).

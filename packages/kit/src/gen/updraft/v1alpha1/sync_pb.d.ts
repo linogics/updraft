@@ -581,6 +581,13 @@ export enum Collection {
    * @generated from enum value: COLLECTION_PREFS = 4;
    */
   PREFS = 4,
+
+  /**
+   * Glider profiles with their polar, one item per glider.
+   *
+   * @generated from enum value: COLLECTION_GLIDERS = 5;
+   */
+  GLIDERS = 5,
 }
 
 /**

@@ -1,6 +1,6 @@
 # Self-hosting
 
-Without a server, your flights stay in your browser. A server is optional. When you connect to a server and sign in, the server is the main copy of your flights, manual entries, camera paths and saved plans. The browser keeps a cache. Every change goes to the server first. If the server cannot be reached, the logbook is read-only.
+Without a server, your flights stay in your browser. A server is optional. When you connect to a server and sign in, the server is the main copy of your flights, manual entries, camera paths, saved plans and glider profiles. The browser keeps a cache. Every change goes to the server first. If the server cannot be reached, the logbook is read-only.
 
 The app speaks the server spec. It is a set of ConnectRPC services, described in the `.proto` files in `proto/updraft/v1alpha1/`. The package `packages/kit` in this repository is a server for this spec. It is a small Node program with SQLite inside. The folder `server/` holds the Docker files to run it. The kit implements the core of the spec: password sign in, sync, track files, clubs, account export and, when you turn it on, the league, fly days and badges. Every other feature answers `UNIMPLEMENTED`. To write a server in another language, read the [server guide](server/README.md).
 
@@ -62,6 +62,7 @@ The table shows which data goes to your server and which data stays on the devic
 | Track as original file and as parsed fixes (`track.json`)                                     | IndexedDB `originals` and `tracks`  | Yes                                                        |
 | Camera paths                                                                                  | IndexedDB `cameraPaths`             | Yes                                                        |
 | Saved plans of the planner                                                                    | IndexedDB `routes`                  | Yes                                                        |
+| Glider profiles                                                                               | IndexedDB `gliders`                 | Yes                                                        |
 | Preferences `units`, `thermalPrefs`, `airspacePrefs`, `thermalOverlayPrefs`, `xcLeague`, `xcEnabled`, `altRef`, `updraft.glide`, `cesiumIonToken`, `openaipKey` | localStorage                        | No, by design. A backup includes them. |
 | Summary and track of a flight that the pilot shares with a club                               | IndexedDB                           | Only on request. Club members can read it, not change it.  |
 | Studio layout, logbook and planner panel layouts, planner sidebar, language                   | localStorage                        | No, by design                                              |

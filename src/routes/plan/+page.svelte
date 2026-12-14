@@ -26,6 +26,7 @@
   } from '#lib/domain/route';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import type { TaskPoint } from '#lib/domain/task';
+  import { paramsOnTrack } from '#lib/gliders/polar';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { computeReach } from '#lib/map/reach';
   import { m } from '#lib/paraglide/messages';
@@ -380,7 +381,12 @@
         <span>{m.glide_leg()}</span><span>{m.logbook_col_distance()}</span><span>{m.glide_needed()}</span>
       </li>
       {#each plan.legs as d, i (i)}
-        {@const need = heightNeeded(d, bearing(plan.points[i], plan.points[i + 1]), glide.inputs)}
+        {@const track = bearing(plan.points[i], plan.points[i + 1])}
+        {@const need = heightNeeded(
+          d,
+          track,
+          glide.polar ? paramsOnTrack(glide.polar, track, glide.inputs) : glide.inputs
+        )}
         <li>
           <span>{m.plan_leg({ from: i + 1, to: i + 2 })}</span>
           <span>{formatDistance(d, unitPrefs.units)}</span>

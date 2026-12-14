@@ -251,3 +251,21 @@ test('an unknown page shows a themed 404 with a way back', async ({ page }) => {
   await page.getByRole('link', { name: 'Go to logbook' }).click();
   await expect(page).toHaveURL('/');
 });
+
+test('a glider profile with a polar saves and survives a reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Gliders', exact: true }).click();
+  await page.getByRole('button', { name: 'Add glider' }).click();
+  const form = page.locator('form').filter({ hasText: 'Best glide ratio' });
+  await form.getByRole('combobox', { name: /Name/ }).fill('Alpha');
+  const nums = form.getByRole('spinbutton');
+  for (const [i, v] of ['32', '1', '38', '9', '55'].entries()) await nums.nth(i).fill(v);
+  await expect(form.getByRole('img', { name: /polar/i })).toBeVisible();
+  await form.getByRole('button', { name: 'Save' }).click();
+
+  const list = page.getByRole('list', { name: 'Gliders' });
+  await expect(list.getByText('Alpha')).toBeVisible();
+  // The panel stays open across the reload.
+  await page.reload();
+  await expect(page.getByRole('list', { name: 'Gliders' }).getByText('Alpha')).toBeVisible();
+});

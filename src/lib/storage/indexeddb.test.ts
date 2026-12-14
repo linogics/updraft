@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type CameraTracks, DEFAULT_TRACKS } from '../domain/cameraPath';
 import { DEFAULT_TASK } from '../domain/task';
+import type { Glider } from '../gliders/glider';
 import type { SavedPlan } from '../plan/saved';
 import { IndexedDbFlightRepository } from './indexeddb';
 import { summarize } from './repository';
@@ -306,6 +307,57 @@ describe('manual entries, meta and backup', () => {
     await repo.putBadgeStats('a', 'FFVL', stats);
     await repo.delete('a');
     expect(await repo.getBadgeStats('a', 'FFVL')).toBeUndefined();
+  });
+});
+
+describe('gliders', () => {
+  const glider = (id: string, name: string): Glider => ({
+    id,
+    name,
+    brand: '',
+    model: '',
+    size: '',
+    class: 'B',
+    colors: { main: '#e63946', accent: '#f1faee', detail: '#1d3557' },
+    polar: { vMinSink: 9.5, minSink: 1.1, vBestGlide: 11, bestGlide: 9, vTop: 15 },
+    createdAt: 1,
+    updatedAt: 1
+  });
+
+  it('saves, lists by name, exports, restores and skips invalid records', async () => {
+    const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
+    await repo.saveGlider(glider('b', 'Zeno'));
+    await repo.saveGlider(glider('a', 'Aspen'));
+    await repo.saveGlider({ ...glider('a', 'Aspen 2') });
+    expect((await repo.listGliders()).map((g) => g.name)).toEqual(['Aspen 2', 'Zeno']);
+
+    const backup = await repo.exportAll();
+    expect(backup.gliders?.map((g) => g.id).sort()).toEqual(['a', 'b']);
+
+    await repo.deleteGlider('b');
+    await repo.importAll({ ...backup, gliders: [glider('c', 'New')] }, 'replace');
+    expect((await repo.listGliders()).map((g) => g.id)).toEqual(['c']);
+
+    await repo.importAll(backup, 'merge');
+    expect((await repo.listGliders()).map((g) => g.id).sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('keeps flights when a version 7 database gets the gliders store', async () => {
+    const name = `db-${crypto.randomUUID()}`;
+    const old = await openDB(name, 7, {
+      upgrade(db) {
+        db.createObjectStore('summaries', { keyPath: 'id' });
+        db.createObjectStore('tracks', { keyPath: 'id' });
+        db.createObjectStore('routes', { keyPath: 'id' });
+      }
+    });
+    await old.put('summaries', summarize(flight('a')));
+    await old.put('tracks', { id: 'a', fixes: flight('a').fixes });
+    old.close();
+
+    const repo = new IndexedDbFlightRepository(name);
+    expect(await repo.get('a')).toEqual(flight('a'));
+    expect(await repo.listGliders()).toEqual([]);
   });
 });
 

@@ -45,6 +45,8 @@ enum Collection {
   // Account preferences. Exactly one item per account, with the id `account`. PutItem, DeleteItem and GetItem
   // with any other id answer INVALID_ARGUMENT.
   COLLECTION_PREFS = 4;
+  // Glider profiles with their polar, one item per glider.
+  COLLECTION_GLIDERS = 5;
 }
 
 // One stored record of a collection, or its tombstone.

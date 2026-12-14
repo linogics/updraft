@@ -337,9 +337,21 @@ export function contractSuite(env: ContractEnv) {
       expect(parse((await get(id)).data)).toEqual({ a: 2 });
     });
 
-    it('stores camera paths and routes', async () => {
+    it('stores camera paths, routes and gliders', async () => {
       await put(newId(), { points: [] }, { points: 1 }, undefined, env.token, Collection.CAMERA_PATHS);
       await put(newId(), { name: 'Alps', points: [] }, { name: 1, points: 1 }, undefined, env.token, Collection.ROUTES);
+      const glider = newId();
+      await put(
+        glider,
+        { name: 'Aspen', polar: null },
+        { name: 1, polar: 1 },
+        undefined,
+        env.token,
+        Collection.GLIDERS
+      );
+      expect(parse((await get(glider, env.token, Collection.GLIDERS)).data)).toMatchObject({ name: 'Aspen' });
+      const feed = await changes(Collection.GLIDERS);
+      expect(feed.flatMap((p) => p.items).some((i) => i.id === glider)).toBe(true);
     });
 
     it('answers INVALID_ARGUMENT for data over the limit', async (ctx) => {
@@ -592,12 +604,13 @@ export function contractSuite(env: ContractEnv) {
 
   describe('account', () => {
     it('exports every item and the track fixes as an app backup', async () => {
-      const [flight, manual, path, route] = [newId(), newId(), newId(), newId()];
+      const [flight, manual, path, route, glider] = [newId(), newId(), newId(), newId(), newId()];
       await put(flight, { hasTrack: true, date: '2024-05-01' }, {});
       await as().sync.putFixes({ flightId: flight, fixes: [fix, { ...fix, time: 2 }] });
       await put(manual, { hasTrack: false, date: '2024-05-02' }, {});
       await put(path, { tracks: { a: 1 } }, {}, undefined, env.token, Collection.CAMERA_PATHS);
       await put(route, { name: 'Alps', points: [] }, {}, undefined, env.token, Collection.ROUTES);
+      await put(glider, { name: 'Aspen' }, {}, undefined, env.token, Collection.GLIDERS);
 
       const chunks = await collect(as().account.exportAccount({}));
       const text = new TextDecoder().decode(
@@ -615,6 +628,7 @@ export function contractSuite(env: ContractEnv) {
       expect(backup.manual.find((f) => f.id === manual)).toMatchObject({ hasTrack: false, manual: true });
       expect(backup.cameraPaths.find((c) => c.key === path)).toMatchObject({ tracks: { a: 1 } });
       expect(backup.routes.find((r) => r.id === route)).toMatchObject({ name: 'Alps' });
+      expect(backup.gliders.find((g) => g.id === glider)).toMatchObject({ name: 'Aspen' });
       expect(text).not.toContain(env.token);
     });
 

@@ -4,6 +4,7 @@ import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TASK } from '../domain/task';
+import type { Glider } from '../gliders/glider';
 import type { SavedPlan } from '../plan/saved';
 import type { Item } from '../sync/api/http';
 import { changesOf, connect, newServer } from '../sync/testing';
@@ -41,6 +42,19 @@ const plan = (id = 'p1', name = 'Alps'): SavedPlan => ({
   start: null,
   note: '',
   date: '',
+  createdAt: 1,
+  updatedAt: 1
+});
+
+const glider = (id = 'g1', name = 'Aspen'): Glider => ({
+  id,
+  name,
+  brand: '',
+  model: '',
+  size: '',
+  class: '',
+  colors: { main: '#e63946', accent: '#f1faee', detail: '#1d3557' },
+  polar: null,
   createdAt: 1,
   updatedAt: 1
 });
@@ -180,6 +194,29 @@ describe('applyRemote', () => {
 
     expect(await repo.applyRemote('routes', { id: 'p1', version: '2', deleted: true })).toBe('applied');
     expect(await repo.getPlan('p1')).toBeUndefined();
+  });
+
+  it('stores gliders without the id in the data, applies and deletes remote ones', async () => {
+    const repo = repoOf();
+    connect(repo, newServer());
+    await repo.saveGlider(glider());
+
+    const data = await repo.readData('gliders', 'g1');
+    expect(data).toMatchObject({ name: 'Aspen' });
+    expect(data).not.toHaveProperty('id');
+    expect(await repo.localIds()).toMatchObject({ gliders: ['g1'] });
+
+    const { id: _id, ...other } = glider('g2', 'Zeno');
+    const item: Item = { id: 'g2', version: '1', deleted: false, data: other, times: { name: 1 } };
+    expect(await repo.applyRemote('gliders', item)).toBe('applied');
+    expect(await repo.applyRemote('gliders', { id: 'g3', version: '1', deleted: false, data: { name: 'x' } })).toBe(
+      'invalid'
+    );
+
+    expect(await repo.applyRemote('gliders', { id: 'g2', version: '2', deleted: true })).toBe('applied');
+    await repo.deleteGlider('g1');
+    expect(await repo.getMeta('gliders', 'g1')).toBeUndefined();
+    expect(await repo.listGliders()).toEqual([]);
   });
 
   it('applies camera paths', async () => {

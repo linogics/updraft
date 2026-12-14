@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+
+import { type Glider, parseGlider, sameGlider } from './glider';
+import { gliderStats } from './stats';
+
+const glider: Glider = {
+  id: 'g1',
+  name: 'Aspen',
+  brand: 'Advance',
+  model: 'Alpha',
+  size: 'M',
+  class: 'B',
+  colors: { main: '#e63946', accent: '#f1faee', detail: '#1d3557' },
+  polar: { vMinSink: 9.5, minSink: 1.1, vBestGlide: 11, bestGlide: 9, vTop: 15 },
+  createdAt: 1,
+  updatedAt: 2
+};
+
+describe('parseGlider', () => {
+  it('returns a clean copy and accepts a missing polar', () => {
+    expect(parseGlider({ ...glider, extra: 1 })).toEqual(glider);
+    expect(parseGlider({ ...glider, polar: null, class: '' })).toMatchObject({ polar: null, class: '' });
+  });
+
+  it('rejects invalid records', () => {
+    expect(parseGlider({ ...glider, name: ' ' })).toBeNull();
+    expect(parseGlider({ ...glider, class: 'E' })).toBeNull();
+    expect(parseGlider({ ...glider, colors: { ...glider.colors, main: 'red' } })).toBeNull();
+    expect(parseGlider({ ...glider, polar: { ...glider.polar, vTop: 1 } })).toBeNull();
+    expect(parseGlider({ ...glider, polar: undefined })).toBeNull();
+    expect(parseGlider(null)).toBeNull();
+  });
+});
+
+describe('gliderStats', () => {
+  const f = (id: string, date: string, min: number, g: string | null) => ({
+    id,
+    date,
+    startTime: 0,
+    endTime: min * 60_000,
+    glider: g
+  });
+  const flights = [
+    f('a', '2026-05-01', 60, 'aspen'),
+    f('b', '2026-06-01', 120, ' Aspen '),
+    f('c', '2026-07-01', 30, 'Other')
+  ];
+
+  it('links by name without case and counts airtime, longest, best XC and dates', () => {
+    expect(sameGlider(' Aspen', 'aspen ')).toBe(true);
+    expect(gliderStats(flights, glider, { a: 40, b: 25, c: 99 })).toEqual({
+      flights: 2,
+      airtime: 3 * 3600,
+      longest: 2 * 3600,
+      bestXc: 40,
+      first: '2026-05-01',
+      last: '2026-06-01'
+    });
+  });
+
+  it('is empty for a glider without flights', () => {
+    expect(gliderStats([], glider, {})).toEqual({
+      flights: 0,
+      airtime: 0,
+      longest: 0,
+      bestXc: null,
+      first: null,
+      last: null
+    });
+  });
+});

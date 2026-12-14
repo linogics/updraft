@@ -272,6 +272,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         r.data.tracks === undefined ? [] : [{ key: r.id, tracks: r.data.tracks }]
       ),
       routes: rows(Collection.ROUTES).map((r) => ({ ...r.data, id: r.id })),
+      gliders: rows(Collection.GLIDERS).map((r) => ({ ...r.data, id: r.id })),
       prefs: rows(Collection.PREFS).find((r) => r.id === 'account')?.data ?? {}
     });
   }

@@ -11,6 +11,7 @@
   import Backup from '#lib/components/logbook/Backup.svelte';
   import BarChart from '#lib/components/logbook/BarChart.svelte';
   import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
+  import GlidersPanel from '#lib/components/logbook/GlidersPanel.svelte';
   import Sync from '#lib/components/logbook/Sync.svelte';
   import TagInput from '#lib/components/logbook/TagInput.svelte';
   import Menu from '#lib/components/Menu.svelte';
@@ -185,6 +186,7 @@
     { id: 'upload', title: () => m.logbook_upload(), body: uploadBody },
     { id: 'flights', title: () => m.logbook_col_flights(), body: flightsBody },
     { id: 'breakdown', title: () => m.logbook_breakdown(), body: breakdownBody, empty: noFlights },
+    { id: 'gliders', title: () => m.gliders_title(), body: glidersBody },
     { id: 'sync', title: () => m.sync_heading(), body: syncBody },
     { id: 'backup', title: () => m.backup_heading(), body: backupBody },
     { id: 'trends', title: () => m.logbook_trends(), body: trendsBody, empty: noFlights },
@@ -755,6 +757,10 @@
       </div>
     </form>
   {/if}
+{/snippet}
+
+{#snippet glidersBody()}
+  <GlidersPanel {flights} {points} ondone={refresh} />
 {/snippet}
 
 {#snippet syncBody()}

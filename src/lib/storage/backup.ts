@@ -1,6 +1,7 @@
 import { importOpenAir, isOpenAirRecord, listOpenAir } from '../airspace/openairDb';
 import { openAirFiles } from '../airspace/openairFiles.svelte';
 import { localDate } from '../domain/formats/common';
+import { parseGlider } from '../gliders/glider';
 import { parseSavedPlan } from '../plan/saved';
 import { pluginUrl } from '../plugins/core';
 import { parsePlugins } from '../plugins/entries';
@@ -122,6 +123,10 @@ export async function restoreBackup(raw: unknown, mode: 'merge' | 'replace') {
 
   if (raw.routes !== undefined && (!Array.isArray(raw.routes) || raw.routes.some((p) => !parseSavedPlan(p)))) {
     throw new Error(m.backup_bad_route());
+  }
+
+  if (raw.gliders !== undefined && (!Array.isArray(raw.gliders) || raw.gliders.some((g) => !parseGlider(g)))) {
+    throw new Error(m.backup_bad_glider());
   }
 
   if (raw.plugins !== undefined && !Array.isArray(raw.plugins)) throw new Error(m.backup_bad_plugins());
