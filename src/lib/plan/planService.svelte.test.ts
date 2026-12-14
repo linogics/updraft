@@ -86,10 +86,19 @@ describe('updraft/plan@1', () => {
     expect(s.draft()).toBe(s.points());
   });
 
+  it('gives the selected route point', () => {
+    const plan = new PlanState();
+    providePlanService(plan, { commit: (n) => plan.commit(n) });
+    const s = services.use<PlanService>(PLAN_SERVICE);
+    expect(s.selected()).toBeNull();
+    plan.selected = 2;
+    expect(s.selected()).toBe(2);
+  });
+
   it('has events and refuses unknown ones', () => {
     providePlanService(new PlanState(), { commit: () => {} });
     const s = services.use<PlanService>(PLAN_SERVICE);
-    for (const e of ['route', 'draft', 'speed', 'units', 'league'] as const) s.on(e, () => {})();
+    for (const e of ['route', 'draft', 'select', 'speed', 'units', 'league'] as const) s.on(e, () => {})();
     expect(() => s.on('x' as 'route', () => {})).toThrow('Unknown event "x" of updraft/plan@1.');
   });
 

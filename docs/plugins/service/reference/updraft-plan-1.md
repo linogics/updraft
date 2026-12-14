@@ -11,6 +11,7 @@ Subscribe with `on(event: PlanEvent, fn: () => void): () => void`.
 | --- | --- |
 | `route` | The route changed. It fires once a dragged point is dropped, not during the drag. |
 | `draft` | The route of `draft()` changed: during a point drag, on the drop and whenever `route` fires. |
+| `select` | The user selected another route point on the map, or none. |
 | `speed` | The planned speed changed. |
 | `units` | The user changed the display units. |
 | `league` | The XC scoring league changed. |
@@ -23,6 +24,7 @@ Methods marked `write` change state, the others only read.
 | --- | --- | --- |
 | `points(): readonly Readonly<{ lat: number; lon: number }>[]` | read | The route. The same frozen array until the route changes. |
 | `draft(): readonly Readonly<{ lat: number; lon: number }>[]` | read | The route as the map shows it. While the user drags a point, it has the point at the pointer. Otherwise it is `points()`. Use it for a preview that follows the drag. The drag is not in the undo history until the drop. |
+| `selected(): number \| null` | read | Index in `points()` of the route point the user selected on the map, or null. |
 | `distance(): number` | read | Route length in m. |
 | `speed(): number` | read | Planned speed in km/h. |
 | `units(): Readonly<Units>` | read | The same frozen object until the user changes units. |

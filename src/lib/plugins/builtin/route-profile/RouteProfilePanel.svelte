@@ -23,7 +23,9 @@
     glideLine,
     joinLegs,
     maxLegal,
+    nearestOnMap,
     type RouteSample,
+    sampleAtDistance,
     slice,
     unique
   } from './profile';
@@ -56,6 +58,8 @@
   let qnh = $state<number | undefined>();
   let hover = $state<number | null>(null);
   let picked = $state<number | null>(null);
+  /** The hover comes from the pointer on the map, so leaving the route clears it. */
+  let mapHover = false;
   let request = 0;
   let airspaceRequest = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -73,7 +77,11 @@
 
     timer = setTimeout(() => {
       Promise.all(pts.slice(1).map((p, i) => terrain.profile(pts[i], p, STEP)))
-        .then((l) => id === request && (legs = l))
+        .then((l) => {
+          if (id !== request) return;
+          legs = l;
+          pickSelected();
+        })
         .catch(() => id === request && (terrainError = true));
       loadAirspace(pts);
       const [w, s, e, n] = bboxOf(pts, 0);
@@ -98,6 +106,12 @@
       });
   }
 
+  /** A route point selected on the map picks the slice there, also when it was selected while the profile loaded. */
+  function pickSelected() {
+    const i = plan.selected();
+    if (i !== null && route?.turns[i] !== undefined) picked = sampleAtDistance(route.samples, route.turns[i]);
+  }
+
   onMount(() => {
     points = plan.points();
     units = plan.units();
@@ -110,7 +124,17 @@
       }),
       plan.on('units', () => (units = plan.units())),
       glide.on('change', () => (inputs = glide.inputs())),
-      airspace.on('change', () => loadAirspace())
+      airspace.on('change', () => loadAirspace()),
+      plan.on('select', pickSelected),
+      // The pointer near the route line on the map moves the chart cursor.
+      map.on('move', () => {
+        const p = map.pointer();
+        const at = p && map.project(p);
+        const i = at && route ? nearestOnMap(route.samples, (s) => map.project(s), at, 12) : null;
+        if (i === null && !mapHover) return;
+        mapHover = i !== null;
+        show(i);
+      })
     ];
 
     return () => {
@@ -205,12 +229,7 @@
   const sampleAt = (e: MouseEvent): number | null => {
     if (!route || !view) return null;
     const box = (e.currentTarget as SVGElement).getBoundingClientRect();
-    const d = ((e.clientX - box.left) / box.width) * route.samples.at(-1)!.distance;
-    let best = 0;
-    route.samples.forEach((s, i) => {
-      if (Math.abs(s.distance - d) < Math.abs(route.samples[best].distance - d)) best = i;
-    });
-    return best;
+    return sampleAtDistance(route.samples, ((e.clientX - box.left) / box.width) * route.samples.at(-1)!.distance);
   };
 
   function show(i: number | null) {

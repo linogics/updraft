@@ -5,6 +5,35 @@ export interface RouteSample extends TerrainSample {
   leg: number;
 }
 
+/** Index of the sample nearest to a distance along the route in m, null without samples. */
+export function sampleAtDistance(samples: readonly RouteSample[], d: number): number | null {
+  let best: number | null = null;
+  samples.forEach((s, i) => {
+    if (best === null || Math.abs(s.distance - d) < Math.abs(samples[best].distance - d)) best = i;
+  });
+  return best;
+}
+
+/**
+ * Index of the sample nearest to a screen point, if it is within `maxPx`. `project` gives null off screen.
+ * shortcut: measures to the samples, not the line, so zoomed in far the gaps between samples do not hover. Use segment distance if that matters.
+ */
+export function nearestOnMap(
+  samples: readonly RouteSample[],
+  project: (p: { lat: number; lon: number }) => { x: number; y: number } | null,
+  at: { x: number; y: number },
+  maxPx: number
+): number | null {
+  let best: number | null = null;
+  let bestPx = maxPx;
+  samples.forEach((s, i) => {
+    const p = project(s);
+    const px = p ? Math.hypot(p.x - at.x, p.y - at.y) : Infinity;
+    if (px <= bestPx) [best, bestPx] = [i, px];
+  });
+  return best;
+}
+
 /** Joins the leg profiles into one route profile. The first sample of a leg repeats the last of the one before and is dropped. */
 export function joinLegs(legs: readonly (readonly TerrainSample[])[]): { samples: RouteSample[]; turns: number[] } {
   const samples: RouteSample[] = [];

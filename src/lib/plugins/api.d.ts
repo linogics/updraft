@@ -801,6 +801,8 @@ export type PlanEvent =
   | 'route'
   /** The route of `draft()` changed: during a point drag, on the drop and whenever `route` fires. */
   | 'draft'
+  /** The user selected another route point on the map, or none. */
+  | 'select'
   /** The planned speed changed. */
   | 'speed'
   /** The user changed the display units. */
@@ -828,6 +830,8 @@ export interface PlanService {
    * `points()`. Use it for a preview that follows the drag. The drag is not in the undo history until the drop.
    */
   draft(): readonly Readonly<{ lat: number; lon: number }>[];
+  /** Index in `points()` of the route point the user selected on the map, or null. */
+  selected(): number | null;
   /** Route length in m. */
   distance(): number;
   /** Planned speed in km/h. */
