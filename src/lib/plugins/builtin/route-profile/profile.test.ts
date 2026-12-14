@@ -11,6 +11,8 @@ import {
   glideLine,
   joinLegs,
   maxLegal,
+  nearestOnMap,
+  sampleAtDistance,
   slice,
   unique
 } from './profile';
@@ -110,5 +112,25 @@ describe('long routes', () => {
     expect(boxes[2]).toEqual([4, 0, 6, 1]);
     const a = square('A', 0, 1);
     expect(unique([a, structuredClone(a), square('B', 0, 1)]).map((x) => x.name)).toEqual(['A', 'B']);
+  });
+
+  it('finds the sample at a distance and the one under the pointer on the map', () => {
+    const samples = [0, 100, 200, 300].map((d, i) => ({
+      lat: 46,
+      lon: 8 + i * 0.01,
+      height: 500,
+      distance: d,
+      leg: 0
+    }));
+    expect(sampleAtDistance(samples, 0)).toBe(0);
+    expect(sampleAtDistance(samples, 190)).toBe(2);
+    expect(sampleAtDistance(samples, 1000)).toBe(3);
+    expect(sampleAtDistance([], 10)).toBeNull();
+
+    // One pixel per 0.001 degree of longitude.
+    const project = (p: { lat: number; lon: number }) => ({ x: (p.lon - 8) * 1000, y: 0 });
+    expect(nearestOnMap(samples, project, { x: 21, y: 3 }, 12)).toBe(2);
+    expect(nearestOnMap(samples, project, { x: 21, y: 40 }, 12)).toBeNull();
+    expect(nearestOnMap(samples, () => null, { x: 0, y: 0 }, 12)).toBeNull();
   });
 });

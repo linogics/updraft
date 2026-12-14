@@ -48,6 +48,21 @@
         }
       }
     },
+    "selected": {
+      "description": "Index in `points()` of the route point the user selected on the map, or null.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
     "distance": {
       "description": "Route length in m.",
       "access": "read",
@@ -155,6 +170,9 @@
     },
     "draft": {
       "description": "The route of `draft()` changed: during a point drag, on the drop and whenever `route` fires."
+    },
+    "select": {
+      "description": "The user selected another route point on the map, or none."
     },
     "speed": {
       "description": "The planned speed changed."
