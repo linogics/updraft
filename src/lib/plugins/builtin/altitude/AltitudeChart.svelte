@@ -20,6 +20,7 @@
   import {
     axisLabel,
     chartModeLabel,
+    chartUnit,
     fixIndexAt,
     fixSeries,
     flightCsv,
@@ -33,6 +34,7 @@
   import { phaseColor } from '#lib/ui/colors';
   import { downloadBlob } from '#lib/ui/download';
   import { formatClock } from '#lib/ui/format';
+  import { scaleUnit } from '#lib/ui/legend';
   import { formatAlt } from '#lib/ui/units';
 
   let { studio }: { studio: StudioState } = $props();
@@ -72,6 +74,8 @@
   let agl = false;
   let mode: ChartMode = 'alt';
   let second: ChartMode | null = null;
+  /** The value on each axis as drawn, for the axis range menu. Altitude on the AGL reference is AGL. */
+  let axes = $state<{ scale: 'y' | 'y2'; mode: ChartMode }[]>([]);
   // Wind samples of the selected flight and the scale they are drawn on, for the arrows.
   let wind: { points: WindPoint[]; scale: 'y' | 'y2'; color: string } | null = null;
   let tooltip = $state<{
@@ -375,6 +379,14 @@
       : {};
     full = [x[0], x[x.length - 1]];
     zoomed = false;
+    axes = [{ scale: 'y', mode: agl ? 'agl' : mode }, ...(secondary ? [{ scale: 'y2' as const, mode: second! }] : [])];
+
+    // A typed range is fixed, auto (or a range that is not min < max) follows the data.
+    const range = (v: ChartMode): uPlot.Range.MinMax | undefined => {
+      const c = chartModePrefs.scales[v];
+      return !c.auto && c.min < c.max ? [c.min, c.max] : undefined;
+    };
+
     const selectedId = sel?.flight.id;
 
     plot = new uPlot(
@@ -382,7 +394,7 @@
         width: container.clientWidth,
         height: container.clientHeight,
         legend: { show: false },
-        scales: { x: { time: false } },
+        scales: { x: { time: false }, y: { range: range(axes[0].mode) }, y2: { range: secondary && range(second!) } },
         cursor: { drag: { x: false, y: false }, points: { size: 8 } },
         series: [
           {},
@@ -540,6 +552,19 @@
     );
   }
 
+  // Switching to a typed range starts from the range on screen.
+  function setAuto(axis: (typeof axes)[number], auto: boolean) {
+    const { min, max } = plot?.scales[axis.scale] ?? {};
+    chartModePrefs.setScale(axis.mode, auto || min == null || max == null ? { auto } : { auto, min, max });
+  }
+
+  function typed(axis: (typeof axes)[number], key: 'min' | 'max', value: string) {
+    const v = Number(value);
+    if (value.trim() !== '' && Number.isFinite(v)) {
+      chartModePrefs.setScale(axis.mode, { [key]: scaleUnit(chartUnit(axis.mode), unitPrefs.units).from(v) });
+    }
+  }
+
   function resetZoom() {
     plot?.setScale('x', { min: full[0], max: full[1] });
   }
@@ -564,6 +589,21 @@
     void chartModePrefs.second;
     // build() reads and replaces `plot`; untrack it so the effect does not re-trigger itself.
     untrack(build);
+  });
+
+  // An axis range change rebuilds the plot but keeps the time zoom.
+  let builtScales = chartModePrefs.scales;
+  $effect(() => {
+    const scales = chartModePrefs.scales;
+    untrack(() => {
+      if (scales === builtScales) return;
+      builtScales = scales;
+      if (!plot) return;
+      const { min, max } = plot.scales.x;
+      const was = zoomed;
+      build();
+      if (was) setWindow(min!, max! - min!);
+    });
   });
 
   // Redraw the boxes when features, prefs, QNH or ground heights change.
@@ -619,6 +659,36 @@
       {/each}
     </select>
     {#if zoomed}<button class="reset" onclick={resetZoom}>{m.chart_zoom_reset()}</button>{/if}
+    <details class="menu axes">
+      <summary>{m.chart_axes()}</summary>
+      <div class="items">
+        {#each axes as axis (axis.scale)}
+          {@const c = chartModePrefs.scales[axis.mode]}
+          {@const unit = scaleUnit(chartUnit(axis.mode), unitPrefs.units)}
+          <fieldset>
+            <legend>{chartModeLabel(axis.mode)}</legend>
+            <label>
+              <input type="checkbox" checked={c.auto} onchange={(e) => setAuto(axis, e.currentTarget.checked)} />
+              {m.track_scale_auto()}
+            </label>
+            {#if !c.auto}
+              {#each ['min', 'max'] as const as key (key)}
+                <label>
+                  {key === 'min' ? m.track_scale_min() : m.track_scale_max()}
+                  <input
+                    type="number"
+                    step="any"
+                    value={Math.round(unit.to(c[key]) * 100) / 100}
+                    onchange={(e) => typed(axis, key, e.currentTarget.value)}
+                  />
+                  {unit.label}
+                </label>
+              {/each}
+            {/if}
+          </fieldset>
+        {/each}
+      </div>
+    </details>
     <details class="menu" bind:this={menu}>
       <summary>{m.chart_export()}</summary>
       <div class="items">
@@ -708,6 +778,26 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     white-space: nowrap;
+  }
+  .axes {
+    margin-left: auto;
+  }
+  .axes + .menu {
+    margin-left: 0;
+  }
+  .axes fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-half);
+    margin: 0;
+    padding: var(--space-half) var(--space-2);
+    border: none;
+  }
+  .axes legend {
+    color: var(--muted);
+  }
+  .axes input[type='number'] {
+    width: 6em;
   }
   .sub {
     color: var(--muted);
