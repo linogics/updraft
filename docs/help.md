@@ -206,7 +206,7 @@ Open "XC Planner" in the navigation.
   2. Enter the glide ratio, the trim airspeed, the wind speed and the direction that the wind comes from. **Use wind of flight** fills the wind from a logbook flight you pick, using the average wind of its thermal circles.
   3. Enter a safety margin.
 
-  The blue area is the ground that you reach with that margin above terrain. To fill the glide ratio and the airspeed, pick a glider from your logbook. The values come from the straight glides of that glider. You can still edit them. The Legs panel shows the height that you need at the start of each leg with these values, over flat ground.
+  The blue area is the ground that you reach with that margin above terrain. To fill the glide ratio and the airspeed, pick a glider. A glider with a polar (see Gliders in the logbook) gives its best glide ratio and its speed at best glide. Other glider names from your logbook give the median of their straight glides. **Use logbook values** takes the logbook median instead. You can still edit the values, and then the polar is no longer used. With a polar, the Legs panel flies each leg at the speed that suits the wind along that leg. It shows the height that you need at the start of each leg, over flat ground.
 - The XC score panel starts switched off. Turn on "Score flights" to see the score for the chosen league.
 - The Panels menu in the top bar adds plugins. It also lists the plugins that you added.
 - **Remove point**, **Clear** and **Copy link** are in the middle of the top bar. **Copy link** copies a URL with the route. Use it to share the route.
@@ -219,6 +219,8 @@ Open "XC Planner" in the navigation.
 
 The logbook is the start page.
 
+- The Gliders panel keeps a profile for each wing. It starts folded. A profile has a name, brand, model, size, class (EN A to D, CCC or hang glider), three colours (main, accent and detail) and an optional polar. Use **Add glider**, then **Save**. The name links your flights to the profile, with no difference for case. Pick it from the list of glider names in your flights. The profile list shows flights, airtime, longest flight, best XC score, and the first and last flight. If you rename a profile that has flights, the app asks to rename these flights too. **Cancel** keeps the profile as it is. Deleting a profile keeps the glider name on your flights.
+- The polar has five values: speed at minimum sink, minimum sink, speed at best glide, best glide ratio and top speed. The app draws the curve from them. **Fill from my flights** sets the best glide ratio and its speed from the straight glides of the flights of this glider. Profiles go to your server with your other data, and backups include them.
 - It shows totals and the longest track. The Trends panel shows airtime, distance or average flight length per month and per year. It also shows a breakdown by year, site or glider.
 - The table lists every flight. Use the edit button to edit date, pilot, site, glider and notes. You can also delete a flight.
 - To find flights, type in the search box (site, glider, pilot or notes). Open **Filters** to set a date range, a site, a glider, a minimum track length in km or a minimum duration in minutes. A chip appears for each active filter. Click a chip to remove it. The totals, charts, XC panel and table show only the matching flights. The Achievements panel always counts all flights. The address keeps the filters, so you can bookmark a view. To tag a flight, click **Edit** on its row, type a tag in the Tags field and press Enter or comma. Tags show as coloured chips next to the pilot. The search box also matches tags, **Filters** has a Tag field, and the Breakdown panel has a **Tags** view where a flight counts in each of its tags.
@@ -256,7 +258,7 @@ Export works in the 3D and Split layout. Open the **Export** panel in the right 
 
 The Backup section is at the bottom of the logbook.
 
-- **Export backup** saves flights, manual entries, camera keys, own airspace files, settings and the list of installed plugins to one JSON file. To also save your Cesium ion and openAIP keys, tick "Include API keys". Do not share such a file.
+- **Export backup** saves flights, manual entries, glider profiles, saved plans, camera keys, own airspace files, settings and the list of installed plugins to one JSON file. To also save your Cesium ion and openAIP keys, tick "Include API keys". Do not share such a file.
 - **Import backup** reads a file. Choose **Merge with this browser** to add the data to what is there. Choose **Replace everything** to start fresh. Reload the page to apply the restored settings.
 - After an import, the logbook lists the plugins that are not installed yet. Tick the ones to install and click **Install selected**. A plugin runs with full access, so nothing installs without your tick. Grant write permissions again in the plugin settings.
 
@@ -275,7 +277,7 @@ With a server, the server holds the main copy. Your browser keeps a copy for rea
 
 What syncs:
 
-- Flights, manual entries, camera keys and saved plans.
+- Flights, manual entries, camera keys, saved plans and glider profiles.
 - Some preferences: units, XC league and XC switch, altitude reference, glide inputs, thermal settings, airspace settings and thermal overlay settings. A change on one device shows on the others after their next sync. If two devices changed the same setting, the newer change wins. A server that cannot store preferences is skipped without a message.
 
 What does not sync: your layouts, the language, the sync settings, your API keys and the list of installed plugins stay on each device. A backup includes them, so you can move them to another device.

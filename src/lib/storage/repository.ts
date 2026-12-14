@@ -3,6 +3,7 @@ import type { Flight } from '@linogics/updraft-analysis/domain/model';
 
 import type { OpenAirRecord } from '../airspace/openairDb';
 import type { CameraTracks } from '../domain/cameraPath';
+import type { Glider } from '../gliders/glider';
 import type { SavedPlan } from '../plan/saved';
 import type { FlightSummary, ManualEntry, MetaPatch } from '../plugins/api';
 
@@ -17,6 +18,8 @@ export interface Backup {
   cameraPaths: { key: string; tracks: CameraTracks }[];
   /** Missing in backups from before saved plans. */
   routes?: SavedPlan[];
+  /** Missing in backups from before glider profiles. */
+  gliders?: Glider[];
   /** Missing in backups from before the plugin list. */
   plugins?: { id: string; name: string; url: string }[];
   /** Own OpenAir airspace files. Missing in older backups. */

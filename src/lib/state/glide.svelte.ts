@@ -1,6 +1,7 @@
 import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
 
 import type { GlideParams } from '#lib/domain/glide';
+import type { Polar } from '#lib/gliders/polar';
 
 const KEY = 'updraft.glide';
 
@@ -37,6 +38,8 @@ class GlideState {
   inputs = $state<GlideInputs>(load());
   /** Inputs came from this browser or were edited, so the logbook does not overwrite them. */
   stored = stored;
+  /** Polar of the chosen glider profile. The legs fly the speed it gives for their wind, null when the inputs are typed. */
+  polar = $state.raw<Polar | null>(null);
   /** The one point the reach area is computed from. */
   start = $state.raw<LatLon | null>(null);
   /** The next map click sets the start point instead of adding a route point. */

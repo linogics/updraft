@@ -5,6 +5,7 @@ import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from '
 
 import { type CameraTracks, parseTracks } from '../domain/cameraPath';
 import { cleanTags } from '../domain/logbook';
+import { type Glider, parseGlider } from '../gliders/glider';
 import { parseSavedPlan, type SavedPlan } from '../plan/saved';
 import { toast } from '../state/toast.svelte';
 import { type Item, QuotaError } from '../sync/api/http';
@@ -54,6 +55,7 @@ interface FlightDb extends DBSchema {
   sync: { key: string; value: SyncMeta };
   syncState: { key: string; value: SyncState };
   routes: { key: string; value: SavedPlan };
+  gliders: { key: string; value: Glider };
 }
 
 const STORES = [
@@ -65,12 +67,13 @@ const STORES = [
   'badgeStats',
   'sync',
   'syncState',
-  'routes'
+  'routes',
+  'gliders'
 ] as const;
 
 type Tx = IDBPTransaction<FlightDb, typeof STORES, 'readwrite'>;
 type Data = Record<string, unknown>;
-type LocalCollection = 'flights' | 'camera-paths' | 'routes';
+type LocalCollection = 'flights' | 'camera-paths' | 'routes' | 'gliders';
 
 /** Metadata fields a user edit may change. `club` is set by the share flow. */
 export type StoredMetaPatch = MetaPatch & { club?: ClubStats | null };
@@ -123,14 +126,19 @@ function planData({ id: _id, ...data }: SavedPlan): Data {
   return data;
 }
 
+/** A glider syncs like a saved plan: the id is the item id and the other fields are the data. */
+function gliderData({ id: _id, ...data }: Glider): Data {
+  return data;
+}
+
 export class IndexedDbFlightRepository {
   private db: Promise<IDBPDatabase<FlightDb>>;
   private remote: RemoteWriter | null = null;
 
   constructor(name = 'updraft') {
     // Version 6 split flights into metadata and track, added originals and new sync stores. Pre-release, so an
-    // older database is recreated instead of converted. Version 7 adds saved plans and keeps everything else.
-    this.db = openDB<FlightDb>(name, 7, {
+    // older database is recreated instead of converted. Version 7 adds saved plans and version 8 gliders, both keep everything else.
+    this.db = openDB<FlightDb>(name, 8, {
       upgrade(db, oldVersion) {
         if (oldVersion < 6) {
           for (const n of Array.from(db.objectStoreNames)) db.deleteObjectStore(n);
@@ -146,6 +154,7 @@ export class IndexedDbFlightRepository {
         }
 
         if (oldVersion < 7) db.createObjectStore('routes', { keyPath: 'id' });
+        if (oldVersion < 8) db.createObjectStore('gliders', { keyPath: 'id' });
       }
     });
   }
@@ -399,6 +408,24 @@ export class IndexedDbFlightRepository {
     });
   }
 
+  private async putGlider(glider: Glider) {
+    const prev = await (await this.db).get('gliders', glider.id);
+    await this.commit(
+      'gliders',
+      glider.id,
+      { prev: prev && gliderData(prev), next: gliderData(glider) },
+      async (tx) => {
+        await tx.objectStore('gliders').put(glider);
+      }
+    );
+  }
+
+  private deleteGliderItem(id: string) {
+    return this.commit('gliders', id, {}, async (tx) => {
+      await tx.objectStore('gliders').delete(id);
+    });
+  }
+
   private async putCameraPath(record: CameraPath) {
     const prev = await (await this.db).get('cameraPaths', record.key);
     await this.commit(
@@ -561,11 +588,12 @@ export class IndexedDbFlightRepository {
   /** Flights with a local track, manual entries and camera paths. Prefs and token are added by the backup layer. */
   async exportAll(): Promise<Backup> {
     const db = await this.db;
-    const [summaries, tracks, cameraPaths, routes] = await Promise.all([
+    const [summaries, tracks, cameraPaths, routes, gliders] = await Promise.all([
       db.getAll('summaries'),
       db.getAll('tracks'),
       db.getAll('cameraPaths'),
-      this.listPlans()
+      this.listPlans(),
+      this.listGliders()
     ]);
     const flights = (await Promise.all(tracks.map((t) => this.get(t.id)))).filter((f): f is Flight => !!f);
     const withTrack = new Set(tracks.map((t) => t.id));
@@ -579,6 +607,7 @@ export class IndexedDbFlightRepository {
         .map((s): FlightSummary => ({ ...s, hasTrack: false, manual: true })),
       cameraPaths,
       routes,
+      gliders,
       prefs: {}
     };
   }
@@ -591,10 +620,12 @@ export class IndexedDbFlightRepository {
         const flights = keep([...backup.flights.map((f) => f.id), ...backup.manual.map((e) => e.id)]);
         const paths = keep(backup.cameraPaths.map((c) => c.key));
         const routes = keep((backup.routes ?? []).map((p) => p.id));
+        const gliders = keep((backup.gliders ?? []).map((g) => g.id));
         const db = await this.db;
         for (const id of await db.getAllKeys('summaries')) if (!flights.has(id)) await this.deleteFlight(id);
         for (const key of await db.getAllKeys('cameraPaths')) if (!paths.has(key)) await this.deleteCameraPath(key);
         for (const key of await db.getAllKeys('routes')) if (!routes.has(key)) await this.deletePlanItem(key);
+        for (const key of await db.getAllKeys('gliders')) if (!gliders.has(key)) await this.deleteGliderItem(key);
         // Scores are derived, a replaced flight may have another track.
         await Promise.all([db.clear('xcScores'), db.clear('badgeStats')]);
       }
@@ -603,6 +634,7 @@ export class IndexedDbFlightRepository {
       for (const e of backup.manual) await this.putManual({ ...e, hasTrack: false, manual: true });
       for (const c of backup.cameraPaths) await this.putCameraPath(c);
       for (const p of backup.routes ?? []) await this.putPlan(p);
+      for (const g of backup.gliders ?? []) await this.putGlider(g);
     } finally {
       notifyLocalChange();
     }
@@ -631,15 +663,35 @@ export class IndexedDbFlightRepository {
     notifyLocalChange();
   }
 
+  /** Glider profiles by name. Invalid records are skipped. */
+  async listGliders(): Promise<Glider[]> {
+    const all = await (await this.db).getAll('gliders');
+    return all
+      .map(parseGlider)
+      .filter((g): g is Glider => !!g)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async saveGlider(glider: Glider): Promise<void> {
+    await this.putGlider(glider);
+    notifyLocalChange();
+  }
+
+  async deleteGlider(id: string): Promise<void> {
+    await this.deleteGliderItem(id);
+    notifyLocalChange();
+  }
+
   /** The ids of every local record per collection. */
   async localIds(): Promise<Record<SyncCollection, string[]>> {
     const db = await this.db;
-    const [flights, cameraPaths, routes] = await Promise.all([
+    const [flights, cameraPaths, routes, gliders] = await Promise.all([
       db.getAllKeys('summaries'),
       db.getAllKeys('cameraPaths'),
-      db.getAllKeys('routes')
+      db.getAllKeys('routes'),
+      db.getAllKeys('gliders')
     ]);
-    return { flights, 'camera-paths': cameraPaths, routes };
+    return { flights, 'camera-paths': cameraPaths, routes, gliders };
   }
 
   /**
@@ -662,6 +714,7 @@ export class IndexedDbFlightRepository {
     for (const s of await db.getAll('summaries')) await send('flights', s.id, flightData(s), s.hasTrack);
     for (const c of await db.getAll('cameraPaths')) await send('camera-paths', c.key, { tracks: c.tracks });
     for (const p of await this.listPlans()) await send('routes', p.id, planData(p));
+    for (const g of await this.listGliders()) await send('gliders', g.id, gliderData(g));
     return failures;
   }
 
@@ -709,6 +762,11 @@ export class IndexedDbFlightRepository {
       return p && planData(p);
     }
 
+    if (collection === 'gliders') {
+      const g = await db.get('gliders', id);
+      return g && gliderData(g);
+    }
+
     const c = await db.get('cameraPaths', id);
     return c && { tracks: c.tracks };
   }
@@ -740,6 +798,7 @@ export class IndexedDbFlightRepository {
       if (item.deleted) {
         if (collection === 'flights') await removeFlightRecords(tx, item.id);
         else if (collection === 'routes') await tx.objectStore('routes').delete(item.id);
+        else if (collection === 'gliders') await tx.objectStore('gliders').delete(item.id);
         else await tx.objectStore('cameraPaths').delete(item.id);
         await sync.delete(key);
         return 'applied';
@@ -751,7 +810,9 @@ export class IndexedDbFlightRepository {
           ? isFlightData(data)
           : collection === 'routes'
             ? !!parseSavedPlan({ id: item.id, ...data })
-            : isCameraData(data);
+            : collection === 'gliders'
+              ? !!parseGlider({ id: item.id, ...data })
+              : isCameraData(data);
       if (!valid) return 'invalid';
 
       await this.writeData(tx, collection, item.id, data);
@@ -774,6 +835,8 @@ export class IndexedDbFlightRepository {
     } else if (collection === 'routes') {
       // Validated on the way in.
       await tx.objectStore('routes').put({ id, ...data } as SavedPlan);
+    } else if (collection === 'gliders') {
+      await tx.objectStore('gliders').put({ id, ...data } as Glider);
     } else {
       await tx.objectStore('cameraPaths').put({ key: id, tracks: data.tracks as CameraTracks });
     }

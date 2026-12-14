@@ -214,7 +214,8 @@ const COLLECTIONS: Record<ItemCollection, Col> = {
   prefs: Col.PREFS,
   flights: Col.FLIGHTS,
   'camera-paths': Col.CAMERA_PATHS,
-  routes: Col.ROUTES
+  routes: Col.ROUTES,
+  gliders: Col.GLIDERS
 };
 
 const COLLECTION_OF = Object.fromEntries(Object.entries(COLLECTIONS).map(([k, v]) => [v, k])) as Partial<

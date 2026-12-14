@@ -115,9 +115,10 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
   - The app computes badges on the fly. The browser caches only the figures of each flight.
   - Height above ground counts only for flights that you shared with the club, because the app does not fetch terrain for the whole logbook.
   - You add and remove badge plugins in the panel.
-- Panels like in the studio: Upload, Flights and Breakdown in the main column. Sync, Backup, Airtime and Achievements in the side column.
+- Glider profiles: name, brand, model, size, class (EN A to D, CCC, hang glider), main, accent and detail colour, and a polar (speed at minimum sink, minimum sink, speed at best glide, best glide ratio, top speed). The app draws the polar as a parabola with its vertex at minimum sink through the best glide point, up to the top speed. **Fill from my flights** reuses the straight glides of the planner Glide panel. Flights link to a profile by glider name, and a rename can update the linked flights. Each profile shows flights, airtime, longest flight, best XC score and first and last flight. Profiles sync and are part of a backup. The planner Glide panel offers the profiles, and a polar sets the Legs panel to the best speed for the wind of each leg.
+- Panels like in the studio: Upload, Flights and Breakdown in the main column. Gliders, Sync, Backup, Airtime and Achievements in the side column.
   - Drag a panel by its grip or use its actions menu to move it between columns. Click its title to fold it. You can reset the layout.
-  - Sync and Backup start folded. Airtime, Breakdown and Achievements stay folded until there are flights to show.
+  - Gliders, Sync and Backup start folded. Airtime, Breakdown and Achievements stay folded until there are flights to show.
   - The browser keeps the layout.
 
 ## Export
@@ -132,7 +133,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 ## Sync
 
-- Optional server for flights, manual entries, camera keys and saved plans. It uses a server that you host and that speaks the server spec v2. With a server, the server is the main copy and every write goes to it first.
+- Optional server for flights, manual entries, camera keys, saved plans and glider profiles. It uses a server that you host and that speaks the server spec v2. With a server, the server is the main copy and every write goes to it first.
 - Password and OAuth sign in. The app pulls changes on start, on focus and when the network returns. When the server offers a change stream, the app also pulls as soon as another device writes, and the club page reloads when a club feed changes. "Sync now". Offline, the logbook is read-only. If another device changed an item first, the server version is loaded and you apply your change again. The app loads tracks on demand. Sign out wipes the cache of the device. When a sign in finds data on both sides, you choose which copy stays.
 - Preferences, API keys, layouts and the plugin list stay on each device. A backup includes them.
 - A hosted app can preset the server with `/config.json`.

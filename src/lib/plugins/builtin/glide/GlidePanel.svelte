@@ -1,20 +1,18 @@
 <script lang="ts">
   import { analyzeFlight } from '@linogics/updraft-analysis/domain/analysis/analyze';
-  import { extractTransitions } from '@linogics/updraft-analysis/domain/analysis/transitions';
   import Crosshair from '@lucide/svelte/icons/crosshair';
   import { onMount } from 'svelte';
 
   import { loadFlights } from '#lib/data/loadFlights';
-  import { glideProfile, validGlideInput } from '#lib/domain/glide';
+  import { validGlideInput } from '#lib/domain/glide';
+  import { glideFromFlights } from '#lib/gliders/fromFlights';
+  import { gliders as profiles } from '#lib/gliders/gliders.svelte';
   import { m } from '#lib/paraglide/messages';
   import type { FlightsService, FlightSummary } from '#lib/plugins/api';
   import { services } from '#lib/plugins/services';
   import { glide, type GlideInputs } from '#lib/state/glide.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { formatAlt, fromAlt, fromSpeed, toAlt, toSpeed, UNIT_LABELS } from '#lib/ui/units';
-
-  // shortcut: only the newest glides of a glider are analysed, raise if medians look thin.
-  const MAX_FLIGHTS = 20;
 
   const u = $derived(unitPrefs.units);
   const { inputs } = $derived(glide);
@@ -36,27 +34,30 @@
     if (avg) glide.set({ windSpeed: avg.speed, windFrom: Math.round(avg.direction) % 360 });
   }
 
-  /** Median glide of the glider's logbook flights, applied to the inputs when `apply` is set. */
+  /** The polar of a profile when it has one, else the median glide of the glider's logbook flights. */
   async function pick(name: string, apply: boolean) {
     glider = name;
     const id = ++run;
-    const ids = summaries
-      .filter((f) => f.glider === name && f.fixCount > 0)
-      .toSorted((a, b) => b.startTime - a.startTime)
-      .slice(0, MAX_FLIGHTS)
-      .map((f) => f.id);
-    const flights = await loadFlights(ids).catch(() => []);
-    const transitions = flights.flatMap((f) => extractTransitions(f.fixes, analyzeFlight(f).thermals));
+    const polar = profiles.byName(name)?.polar ?? null;
+    if (apply) {
+      if (polar) glide.set({ ld: polar.bestGlide, airspeed: polar.vBestGlide });
+      glide.polar = polar;
+    }
+
+    const found = await glideFromFlights(summaries, name);
     if (id !== run) return;
-    profile = glideProfile(transitions);
-    if (apply) useLogbook();
+    profile = found;
+    if (apply && !polar) useLogbook();
   }
 
   function useLogbook() {
-    if (profile) glide.set({ ld: Math.round(profile.ld * 10) / 10, airspeed: profile.speed });
+    if (!profile) return;
+    glide.set({ ld: Math.round(profile.ld * 10) / 10, airspeed: profile.speed });
+    glide.polar = null;
   }
 
   onMount(async () => {
+    await profiles.load();
     try {
       summaries = await services.use<FlightsService>('updraft/flights@1').list();
     } catch {
@@ -64,13 +65,17 @@
     }
 
     const byNewest = summaries.filter((f) => f.glider).toSorted((a, b) => b.startTime - a.startTime);
-    gliders = [...new Set(byNewest.map((f) => f.glider!))].toSorted((a, b) => a.localeCompare(b));
+    const names = [...profiles.list.map((g) => g.name), ...byNewest.map((f) => f.glider!)];
+    gliders = [...new Map(names.map((n) => [n.toLowerCase(), n])).values()].toSorted((a, b) => a.localeCompare(b));
     if (byNewest.length) await pick(byNewest[0].glider!, !glide.stored);
   });
 
   const num = (e: Event) => +(e.currentTarget as HTMLInputElement).value;
   const set = (key: keyof GlideInputs, e: Event, from: (v: number) => number = (v) => v) => {
-    if (validGlideInput(key, num(e))) glide.set({ [key]: from(num(e)) });
+    if (!validGlideInput(key, num(e))) return;
+    glide.set({ [key]: from(num(e)) });
+    // Typed numbers replace the polar, so the legs use them as they are.
+    if (key === 'ld' || key === 'airspeed') glide.polar = null;
   };
   const alt = (v: number) => Math.round(toAlt(v, u.alt));
   const speed = (v: number) => Math.round(toSpeed(v, u.speed) * 10) / 10;

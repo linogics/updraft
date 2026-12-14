@@ -111,7 +111,8 @@ test('a shared flight in the studio takes kudos and comments', async ({ page }) 
   await page.goto('/');
   await signIn(page);
   await page.getByRole('link', { name: /^Club/ }).click();
-  await page.getByRole('button', { name: 'Flights' }).click();
+  await expect(page.getByRole('heading', { name: 'Club', level: 1 })).toBeAttached();
+  await page.getByRole('button', { name: 'Flights', exact: true }).click();
   await page
     .getByRole('cell', { name: /^Ranked Pilot/ })
     .getByRole('link')

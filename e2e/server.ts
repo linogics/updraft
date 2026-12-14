@@ -66,7 +66,7 @@ export async function mockServer(page: Page, { fake, ...extra }: Partial<MemoryS
   const me = api(TOKEN);
 
   /** What the signed in pilot has stored, for checks. */
-  const feed = async (collection: 'flights' | 'camera-paths' | 'routes') => {
+  const feed = async (collection: 'flights' | 'camera-paths' | 'routes' | 'gliders') => {
     const items: Item[] = [];
     await me.listChanges(collection, null, 100, (p) => void items.push(...p.items));
     return items;

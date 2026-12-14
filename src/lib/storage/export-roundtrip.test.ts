@@ -75,6 +75,17 @@ describe('account export', () => {
       updatedAt: 2
     };
     await put(Collection.ROUTES, 'r1', plan);
+    await put(Collection.GLIDERS, 'g1', {
+      name: 'Aspen',
+      brand: 'Advance',
+      model: 'Alpha',
+      size: 'M',
+      class: 'B',
+      colors: { main: '#e63946', accent: '#f1faee', detail: '#1d3557' },
+      polar: { vMinSink: 9.5, minSink: 1, vBestGlide: 11, bestGlide: 9, vTop: 15 },
+      createdAt: 1,
+      updatedAt: 2
+    });
     await put(Collection.PREFS, 'account', { units: { speed: 'kmh' } });
 
     const chunks: Uint8Array[] = [];
@@ -91,6 +102,7 @@ describe('account export', () => {
     expect((await flightRepository.get('f1'))?.fixes).toHaveLength(2);
     expect((await flightRepository.exportAll()).cameraPaths.map((c) => c.key)).toEqual(['cp1']);
     expect(await flightRepository.getPlan('r1')).toMatchObject({ id: 'r1', name: 'Alps' });
+    expect(await flightRepository.listGliders()).toMatchObject([{ id: 'g1', name: 'Aspen' }]);
     expect(JSON.parse(store.get('units') ?? 'null')).toEqual({ speed: 'kmh' });
   });
 });

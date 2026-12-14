@@ -59,6 +59,7 @@ interface Counts {
   flights: number;
   cameraPaths: number;
   routes: number;
+  gliders: number;
 }
 
 export type LinkChoice = 'local' | 'server' | 'cancel';
@@ -75,10 +76,11 @@ export interface LinkQuestion {
 const counts = (n: Record<SyncCollection, { length: number }>): Counts => ({
   flights: n.flights.length,
   cameraPaths: n['camera-paths'].length,
-  routes: n.routes.length
+  routes: n.routes.length,
+  gliders: n.gliders.length
 });
 
-const total = (c: Counts) => c.flights + c.cameraPaths + c.routes;
+const total = (c: Counts) => c.flights + c.cameraPaths + c.routes + c.gliders;
 
 /** Owns the one server connection and the one engine of the app, and what the sync UI shows. */
 export class SyncClient {
@@ -540,7 +542,7 @@ export class SyncClient {
 
   /** Every item the server holds. `live` skips deleted ones, `versions` keeps them, a new write needs their version. */
   private async serverItems() {
-    const live: Record<SyncCollection, string[]> = { flights: [], 'camera-paths': [], routes: [] };
+    const live: Record<SyncCollection, string[]> = { flights: [], 'camera-paths': [], routes: [], gliders: [] };
     const versions: Partial<Record<SyncCollection, Map<string, string>>> = {};
     for (const c of SYNC_COLLECTIONS) {
       // eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain data for the repository, not UI state
