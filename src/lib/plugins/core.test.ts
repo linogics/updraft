@@ -35,6 +35,7 @@ describe('validatePlugin', () => {
     ['hosts not a list', { ...ok, hosts: 'studio' }, /"hosts"/],
     ['mount not a function', { ...ok, mount: 'x' }, /"mount"/],
     ['drawExport not a function', { ...ok, drawExport: 1 }, /"drawExport"/],
+    ['watch not a function', { ...ok, watch: 1 }, /"watch"/],
     ['provides not an object', { ...ok, provides: 'x' }, /"provides"/],
     ['bad service name', { ...ok, provides: { wind: prov('wind') } }, /service name/],
     ['service major 0', { ...ok, provides: { 'acme/wind@0': prov('acme/wind@0') } }, /service name/],

@@ -31,6 +31,8 @@ export interface PanelDef {
   enable?: (on: boolean) => void;
   /** The feature is off on a fresh start and after restoring the defaults. */
   startsOff?: boolean;
+  /** The plugin has a `watch`, so it may load while the panel is folded. */
+  watches?: boolean;
   load: () => Promise<PanelModule>;
   /** Cache key of the loaded module, defaults to the id. A plugin that is removed and added again from another URL gets a new one. */
   key?: string;

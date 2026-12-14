@@ -1245,5 +1245,6 @@
   "foehn_difference": "Druck Süd − Nord",
   "foehn_ridge_wind": "Wind 700 hPa",
   "foehn_show_lee": "Leehänge auf der Karte zeigen",
-  "foehn_no_warning": "Keine Warnung heißt nicht, dass der Tag sicher ist."
+  "foehn_no_warning": "Keine Warnung heißt nicht, dass der Tag sicher ist.",
+  "foehn_status": "Föhn heute"
 }

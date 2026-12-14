@@ -16,6 +16,8 @@ export interface PluginEntry extends Partial<ConverterMeta> {
   dock?: PluginDock;
   /** Pages that show a studio plugin, missing means the studio only. */
   hosts?: PluginHost[];
+  /** The plugin has a `watch`, so the panel loads it while folded. */
+  watches?: true;
   /** The xc-planner kind stores `exports` as `{ label, extension, mime? }` in plugin order, when it has any. */
   exports?: PlanExportMeta[];
   /** The xc-planner kind stores its validated leagues too, so scoring never imports the plugin. */
@@ -74,6 +76,8 @@ export function parsePlugins(raw: unknown): PluginEntry[] {
     if (Array.isArray(o.hosts) && o.hosts.every((h) => PLUGIN_HOSTS.includes(h as PluginHost))) {
       entry.hosts = o.hosts as PluginHost[];
     }
+
+    if (o.watches === true) entry.watches = true;
 
     const names = (v: unknown) => (Array.isArray(v) ? v.filter((n): n is string => typeof n === 'string') : []);
     if (names(o.requires).length) entry.requires = names(o.requires);

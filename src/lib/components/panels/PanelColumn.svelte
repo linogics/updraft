@@ -10,6 +10,7 @@
   import Menu from '../Menu.svelte';
   import { announce, movePagePanel, panelMenuId } from '../studio/panelActions.svelte';
   import { drag, liftStyle, startDrag } from '../studio/panelDrag.svelte';
+  import PanelStatusBadge from '../studio/PanelStatusBadge.svelte';
 
   interface Panel {
     id: string;
@@ -135,6 +136,7 @@
             <ChevronDown size={14} aria-hidden="true" />{p.title()}
           </button>
         </h2>
+        <PanelStatusBadge id={p.id} />
         <Menu label={m.panel_actions({ title: p.title() })} triggerId={panelMenuId(p.id)}>
           <button type="button" disabled={i === 0} onclick={() => place(p.id, column, ids, i - 1)}>
             {m.panel_move_up()}

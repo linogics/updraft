@@ -51,7 +51,7 @@ To open the studio, use the navigation ("Studio" opens the last flight). Or use 
 - Click **Panels**, then **Add plugin...** to add a panel. Enter the URL of a JavaScript module (http or https).
 - A plugin runs with full access to the page and your flights. Add only plugins that you trust.
 - The studio checks the module. If it cannot use the module, the dialog shows what is wrong.
-- A plugin appears in the Panels menu like any panel, with a **Remove** button. The studio loads a plugin only while its panel is shown. If a plugin fails, only its own panel shows an error. The rest of the studio keeps working.
+- A plugin appears in the Panels menu like any panel, with a **Remove** button. The studio loads a plugin only while its panel is shown. If a plugin fails, only its own panel shows an error. The rest of the studio keeps working. A plugin with a watch function also runs while its panel is folded and can show a short badge on the panel header, for example a foehn warning on the Forecast panel.
 - To work offline, the plugin must be one bundled file served with CORS (the `Access-Control-Allow-Origin` header). The app stores only that file. The browser needs CORS to import it from another site. The app uses the stored copy only when the network is not reachable.
 - To write your own plugin, see [plugins/README.md](plugins/README.md).
 - The browser keeps the layout. The share link does not include the layout.

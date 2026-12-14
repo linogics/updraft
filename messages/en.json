@@ -1245,5 +1245,6 @@
   "foehn_difference": "Pressure south − north",
   "foehn_ridge_wind": "700 hPa wind",
   "foehn_show_lee": "Show lee slopes on the map",
-  "foehn_no_warning": "No warning does not mean the day is safe."
+  "foehn_no_warning": "No warning does not mean the day is safe.",
+  "foehn_status": "Foehn today"
 }

@@ -32,6 +32,7 @@ export const builtinPanel = (b: BuiltinPlugin): PanelDef => ({
   pinned: b.pinned,
   enable: b.enable,
   startsOff: b.startsOff,
+  watches: b.watches,
   load: async () => {
     const plugin = validatePlugin((await b.load()).default);
     if (plugin.kind !== 'studio' || plugin.id !== b.id) throw new Error(`"${b.id}" is not the expected studio plugin.`);
@@ -51,6 +52,7 @@ export function pluginPanel(e: PluginEntry): PanelDef {
     key,
     title: () => e.name,
     dock: e.dock ?? 'right',
+    watches: e.watches,
     load: async () => {
       // Service plugins may provide what this one requires.
       await startServicePlugins();

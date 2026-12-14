@@ -13,6 +13,7 @@
   import { movePanel, panelMenuId, removePanel } from './panelActions.svelte';
   import { drag, liftStyle, startDrag } from './panelDrag.svelte';
   import PanelHost from './PanelHost.svelte';
+  import PanelStatusBadge from './PanelStatusBadge.svelte';
 
   /** Side docks stack their panels, the bottom dock shows one at a time behind tabs, next to `lead`. */
   let { dock, studio, ids, lead }: { dock: Dock; studio: StudioState; ids: string[]; lead?: Snippet } = $props();
@@ -86,6 +87,7 @@
               {@render grip()}
               {p.title()}
             </button>
+            <PanelStatusBadge id={p.id} />
             {@render actions(p, i)}
           </div>
         {/each}
@@ -142,6 +144,7 @@
               <ChevronDown size={14} aria-hidden="true" />{p.title()}
             </button>
           </h3>
+          <PanelStatusBadge id={p.id} />
           {@render actions(p, i)}
         </header>
         {#if !collapsed}<div class="body"><PanelHost panel={p} {studio} /></div>{/if}

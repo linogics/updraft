@@ -4,6 +4,7 @@ import { m } from '#lib/paraglide/messages';
 import type { MapService, PlanService, TerrainService } from '#lib/plugins/api';
 import type { StudioPlugin } from '#lib/studio/plugins';
 
+import { foehnToday } from './foehn';
 import ForecastPanel from './ForecastPanel.svelte';
 
 const PLAN = 'updraft/plan@1';
@@ -19,6 +20,26 @@ const plugin: StudioPlugin = {
   dock: 'right',
   hosts: ['plan'],
   requires: [PLAN, MAP, TERRAIN],
+  watch(ctx, status) {
+    const plan = ctx.use<PlanService>(PLAN);
+    let run = 0;
+    const check = async () => {
+      const id = ++run;
+      // The forecast days are Zurich days, so is today.
+      const today = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Zurich' });
+      let warn = false;
+      try {
+        warn = await foehnToday(plan.points()[0], today);
+      } catch {
+        // No data, no badge.
+      }
+
+      if (id === run) status(warn ? { text: m.foehn_status(), level: 'warn' } : null);
+    };
+
+    void check();
+    return plan.on('route', () => void check());
+  },
   mount(el, ctx) {
     const map = ctx.use<MapService>(MAP);
     const center = () => map.unproject({ x: ctx.overlay.clientWidth / 2, y: ctx.overlay.clientHeight / 2 });

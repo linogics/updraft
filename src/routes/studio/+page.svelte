@@ -19,6 +19,7 @@
   import Dock from '#lib/components/studio/Dock.svelte';
   import { panelStatus } from '#lib/components/studio/panelActions.svelte';
   import { drag } from '#lib/components/studio/panelDrag.svelte';
+  import PanelWatch from '#lib/components/studio/PanelWatch.svelte';
   import Toolbar from '#lib/components/Toolbar.svelte';
   import TopBar from '#lib/components/TopBar.svelte';
   import TrackLegend from '#lib/components/TrackLegend.svelte';
@@ -38,7 +39,7 @@
   import { importAndAdd } from '#lib/studio/addPilots';
   import { provideAnalysisService } from '#lib/studio/analysisService.svelte';
   import { DOCK_LABELS, DOCKS } from '#lib/studio/panels';
-  import { pluginPanelId } from '#lib/studio/registry.svelte';
+  import { panelById, pluginPanelId } from '#lib/studio/registry.svelte';
   import { provideStudioService, provideStudioState } from '#lib/studio/studioService.svelte';
   import { MAX_STUDIO_FLIGHTS, syncClient } from '#lib/sync/client.svelte';
   import { trackFiles } from '#lib/ui/trackFiles';
@@ -138,6 +139,12 @@
   // Analysis runs synchronously, so let the browser paint the loader before each heavy step.
   let viewsWidth = $state(1);
   const layout = $derived(studioLayout.value);
+  const watched = $derived(
+    [...layout.docks.left, ...layout.docks.right, ...layout.docks.bottom].flatMap((id) => {
+      const p = panelById(id);
+      return p?.watches ? p : [];
+    })
+  );
   const docked = (d: 'left' | 'right' | 'bottom') => layout.docks[d].length > 0;
   // Set for a flight opened from the club. It is never saved and the URL keeps pointing at the server copy.
   const clubId = page.url.searchParams.get('club');
@@ -483,6 +490,8 @@
 {#snippet stateBar()}
   <TopBar title={m.home_studio_title()} compact />
 {/snippet}
+
+{#each watched as panel (panel.id)}<PanelWatch {panel} {studio} />{/each}
 
 {#snippet toolbar()}
   <Toolbar {studio} {history} />

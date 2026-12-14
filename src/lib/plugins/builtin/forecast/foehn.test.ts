@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { affected, classify, foehnDay, leeCells, loadFoehn, pairFor, PAIRS } from './foehn';
+import { affected, classify, foehnDay, foehnToday, leeCells, loadFoehn, pairFor, PAIRS } from './foehn';
 
 describe('foehn', () => {
   it('finds the station pair for a place in the Alps', () => {
@@ -39,6 +39,20 @@ describe('foehn', () => {
     });
     expect(hours).toEqual([{ time: '2026-12-14T12:00', dp: 6, speed: 15, dir: 180, regime: 'south', lee: true }]);
     expect(foehnDay(hours)).toEqual({ regime: 'south', lee: true });
+  });
+
+  it('warns for a foehn today on the lee side of the route start only', async () => {
+    const hourly = (p: number, s?: number, d?: number) => ({
+      hourly: { time: ['2026-12-14T12:00'], pressure_msl: [p], wind_speed_700hPa: [s], wind_direction_700hPa: [d] }
+    });
+    const body = [hourly(1020), hourly(1014), hourly(0, 15, 180)];
+    const options = { fetcher: async () => new Response(JSON.stringify(body)), store: undefined };
+    const north = { lat: 47, lon: 8.5 };
+    expect(await foehnToday(north, '2026-12-14', options)).toBe(true);
+    expect(await foehnToday(north, '2026-12-15', options)).toBe(false);
+    expect(await foehnToday({ lat: 46.2, lon: 8.5 }, '2026-12-14', options)).toBe(false);
+    expect(await foehnToday(undefined, '2026-12-14', options)).toBe(false);
+    expect(await foehnToday({ lat: 52, lon: 8 }, '2026-12-14', options)).toBe(false);
   });
 
   it('rejects an answer without three points', async () => {

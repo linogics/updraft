@@ -16,6 +16,7 @@ A panel in a dock, apiVersion 2.
 | `hosts?` | `PluginHost[]` | Pages that show the panel. The default is `['studio']`. The list must not be empty and must not have duplicates. |
 | `mount` | `(el: HTMLElement, ctx: PluginContext): void \| (() => void)` | The studio calls it each time it shows the panel, with a fresh `el` and `ctx`. `el` is an empty div that fills the panel body. Write to it with `textContent` or DOM calls, not `innerHTML`, when the text comes from flight files. The studio calls the returned function once, when the panel is hidden or the plugin is removed. In that function, stop timers, listeners and anything else that you started. |
 | `drawExport?` | `?(ctx2d: CanvasRenderingContext2D, time: number): void` | Paints onto image and video exports. `ctx2d` is the 2D context of the export frame. `time` is the studio playback time of that frame in ms. It must be synchronous. The studio ignores a returned promise. The frame size is `ctx2d.canvas.width` by `ctx2d.canvas.height`. The studio restores the canvas state after each plugin. This function has no `ctx`. To get flight data, keep the studio service from `mount` in a module variable. |
+| `watch?` | `?(ctx: PluginContext, status: (s: PanelStatus \| null) => void): void \| (() => void)` | Runs while the panel is in the page layout, folded or open, on each page in `hosts`. It runs without `mount` and has its own `ctx`. Call `status` to show a short badge on the panel header, `null` clears it. Text over 40 characters is cut and blank text clears. The studio calls the returned function when the panel leaves the layout or the page closes. |
 | `provides?` | `Record<string, ServiceProvision>` | Services that this plugin offers, by name `vendor/service@major`. Each part must match `[a-z0-9-]{1,40}`. Each service comes with its `schema`. The first provider of a name wins. The app refuses a second provider. The vendor `updraft` is reserved. Removing the plugin removes its services. |
 | `requires?` | `string[]` | Services that this plugin uses. `ctx.use` gives out only these services. |
 
@@ -129,3 +130,12 @@ The object that a mounted studio plugin receives. Data comes from services, see 
 | `use` | `<T = unknown>(name: string): T` | Returns a service that is named in the `requires` of the plugin. Any other name throws `Service "x" is not in requires.`. A missing provider also throws. In that case the studio does not mount the panel at all. The user sees which services are missing. |
 | `overlay` | `HTMLDivElement` | A div over the 3D and 2D views. The plugin owns it. It has `position: absolute` and fills the views. It has `pointer-events: none`, so clicks pass through. Set `pointer-events: auto` on your own children that need clicks. The studio removes it on unmount. In the planner, it covers the map. |
 | `need` | `(kind: NeedKind): () => void` | Asks the studio to run background work while the plugin is mounted. Returns a release function. The studio releases every need on unmount. Any other `kind` throws. In the planner, it throws `need is not available in the planner.`. |
+
+### PanelStatus
+
+A short badge on the panel header, set through `StudioPlugin.watch`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | The badge text. Text over 40 characters is cut. |
+| `level` | `'info' \| 'warn'` | `'warn'` stands out, `'info'` is quiet. |
