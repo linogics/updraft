@@ -12,6 +12,7 @@ const ORDER = [
   'updraft/fai-triangle',
   'updraft/glide',
   'updraft/route-profile',
+  'updraft/forecast',
   'updraft/airspace',
   'updraft/plan-export'
 ];

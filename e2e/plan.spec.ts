@@ -18,11 +18,21 @@ test('planner panels start collapsed, move, persist and reset', async ({ page })
       'FAI triangle',
       'Glide',
       'Route profile',
+      'Forecast',
       'Airspace',
       'Export'
     ]);
 
-  for (const name of ['Thermal overlay', 'XC score', 'Task', 'FAI triangle', 'Glide', 'Route profile', 'Airspace']) {
+  for (const name of [
+    'Thermal overlay',
+    'XC score',
+    'Task',
+    'FAI triangle',
+    'Glide',
+    'Route profile',
+    'Forecast',
+    'Airspace'
+  ]) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-expanded', 'false');
   }
 
@@ -40,6 +50,7 @@ test('planner panels start collapsed, move, persist and reset', async ({ page })
       'FAI triangle',
       'Glide',
       'Route profile',
+      'Forecast',
       'Airspace',
       'Export'
     ]);
@@ -55,6 +66,7 @@ test('planner panels start collapsed, move, persist and reset', async ({ page })
       'FAI triangle',
       'Glide',
       'Route profile',
+      'Forecast',
       'Airspace',
       'Export'
     ]);
@@ -72,6 +84,7 @@ test('planner panels start collapsed, move, persist and reset', async ({ page })
       'FAI triangle',
       'Glide',
       'Route profile',
+      'Forecast',
       'Airspace',
       'Export'
     ]);
@@ -215,6 +228,7 @@ test.describe('plugins', () => {
         'FAI triangle',
         'Glide',
         'Route profile',
+        'Forecast',
         'Airspace',
         'Export',
         'Legs',
@@ -475,4 +489,68 @@ test('the route profile draws the terrain and checks each leg against the glide'
 
   await panel.getByRole('img', { name: /Side view of the route/ }).click();
   await expect(panel).toContainText('No airspace over this point.');
+});
+
+/** An Open-Meteo answer of 7 calm days with a windy third day. */
+function fakeForecast() {
+  const time: string[] = [];
+  for (let d = 0; d < 7; d++) {
+    for (let h = 0; h < 24; h++) {
+      time.push(`2026-07-${String(d + 1).padStart(2, '0')}T${String(h).padStart(2, '0')}:00`);
+    }
+  }
+
+  const fill = (v: number | ((i: number) => number)) => time.map((_, i) => (typeof v === 'number' ? v : v(i)));
+  const levels = Object.fromEntries(
+    [1000, 925, 850, 800, 700, 600, 500].flatMap((l, k) => [
+      [`temperature_${l}hPa`, fill(20 - k * 6)],
+      [`dew_point_${l}hPa`, fill(10 - k * 8)],
+      [`geopotential_height_${l}hPa`, fill(100 + k * 900)]
+    ])
+  );
+  return {
+    elevation: 500,
+    hourly: {
+      time,
+      wind_speed_10m: fill((i) => (Math.floor(i / 24) === 2 ? 12 : 2)),
+      wind_direction_10m: fill(270),
+      wind_gusts_10m: fill(4),
+      temperature_2m: fill(22),
+      dew_point_2m: fill(12),
+      cloud_cover_low: fill(10),
+      cloud_cover_mid: fill(0),
+      cloud_cover_high: fill(0),
+      boundary_layer_height: fill(1500),
+      cape: fill(100),
+      precipitation: fill(0),
+      precipitation_probability: fill(5),
+      pressure_msl: fill(1015),
+      wind_speed_850hPa: fill(4),
+      wind_direction_850hPa: fill(260),
+      wind_speed_700hPa: fill(7),
+      wind_direction_700hPa: fill(250),
+      ...levels
+    }
+  };
+}
+
+test('the forecast shows the days, rates them and keeps a saved place', async ({ page }) => {
+  const body = JSON.stringify(fakeForecast());
+  await page.route(/api\.open-meteo\.com/, (route) => route.fulfill({ contentType: 'application/json', body }));
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2'));
+  await page.getByRole('button', { name: 'Forecast', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Forecast', exact: true });
+
+  const days = panel.getByRole('group', { name: 'Days' }).getByRole('button');
+  await expect(days).toHaveCount(7);
+  await expect(days.first()).toContainText('Looks flyable');
+  await expect(days.nth(2)).toContainText('Not flyable');
+  await days.nth(2).click();
+  await expect(panel).toContainText('Not flyable: surface wind.');
+  await expect(panel.getByRole('region', { name: 'Hourly forecast' }).getByRole('row')).toHaveCount(25);
+  await expect(panel.getByRole('img', { name: 'Temperature and dew point by height' })).toBeVisible();
+
+  await panel.getByLabel('Name of this place').fill('Home hill');
+  await panel.getByRole('button', { name: 'Save place' }).click();
+  await expect(panel.getByRole('combobox', { name: 'Place', exact: true })).toContainText('Home hill');
 });
