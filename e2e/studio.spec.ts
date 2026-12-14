@@ -284,8 +284,10 @@ test('?track=<url> loads a track and the URL then holds the flight', async ({ pa
 
 test('the picker imports a flight and adds it to the studio', async ({ page }) => {
   await openDemoStudio(page);
-  const before = await pilotRows(page).count();
   const ids = flightIds(page).length;
+  const before = ids;
+  // The outliner shows before its rows, so wait for one row per demo flight.
+  await expect(pilotRows(page)).toHaveCount(before);
 
   await page.getByRole('button', { name: 'Add pilot' }).click();
   const picker = page.getByRole('dialog', { name: 'Add pilots' });
@@ -312,7 +314,8 @@ test('the picker imports a flight and adds it to the studio', async ({ page }) =
 
 test('dropping a track file on the studio adds the pilot', async ({ page }) => {
   await openDemoStudio(page);
-  const before = await pilotRows(page).count();
+  const before = flightIds(page).length;
+  await expect(pilotRows(page)).toHaveCount(before);
   const file = newFlight();
   const data = await page.evaluateHandle(
     ({ name, text }) => {
