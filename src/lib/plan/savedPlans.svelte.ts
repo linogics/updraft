@@ -33,6 +33,7 @@ class SavedPlans {
     plan.speed = saved.speed;
     if (leagueOf(saved.league)) xcPrefs.set(saved.league);
     glide.set(saved.glide);
+    glide.polar = saved.polar ?? null;
     glide.start = saved.start;
     plan.openId = saved.id;
     plan.name = saved.name;
@@ -63,6 +64,7 @@ class SavedPlans {
       speed: plan.speed,
       league: xcPrefs.league,
       glide: { ...glide.inputs },
+      ...(glide.polar && { polar: glide.polar }),
       start: glide.start,
       note: plan.note,
       date: plan.date,

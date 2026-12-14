@@ -24,6 +24,16 @@ const plan = (): SavedPlan => ({
 });
 
 describe('parseSavedPlan', () => {
+  const polar = { vMinSink: 8, minSink: 1, vBestGlide: 10, bestGlide: 8, vTop: 20 };
+
+  it('keeps a valid polar, loads an old plan without one and rejects a broken one', () => {
+    expect(parseSavedPlan({ ...plan(), polar })).toEqual({ ...plan(), polar });
+    expect(parseSavedPlan(plan())).not.toHaveProperty('polar');
+    expect(parseSavedPlan({ ...plan(), polar: null })).not.toHaveProperty('polar');
+    expect(parseSavedPlan({ ...plan(), polar: { ...polar, vTop: 5 } })).toBeNull();
+    expect(parseSavedPlan({ ...plan(), polar: 'x' })).toBeNull();
+  });
+
   it('accepts a valid plan and drops unknown fields', () => {
     expect(parseSavedPlan({ ...plan(), extra: 1 })).toEqual(plan());
     expect(parseSavedPlan({ ...plan(), start: null, date: '' })).toMatchObject({ start: null, date: '' });
