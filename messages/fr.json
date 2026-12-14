@@ -1230,5 +1230,18 @@
   "forecast_wind_map": "Vent en altitude sur la carte",
   "forecast_show_wind": "Afficher les flèches de vent pour l’heure choisie",
   "forecast_level": "Niveau",
-  "forecast_reason_missing": "données de vent manquantes"
+  "forecast_reason_missing": "données de vent manquantes",
+  "foehn_title": "Fœhn",
+  "foehn_south": "Fœhn du sud",
+  "foehn_north": "Fœhn du nord",
+  "foehn_none": "Pas de fœhn",
+  "foehn_lee": "Vent fort en travers de la crête, ondes et rotors probables",
+  "foehn_warning": "{regime} : la route est sous le vent. Attendez-vous à du vent fort et des rotors dans les vallées.",
+  "foehn_hourly": "Fœhn par heure, {pair}",
+  "foehn_pair_west": "Lugano à Zurich, vent au Gothard",
+  "foehn_pair_east": "Bolzano à Innsbruck, vent au Brenner",
+  "foehn_difference": "Pression sud − nord",
+  "foehn_ridge_wind": "Vent 700 hPa",
+  "foehn_show_lee": "Afficher les pentes sous le vent sur la carte",
+  "foehn_no_warning": "L’absence d’alerte ne veut pas dire que la journée est sûre."
 }

@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+
+import { affected, classify, foehnDay, leeCells, loadFoehn, pairFor, PAIRS } from './foehn';
+
+describe('foehn', () => {
+  it('finds the station pair for a place in the Alps', () => {
+    expect(pairFor({ lat: 46.8, lon: 8.2 })?.id).toBe('west');
+    expect(pairFor({ lat: 47.1, lon: 11.0 })?.id).toBe('east');
+    expect(pairFor({ lat: 52, lon: 8 })).toBeUndefined();
+  });
+
+  it('classifies the regime from pressure and ridge wind', () => {
+    expect(classify(5, 12, 190)).toEqual({ regime: 'south', lee: true });
+    expect(classify(-6, 10, 350)).toEqual({ regime: 'north', lee: true });
+    // Strong wind from the south without pressure difference: lee waves only.
+    expect(classify(1, 12, 170)).toEqual({ regime: 'none', lee: true });
+    // Pressure difference but weak or along-ridge wind.
+    expect(classify(6, 4, 180)).toEqual({ regime: 'none', lee: false });
+    expect(classify(6, 15, 270)).toEqual({ regime: 'none', lee: false });
+    expect(classify(NaN, 15, 180)).toEqual({ regime: 'none', lee: false });
+  });
+
+  it('marks the lee side of the ridge as affected', () => {
+    const west = PAIRS[0];
+    expect(affected({ lat: 47, lon: 8.5 }, west, 'south')).toBe(true);
+    expect(affected({ lat: 46.2, lon: 8.5 }, west, 'south')).toBe(false);
+    expect(affected({ lat: 46.2, lon: 8.5 }, west, 'north')).toBe(true);
+    expect(affected({ lat: 47, lon: 8.5 }, west, 'none')).toBe(false);
+  });
+
+  it('reads the three points of a pair', async () => {
+    const hourly = (p: number, s?: number, d?: number) => ({
+      hourly: { time: ['2026-12-14T12:00'], pressure_msl: [p], wind_speed_700hPa: [s], wind_direction_700hPa: [d] }
+    });
+    const body = [hourly(1020), hourly(1014), hourly(0, 15, 180)];
+    const hours = await loadFoehn(PAIRS[0], {
+      fetcher: async () => new Response(JSON.stringify(body)),
+      store: undefined
+    });
+    expect(hours).toEqual([{ time: '2026-12-14T12:00', dp: 6, speed: 15, dir: 180, regime: 'south', lee: true }]);
+    expect(foehnDay(hours)).toEqual({ regime: 'south', lee: true });
+  });
+
+  it('rejects an answer without three points', async () => {
+    const fetcher = async () => new Response('{}');
+    await expect(loadFoehn(PAIRS[1], { fetcher, store: undefined })).rejects.toThrow('no foehn data');
+  });
+
+  it('finds lee slopes facing away from the wind', () => {
+    // Ground falls to the north, 200 m per row of 0.01 degrees, about 18 %.
+    const size = 5;
+    const heights = Array.from({ length: size * size }, (_, i) => 2000 - Math.floor(i / size) * 200);
+    // Wind from the south blows north, so the north facing slopes are lee.
+    expect(leeCells(heights, size, 0.01, 47, 180)).toHaveLength(9);
+    expect(leeCells(heights, size, 0.01, 47, 0)).toHaveLength(0);
+  });
+});
