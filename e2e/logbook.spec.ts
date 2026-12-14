@@ -269,3 +269,16 @@ test('a glider profile with a polar saves and survives a reload', async ({ page 
   await page.reload();
   await expect(page.getByRole('list', { name: 'Gliders' }).getByText('Alpha')).toBeVisible();
 });
+
+test('a glider profile keeps its wing pattern and shows the preview', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Gliders', exact: true }).click();
+  await page.getByRole('button', { name: 'Add glider' }).click();
+  const form = page.locator('form').filter({ hasText: 'Best glide ratio' });
+  await form.getByRole('combobox', { name: /Name/ }).fill('Striped');
+  await form.getByLabel('Pattern').selectOption('stripes');
+  await expect(form.getByRole('img', { name: /Wing preview/ })).toBeVisible();
+  await form.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Edit Striped' }).click();
+  await expect(page.locator('form').getByLabel('Pattern')).toHaveValue('stripes');
+});

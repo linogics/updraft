@@ -268,7 +268,7 @@ const newFlight = () => ({
   )
 });
 
-const pilotRows = (page: Page) => page.getByRole('checkbox', { name: /^Show / });
+const pilotRows = (page: Page) => page.getByRole('checkbox', { name: /^Show (?!wing$)/ });
 const flightIds = (page: Page) => new URL(page.url()).searchParams.getAll('f');
 
 test('?track=<url> loads a track and the URL then holds the flight', async ({ page }) => {
@@ -595,4 +595,20 @@ test('an OpenAir airspace lists a violation that seeks playback', async ({ page 
   await expect(entry).toBeVisible();
   await entry.click();
   await expect(clock).not.toHaveText(before!);
+});
+
+test('the wing model loads in the 3D scene without a page error', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await openDemoStudio(page);
+  const wing = page.getByRole('checkbox', { name: 'Show wing' });
+  await wing.check();
+  await expect(wing).toBeChecked();
+  await page.getByRole('slider', { name: 'Wing size' }).fill('10');
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- the model loads async, a failure only shows as a late error
+  await page.waitForTimeout(1500);
+  expect(errors.filter((e) => !/net::|Failed to load resource/.test(e))).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Show wing' })).toBeChecked({ timeout: 30_000 });
 });

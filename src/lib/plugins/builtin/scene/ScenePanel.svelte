@@ -2,6 +2,7 @@
   import { BASEMAP_IDS, EXAGGERATION } from '#lib/domain/scene';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { m } from '#lib/paraglide/messages';
+  import { WING_SCALE } from '#lib/state/colorPrefs';
   import { colorPrefs } from '#lib/state/colorPrefs.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { thermalPrefs } from '#lib/state/thermalPrefs.svelte';
@@ -58,6 +59,27 @@
     checked={colorPrefs.value.windArrows}
     onchange={(e) => colorPrefs.set({ windArrows: e.currentTarget.checked })}
   />
+  <label for="view-wing">{m.view_wing()}</label>
+  <input
+    id="view-wing"
+    type="checkbox"
+    checked={colorPrefs.value.showWing}
+    onchange={(e) => colorPrefs.set({ showWing: e.currentTarget.checked })}
+  />
+  <label for="view-wing-size">{m.view_wing_size()}</label>
+  <span class="range">
+    <input
+      id="view-wing-size"
+      type="range"
+      min={WING_SCALE.min}
+      max={WING_SCALE.max}
+      step="1"
+      value={colorPrefs.value.wingScale}
+      disabled={!colorPrefs.value.showWing}
+      oninput={(e) => colorPrefs.set({ wingScale: e.currentTarget.valueAsNumber })}
+    />
+    <output for="view-wing-size">{colorPrefs.value.wingScale}×</output>
+  </span>
   <label for="view-thermal-columns">{m.view_thermal_columns()}</label>
   <input
     id="view-thermal-columns"

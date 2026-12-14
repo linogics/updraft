@@ -22,6 +22,12 @@ describe('parseGlider', () => {
     expect(parseGlider({ ...glider, polar: null, class: '' })).toMatchObject({ polar: null, class: '' });
   });
 
+  it('keeps a valid pattern, accepts records without one and rejects an unknown one', () => {
+    expect(parseGlider({ ...glider, pattern: 'stripes' })?.pattern).toBe('stripes');
+    expect(parseGlider(glider)).not.toHaveProperty('pattern');
+    expect(parseGlider({ ...glider, pattern: 'dots' })).toBeNull();
+  });
+
   it('rejects invalid records', () => {
     expect(parseGlider({ ...glider, name: ' ' })).toBeNull();
     expect(parseGlider({ ...glider, class: 'E' })).toBeNull();

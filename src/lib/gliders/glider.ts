@@ -3,6 +3,9 @@ import { type Polar, validPolar } from './polar';
 export const GLIDER_CLASSES = ['A', 'B', 'C', 'D', 'CCC', 'hang'] as const;
 export type GliderClass = (typeof GLIDER_CLASSES)[number];
 
+export const GLIDER_PATTERNS = ['plain', 'chevron', 'stripes'] as const;
+export type GliderPattern = (typeof GLIDER_PATTERNS)[number];
+
 /** A wing of the pilot, with the colours for the 3D view and an optional polar. */
 export interface Glider {
   id: string;
@@ -14,6 +17,8 @@ export interface Glider {
   /** Empty when not set. */
   class: GliderClass | '';
   colors: { main: string; accent: string; detail: string };
+  /** How the 3D wing uses the colours. Missing means plain. */
+  pattern?: GliderPattern;
   polar: Polar | null;
   /** Epoch ms. */
   createdAt: number;
@@ -42,6 +47,7 @@ export function parseGlider(raw: unknown): Glider | null {
   if (typeof brand !== 'string' || typeof model !== 'string' || typeof size !== 'string') return null;
   if (!(GLIDER_CLASSES as readonly unknown[]).includes(raw.class) && raw.class !== '') return null;
   if (!isHex(colors.main) || !isHex(colors.accent) || !isHex(colors.detail)) return null;
+  if (raw.pattern !== undefined && !(GLIDER_PATTERNS as readonly unknown[]).includes(raw.pattern)) return null;
   if (!isNum(createdAt) || !isNum(updatedAt)) return null;
 
   // A polar that is stored but not valid is an error, a missing one is not.
@@ -55,6 +61,7 @@ export function parseGlider(raw: unknown): Glider | null {
     size,
     class: raw.class as Glider['class'],
     colors: { main: colors.main, accent: colors.accent, detail: colors.detail },
+    ...(raw.pattern !== undefined && { pattern: raw.pattern as GliderPattern }),
     polar,
     createdAt,
     updatedAt

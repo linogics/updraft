@@ -1,0 +1,50 @@
+import { bearing, distance, headingDelta } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
+
+import { positionAt } from './timeline';
+
+const G = 9.81;
+const MAX_BANK = 60;
+/** Half span of the window that turn rate and speed are measured over, ms. */
+const HALF_MS = 2_000;
+/** Raw banks are averaged over this many samples, one per second, centred on the time. */
+const SMOOTH_STEPS = [-2, -1, 0, 1, 2];
+const SMOOTH_MS = 1_000;
+/** Below this ground speed (m/s) the track gives no heading or turn. */
+const MIN_SPEED = 0.5;
+
+export interface WingPose {
+  /** Compass degrees, 0 = north, clockwise. */
+  heading: number;
+  /** Degrees, positive when banked right. */
+  bank: number;
+}
+
+/** Bank of a coordinated turn, degrees. Positive omega (rad/s) is a right turn. */
+export const turnBank = (speed: number, omega: number): number =>
+  Math.max(-MAX_BANK, Math.min(MAX_BANK, (Math.atan((speed * omega) / G) * 180) / Math.PI));
+
+/** Unsmoothed bank at t from the heading change and ground speed over a short window. */
+function rawBank(fixes: Fix[], t: number): number {
+  const a = positionAt(fixes, t - HALF_MS);
+  const b = positionAt(fixes, t);
+  const c = positionAt(fixes, t + HALF_MS);
+  const speed = distance(a, c) / ((2 * HALF_MS) / 1000);
+  if (speed < MIN_SPEED) return 0;
+  const omega = (headingDelta(bearing(a, b), bearing(b, c)) * Math.PI) / 180 / (HALF_MS / 1000);
+  return turnBank(speed, omega);
+}
+
+/**
+ * Heading and bank of the wing at time t, from the track alone.
+ * The heading follows the track over +-2 s. The bank is a 5 s moving average of the turn bank,
+ * so it does not jump with GPS noise. Stateless, so scrubbing and video export give the same pose.
+ */
+export function wingPose(fixes: Fix[], t: number): WingPose {
+  const a = positionAt(fixes, t - HALF_MS);
+  const c = positionAt(fixes, t + HALF_MS);
+  // shortcut: a pilot standing still faces north, upgrade when ground handling should look right.
+  const heading = distance(a, c) / ((2 * HALF_MS) / 1000) < MIN_SPEED ? 0 : bearing(a, c);
+  const bank = SMOOTH_STEPS.reduce((s, k) => s + rawBank(fixes, t + k * SMOOTH_MS), 0) / SMOOTH_STEPS.length;
+  return { heading, bank };
+}

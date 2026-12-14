@@ -19,6 +19,8 @@
   import { altitudeOffset } from '#lib/domain/align';
   import { viewAt } from '#lib/domain/cameraPath';
   import type { BasemapId, TerrainSource } from '#lib/domain/scene';
+  import { gliders } from '#lib/gliders/gliders.svelte';
+  import { fallbackColors } from '#lib/gliders/wingModel';
   import { m } from '#lib/paraglide/messages';
   import { colorPrefs } from '#lib/state/colorPrefs.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';
@@ -235,6 +237,30 @@
     void studio.flights;
     void studio.exaggeration;
     for (const [key, layer] of layers) layer.renderThermals(key === id, units, parts);
+  });
+
+  $effect(() => {
+    if (colorPrefs.value.showWing) void untrack(() => gliders.load());
+  });
+
+  // The wing takes the colours of the glider profile that the flight's glider name matches.
+  $effect(() => {
+    if (!ready) return;
+    const { showWing, wingScale } = colorPrefs.value;
+    void gliders.list;
+    for (const lf of studio.flights) {
+      const g = lf.flight.glider ? gliders.byName(lf.flight.glider) : undefined;
+      layers.get(lf.flight.id)?.setWing(
+        showWing
+          ? {
+              kind: g?.class === 'hang' ? 'hang' : 'paraglider',
+              colors: g?.colors ?? fallbackColors(lf.color),
+              pattern: g?.pattern ?? 'plain',
+              scale: wingScale
+            }
+          : null
+      );
+    }
   });
 
   $effect(() => {
