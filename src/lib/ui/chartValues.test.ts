@@ -9,7 +9,8 @@ import {
   valuesAt,
   windAt,
   windOnGrid,
-  windPoints
+  windPoints,
+  windRows
 } from './chartValues';
 import { UNIT_PRESETS } from './units';
 
@@ -67,6 +68,20 @@ describe('valuesAt', () => {
   it('lists only the values that exist', () => {
     const rows = valuesAt({ vario: [1], agl: [NaN] }, { t: 0, speed: 5, direction: 270 }, 0, UNIT_PRESETS.metric);
     expect(rows.map((r) => r.text)).toEqual(['+1.0 m/s', '18 km/h 270°']);
+  });
+});
+
+describe('windRows', () => {
+  it('lists the nearby wind of each pilot that has one', () => {
+    const rows = windRows(
+      [
+        { name: 'A', color: 'red', points: [{ t: 0, speed: 5, direction: 270 }] },
+        { name: 'B', color: 'blue', points: [{ t: 900, speed: 3, direction: 90 }] }
+      ],
+      30,
+      UNIT_PRESETS.metric
+    );
+    expect(rows).toEqual([{ name: 'A', color: 'red', text: '18 km/h 270°' }]);
   });
 });
 

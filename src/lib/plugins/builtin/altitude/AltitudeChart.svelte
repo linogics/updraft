@@ -29,7 +29,8 @@
     windAt,
     windOnGrid,
     type WindPoint,
-    windPoints
+    windPoints,
+    windRows
   } from '#lib/ui/chartValues';
   import { phaseColor } from '#lib/ui/colors';
   import { downloadBlob } from '#lib/ui/download';
@@ -76,13 +77,14 @@
   let second: ChartMode | null = null;
   /** The value on each axis as drawn, for the axis range menu. Altitude on the AGL reference is AGL. */
   let axes = $state<{ scale: 'y' | 'y2'; mode: ChartMode }[]>([]);
-  // Wind samples of the selected flight and the scale they are drawn on, for the arrows.
-  let wind: { points: WindPoint[]; scale: 'y' | 'y2'; color: string } | null = null;
+  // Wind samples of each visible flight and the scale they are drawn on, for the arrows.
+  let winds: { points: WindPoint[]; scale: 'y' | 'y2'; color: string; selected: boolean }[] = [];
   let tooltip = $state<{
     left: number;
     time: string;
     rows: { name: string; color: string; alt: string }[];
     values: { label: string; text: string }[];
+    winds: { name: string; color: string; text: string }[];
     airspaces: { label: string; color: string }[];
   } | null>(null);
 
@@ -289,15 +291,19 @@
     ctx.restore();
   }
 
-  /** Small arrows at the wind samples, pointing where the wind blows to. */
+  /** Small arrows at the wind samples of each pilot, pointing where the wind blows to. The selected pilot is bolder. */
   function drawWindArrows(u: uPlot) {
-    if (!wind) return;
+    for (const wind of winds) drawArrows(u, wind);
+  }
+
+  function drawArrows(u: uPlot, wind: (typeof winds)[number]) {
     const { ctx } = u;
     const px = uPlot.pxRatio;
     const len = 14 * px;
     ctx.save();
     ctx.strokeStyle = wind.color;
-    ctx.lineWidth = 1.5 * px;
+    ctx.lineWidth = (wind.selected ? 1.5 : 1) * px;
+    ctx.globalAlpha = wind.selected ? 1 : 0.6;
     for (const p of wind.points) {
       if (p.t < u.scales.x.min! || p.t > u.scales.x.max!) continue;
       const x = u.valToPos(p.t, 'x', true);
@@ -364,22 +370,33 @@
     const { x, series: all } = resampleSeries(tracks, values, 2);
     // uPlot draws gaps for null, NaN (no ground yet, no glide) must become null.
     const clean = (a: (number | null)[]) => a.map((v) => (v == null || Number.isNaN(v) ? null : v));
-    const nulls = () => x.map(() => null);
-    const windOf = (f: (typeof flights)[number]) =>
-      f.flight.id === sel?.flight.id ? windOnGrid(x, windPoints(f)) : nulls();
-    const series = all.slice(0, flights.length).map((a, i) => clean(mode === 'wind' ? windOf(flights[i]) : a));
-    const secondary = second && sel ? clean(second === 'wind' ? windOf(sel) : all[all.length - 1]) : undefined;
-    wind =
-      sel && (mode === 'wind' || second === 'wind')
-        ? { points: windPoints(sel), scale: mode === 'wind' ? 'y' : 'y2', color: sel.color }
-        : null;
+    const selectedId = sel?.flight.id;
+    const windLists = flights.map((f) => windPoints(f));
+    const series = all.slice(0, flights.length).map((a, i) => clean(mode === 'wind' ? windOnGrid(x, windLists[i]) : a));
+    // Wind has a second line per pilot, any other second value only the selected pilot.
+    const secondFlights = !second ? [] : second === 'wind' ? flights : sel ? [sel] : [];
+    const secondaries = secondFlights.map((f) =>
+      clean(second === 'wind' ? windOnGrid(x, windLists[flights.indexOf(f)]) : all[all.length - 1])
+    );
+    winds =
+      mode === 'wind' || second === 'wind'
+        ? flights.map((f, i) => ({
+            points: windLists[i],
+            scale: mode === 'wind' ? 'y' : 'y2',
+            color: f.color,
+            selected: f.flight.id === selectedId
+          }))
+        : [];
     // All values of the selected flight for the tooltip.
     const selSeries = sel
       ? Object.fromEntries(CHART_MODES.map((v) => [v, fixSeries(sel, v)]).filter(([, s]) => s))
       : {};
     full = [x[0], x[x.length - 1]];
     zoomed = false;
-    axes = [{ scale: 'y', mode: agl ? 'agl' : mode }, ...(secondary ? [{ scale: 'y2' as const, mode: second! }] : [])];
+    axes = [
+      { scale: 'y', mode: agl ? 'agl' : mode },
+      ...(secondaries.length ? [{ scale: 'y2' as const, mode: second! }] : [])
+    ];
 
     // A typed range is fixed, auto (or a range that is not min < max) follows the data.
     const range = (v: ChartMode): uPlot.Range.MinMax | undefined => {
@@ -387,14 +404,16 @@
       return !c.auto && c.min < c.max ? [c.min, c.max] : undefined;
     };
 
-    const selectedId = sel?.flight.id;
-
     plot = new uPlot(
       {
         width: container.clientWidth,
         height: container.clientHeight,
         legend: { show: false },
-        scales: { x: { time: false }, y: { range: range(axes[0].mode) }, y2: { range: secondary && range(second!) } },
+        scales: {
+          x: { time: false },
+          y: { range: range(axes[0].mode) },
+          y2: { range: second ? range(second) : undefined }
+        },
         cursor: { drag: { x: false, y: false }, points: { size: 8 } },
         series: [
           {},
@@ -409,19 +428,15 @@
             spanGaps: mode === 'wind',
             points: { show: mode === 'wind', size: 6 }
           })),
-          ...(secondary
-            ? [
-                {
-                  label: second!,
-                  scale: 'y2',
-                  stroke: sel!.color,
-                  width: 1,
-                  dash: [4, 3],
-                  spanGaps: second === 'wind',
-                  points: { show: second === 'wind', size: 5 }
-                }
-              ]
-            : [])
+          ...secondFlights.map((f) => ({
+            label: second!,
+            scale: 'y2',
+            stroke: f.color,
+            width: f.flight.id === selectedId ? 1.5 : 1,
+            dash: [4, 3],
+            spanGaps: second === 'wind',
+            points: { show: second === 'wind', size: 5 }
+          }))
         ],
         axes: [
           {
@@ -438,7 +453,7 @@
             // Data stays in SI units, only the labels follow the unit preferences.
             values: (_u, vals) => vals.map((v) => axisLabel(mode, v, unitPrefs.units))
           },
-          ...(secondary
+          ...(secondaries.length
             ? [
                 {
                   scale: 'y2',
@@ -468,16 +483,37 @@
               if (idx == null || u.cursor.left == null || u.cursor.left < 0) return void (tooltip = null);
               const t = x[idx];
               const inRange = sel && t >= sel.flight.fixes[0].t / 1000 && t <= sel.flight.fixes.at(-1)!.t / 1000;
+              // Wind on the chart lists each pilot's wind, otherwise only the selected pilot's, with its other values.
+              const pilotWinds = winds.length
+                ? windRows(
+                    flights.map((f, i) => ({ name: f.flight.pilot, color: f.color, points: windLists[i] })),
+                    t,
+                    unitPrefs.units
+                  )
+                : [];
               tooltip = {
                 left: u.cursor.left,
                 time: formatClock(t * 1000),
-                rows: flights
-                  .map((f, i) => ({ name: f.flight.pilot, color: f.color, v: series[i][idx] }))
-                  .filter((r) => r.v != null)
-                  .map((r) => ({ name: r.name, color: r.color, alt: formatChartValue(mode, r.v!, unitPrefs.units) })),
+                rows:
+                  mode === 'wind'
+                    ? pilotWinds.map((w) => ({ name: w.name, color: w.color, alt: w.text }))
+                    : flights
+                        .map((f, i) => ({ name: f.flight.pilot, color: f.color, v: series[i][idx] }))
+                        .filter((r) => r.v != null)
+                        .map((r) => ({
+                          name: r.name,
+                          color: r.color,
+                          alt: formatChartValue(mode, r.v!, unitPrefs.units)
+                        })),
                 values: inRange
-                  ? valuesAt(selSeries, windAt(windPoints(sel), t), fixIndexAt(sel, t), unitPrefs.units)
+                  ? valuesAt(
+                      selSeries,
+                      winds.length ? null : windAt(windPoints(sel), t),
+                      fixIndexAt(sel, t),
+                      unitPrefs.units
+                    )
                   : [],
+                winds: mode === 'wind' ? [] : pilotWinds,
                 airspaces: airspacesAt(t)
               };
             }
@@ -486,7 +522,7 @@
       },
       [
         ...chartData(x, [...series, ...all.slice(flights.length)], flights.length, !!groundFlight),
-        ...(secondary ? [secondary] : [])
+        ...secondaries
       ] as uPlot.AlignedData,
       container
     );
@@ -715,6 +751,11 @@
         {/each}
         {#each tooltip.values as v, i (i)}
           <div class="tip-row sub">{v.label}<b>{v.text}</b></div>
+        {/each}
+        {#each tooltip.winds as w, i (i)}
+          <div class="tip-row sub">
+            <span class="dot" style:background={w.color}></span>{m.chart_mode_wind()} · {w.name}<b>{w.text}</b>
+          </div>
         {/each}
         {#each tooltip.airspaces as a, i (i)}
           <div class="tip-row"><span class="dot" style:background={a.color}></span>{a.label}</div>

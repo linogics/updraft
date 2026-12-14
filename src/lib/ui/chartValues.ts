@@ -108,6 +108,20 @@ export function windAt(points: WindPoint[], t: number): WindPoint | null {
   return best;
 }
 
+const windText = (w: WindPoint, u: Units) => `${formatChartValue('wind', w.speed, u)} ${Math.round(w.direction)}°`;
+
+/** Wind of each pilot near t seconds, as name, colour and text. Pilots without a close sample are left out. */
+export function windRows(
+  flights: { name: string; color: string; points: WindPoint[] }[],
+  t: number,
+  u: Units
+): { name: string; color: string; text: string }[] {
+  return flights.flatMap(({ name, color, points }) => {
+    const w = windAt(points, t);
+    return w ? [{ name, color, text: windText(w, u) }] : [];
+  });
+}
+
 /** Every value of a flight at fix index i that exists, as label and formatted text. Wind needs the time. */
 export function valuesAt(
   series: Partial<Record<ChartMode, ArrayLike<number>>>,
@@ -121,7 +135,7 @@ export function valuesAt(
       if (wind) {
         rows.push({
           label: chartModeLabel(mode),
-          text: `${formatChartValue(mode, wind.speed, u)} ${Math.round(wind.direction)}°`
+          text: windText(wind, u)
         });
       }
 
