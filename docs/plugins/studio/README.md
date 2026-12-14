@@ -17,6 +17,7 @@ A `studio` plugin adds a panel to a dock of the studio. With `hosts`, the panel 
 | `dock`       | `'left' \| 'right' \| 'bottom'`                           | Required. The dock where the panel starts. The user can move it afterwards.                                                     |
 | `mount`      | `(el: HTMLElement, ctx: PluginContext) => void \| fn`     | Required. Called when the panel is shown. Draw into `el`. Can return a destroy function.                                        |
 | `drawExport` | `(ctx2d: CanvasRenderingContext2D, time: number) => void` | Optional. Paints onto image and video exports. See [Exports](#exports).                                                         |
+| `watch`      | `(ctx: PluginContext, status: (s: PanelStatus \| null) => void) => void \| fn` | Optional. Runs while the panel is in the page layout, folded or open. `status({ text, level })` shows a badge on the panel header, `null` clears it. Text over 40 characters is cut. The returned function stops it. |
 | `hosts`      | `('studio' \| 'plan')[]`                                  | Optional, defaults to `['studio']`. A non-empty list without duplicates. `'plan'` also shows the panel in the XC planner.       |
 | `requires`   | `string[]`                                                | Optional. The services that the panel uses, for example `updraft/studio@1`.                                                     |
 | `provides`   | `Record<string, ServiceProvision>`                       | Optional. Services that the panel offers. The app registers them when the panel is loaded. See [service](../service/README.md). |
@@ -30,6 +31,7 @@ The dialog shows these validation messages when you add the plugin:
 - `"hosts" must be a non-empty list of "studio" or "plan", each at most once.`
 - `"mount" must be a function.`
 - `"drawExport" must be a function when present.`
+- `"watch" must be a function when present.`
 
 ## mount
 

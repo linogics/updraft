@@ -10,6 +10,11 @@ describe('parsePlugins', () => {
     expect(parsePlugins([ok])).toEqual([ok]);
   });
 
+  it('keeps watches only when it is true', () => {
+    expect(parsePlugins([{ ...ok, watches: true }])).toEqual([{ ...ok, watches: true }]);
+    for (const watches of [false, 'yes', 1]) expect(parsePlugins([{ ...ok, watches }])).toEqual([ok]);
+  });
+
   it('falls back to an empty list for anything that is not a list', () => {
     for (const raw of [null, undefined, 'x', 5, {}]) expect(parsePlugins(raw)).toEqual([]);
   });

@@ -174,6 +174,21 @@ export interface StudioPlugin extends PluginBase {
    * This function has no `ctx`. To get flight data, keep the studio service from `mount` in a module variable.
    */
   drawExport?(ctx2d: CanvasRenderingContext2D, time: number): void;
+  /**
+   * Runs while the panel is in the page layout, folded or open, on each page in `hosts`. It runs without `mount`
+   * and has its own `ctx`. Call `status` to show a short badge on the panel header, `null` clears it. Text over 40
+   * characters is cut and blank text clears. The studio calls the returned function when the panel leaves the layout
+   * or the page closes.
+   */
+  watch?(ctx: PluginContext, status: (s: PanelStatus | null) => void): void | (() => void);
+}
+
+/** A short badge on the panel header, set through `StudioPlugin.watch`. */
+export interface PanelStatus {
+  /** The badge text. Text over 40 characters is cut. */
+  text: string;
+  /** `'warn'` stands out, `'info'` is quiet. */
+  level: 'info' | 'warn';
 }
 
 /** Kind `service`. A headless plugin, apiVersion 1. It has no panel. It only provides services. */

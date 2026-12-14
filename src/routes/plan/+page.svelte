@@ -15,6 +15,7 @@
   import AddPluginDialog from '#lib/components/studio/AddPluginDialog.svelte';
   import { announce, panelStatus } from '#lib/components/studio/panelActions.svelte';
   import PanelHost from '#lib/components/studio/PanelHost.svelte';
+  import PanelWatch from '#lib/components/studio/PanelWatch.svelte';
   import TopBar from '#lib/components/TopBar.svelte';
   import { heightNeeded } from '#lib/domain/glide';
   import {
@@ -211,6 +212,13 @@
     copied = true;
     setTimeout(() => (copied = false), 1500);
   }
+
+  const watched = $derived(
+    planLayout.value.columns.main.flatMap((id) => {
+      const p = planRegistry.byId.get(id);
+      return p?.watches ? p : [];
+    })
+  );
 
   const panels = $derived([
     ...planRegistry.list.map((p) => ({ id: p.id, title: p.title, removable: !!pluginEntry(p.id), body })),
@@ -418,6 +426,8 @@
     {#if panel}<PanelHost {panel} {host} />{/if}
   {/if}
 {/snippet}
+
+{#each watched as panel (panel.id)}<PanelWatch {panel} {host} />{/each}
 
 <style>
   .page {

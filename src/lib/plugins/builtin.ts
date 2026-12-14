@@ -20,6 +20,8 @@ export interface BuiltinPlugin {
   enable?: (on: boolean) => void;
   startsOff?: boolean;
   hosts?: PluginHost[];
+  /** The plugin has a `watch`, so it loads while the panel is folded. */
+  watches?: boolean;
   /** Module whose default export is a studio plugin. */
   load: () => Promise<{ default: unknown }>;
 }
@@ -123,6 +125,7 @@ export const BUILTIN_PLUGINS: readonly BuiltinPlugin[] = [
     dock: 'right',
     collapsed: true,
     hosts: ['plan'],
+    watches: true,
     load: () => import('./builtin/forecast')
   },
   {

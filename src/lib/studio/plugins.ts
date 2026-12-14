@@ -33,5 +33,9 @@ export function validateStudioPlugin(p: Record<string, unknown>): StudioPlugin {
     throw new Error('"drawExport" must be a function when present.');
   }
 
+  if (p.watch !== undefined && typeof p.watch !== 'function') {
+    throw new Error('"watch" must be a function when present.');
+  }
+
   return p as unknown as StudioPlugin;
 }

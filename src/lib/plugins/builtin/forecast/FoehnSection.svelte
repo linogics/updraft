@@ -5,7 +5,7 @@
   import type { MapService, TerrainService } from '#lib/plugins/api';
   import { formatSpeed, type Units } from '#lib/ui/units';
 
-  import { affected, foehnDay, type FoehnHour, leeCells, loadFoehn, pairFor } from './foehn';
+  import { foehnDay, type FoehnHour, leeCells, loadFoehn, pairFor, warnRegime } from './foehn';
   import { gridAround } from './forecast';
 
   let {
@@ -48,11 +48,7 @@
   const hours = $derived(day ? (all?.filter((h) => h.time.startsWith(day)) ?? []) : []);
   const summary = $derived(foehnDay(hours));
   /** The route, or the place without a route, on the lee side of a foehn of this day. */
-  const warn = $derived(
-    !!pair &&
-      summary.regime !== 'none' &&
-      (route.length ? route : [place]).some((p) => affected(p, pair, summary.regime))
-  );
+  const warn = $derived(!!pair && warnRegime(hours, pair, route.length ? route : [place]) !== 'none');
   /** The lee hour with the strongest ridge wind sets the direction of the lee slopes. */
   const leeHour = $derived(
     hours.filter((h) => h.lee).reduce<FoehnHour | undefined>((a, h) => (a && a.speed >= h.speed ? a : h), undefined)

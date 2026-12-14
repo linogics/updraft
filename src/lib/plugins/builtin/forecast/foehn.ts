@@ -113,6 +113,20 @@ export function foehnDay(hours: readonly FoehnHour[]): { regime: Regime; lee: bo
   return { regime, lee: hours.some((h) => h.lee) };
 }
 
+/** The regime of a day when any of the places is on the lee side of it, else 'none'. */
+export function warnRegime(hours: readonly FoehnHour[], pair: FoehnPair, places: readonly Point[]): Regime {
+  const { regime } = foehnDay(hours);
+  return places.some((p) => affected(p, pair, regime)) ? regime : 'none';
+}
+
+/** True when a foehn is expected on `day` (YYYY-MM-DD) on the lee side at `start`. Throws when the data cannot load. */
+export async function foehnToday(start: Point | undefined, day: string, options?: LoadOptions): Promise<boolean> {
+  const pair = start && pairFor(start);
+  if (!pair) return false;
+  const hours = (await loadFoehn(pair, options)).filter((h) => h.time.startsWith(day));
+  return warnRegime(hours, pair, [start]) !== 'none';
+}
+
 /**
  * Cells of a height grid whose slope faces where the wind blows to, the lee slopes where waves and rotors sit.
  * `heights` is row by row from south to north, `size` cells a side, `step` degrees apart. Slopes under 10 % are flat.

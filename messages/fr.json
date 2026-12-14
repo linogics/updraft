@@ -1245,5 +1245,6 @@
   "foehn_difference": "Pression sud − nord",
   "foehn_ridge_wind": "Vent 700 hPa",
   "foehn_show_lee": "Afficher les pentes sous le vent sur la carte",
-  "foehn_no_warning": "L’absence d’alerte ne veut pas dire que la journée est sûre."
+  "foehn_no_warning": "L’absence d’alerte ne veut pas dire que la journée est sûre.",
+  "foehn_status": "Foehn aujourd’hui"
 }

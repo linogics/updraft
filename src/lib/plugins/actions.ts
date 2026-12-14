@@ -47,7 +47,15 @@ export async function addPlugin(
   registerProvides(plugin);
   switch (plugin.kind) {
     case 'studio':
-      pluginPrefs.add({ url, id, name, kind, dock: plugin.dock, hosts: plugin.hosts });
+      pluginPrefs.add({
+        url,
+        id,
+        name,
+        kind,
+        dock: plugin.dock,
+        hosts: plugin.hosts,
+        ...(plugin.watch && { watches: true as const })
+      });
       // A planner only plugin has no studio panel.
       if (!plugin.hosts || plugin.hosts.includes('studio')) studioLayout.move(pluginPanelId(id), plugin.dock, Infinity);
       break;
