@@ -1,6 +1,5 @@
 // The contract suite of the Connect sync spec in proto/updraft/v1alpha1. It calls a server through the generated
 // clients, so it works with any implementation. A group is skipped when the server does not announce its feature.
-import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
 import { straight } from '@linogics/updraft-analysis/domain/testing/tracks';
@@ -23,7 +22,7 @@ import {
   type WatchChangesResponse
 } from '../gen/updraft/v1alpha1/sync_pb';
 import { solveProof } from '../proof';
-import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
+import { CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
 
 export interface ContractEnv {
   /** Server address, any path prefix stays. Not needed with a `transport`. */

@@ -6,13 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { withFake } from './api/fake-features';
-import { SyncApi } from './api/http';
 import { SyncClient } from './client.svelte';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb';
 import { ClubService } from './gen/updraft/v1alpha1/club_pb';
 import { Feature } from './gen/updraft/v1alpha1/meta_pb';
 import { SyncService } from './gen/updraft/v1alpha1/sync_pb';
-import { feedOf, newServer, serverFetch, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
+import { feedOf, newServer, serverFetch, stubBrowser, TOKEN_A } from './testing';
 
 const flight = (id: string): Flight => ({
   id,
