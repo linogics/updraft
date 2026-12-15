@@ -1,15 +1,33 @@
+import type { GliderDesign } from '@linogics/updraft-glider/design';
 import { type WingColors, type WingKind, wingModelUri, type WingPattern } from '@linogics/updraft-glider/wingModel';
 import * as Cesium from 'cesium';
 
 import { wingPose } from '#lib/domain/wing';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 
+import { designWingUri } from './wingTexture';
+
 export interface WingStyle {
   kind: WingKind;
   colors: WingColors;
   pattern: WingPattern;
+  /** A design from the club server. It replaces the vertex colour look. */
+  design?: GliderDesign;
   /** Multiple of the real size. */
   scale: number;
+}
+
+/** The model of a style. A design that cannot be drawn falls back to the colours of the glider profile. */
+function wingUri(style: WingStyle): string {
+  if (style.design) {
+    try {
+      return designWingUri(style.design);
+    } catch (err) {
+      console.error('Could not draw the glider design', err);
+    }
+  }
+
+  return wingModelUri(style.kind, style.colors, style.pattern);
 }
 
 /** A glider model that follows one flight. It is a scene primitive, so captures include it. */
@@ -42,11 +60,13 @@ export class WingLayer {
       return;
     }
 
-    const key = `${style.kind}|${style.colors.main}|${style.colors.accent}|${style.colors.detail}|${style.pattern}`;
+    const key = style.design
+      ? JSON.stringify(style.design)
+      : `${style.kind}|${style.colors.main}|${style.colors.accent}|${style.colors.detail}|${style.pattern}`;
     if (key === this.key) return;
     this.key = key;
     const request = ++this.request;
-    Cesium.Model.fromGltfAsync({ url: wingModelUri(style.kind, style.colors, style.pattern) })
+    Cesium.Model.fromGltfAsync({ url: wingUri(style) })
       .then((model) => {
         if (request !== this.request || this.viewer.isDestroyed()) {
           model.destroy();

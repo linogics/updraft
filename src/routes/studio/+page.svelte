@@ -27,6 +27,7 @@
   import { loadFlights } from '#lib/data/loadFlights';
   import { decodeScene, encodeScene, resolveTerrain } from '#lib/domain/scene';
   import { positionAt } from '#lib/domain/timeline';
+  import { designs } from '#lib/gliders/designs.svelte';
   import { m } from '#lib/paraglide/messages';
   import { History, historyKey } from '#lib/state/history.svelte';
   import { measure } from '#lib/state/measure.svelte';
@@ -188,6 +189,8 @@
       try {
         const found = await syncClient.clubFlights(clubId, clubKeys);
         flights = found.flights;
+        for (const e of found.entries) designs.watchOwner(e.key, e.owner);
+
         const role = syncClient.clubs.find((c) => c.id === clubId)?.role ?? 'member';
         studio.club = { id: clubId, role, entries: found.entries };
       } catch (err) {

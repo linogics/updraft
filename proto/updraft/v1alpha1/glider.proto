@@ -36,7 +36,7 @@ service GliderService {
 message GliderDesign {
   // UTF-8 JSON, see the service.
   bytes data = 1;
-  // Starts at 1 and grows by at least 1 on every write. A client compares it to know a design changed.
+  // Positive. It grows on every write, also after a delete and a new write. A client compares it to know a design changed.
   int64 revision = 2;
 }
 

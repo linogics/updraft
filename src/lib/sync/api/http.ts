@@ -1,11 +1,13 @@
 import { timestampDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
+import { type GliderDesign, parseDesign } from '@linogics/updraft-glider/design';
 
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { type Comment, NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
@@ -218,7 +220,16 @@ const COLLECTION_OF = Object.fromEntries(Object.entries(COLLECTIONS).map(([k, v]
 
 /** A change event of WatchChanges. It names the feed that changed and its newest cursor. */
 export type WatchEvent =
-  { collection: ItemCollection; cursor: string } | { clubId: string; cursor: string } | { notifications: true };
+  | { collection: ItemCollection; cursor: string }
+  | { clubId: string; cursor: string }
+  | { notifications: true }
+  | { gliderDesigns: true };
+
+/** A glider design the server stored. `revision` changes with every write. */
+export interface DesignRecord {
+  design: GliderDesign;
+  revision: string;
+}
 
 /** An answer the caller can act on, such as INVALID_ARGUMENT with the reason CURSOR_EXPIRED. */
 export class ApiError extends Error {
@@ -370,6 +381,7 @@ export class SyncApi {
   private readonly club;
   private readonly feed;
   private readonly league;
+  private readonly glider;
   private readonly social;
   private readonly account;
 
@@ -392,6 +404,7 @@ export class SyncApi {
     this.club = createClient(ClubService, transport);
     this.feed = createClient(FeedService, transport);
     this.league = createClient(LeagueService, transport);
+    this.glider = createClient(GliderService, transport);
     this.social = createClient(SocialService, transport);
     this.account = createClient(AccountService, transport);
   }
@@ -484,6 +497,7 @@ export class SyncApi {
         if (collection) await onEvent({ collection, cursor: r.cursor });
         else if (r.feed.case === 'clubId') await onEvent({ clubId: r.feed.value, cursor: r.cursor });
         else if (r.feed.case === 'notifications') await onEvent({ notifications: true });
+        else if (r.feed.case === 'gliderDesigns') await onEvent({ gliderDesigns: true });
       }
     });
   }
@@ -592,6 +606,25 @@ export class SyncApi {
 
   listClubTags(clubId: string): Promise<string[]> {
     return this.run(async () => (await this.club.listClubTags({ clubId })).tags.map((t) => t.name));
+  }
+
+  /**
+   * FEATURE_GLIDER_DESIGN. The designs of these owners that the pilot may see, their own and those of pilots who share
+   * a club. An owner without a design, or with one this version cannot read, is left out. At most 100 owners.
+   */
+  getPilotDesigns(owners: string[]): Promise<Map<string, DesignRecord>> {
+    return this.run(async () => {
+      const found = new Map<string, DesignRecord>();
+      if (!owners.length) return found;
+      const res = await this.glider.getPilotDesigns({ owners: owners.slice(0, 100) });
+
+      for (const d of res.designs) {
+        const design = d.design && parseDesign(JSON.parse(new TextDecoder().decode(d.design.data)));
+        if (design) found.set(d.ownerId, { design, revision: String(d.design!.revision) });
+      }
+
+      return found;
+    });
   }
 
   /** FEATURE_LEAGUE. A league id that is not built in answers INVALID_ARGUMENT. */

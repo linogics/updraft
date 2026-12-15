@@ -1073,6 +1073,7 @@
   "stats_strongest_wind": "Strongest wind",
   "stats_none": "None",
   "backup_bad_glider": "The backup contains broken glider profiles.",
+  "gliders_design": "Design your glider",
   "gliders_title": "Gliders",
   "gliders_empty": "No glider profiles yet. Add one to keep the polar and see statistics per wing.",
   "gliders_add": "Add glider",

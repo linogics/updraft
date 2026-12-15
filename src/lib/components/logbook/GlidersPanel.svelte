@@ -182,6 +182,15 @@
 </script>
 
 <div class="gliders">
+  {#if syncClient.hasGliderDesign && syncClient.config}
+    <!-- The editor is part of the web app of the club server. -->
+    <p>
+      <a href="{syncClient.config.url.replace(/\/$/, '')}/admin/hangar" target="_blank" rel="noopener">
+        {m.gliders_design()}
+      </a>
+    </p>
+  {/if}
+
   {#if error && !draft}<p class="error" role="alert">{error}</p>{/if}
 
   {#if draft}

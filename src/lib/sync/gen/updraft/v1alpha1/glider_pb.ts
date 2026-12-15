@@ -24,7 +24,7 @@ export type GliderDesign = Message<"updraft.v1alpha1.GliderDesign"> & {
   data: Uint8Array;
 
   /**
-   * Starts at 1 and grows by at least 1 on every write. A client compares it to know a design changed.
+   * Positive. It grows on every write, also after a delete and a new write. A client compares it to know a design changed.
    *
    * @generated from field: int64 revision = 2;
    */
