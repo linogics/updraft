@@ -40,6 +40,7 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
 - A cursor the server cannot serve answers `INVALID_ARGUMENT` with an `ErrorInfo` of reason `CURSOR_EXPIRED` and domain `updraft`. That is a bad cursor, one the server never handed out, or one older than the deletes it still keeps. The app then pulls again from the start and drops each item it got from the server that the full pull does not list and that it did not change meanwhile. So a server may purge old tombstones.
 - `AuthService.SignOut` ends the session when the server can. A server with stateless tokens may only check the token.
 - League, fly days and badges (`FEATURE_LEAGUE`, `FEATURE_FLY_DAYS`, `FEATURE_BADGES`) are scored by the server from the stored fixes, never from the summary a client sent. The rules are in `packages/analysis/src/club/league.ts`. A server in Node can use the package as is, it loads without a bundler.
+- Club administration is not part of the spec. `ClubService` has only the member side: list clubs, read an invite, join, leave, list members and list tags. Creating and deleting clubs, invites, applications, roles, members, ownership and tags is up to the server. A hosted server like updrafthq has its own admin site. The kit gets CLI commands.
 
 ## Generate stubs
 
@@ -63,7 +64,7 @@ npm run contract -- --url http://127.0.0.1:8090 --token <t> [--token2 <t>] [--cl
 - `--token` is the bearer token of an account the test can write to. The test creates only items with ids that start with `contract-` and a random part. It deletes them at the end. The tombstones stay.
 - `--token2` is a second account. It enables the isolation tests and the club tests.
 - The tests of account delete, usage limits and names sign up throwaway accounts. They are skipped when the server does not offer sign up.
-- `--club` is the id of a club that both accounts belong to. Without it, the test skips the tests of that club.
+- `--club` is the id of a club that both accounts belong to. The spec has no club admin, so create the club and add both accounts with the admin of your server. Without it, the test skips the tests of that club.
 - `--sso-email` is an address of an organization with its own provider. With `FEATURE_SSO_DISCOVERY`, it enables the test that discovery answers that provider.
 
 The same suite runs in CI against `src/lib/sync/api/memory-server.ts`. This is a small in-memory server that follows the core of the spec. Read it to see a minimal implementation.

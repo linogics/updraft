@@ -20,7 +20,7 @@
 //   the server that the full pull does not list and that it did not change meanwhile.
 // - A call a club owner must not make before handing the club off (LeaveClub, DeleteAccount) answers
 //   FAILED_PRECONDITION with a google.rpc.ErrorInfo of reason CLUB_OWNER and domain updraft.
-// - A server may limit the members of a club. JoinClub and AcceptApplication then answer FAILED_PRECONDITION
+// - A server may limit the members of a club. JoinClub then answer FAILED_PRECONDITION
 //   with a google.rpc.ErrorInfo of reason CLUB_FULL and domain updraft.
 // - Rate limits answer RESOURCE_EXHAUSTED with a google.rpc.RetryInfo detail. Account limits answer
 //   RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure detail.
@@ -211,14 +211,15 @@ export enum Feature {
   CLUBS = 1,
 
   /**
-   * Joining a club with a question form, reviewed by admins.
+   * Applicant side only: joining a club with a question form (JoinClub files an application). Admins review it on
+   * the server's own admin site.
    *
    * @generated from enum value: FEATURE_CLUB_APPLICATIONS = 2;
    */
   CLUB_APPLICATIONS = 2,
 
   /**
-   * A tag list per club.
+   * Read side only: ListClubTags. Admins edit the tags on the server's own admin site.
    *
    * @generated from enum value: FEATURE_CLUB_TAGS = 3;
    */

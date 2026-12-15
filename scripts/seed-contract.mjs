@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Prepares a fresh server for the contract suite: two pilots that are members of one club.
-// Needs signup on (UPDRAFT_SIGNUP=true on the kit). Prints T1, T2 and CLUB as KEY=value lines.
+// Prepares a fresh server for the contract suite: two pilots. The spec has no club admin, so the club both
+// pilots belong to comes from the server's own admin (for the kit, its CLI). Pass it to the suite with --club.
+// Needs signup on (UPDRAFT_SIGNUP=true on the kit). Prints T1 and T2 as KEY=value lines.
 //
 // Usage: node scripts/seed-contract.mjs --url <server>
 import { parseArgs } from 'node:util';
@@ -44,8 +45,4 @@ for (const n of [1, 2]) {
   tokens.push(session.token);
 }
 
-const { club } = await call('ClubService/CreateClub', { name: 'Contract club' }, tokens[0]);
-const { invite } = await call('ClubService/CreateInvite', { clubId: club.id }, tokens[0]);
-await call('ClubService/JoinClub', { token: invite.token }, tokens[1]);
-
-console.log(`T1=${tokens[0]}\nT2=${tokens[1]}\nCLUB=${club.id}`);
+console.log(`T1=${tokens[0]}\nT2=${tokens[1]}`);

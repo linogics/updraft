@@ -133,7 +133,7 @@ The server allows every origin and exposes the headers that the Connect protocol
 
 A pilot can share single flights with a club. Club members see the summary of a shared flight and its track. They cannot change them. The original file is visible only when the pilot allows it. The summary has pilot, date, site, glider, duration, distance, altitude, thermals and XC score. Nothing else leaves the logbook.
 
-Pilots create and manage clubs in the app. An owner or admin creates an invite link, and a pilot who opens it joins the club. Roles are owner, admin and member.
+Club administration is not part of the spec. Creating clubs, invites, roles, applications and tags is up to the server. A hosted server like updrafthq offers its own admin site. The kit gets CLI commands for it in the container. In the app, a pilot who opens an invite link joins the club and can leave it again. Roles are owner, admin and member.
 
 A pilot shares a flight when the pilot lists the club in `data.clubs` of the flight. The server keeps the summary, `hasTrack` and `allowOriginal` in the club feed. So a club feed never loads the heavy flight data. A pilot can only share with a club the pilot belongs to. When a pilot leaves a club or is removed, the flights of this pilot show as deleted in the feed of the other members. Every call on a club that the pilot does not belong to answers `NOT_FOUND`.
 
