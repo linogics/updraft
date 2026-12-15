@@ -11,6 +11,7 @@ import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
@@ -132,6 +133,7 @@ export function contractSuite(env: ContractEnv) {
       club: createClient(ClubService, transport),
       feed: createClient(FeedService, transport),
       league: createClient(LeagueService, transport),
+      glider: createClient(GliderService, transport),
       social: createClient(SocialService, transport)
     };
   };
@@ -1141,6 +1143,139 @@ export function contractSuite(env: ContractEnv) {
           await as().social.updateNotificationSettings({
             settings: [{ kind: NotificationKind.COMMENT, channel, enabled: !!was }]
           });
+        });
+      });
+
+      describe('glider design', () => {
+        const design = (extra: object = {}) =>
+          json({
+            schemaVersion: 1,
+            kind: 'paraglider',
+            shape: { span: 1, chord: 1, arch: 0.5 },
+            colors: { main: '#e63946', accent: '#f1faee', detail: '#1d3557' },
+            layers: [],
+            ...extra
+          });
+
+        const text = {
+          type: 'text',
+          text: 'GO',
+          font: 'sans',
+          surface: 'top',
+          u: 0.5,
+          v: 0.5,
+          scale: 1,
+          rotation: 0,
+          color: '#ffffff',
+          mirror: false
+        };
+
+        /** Both accounts start without a design. The suite leaves none behind. */
+        async function clear(token: string) {
+          const mine = await as(token)
+            .glider.getMyDesign({})
+            .catch(() => null);
+          if (mine?.design) await as(token).glider.deleteMyDesign({ expectedRevision: mine.design.revision });
+        }
+
+        afterAll(async () => {
+          if (!features.includes(Feature.GLIDER_DESIGN) || !env.token2) return;
+          for (const token of [env.token, env.token2]) await clear(token);
+        });
+
+        it('stores, reads, replaces and deletes the design of the pilot', async (ctx) => {
+          needTwo(ctx, Feature.GLIDER_DESIGN);
+
+          await clear(env.token);
+          await fails(as().glider.getMyDesign({}), Code.NotFound);
+          const first = await as().glider.putMyDesign({ data: design(), expectedRevision: 0n });
+          expect(first.design?.revision).toBeGreaterThanOrEqual(1n);
+          const read = await as().glider.getMyDesign({});
+          expect(parse(read.design?.data ?? new Uint8Array()).kind).toBe('paraglider');
+          const second = await as().glider.putMyDesign({
+            data: design({ kind: 'hang' }),
+            expectedRevision: first.design?.revision
+          });
+          expect(second.design?.revision).toBeGreaterThan(first.design?.revision ?? 0n);
+          await as().glider.deleteMyDesign({ expectedRevision: second.design?.revision });
+          await fails(as().glider.getMyDesign({}), Code.NotFound);
+        });
+
+        it('refuses a stale revision with REVISION_CONFLICT', async (ctx) => {
+          needTwo(ctx, Feature.GLIDER_DESIGN);
+
+          await clear(env.token);
+          const first = await as().glider.putMyDesign({ data: design(), expectedRevision: 0n });
+          const e = await fails(
+            as().glider.putMyDesign({ data: design(), expectedRevision: 0n }),
+            Code.FailedPrecondition
+          );
+          expect(e.findDetails(ErrorInfoSchema)[0]?.reason).toBe('REVISION_CONFLICT');
+          await fails(
+            as().glider.deleteMyDesign({ expectedRevision: (first.design?.revision ?? 0n) + 1n }),
+            Code.FailedPrecondition
+          );
+        });
+
+        it('answers INVALID_ARGUMENT for a bad design', async (ctx) => {
+          needTwo(ctx, Feature.GLIDER_DESIGN);
+
+          await clear(env.token);
+          const bad = [
+            bytesOf('not json'),
+            design({ kind: 'kite' }),
+            design({ shape: { span: 2, chord: 1, arch: 0.5 } }),
+            design({ colors: { main: 'red', accent: '#ffffff', detail: '#000000' } }),
+            design({ layers: [{ ...text, text: 'x'.repeat(17) }] }),
+            design({ layers: Array<object>(5).fill(text) }),
+            design({ layers: [{ ...text, text: '<script>' }] }),
+            design({ layers: Array<object>(25).fill({ ...text, type: 'decal', id: 'star' }) }),
+            bytesOf(JSON.stringify({ schemaVersion: 1, pad: 'x'.repeat(5000) }))
+          ];
+
+          for (const data of bad) {
+            await fails(as().glider.putMyDesign({ data, expectedRevision: 0n }), Code.InvalidArgument);
+          }
+
+          await fails(as().glider.getMyDesign({}), Code.NotFound);
+        });
+
+        it('drops a layer of an unknown type and keeps the rest', async (ctx) => {
+          needTwo(ctx, Feature.GLIDER_DESIGN);
+
+          await clear(env.token);
+          const r = await as().glider.putMyDesign({
+            data: design({ schemaVersion: 2, layers: [{ type: 'gradient' }, text] }),
+            expectedRevision: 0n
+          });
+          const layers = parse(r.design?.data ?? new Uint8Array()).layers as { type: string }[];
+          expect(layers.map((l) => l.type)).toEqual(['text']);
+        });
+
+        it('shows the design of a pilot to a member of a shared club', async (ctx) => {
+          needTwo(ctx, Feature.GLIDER_DESIGN);
+
+          const { owner, other } = await club();
+          await clear(env.token);
+          await clear(env.token2!);
+          const mine = await as().glider.putMyDesign({ data: design(), expectedRevision: 0n });
+          await as(env.token2).glider.putMyDesign({ data: design({ kind: 'hang' }), expectedRevision: 0n });
+
+          const seen = await as(env.token2).glider.getPilotDesigns({ owners: [owner, other, `${prefix}-nobody`] });
+          expect(seen.designs.map((d) => d.ownerId).sort()).toEqual([owner, other].sort());
+          expect(seen.designs.find((d) => d.ownerId === owner)?.design?.revision).toBe(mine.design?.revision);
+          await fails(as().glider.getPilotDesigns({ owners: [] }), Code.InvalidArgument);
+          await fails(
+            as().glider.getPilotDesigns({ owners: Array.from({ length: 101 }, (_, i) => `${prefix}-${i}`) }),
+            Code.InvalidArgument
+          );
+        });
+
+        it('needs a token', async (ctx) => {
+          needTwo(ctx, Feature.GLIDER_DESIGN);
+
+          await fails(as(null).glider.getMyDesign({}), Code.Unauthenticated);
+          await fails(as(null).glider.getPilotDesigns({ owners: ['x'] }), Code.Unauthenticated);
         });
       });
 

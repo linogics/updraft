@@ -532,6 +532,15 @@ export declare type WatchChangesResponse = Message<"updraft.v1alpha1.WatchChange
      */
     value: boolean;
     case: "notifications";
+  } | {
+    /**
+     * FEATURE_GLIDER_DESIGN. The design of a pilot who shares a club with the signed in pilot, or their own, changed.
+     * No cursor. The client reads GetPilotDesigns again.
+     *
+     * @generated from field: bool glider_designs = 5;
+     */
+    value: boolean;
+    case: "gliderDesigns";
   } | { case: undefined; value?: undefined };
 
   /**
