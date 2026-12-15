@@ -4,12 +4,9 @@
   import type { Club } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
 
-  import ClubApplications from './ClubApplications.svelte';
-  import ClubInvite from './ClubInvite.svelte';
   import ClubMembers from './ClubMembers.svelte';
-  import ClubTags from './ClubTags.svelte';
 
-  let { club, onedit, ontags }: { club: Club; onedit: () => void; ontags?: () => void } = $props();
+  let { club }: { club: Club } = $props();
 
   const ROLES = {
     owner: () => m.club_role_owner(),
@@ -18,9 +15,8 @@
   };
   let error = $state('');
   let busy = $state(false);
-  // Bumped when the member list changes outside of it.
-  let members = $state(0);
-  const admin = $derived(club.role !== 'member');
+  // The club admin lives on the server's admin site.
+  const adminUrl = $derived(syncClient.config ? `${syncClient.config.url.replace(/\/+$/, '')}/admin/` : '');
 
   async function end(confirmText: string, call: () => Promise<void>) {
     if (!confirm(confirmText)) return;
@@ -44,9 +40,9 @@
       {#if club.description}<p>{club.description}</p>{/if}
       <p class="muted">{m.club_your_role({ role: ROLES[club.role]() })}</p>
       <div class="row">
-        {#if admin}<button type="button" disabled={syncClient.readOnly || busy} onclick={onedit}>
-            {m.club_edit()}
-          </button>{/if}
+        {#if club.role !== 'member' && adminUrl}
+          <a href={adminUrl} target="_blank" rel="noopener">{m.club_manage_link()}</a>
+        {/if}
         <button
           type="button"
           disabled={syncClient.readOnly || busy || club.role === 'owner'}
@@ -55,25 +51,12 @@
         >
           {m.club_leave()}
         </button>
-        {#if club.role === 'owner'}
-          <button
-            type="button"
-            class="danger"
-            disabled={syncClient.readOnly || busy}
-            onclick={() => end(m.club_delete_confirm({ club: club.name }), () => syncClient.deleteClub(club.id))}
-          >
-            {m.club_delete()}
-          </button>
-        {/if}
       </div>
       {#if club.role === 'owner'}<p id="club-leave-owner" class="muted">{m.club_leave_owner()}</p>{/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
     </section>
 
-    {#key members}<ClubMembers {club} />{/key}
-    {#if admin}<ClubInvite {club} />{/if}
-    {#if admin && syncClient.hasApplications}<ClubApplications {club} onaccepted={() => members++} />{/if}
-    {#if syncClient.hasClubTags}<ClubTags {club} onchanged={ontags} />{/if}
+    <ClubMembers {club} />
   </div>
 {/key}
 

@@ -13,7 +13,6 @@ import {
   ApiError,
   type Capabilities,
   type Club,
-  type ClubInput,
   type JoinResult,
   type SignInDiscovery,
   SyncApi,
@@ -175,11 +174,6 @@ export class SyncClient {
   /** The account id of the signed in pilot, empty when signed out. The members of a club list carry the same ids. */
   get userId(): string {
     return (this.session && this.store?.get()?.id) || '';
-  }
-
-  /** True when signed in to a server that has club applications. */
-  get hasApplications(): boolean {
-    return this.hasClub && this.capabilities?.features.includes(Feature.CLUB_APPLICATIONS) === true;
   }
 
   /** True when signed in to a server that has club tags. */
@@ -419,24 +413,8 @@ export class SyncClient {
     return [...new Set(lists.flat())].sort();
   }
 
-  async createClub(input: ClubInput): Promise<Club> {
-    return this.changeClubs(async (api) => await api.createClub(input));
-  }
-
-  async updateClub(clubId: string, input: ClubInput): Promise<Club> {
-    return this.changeClubs(async (api) => await api.updateClub(clubId, input));
-  }
-
-  async deleteClub(clubId: string): Promise<void> {
-    await this.changeClubs((api) => api.deleteClub(clubId));
-  }
-
   async leaveClub(clubId: string): Promise<void> {
     await this.changeClubs((api) => api.leaveClub(clubId));
-  }
-
-  async transferOwnership(clubId: string, userId: string): Promise<void> {
-    await this.changeClubs((api) => api.transferOwnership(clubId, userId));
   }
 
   /** Joins with the token of an invite link. `applied` means an admin still has to accept. */
