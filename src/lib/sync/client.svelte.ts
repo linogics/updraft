@@ -21,6 +21,7 @@ import {
 } from './api/http';
 import { loadSyncConfig, parseSyncConfig, type SyncConfig, writeOverride } from './config';
 import { SyncEngine, type SyncOptions } from './engine.svelte';
+import { message } from './message';
 import { Feature } from './gen/updraft/v1alpha1/meta_pb';
 import { PrefsSync } from './prefs';
 import { localPrefs, watchPrefs } from './prefs.svelte';
@@ -31,7 +32,6 @@ import { watch } from './watch';
 /** The studio compares this many club flights at most, a fly day can hold more. */
 export const MAX_STUDIO_FLIGHTS = 20;
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const SIGNED_OUT = 'Signed out, sign in again.';
 
 export interface ClientDeps {

@@ -1,8 +1,10 @@
 import type { Duration } from '@bufbuild/protobuf/wkt';
 
 export {
+  CLUB_FULL,
   CLUB_OWNER,
   CURSOR_EXPIRED,
+  EMAIL_DOMAIN,
   ErrorInfoSchema,
   QuotaFailureSchema,
   RetryInfoSchema

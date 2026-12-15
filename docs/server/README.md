@@ -26,8 +26,8 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
 | `PERMISSION_DENIED`  | The role of the pilot may not do the call.                                                    |
 | `NOT_FOUND`          | Unknown item, flight or file. Also a club the pilot is not a member of.                       |
 | `ALREADY_EXISTS`     | A create found the item, or a file was uploaded twice. An item write carries the current `Item`. |
-| `FAILED_PRECONDITION`| A stale version. It carries the current `Item`. Also a club owner who leaves the club or deletes the account, with an `ErrorInfo` of reason `CLUB_OWNER`. |
-| `INVALID_ARGUMENT`   | A bad page size, id, role or a file over the limit. A cursor the server cannot serve carries an `ErrorInfo` with the reason `CURSOR_EXPIRED`. |
+| `FAILED_PRECONDITION`| A stale version. It carries the current `Item`. Also a club owner who leaves the club or deletes the account, with an `ErrorInfo` of reason `CLUB_OWNER`, and a join to a full club, with the reason `CLUB_FULL`. |
+| `INVALID_ARGUMENT`   | A bad page size, id, role or a file over the limit. A cursor the server cannot serve carries an `ErrorInfo` with the reason `CURSOR_EXPIRED`, a refused email domain at sign up one with `EMAIL_DOMAIN`. |
 | `RESOURCE_EXHAUSTED` | A rate limit (`RetryInfo` detail) or an account limit (`QuotaFailure` detail).                |
 | `UNIMPLEMENTED`      | The feature is not offered.                                                                   |
 

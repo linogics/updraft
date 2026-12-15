@@ -309,6 +309,8 @@ export const AuthService: GenService<{
   /**
    * No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
    * PERMISSION_DENIED.
+   * A server may refuse an email domain, such as the one of a throw-away mailbox. It then answers
+   * INVALID_ARGUMENT with a google.rpc.ErrorInfo of reason EMAIL_DOMAIN and domain updraft.
    * With AuthMethods.email_confirmation a taken email gets the same answer as a free one.
    *
    * @generated from rpc updraft.v1alpha1.AuthService.SignUp

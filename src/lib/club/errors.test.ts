@@ -2,7 +2,7 @@ import { Code } from '@connectrpc/connect';
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../sync/api/http';
-import { CLUB_OWNER } from '../sync/api/retry';
+import { CLUB_FULL, CLUB_OWNER } from '../sync/api/retry';
 import { clubError, ownerFirst } from './errors';
 
 describe('clubError', () => {
@@ -28,5 +28,11 @@ describe('clubError', () => {
     expect(clubError(owner)).not.toBe(clubError(new ApiError('raw', Code.FailedPrecondition)));
     expect(ownerFirst(new ApiError('raw', Code.FailedPrecondition))).toBeNull();
     expect(ownerFirst(new Error('x'))).toBeNull();
+  });
+
+  it('says that a club is full', () => {
+    const full = clubError(new ApiError('raw', Code.FailedPrecondition, CLUB_FULL));
+    expect(full).not.toContain('raw');
+    expect(full).not.toBe(clubError(new ApiError('raw', Code.FailedPrecondition)));
   });
 });
