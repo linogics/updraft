@@ -213,7 +213,7 @@ export declare const GliderService: GenService<{
    * Creates or replaces the design. The pilot must be a member of at least one club, otherwise the call answers
    * FAILED_PRECONDITION with an ErrorInfo of reason `NOT_A_CLUB_MEMBER`. An invalid design answers
    * INVALID_ARGUMENT. A stale `expected_revision` answers FAILED_PRECONDITION with the reason `REVISION_CONFLICT`
-   * and the current design in the message of the response of GetMyDesign, so the client reads it again.
+   * and the client reads the current design with GetMyDesign.
    * A pilot who left the last club keeps the design and can read and delete it, but not write it.
    *
    * @generated from rpc updraft.v1alpha1.GliderService.PutMyDesign
