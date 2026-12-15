@@ -6,7 +6,8 @@ import { contractSuite } from './contract';
 const { CONTRACT_URL, CONTRACT_TOKEN, CONTRACT_TOKEN2, CONTRACT_CLUB, CONTRACT_SSO_EMAIL } = process.env;
 const run = CONTRACT_URL && CONTRACT_TOKEN ? describe : describe.skip;
 
-run('sync contract', () => {
+// A sign up waits up to 15 seconds when the server limits them, more than the default of 5.
+run('sync contract', { timeout: 30_000 }, () => {
   contractSuite({
     url: CONTRACT_URL ?? '',
     token: CONTRACT_TOKEN ?? '',
