@@ -92,3 +92,9 @@ export const CLUB_OWNER = 'CLUB_OWNER';
 
 /** The ErrorInfo reason of a sign up without a valid proof of work. */
 export const PROOF_OF_WORK = 'PROOF_OF_WORK';
+
+/** The ErrorInfo reason of a sign up with an email domain the server refuses, such as a throw-away mailbox. */
+export const EMAIL_DOMAIN = 'EMAIL_DOMAIN';
+
+/** The ErrorInfo reason of a join or an accept when the club has as many members as the server allows. */
+export const CLUB_FULL = 'CLUB_FULL';

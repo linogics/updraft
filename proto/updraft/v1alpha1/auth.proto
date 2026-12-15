@@ -10,6 +10,8 @@ service AuthService {
   rpc SignIn(SignInRequest) returns (SignInResponse);
   // No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
   // PERMISSION_DENIED.
+  // A server may refuse an email domain, such as the one of a throw-away mailbox. It then answers
+  // INVALID_ARGUMENT with a google.rpc.ErrorInfo of reason EMAIL_DOMAIN and domain updraft.
   // With AuthMethods.email_confirmation a taken email gets the same answer as a free one.
   rpc SignUp(SignUpRequest) returns (SignUpResponse);
   // No token needed. AuthMethods.proof_of_work. Hands out a puzzle that SignUp wants solved.

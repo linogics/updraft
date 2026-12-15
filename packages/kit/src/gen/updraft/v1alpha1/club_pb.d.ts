@@ -1006,7 +1006,8 @@ export declare const ClubService: GenService<{
     output: typeof GetInviteResponseSchema;
   },
   /**
-   * Joins with an invite. When the club asks questions (FEATURE_CLUB_APPLICATIONS), this files an application.
+   * Joins with an invite. When the club asks questions (FEATURE_CLUB_APPLICATIONS), this files an application,
+   * also when the club is full. See CLUB_FULL in meta.proto.
    * A server without FEATURE_CLUB_APPLICATIONS stores no questions and joins at once.
    * A member gets the club back. Answers that do not match the questions one to one answer INVALID_ARGUMENT.
    * A new application of the same pilot replaces the open one.
@@ -1029,7 +1030,8 @@ export declare const ClubService: GenService<{
     output: typeof ListApplicationsResponseSchema;
   },
   /**
-   * Accept and reject close the application. A closed or unknown one answers NOT_FOUND.
+   * Accept and reject close the application. A closed or unknown one answers NOT_FOUND. An accept that answers
+   * CLUB_FULL leaves it open.
    *
    * @generated from rpc updraft.v1alpha1.ClubService.AcceptApplication
    */
