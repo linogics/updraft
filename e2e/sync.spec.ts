@@ -93,6 +93,24 @@ test('creates an account on a server that allows signup', async ({ page }) => {
   await expect(sync.getByText('Signed in as Pilot')).toBeVisible();
 });
 
+test('solves the proof of work and asks to confirm the email', async ({ page }) => {
+  await mockServer(page, { signup: { token: TOKEN }, proofOfWork: 8, emailConfirmation: true });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sync', exact: true }).click();
+  const sync = page.getByRole('region', { name: 'Sync' });
+  await sync.getByLabel('Server address').fill(SERVER);
+  await sync.getByRole('button', { name: 'Connect' }).click();
+
+  await sync.getByRole('button', { name: 'Create account' }).click();
+  await sync.getByLabel('Email', { exact: true }).fill('new-pilot@test.local');
+  await sync.getByLabel('Password').fill(PASSWORD);
+  await sync.getByRole('button', { name: 'Create account' }).last().click();
+
+  await expect(sync.getByText('We sent a link to new-pilot@test.local')).toBeVisible();
+  await expect(sync.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+});
+
 test('is read-only while the server cannot be reached', async ({ page }) => {
   await mockServer(page);
   await page.goto('/');

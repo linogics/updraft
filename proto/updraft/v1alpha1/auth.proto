@@ -10,7 +10,10 @@ service AuthService {
   rpc SignIn(SignInRequest) returns (SignInResponse);
   // No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
   // PERMISSION_DENIED.
+  // With AuthMethods.email_confirmation a taken email gets the same answer as a free one.
   rpc SignUp(SignUpRequest) returns (SignUpResponse);
+  // No token needed. AuthMethods.proof_of_work. Hands out a puzzle that SignUp wants solved.
+  rpc GetSignUpChallenge(GetSignUpChallengeRequest) returns (GetSignUpChallengeResponse);
   // Ends the session of the token when the server can. The client always drops the token itself. A server
   // with stateless tokens may only check the token.
   rpc SignOut(SignOutRequest) returns (SignOutResponse);
@@ -33,10 +36,31 @@ message SignUpRequest {
   string email = 1;
   // At least 8 characters.
   string password = 2;
+  // AuthMethods.proof_of_work. A missing, wrong, used or expired proof answers INVALID_ARGUMENT with a
+  // google.rpc.ErrorInfo of reason PROOF_OF_WORK and domain updraft.
+  ProofOfWork proof = 3;
 }
 
 message SignUpResponse {
+  // Not set with AuthMethods.email_confirmation. The server then mails a link, and the account exists once the
+  // pilot confirmed it. Until then SignIn answers like for an unknown email. A second SignUp sends a new link.
   Session session = 1;
+}
+
+message GetSignUpChallengeRequest {}
+
+message GetSignUpChallengeResponse {
+  // Opaque, ASCII. Works for one SignUp and for a few minutes.
+  string challenge = 1;
+  // The number of leading zero bits the hash needs, at most 24.
+  int32 difficulty = 2;
+}
+
+// Solved when the SHA-256 of the UTF-8 text `<challenge>:<nonce>` starts with `difficulty` zero bits.
+message ProofOfWork {
+  string challenge = 1;
+  // Any ASCII text of at most 32 characters, for example a decimal counter.
+  string nonce = 2;
 }
 
 message SignOutRequest {}

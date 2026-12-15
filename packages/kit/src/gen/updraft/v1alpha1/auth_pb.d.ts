@@ -63,6 +63,14 @@ export declare type SignUpRequest = Message<"updraft.v1alpha1.SignUpRequest"> & 
    * @generated from field: string password = 2;
    */
   password: string;
+
+  /**
+   * AuthMethods.proof_of_work. A missing, wrong, used or expired proof answers INVALID_ARGUMENT with a
+   * google.rpc.ErrorInfo of reason PROOF_OF_WORK and domain updraft.
+   *
+   * @generated from field: updraft.v1alpha1.ProofOfWork proof = 3;
+   */
+  proof?: ProofOfWork | undefined;
 };
 
 /**
@@ -76,6 +84,9 @@ export declare const SignUpRequestSchema: GenMessage<SignUpRequest>;
  */
 export declare type SignUpResponse = Message<"updraft.v1alpha1.SignUpResponse"> & {
   /**
+   * Not set with AuthMethods.email_confirmation. The server then mails a link, and the account exists once the
+   * pilot confirmed it. Until then SignIn answers like for an unknown email. A second SignUp sends a new link.
+   *
    * @generated from field: updraft.v1alpha1.Session session = 1;
    */
   session?: Session | undefined;
@@ -86,6 +97,68 @@ export declare type SignUpResponse = Message<"updraft.v1alpha1.SignUpResponse"> 
  * Use `create(SignUpResponseSchema)` to create a new message.
  */
 export declare const SignUpResponseSchema: GenMessage<SignUpResponse>;
+
+/**
+ * @generated from message updraft.v1alpha1.GetSignUpChallengeRequest
+ */
+export declare type GetSignUpChallengeRequest = Message<"updraft.v1alpha1.GetSignUpChallengeRequest"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetSignUpChallengeRequest.
+ * Use `create(GetSignUpChallengeRequestSchema)` to create a new message.
+ */
+export declare const GetSignUpChallengeRequestSchema: GenMessage<GetSignUpChallengeRequest>;
+
+/**
+ * @generated from message updraft.v1alpha1.GetSignUpChallengeResponse
+ */
+export declare type GetSignUpChallengeResponse = Message<"updraft.v1alpha1.GetSignUpChallengeResponse"> & {
+  /**
+   * Opaque, ASCII. Works for one SignUp and for a few minutes.
+   *
+   * @generated from field: string challenge = 1;
+   */
+  challenge: string;
+
+  /**
+   * The number of leading zero bits the hash needs, at most 24.
+   *
+   * @generated from field: int32 difficulty = 2;
+   */
+  difficulty: number;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetSignUpChallengeResponse.
+ * Use `create(GetSignUpChallengeResponseSchema)` to create a new message.
+ */
+export declare const GetSignUpChallengeResponseSchema: GenMessage<GetSignUpChallengeResponse>;
+
+/**
+ * Solved when the SHA-256 of the UTF-8 text `<challenge>:<nonce>` starts with `difficulty` zero bits.
+ *
+ * @generated from message updraft.v1alpha1.ProofOfWork
+ */
+export declare type ProofOfWork = Message<"updraft.v1alpha1.ProofOfWork"> & {
+  /**
+   * @generated from field: string challenge = 1;
+   */
+  challenge: string;
+
+  /**
+   * Any ASCII text of at most 32 characters, for example a decimal counter.
+   *
+   * @generated from field: string nonce = 2;
+   */
+  nonce: string;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ProofOfWork.
+ * Use `create(ProofOfWorkSchema)` to create a new message.
+ */
+export declare const ProofOfWorkSchema: GenMessage<ProofOfWork>;
 
 /**
  * @generated from message updraft.v1alpha1.SignOutRequest
@@ -220,6 +293,7 @@ export declare const AuthService: GenService<{
   /**
    * No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
    * PERMISSION_DENIED.
+   * With AuthMethods.email_confirmation a taken email gets the same answer as a free one.
    *
    * @generated from rpc updraft.v1alpha1.AuthService.SignUp
    */
@@ -227,6 +301,16 @@ export declare const AuthService: GenService<{
     methodKind: "unary";
     input: typeof SignUpRequestSchema;
     output: typeof SignUpResponseSchema;
+  },
+  /**
+   * No token needed. AuthMethods.proof_of_work. Hands out a puzzle that SignUp wants solved.
+   *
+   * @generated from rpc updraft.v1alpha1.AuthService.GetSignUpChallenge
+   */
+  getSignUpChallenge: {
+    methodKind: "unary";
+    input: typeof GetSignUpChallengeRequestSchema;
+    output: typeof GetSignUpChallengeResponseSchema;
   },
   /**
    * Ends the session of the token when the server can. The client always drops the token itself. A server

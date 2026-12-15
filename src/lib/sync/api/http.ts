@@ -11,6 +11,7 @@ import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { type Comment, NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import type { SyncCollection } from '../types';
+import { solveProof } from '../proof';
 import { ErrorInfoSchema, QuotaFailureSchema, retryDelayMs, RetryInfoSchema } from './retry';
 
 export type Collection = SyncCollection;
@@ -187,7 +188,15 @@ export interface SettingsData {
   settings: NotificationSettingEntry[];
 }
 export interface Capabilities {
-  auth: { password: boolean; signup: boolean; oauth: { id: string; label: string }[] };
+  auth: {
+    password: boolean;
+    signup: boolean;
+    oauth: { id: string; label: string }[];
+    /** Sign up needs a solved puzzle. */
+    proofOfWork: boolean;
+    /** The page for a forgotten password. Empty when the server has none. */
+    passwordResetUrl: string;
+  };
   features: Feature[];
   /** Empty when the server offers no Web Push. */
   webPushPublicKey: string;
@@ -367,6 +376,11 @@ function session(s: { token: string; user?: { id: string; name: string } } | und
   return { token: s.token, user: { id: s.user.id, name: s.user.name } };
 }
 
+/** A link the server sent, only if it is a web address. */
+function webUrl(raw = ''): string {
+  return URL.canParse(raw) && /^https?:$/.test(new URL(raw).protocol) ? raw : '';
+}
+
 /** Typed calls of the Connect sync spec. Turns Connect errors into `ApiError`. */
 export class SyncApi {
   private readonly meta;
@@ -425,7 +439,9 @@ export class SyncApi {
       auth: {
         password: res.auth?.password === true,
         signup: res.auth?.signup === true,
-        oauth: (res.auth?.oauth ?? []).map((p) => ({ id: p.id, label: p.label }))
+        oauth: (res.auth?.oauth ?? []).map((p) => ({ id: p.id, label: p.label })),
+        proofOfWork: res.auth?.proofOfWork === true,
+        passwordResetUrl: webUrl(res.auth?.passwordResetUrl)
       },
       features: res.features,
       webPushPublicKey: res.webPushPublicKey,
@@ -441,8 +457,14 @@ export class SyncApi {
     return this.run(async () => session((await this.auth.signIn({ email: identity, password })).session));
   }
 
-  signUp(email: string, password: string): Promise<Session> {
-    return this.run(async () => session((await this.auth.signUp({ email, password })).session));
+  /** Null when the pilot has to confirm the email address first. */
+  signUp(email: string, password: string, proofOfWork = false): Promise<Session | null> {
+    return this.run(async () => {
+      const c = proofOfWork ? await this.auth.getSignUpChallenge({}) : null;
+      const proof = c ? await solveProof(c.challenge, c.difficulty) : undefined;
+      const res = await this.auth.signUp({ email, password, proof });
+      return res.session ? session(res.session) : null;
+    });
   }
 
   /** FEATURE_SSO_DISCOVERY. How the owner of `email` signs in. */

@@ -26,6 +26,26 @@ describe('memory server', () => {
   });
 });
 
+describe('memory server with proof of work', () => {
+  contractSuite({
+    url: '',
+    token: 'token-a',
+    token2: 'token-b',
+    club: 'club-1',
+    transport: createRouterTransport(memoryRoutes({ ...options, proofOfWork: 8 }))
+  });
+});
+
+describe('memory server that confirms the email', () => {
+  contractSuite({
+    url: '',
+    token: 'token-a',
+    token2: 'token-b',
+    club: 'club-1',
+    transport: createRouterTransport(memoryRoutes({ ...options, proofOfWork: 8, emailConfirmation: true }))
+  });
+});
+
 // The kit has no organization sign in, so a fake answers discovery and checks the cases of a server that has it.
 const sso = withFake(createMemoryServer(options), {
   features: [Feature.SSO_DISCOVERY],

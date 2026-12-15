@@ -3,6 +3,8 @@
 // sign up that gives a fixed token are there. OAuth, CORS and most optional features are left out on purpose, so
 // their RPCs answer UNIMPLEMENTED. The kit keeps to sync, accounts and basic clubs. Club applications, club tags,
 // usage and the league are left to full servers.
+import { createHash } from 'node:crypto';
+
 import { create } from '@bufbuild/protobuf';
 import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, type ConnectRouter, createConnectRouter, type HandlerContext } from '@connectrpc/connect';
@@ -19,7 +21,7 @@ import {
   type UserRow,
   verifyPassword
 } from './accounts.ts';
-import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema } from './details.ts';
+import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema, PROOF_OF_WORK } from './details.ts';
 import { AccountService } from './gen/updraft/v1alpha1/account_pb.js';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb.js';
 import { ClubService, Role } from './gen/updraft/v1alpha1/club_pb.js';
@@ -38,6 +40,10 @@ export interface MemoryServerOptions {
   password?: { identity: string; password: string; token: string; name?: string };
   /** Turns on sign up. With `accounts` it is `true`, else every valid sign up gets this token, one of `tokens`. */
   signup?: { token: string } | true;
+  /** Sign up needs a proof of work with this many zero bits. */
+  proofOfWork?: number;
+  /** Sign up answers without a session, like a server that mails a link first. No account is made. */
+  emailConfirmation?: boolean;
   /** Real accounts in the store: scrypt passwords and random session tokens. `tokens` and `password` still work beside it. */
   accounts?: boolean;
   /** Numbers the versions and cursors from the clock, so none repeats after a restore from a backup. */
@@ -314,10 +320,28 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     return entry;
   }
 
+  const challenges = new Set<string>();
+
+  function checkProof(proof: { challenge: string; nonce: string } | undefined, bits: number) {
+    const ok = !!proof && challenges.delete(proof.challenge) && proof.nonce.length <= 32;
+    const hash = createHash('sha256').update(`${proof?.challenge}:${proof?.nonce}`).digest();
+    if (ok && hash.readUInt32BE(0) >>> (32 - bits) === 0) return;
+
+    throw new ConnectError('Wrong proof of work', Code.InvalidArgument, undefined, [
+      { desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: PROOF_OF_WORK, domain: 'updraft' }) }
+    ]);
+  }
+
   return (router) => {
     router.service(MetaService, {
       getCapabilities: () => ({
-        auth: { password: !!options.password || !!options.accounts, signup: !!options.signup, oauth: [] },
+        auth: {
+          password: !!options.password || !!options.accounts,
+          signup: !!options.signup,
+          oauth: [],
+          proofOfWork: !!options.proofOfWork,
+          emailConfirmation: !!options.emailConfirmation
+        },
         features: [...(options.clubs ? [Feature.CLUBS] : [])],
         limits: { ...LIMITS, maxItemBytes: BigInt(LIMITS.maxItemBytes), maxTrackBytes: BigInt(LIMITS.maxTrackBytes) }
       })
@@ -349,6 +373,9 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
           throw fail(Code.InvalidArgument, 'Invalid email or password');
         }
 
+        if (options.proofOfWork) checkProof(req.proof, options.proofOfWork);
+        if (options.emailConfirmation) return {};
+
         if (options.accounts) {
           if (users.has(emailKey(req.email))) throw fail(Code.AlreadyExists, 'This email is taken');
           return openSession(addUser(store, req.email, req.password), '');
@@ -365,6 +392,12 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         accountEmails.set(account, req.email);
         revoked.delete(options.signup.token);
         return sessionOf(account, '');
+      },
+      getSignUpChallenge() {
+        if (!options.proofOfWork) throw fail(Code.Unimplemented, 'No proof of work');
+        const challenge = newToken();
+        challenges.add(challenge);
+        return { challenge, difficulty: options.proofOfWork };
       },
       signOut(_req, ctx) {
         who(ctx);
