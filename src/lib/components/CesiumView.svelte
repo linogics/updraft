@@ -21,6 +21,7 @@
   import { altitudeOffset } from '#lib/domain/align';
   import { viewAt } from '#lib/domain/cameraPath';
   import type { BasemapId, TerrainSource } from '#lib/domain/scene';
+  import { designs } from '#lib/gliders/designs.svelte';
   import { gliders } from '#lib/gliders/gliders.svelte';
   import { m } from '#lib/paraglide/messages';
   import { colorPrefs } from '#lib/state/colorPrefs.svelte';
@@ -29,6 +30,7 @@
   import { thermalPrefs } from '#lib/state/thermalPrefs.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
+  import { syncClient } from '#lib/sync/client.svelte';
   import { studioTask } from '#lib/task/studioTask.svelte';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
 
@@ -248,19 +250,29 @@
     if (colorPrefs.value.showWing) void untrack(() => gliders.load());
   });
 
+  // The designs are read for the pilot, and again when the server sends a notice.
+  $effect(() => {
+    void syncClient.designsRev;
+    void syncClient.hasGliderDesign;
+    void untrack(() => designs.refresh());
+  });
+
   // The wing takes the colours of the glider profile that the flight's glider name matches.
   $effect(() => {
     if (!ready) return;
     const { showWing, wingScale } = colorPrefs.value;
     void gliders.list;
+    void designs.byOwner;
     for (const lf of studio.flights) {
       const g = lf.flight.glider ? gliders.byName(lf.flight.glider) : undefined;
+      const design = designs.of(lf.flight.id);
       layers.get(lf.flight.id)?.setWing(
         showWing
           ? {
-              kind: g?.class === 'hang' ? 'hang' : 'paraglider',
-              colors: g?.colors ?? fallbackColors(lf.color),
-              pattern: g?.pattern ?? 'plain',
+              kind: design?.kind ?? (g?.class === 'hang' ? 'hang' : 'paraglider'),
+              colors: design?.colors ?? g?.colors ?? fallbackColors(lf.color),
+              pattern: design?.pattern ?? g?.pattern ?? 'plain',
+              design,
               scale: wingScale
             }
           : null

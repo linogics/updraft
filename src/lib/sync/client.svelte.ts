@@ -13,6 +13,7 @@ import {
   ApiError,
   type Capabilities,
   type Club,
+  type DesignRecord,
   type JoinResult,
   type SignInDiscovery,
   SyncApi,
@@ -97,6 +98,8 @@ export class SyncClient {
   unread = $state(0);
   /** Counts up when the notification list changed, so an open list reloads. */
   notificationsRev = $state(0);
+  /** Counts the notices about glider designs, the designs store reads again on a change. */
+  designsRev = $state(0);
   /** What the account uses on the server. Null without the usage feature or before it was read. */
   usage = $state.raw<Usage | null>(null);
   /** Reactive status of the running engine. */
@@ -199,6 +202,16 @@ export class SyncClient {
   /** True when signed in to a server with kudos and comments on shared flights. */
   get hasSocial(): boolean {
     return this.hasClub && this.capabilities?.features.includes(Feature.SOCIAL) === true;
+  }
+
+  /** True when signed in to a server that stores glider designs. The editor lives on the server's web app. */
+  get hasGliderDesign(): boolean {
+    return this.hasClub && this.capabilities?.features.includes(Feature.GLIDER_DESIGN) === true;
+  }
+
+  /** The designs of these owners, see SyncApi.getPilotDesigns. */
+  getPilotDesigns(owners: string[]): Promise<Map<string, DesignRecord>> {
+    return this.signedInApi().getPilotDesigns(owners);
   }
 
   /** True when signed in to a server with a notification list. */
@@ -681,6 +694,7 @@ export class SyncClient {
       this.stopWatch = watch(this.api!, {
         pull: () => this.engine?.pullSoon(),
         club: (id) => this.clubListeners.forEach((fn) => fn(id)),
+        gliderDesigns: () => this.designsRev++,
         notifications: () => {
           this.notificationsRev++;
           void this.refreshUnread();

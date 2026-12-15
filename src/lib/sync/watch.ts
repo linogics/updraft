@@ -10,6 +10,8 @@ export interface WatchHandlers {
   club(id: string): void;
   /** The notification list changed. */
   notifications(): void;
+  /** A glider design of the pilot or of a club mate changed. */
+  gliderDesigns(): void;
   /** Whether this device already pulled the feed up to `cursor`. */
   seen(collection: ItemCollection, cursor: string): Promise<boolean>;
 }
@@ -40,6 +42,7 @@ export function watch(api: SyncApi, on: WatchHandlers, wait = sleep): () => void
       try {
         await api.watchChanges(ctrl.signal, async (e) => {
           if ('notifications' in e) on.notifications();
+          else if ('gliderDesigns' in e) on.gliderDesigns();
           else if ('clubId' in e) on.club(e.clubId);
           else if (!(await on.seen(e.collection, e.cursor))) on.pull();
         });

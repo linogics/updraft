@@ -11,7 +11,8 @@ type Event = {
   feed:
     | { case: 'collection'; value: Collection }
     | { case: 'clubId'; value: string }
-    | { case: 'notifications'; value: true };
+    | { case: 'notifications'; value: true }
+    | { case: 'gliderDesigns'; value: true };
   cursor: string;
 };
 
@@ -40,20 +41,22 @@ describe('watch', () => {
         collection(Collection.FLIGHTS, '5'),
         collection(Collection.ROUTES, '7'),
         { feed: { case: 'clubId', value: 'c1' }, cursor: '9' },
-        { feed: { case: 'notifications', value: true }, cursor: '' }
+        { feed: { case: 'notifications', value: true }, cursor: '' },
+        { feed: { case: 'gliderDesigns', value: true }, cursor: '' }
       ],
       [collection(Collection.PREFS, '2')]
     ]);
     const pull = vi.fn();
     const club = vi.fn();
     const notifications = vi.fn();
+    const gliderDesigns = vi.fn();
     const waits: number[] = [];
     let stop = () => {};
 
     await new Promise<void>((resolve) => {
       stop = watch(
         api,
-        { pull, club, notifications, seen: async (c, cursor) => c === 'routes' && cursor === '7' },
+        { pull, club, notifications, gliderDesigns, seen: async (c, cursor) => c === 'routes' && cursor === '7' },
         async (ms) => {
           waits.push(ms);
           if (calls() === 2) resolve();
@@ -65,6 +68,7 @@ describe('watch', () => {
     expect(pull).toHaveBeenCalledTimes(2);
     expect(club).toHaveBeenCalledWith('c1');
     expect(notifications).toHaveBeenCalledTimes(1);
+    expect(gliderDesigns).toHaveBeenCalledTimes(1);
     expect(waits).toEqual([1000, 1000]);
   });
 
@@ -76,7 +80,7 @@ describe('watch', () => {
     await new Promise<void>((resolve) => {
       stop = watch(
         api,
-        { pull: () => {}, club: () => {}, notifications: () => {}, seen: async () => false },
+        { pull: () => {}, club: () => {}, notifications: () => {}, gliderDesigns: () => {}, seen: async () => false },
         async (ms) => {
           waits.push(ms);
           if (waits.length === 7) {
