@@ -1,12 +1,11 @@
 // The core of the Connect sync server. Tests run it in memory, and a Node entry point can serve it for self-hosting.
 // It keeps all state in a `Store`, the default one lives in memory. Only password sign in of one fixed account and a
 // sign up that gives a fixed token are there. OAuth, CORS and most optional features are left out on purpose, so
-// their RPCs answer UNIMPLEMENTED. The kit keeps to sync, accounts and basic clubs. Club applications, club tags,
+// their RPCs answer UNIMPLEMENTED. The kit keeps to sync, accounts and basic clubs. The member side of clubs is served here, the operator manages clubs with the CLI. Club applications, club tags,
 // usage and the league are left to full servers.
 import { createHash } from 'node:crypto';
 
 import { create } from '@bufbuild/protobuf';
-import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, type ConnectRouter, createConnectRouter, type HandlerContext } from '@connectrpc/connect';
 import { createFetchHandler } from '@connectrpc/connect/protocol';
 
@@ -21,6 +20,7 @@ import {
   type UserRow,
   verifyPassword
 } from './accounts.ts';
+import { dropEntries, type MemoryClub } from './clubs.ts';
 import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema, PROOF_OF_WORK } from './details.ts';
 import { AccountService } from './gen/updraft/v1alpha1/account_pb.js';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb.js';
@@ -66,30 +66,7 @@ interface Original {
   name: string;
 }
 
-interface ClubEntry {
-  key: string;
-  owner: string;
-  flight: string;
-  seq: number;
-  deleted: boolean;
-  summary: Uint8Array;
-  hasTrack: boolean;
-  allowOriginal: boolean;
-}
-
-interface MemoryClub {
-  id: string;
-  name: string;
-  description: string;
-  members: Map<string, Role>;
-  invites: Map<string, { token: string; expire: Date }>;
-  entries: ClubEntry[];
-  seq: number;
-}
-
 const LIMITS = { maxPage: 100, maxItemBytes: 1_000_000, maxTrackBytes: 5_000_000 };
-const INVITE_MS = 7 * 24 * 3600 * 1000;
-const INVITE_MAX_MS = 30 * 24 * 3600 * 1000;
 const decoder = new TextDecoder();
 const EXPORT_CHUNK = 64 * 1024;
 
@@ -181,12 +158,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     return c;
   }
 
-  const admin = (account: string, id: string) => {
-    const c = club(account, id);
-    if (roleOf(c, account) === Role.MEMBER) throw fail(Code.PermissionDenied, 'Admins only');
-    return c;
-  };
-
   const clubPb = (c: MemoryClub, account: string) => ({
     id: c.id,
     name: c.name,
@@ -206,15 +177,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
       user: { id: account, name }
     }
   });
-
-  // Unshares the flights of a pilot in a club, for a removal, a leave and an account delete.
-  function dropEntries(c: MemoryClub, owner: string) {
-    for (const e of c.entries) {
-      if (e.owner !== owner || e.deleted) continue;
-      e.deleted = true;
-      e.seq = c.seq = after(c.seq);
-    }
-  }
 
   function syncEntries(account: string, id: string, item: Stored) {
     const data = (item.deleted ? {} : JSON.parse(decoder.decode(item.data))) as {
@@ -522,64 +484,6 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         const account = who(ctx);
         return { clubs: [...clubs.values()].filter((c) => c.members.has(account)).map((c) => clubPb(c, account)) };
       },
-      createClub(req, ctx) {
-        const account = who(ctx);
-        if (!req.name) throw fail(Code.InvalidArgument, 'A club needs a name');
-
-        const c: MemoryClub = {
-          id: `club-new-${nextId('club')}`,
-          name: req.name,
-          description: req.description,
-          members: new Map([[account, Role.OWNER]]),
-          invites: new Map(),
-          entries: [],
-          seq: 0
-        };
-        clubs.set(c.id, c);
-        return { club: clubPb(c, account) };
-      },
-      updateClub(req, ctx) {
-        const c = admin(who(ctx), req.clubId);
-        if (!req.name) throw fail(Code.InvalidArgument, 'A club needs a name');
-
-        c.name = req.name;
-        c.description = req.description;
-        clubs.set(c.id, c);
-        return { club: clubPb(c, who(ctx)) };
-      },
-      deleteClub(req, ctx) {
-        const account = who(ctx);
-        const c = club(account, req.clubId);
-        if (roleOf(c, account) !== Role.OWNER) throw fail(Code.PermissionDenied, 'Owner only');
-        clubs.delete(c.id);
-        return {};
-      },
-      createInvite(req, ctx) {
-        const c = admin(who(ctx), req.clubId);
-        const now = Date.now();
-        const asked = req.expireTime ? timestampDate(req.expireTime).getTime() : now + INVITE_MS;
-        if (asked <= now) throw fail(Code.InvalidArgument, 'Expiry is in the past');
-
-        const id = String(nextId('invite'));
-        const token = `invite-${id}`;
-        const expire = new Date(Math.min(asked, now + INVITE_MAX_MS));
-        c.invites.set(id, { token, expire });
-        clubs.set(c.id, c);
-        return { invite: { id, token, expireTime: timestampFromDate(expire) } };
-      },
-      listInvites(req, ctx) {
-        const c = admin(who(ctx), req.clubId);
-        const open = [...c.invites].filter(([, i]) => i.expire.getTime() > Date.now());
-        return {
-          invites: open.reverse().map(([id, i]) => ({ id, token: '', expireTime: timestampFromDate(i.expire) }))
-        };
-      },
-      revokeInvite(req, ctx) {
-        const c = admin(who(ctx), req.clubId);
-        if (!c.invites.delete(req.id)) throw fail(Code.NotFound, 'Not found');
-        clubs.set(c.id, c);
-        return {};
-      },
       getInvite(req, ctx) {
         const account = who(ctx);
         const c = findInvite(req.token);
@@ -603,47 +507,13 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         const c = club(who(ctx), req.clubId);
         return { members: [...c.members].map(([account, role]) => ({ pilot: user(account), role })) };
       },
-      setRole(req, ctx) {
-        const c = admin(who(ctx), req.clubId);
-        if (req.role !== Role.MEMBER && req.role !== Role.ADMIN) throw fail(Code.InvalidArgument, 'Bad role');
-        if (!c.members.has(req.userId)) throw fail(Code.NotFound, 'Not a member');
-        if (c.members.get(req.userId) === Role.OWNER) throw fail(Code.PermissionDenied, 'The owner keeps the role');
-
-        c.members.set(req.userId, req.role);
-        clubs.set(c.id, c);
-        return {};
-      },
-      removeMember(req, ctx) {
-        const c = admin(who(ctx), req.clubId);
-        if (!c.members.has(req.userId)) throw fail(Code.NotFound, 'Not a member');
-        if (c.members.get(req.userId) === Role.OWNER) throw fail(Code.PermissionDenied, 'The owner stays');
-
-        c.members.delete(req.userId);
-        dropEntries(c, req.userId);
-        clubs.set(c.id, c);
-        return {};
-      },
       leaveClub(req, ctx) {
         const account = who(ctx);
         const c = club(account, req.clubId);
         if (roleOf(c, account) === Role.OWNER) throw ownerFirst('Transfer the club first');
 
         c.members.delete(account);
-        dropEntries(c, account);
-        clubs.set(c.id, c);
-        return {};
-      },
-      transferOwnership(req, ctx) {
-        const account = who(ctx);
-        const c = club(account, req.clubId);
-        if (roleOf(c, account) !== Role.OWNER) throw fail(Code.PermissionDenied, 'Owner only');
-
-        if (!c.members.has(req.userId) || req.userId === account) {
-          throw fail(Code.InvalidArgument, 'Pick another member');
-        }
-
-        c.members.set(req.userId, Role.OWNER);
-        c.members.set(account, Role.ADMIN);
+        dropEntries(c, account, after);
         clubs.set(c.id, c);
         return {};
       }
@@ -704,7 +574,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
         for (const c of clubs.values()) {
           if (c.members.delete(account)) {
-            dropEntries(c, account);
+            dropEntries(c, account, after);
             clubs.set(c.id, c);
           }
         }

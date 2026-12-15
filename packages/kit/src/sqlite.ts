@@ -5,8 +5,8 @@ import { deserialize, serialize } from 'node:v8';
 
 import type { Store, StoreMap } from './store.ts';
 
-// The user CLI writes these from another process, so the server reads them from the file each time.
-const LIVE = new Set(['users', 'sessions', 'accountEmails', 'names']);
+// The user and club CLI write these from another process, so the server reads them from the file each time.
+const LIVE = new Set(['users', 'sessions', 'accountEmails', 'names', 'clubs', 'ids']);
 
 export function sqliteStore(path: string): Store & { close(): void } {
   const db = new DatabaseSync(path);
