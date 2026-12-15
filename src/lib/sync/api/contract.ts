@@ -1,6 +1,5 @@
 // The contract suite of the Connect sync spec in proto/updraft/v1alpha1. It calls a server through the generated
 // clients, so it works with any implementation. A group is skipped when the server does not announce its feature.
-import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
 import { straight } from '@linogics/updraft-analysis/domain/testing/tracks';
@@ -23,7 +22,7 @@ import {
   type WatchChangesResponse
 } from '../gen/updraft/v1alpha1/sync_pb';
 import { solveProof } from '../proof';
-import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
+import { CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
 
 export interface ContractEnv {
   /** Server address, any path prefix stays. Not needed with a `transport`. */
@@ -32,7 +31,7 @@ export interface ContractEnv {
   token: string;
   /** A second account, enables the isolation and club tests. */
   token2?: string;
-  /** A club id both accounts belong to. */
+  /** A club both accounts belong to. The first account owns it and the second is a member. The suite never creates or changes clubs. */
   club?: string;
   /** An address of an organization with its own provider. Enables the provider case of sign in discovery. */
   ssoEmail?: string;
@@ -102,7 +101,6 @@ export function contractSuite(env: ContractEnv) {
     env.transport ?? createConnectTransport({ baseUrl: env.url.replace(/\/$/, ''), useBinaryFormat: true });
   const prefix = `contract-${Math.random().toString(36).slice(2, 10)}`;
   const written: { token: string; collection: Collection; id: string }[] = [];
-  const clubsMade: string[] = [];
   let features: Feature[] = [];
   let signup = false;
   let proofOfWork = false;
@@ -212,7 +210,7 @@ export function contractSuite(env: ContractEnv) {
   };
 
   const needTwo = (ctx: TestContext, feature?: Feature) => {
-    if (!hasClubs() || !env.token2 || (feature !== undefined && !features.includes(feature))) ctx.skip();
+    if (!hasClubs() || !env.token2 || !env.club || (feature !== undefined && !features.includes(feature))) ctx.skip();
   };
 
   beforeAll(async () => {
@@ -239,14 +237,6 @@ export function contractSuite(env: ContractEnv) {
       if (cur?.item && !cur.item.deleted) {
         await as(w.token)
           .sync.deleteItem({ collection: w.collection, id: w.id, version: cur.item.version })
-          .catch(() => {});
-      }
-    }
-
-    for (const id of clubsMade) {
-      for (const token of [env.token, env.token2]) {
-        await as(token)
-          .club.deleteClub({ clubId: id })
           .catch(() => {});
       }
     }
@@ -711,18 +701,9 @@ export function contractSuite(env: ContractEnv) {
       await fails(collect(as(null).account.exportAccount({})), Code.Unauthenticated);
     });
 
-    it('refuses to delete a club owner and ends the session after a delete', async (ctx) => {
+    it('refuses a wrong confirmation and ends the session after a delete', async (ctx) => {
       const a = await fresh(ctx);
       await fails(as(a.token).account.deleteAccount({ confirmEmail: 'wrong@example.invalid' }), Code.InvalidArgument);
-
-      if (hasClubs()) {
-        const id = (await as(a.token).club.createClub({ name: `${prefix}-own` })).club?.id ?? '';
-        const e = await fails(as(a.token).account.deleteAccount({ confirmEmail: a.email }), Code.FailedPrecondition);
-        expect(e.findDetails(ErrorInfoSchema)[0]?.reason).toBe(CLUB_OWNER);
-        const left = await fails(as(a.token).club.leaveClub({ clubId: id }), Code.FailedPrecondition);
-        expect(left.findDetails(ErrorInfoSchema)[0]?.reason).toBe(CLUB_OWNER);
-        await as(a.token).club.deleteClub({ clubId: id });
-      }
 
       await as(a.token).sync.putItem({
         collection: Collection.FLIGHTS,
@@ -862,206 +843,33 @@ export function contractSuite(env: ContractEnv) {
         const members = (await as(token).club.listMembers({ clubId: env.club ?? '' })).members;
         for (const m of members) expect(m.pilot?.name).not.toContain('@');
       }
-
-      const a = await fresh(ctx);
-      try {
-        const id = (await as(a.token).club.createClub({ name: `${prefix}-name` })).club?.id ?? '';
-        const names = (await as(a.token).club.listMembers({ clubId: id })).members.map((m) => m.pilot?.name);
-        const local = a.email.split('@')[0];
-        for (const name of [...names, a.name]) {
-          expect(name).not.toContain(local);
-          expect(name).not.toContain('@');
-        }
-
-        await as(a.token).club.deleteClub({ clubId: id });
-      } finally {
-        await drop(a);
-      }
     });
 
     describe('membership', () => {
-      /** A new club of the first account, with the second account joined as a member. */
+      /** The club of the options. The first account owns it and the second is a member, it is never created or deleted here. */
       async function club() {
-        const made = (await as().club.createClub({ name: `${prefix}-club` })).club;
-        const id = made?.id ?? '';
-        clubsMade.push(id);
-        const invite = (await as().club.createInvite({ clubId: id })).invite;
-        await as(env.token2).club.joinClub({ token: invite?.token ?? '' });
+        const id = env.club ?? '';
         const members = (await as().club.listMembers({ clubId: id })).members;
         const owner = members.find((m) => m.role === Role.OWNER)?.pilot?.id ?? '';
-        const other = members.find((m) => m.role !== Role.OWNER)?.pilot?.id ?? '';
-        return { id, owner, other, made, invite };
+        const tag = newId();
+        await put(tag, { clubs: [id], club: { tag } }, {}, undefined, env.token2);
+        const other = (await feed(id)).items.find((f) => summaryOf(f).tag === tag)?.ownerId ?? '';
+        return { id, owner, other };
       }
 
-      it('creates a club and joins with an invite', async (ctx) => {
-        needTwo(ctx);
-
-        const { id, made, invite } = await club();
-        expect(made?.role).toBe(Role.OWNER);
-        expect((await as(env.token2).club.listClubs({})).clubs.find((c) => c.id === id)?.role).toBe(Role.MEMBER);
-        const seen = await as(env.token2).club.getInvite({ token: invite?.token ?? '' });
-        expect(seen.clubName).toBe(`${prefix}-club`);
-        // A member gets the club id, so the app opens the club instead of the join form.
-        expect(seen.clubId).toBe(id);
-        const listed = (await as().club.listInvites({ clubId: id })).invites.find((i) => i.id === invite?.id);
-        expect(invite?.id).toBeTruthy();
-        expect(listed?.token).toBe('');
-        await fails(as(env.token2).club.createInvite({ clubId: id }), Code.PermissionDenied);
-
-        await as().club.revokeInvite({ clubId: id, id: invite?.id ?? '' });
-        await fails(as(env.token2).club.getInvite({ token: invite?.token ?? '' }), Code.NotFound);
-        expect((await as().club.listInvites({ clubId: id })).invites.map((i) => i.id)).not.toContain(invite?.id);
-        await fails(as().club.revokeInvite({ clubId: id, id: invite?.id ?? '' }), Code.NotFound);
-      });
-
-      it('caps the expiry of an invite and rejects a past one', async (ctx) => {
-        needTwo(ctx);
-
-        const { id } = await club();
-        const day = 86_400_000;
-        const made = await as().club.createInvite({
-          clubId: id,
-          expireTime: timestampFromDate(new Date(Date.now() + 60 * day))
-        });
-        const ms = timestampDate(made.invite?.expireTime ?? timestampFromDate(new Date(0))).getTime() - Date.now();
-        expect(ms).toBeLessThanOrEqual(30 * day + 60_000);
-        expect(ms).toBeGreaterThan(29 * day);
-
-        await fails(
-          as().club.createInvite({ clubId: id, expireTime: timestampFromDate(new Date(Date.now() - day)) }),
-          Code.InvalidArgument
-        );
-      });
-
-      it('lets admins change roles but never the owner', async (ctx) => {
+      it('lists the members and the tags of the club', async (ctx) => {
         needTwo(ctx);
 
         const { id, owner, other } = await club();
-        await fails(
-          as(env.token2).club.setRole({ clubId: id, userId: other, role: Role.ADMIN }),
-          Code.PermissionDenied
-        );
-        await fails(as().club.setRole({ clubId: id, userId: other, role: Role.OWNER }), Code.InvalidArgument);
-
-        await as().club.setRole({ clubId: id, userId: other, role: Role.ADMIN });
-        const role = async () =>
-          (await as().club.listMembers({ clubId: id })).members.find((m) => m.pilot?.id === other)?.role;
-        expect(await role()).toBe(Role.ADMIN);
-        await fails(
-          as(env.token2).club.setRole({ clubId: id, userId: owner, role: Role.MEMBER }),
-          Code.PermissionDenied
-        );
-        await fails(as(env.token2).club.removeMember({ clubId: id, userId: owner }), Code.PermissionDenied);
-
-        await as().club.setRole({ clubId: id, userId: other, role: Role.MEMBER });
-        expect(await role()).toBe(Role.MEMBER);
-      });
-
-      it('removes a member and lets a member leave', async (ctx) => {
-        needTwo(ctx);
-
-        const { id, other } = await club();
-        await as().club.removeMember({ clubId: id, userId: other });
-        await fails(as(env.token2).club.listMembers({ clubId: id }), Code.NotFound);
-        expect((await as(env.token2).club.listClubs({})).clubs.map((c) => c.id)).not.toContain(id);
-
-        const invite = (await as().club.createInvite({ clubId: id })).invite;
-        await as(env.token2).club.joinClub({ token: invite?.token ?? '' });
-        await as(env.token2).club.leaveClub({ clubId: id });
-        await fails(as(env.token2).club.listMembers({ clubId: id }), Code.NotFound);
-      });
-
-      it('keeps the owner in the club until the club is transferred', async (ctx) => {
-        needTwo(ctx);
-
-        const { id, owner, other } = await club();
-        await fails(as().club.leaveClub({ clubId: id }), Code.FailedPrecondition);
-        await fails(as(env.token2).club.transferOwnership({ clubId: id, userId: owner }), Code.PermissionDenied);
-
-        await as().club.transferOwnership({ clubId: id, userId: other });
-        const roles = (await as().club.listMembers({ clubId: id })).members.map((m) => [m.pilot?.id, m.role]);
-        expect(roles).toEqual(
-          expect.arrayContaining([
-            [other, Role.OWNER],
-            [owner, Role.ADMIN]
-          ])
-        );
-        await fails(as().club.deleteClub({ clubId: id }), Code.PermissionDenied);
-
-        await as(env.token2).club.deleteClub({ clubId: id });
-        await fails(as().club.listMembers({ clubId: id }), Code.NotFound);
-      });
-
-      it('takes the flights of a removed member out of the feed', async (ctx) => {
-        needTwo(ctx);
-
-        const { id, other } = await club();
-        const flight = newId();
-        await put(flight, { clubs: [id], club: { tag: flight } }, {}, undefined, env.token2);
-        const key = (await feed(id)).items.find((f) => summaryOf(f).tag === flight)?.key;
-        expect(key).toBeDefined();
-
-        const mid = (await feed(id)).cursor;
-        await as().club.removeMember({ clubId: id, userId: other });
-        expect((await feed(id, mid)).items.find((f) => f.key === key)?.deleted).toBe(true);
-      });
-
-      it('files an application when the club asks questions', async (ctx) => {
-        needTwo(ctx, Feature.CLUB_APPLICATIONS);
-
-        const questions = ['Your license?'];
-        const id = (await as().club.createClub({ name: `${prefix}-form`, questions })).club?.id ?? '';
-        clubsMade.push(id);
-        const token = (await as().club.createInvite({ clubId: id })).invite?.token ?? '';
-        const before = await as(env.token2).club.getInvite({ token });
-        expect(before.questions).toEqual(questions);
-        expect(before.clubId).toBe('');
-        await fails(as(env.token2).club.joinClub({ token, answers: [] }), Code.InvalidArgument);
-
-        const apply = async () => {
-          const r = await as(env.token2).club.joinClub({ token, answers: ['A'] });
-          expect(r.result.case).toBe('applicationId');
-          return r.result.value as string;
-        };
-
-        const first = await apply();
-        await fails(as(env.token2).club.listMembers({ clubId: id }), Code.NotFound);
-        const apps = (await as().club.listApplications({ clubId: id })).applications;
-        expect(apps.find((a) => a.id === first)).toMatchObject({ questions, answers: ['A'] });
-
-        await as().club.rejectApplication({ clubId: id, applicationId: first });
-        expect((await as().club.listApplications({ clubId: id })).applications).toEqual([]);
-        await fails(as(env.token2).club.listMembers({ clubId: id }), Code.NotFound);
-
-        await as().club.acceptApplication({ clubId: id, applicationId: await apply() });
+        const members = (await as().club.listMembers({ clubId: id })).members;
+        expect(members.map((m) => m.pilot?.id)).toEqual(expect.arrayContaining([owner, other]));
         expect((await as(env.token2).club.listClubs({})).clubs.find((c) => c.id === id)?.role).toBe(Role.MEMBER);
-        await fails(as(env.token2).club.listApplications({ clubId: id }), Code.PermissionDenied);
-        await fails(as().club.acceptApplication({ clubId: id, applicationId: first }), Code.NotFound);
-      });
+        if (features.includes(Feature.CLUB_TAGS)) {
+          const names = (await as(env.token2).club.listClubTags({ clubId: id })).tags.map((t) => t.name);
+          expect(names).toEqual([...names].sort());
+        }
 
-      it('keeps a tag list per club that admins write', async (ctx) => {
-        needTwo(ctx, Feature.CLUB_TAGS);
-
-        const { id } = await club();
-        const names = async (token = env.token) =>
-          (await as(token).club.listClubTags({ clubId: id })).tags.map((t) => t.name);
-
-        await as().club.putClubTag({ clubId: id, name: 'trip' });
-        await as().club.putClubTag({ clubId: id, name: 'cup' });
-        expect((await names(env.token2)).sort()).toEqual(['cup', 'trip']);
-        await fails(as(env.token2).club.putClubTag({ clubId: id, name: 'x' }), Code.PermissionDenied);
-        await fails(as(env.token2).club.deleteClubTag({ clubId: id, name: 'cup' }), Code.PermissionDenied);
-
-        await as().club.putClubTag({ clubId: id, name: 'tour', previousName: 'trip' });
-        await fails(as().club.putClubTag({ clubId: id, name: 'cup', previousName: 'tour' }), Code.AlreadyExists);
-        await fails(as().club.putClubTag({ clubId: id, name: 'y', previousName: 'nope' }), Code.NotFound);
-        await as().club.deleteClubTag({ clubId: id, name: 'cup' });
-        await fails(as().club.deleteClubTag({ clubId: id, name: 'cup' }), Code.NotFound);
-        expect(await names()).toEqual(['tour']);
-
-        const flight = newId();
-        await put(flight, { clubs: [id], club: { tag: flight }, tags: ['tour'] }, {}, undefined, env.token2);
-        expect((await feed(id)).items.find((f) => summaryOf(f).tag === flight)?.tags).toEqual(['tour']);
+        await fails(as().club.getInvite({ token: `${prefix}-nope` }), Code.NotFound);
       });
 
       it('hides the original file unless the owner allows it', async (ctx) => {
@@ -1078,7 +886,7 @@ export function contractSuite(env: ContractEnv) {
           name: 'a.igc'
         });
 
-        const key = (await feed(id)).items[0]?.key ?? '';
+        const key = (await feed(id)).items.find((f) => summaryOf(f).tag === flight)?.key ?? '';
         await fails(as().feed.getClubOriginal({ clubId: id, key }), Code.PermissionDenied);
 
         await put(flight, { ...data, allowOriginal: true }, {}, shared.version, env.token2);
@@ -1098,9 +906,10 @@ export function contractSuite(env: ContractEnv) {
           (await feed(clubId, '', token)).items.find((f) => f.key === key);
 
         /** The notifications of an account for one club, newest first. */
-        const notes = async (clubId: string, token = env.token) => {
+        const notes = async (clubId: string, token = env.token, key?: string) => {
           const r = await as(token).social.listNotifications({ pageSize: limits.maxPage });
-          return { items: r.notifications.filter((x) => x.clubId === clubId), unread: r.unreadCount };
+          const items = r.notifications.filter((x) => x.clubId === clubId && (key === undefined || x.key === key));
+          return { items, unread: r.unreadCount };
         };
 
         it('gives kudos once per pilot and takes them back', async (ctx) => {
@@ -1171,45 +980,6 @@ export function contractSuite(env: ContractEnv) {
           expect(await listed()).toMatchObject({ kudosCount: 0, kudosGiven: false });
         });
 
-        it('lists the top comments on the first page only', async (ctx) => {
-          needTwo(ctx, Feature.SOCIAL);
-          const third = await fresh(ctx);
-
-          try {
-            const { id, invite } = await club();
-            await as(third.token).club.joinClub({ token: invite?.token ?? '' });
-            const key = await share(id);
-            const add = async (text: string) =>
-              (await as(env.token2).social.addComment({ clubId: id, key, text })).comment?.id ?? '';
-            const kudos = (commentId: string, ...tokens: string[]) =>
-              Promise.all(tokens.map((t) => as(t).social.addCommentKudos({ clubId: id, commentId })));
-
-            const [a, b, c, d, e] = [await add('a'), await add('b'), await add('c'), await add('d'), await add('e')];
-            await kudos(a, env.token, third.token);
-            await kudos(b, env.token, third.token);
-            await kudos(c, env.token);
-            await kudos(d, env.token, third.token);
-            await kudos(e, env.token, third.token);
-            await as().social.removeCommentKudos({ clubId: id, commentId: e });
-
-            // Ties at 2 kudos go newest first. c has too few, e lost one.
-            const first = await as().social.listComments({ clubId: id, key, pageSize: 2 });
-            expect(first.topComments.map((x) => x.id)).toEqual([d, b, a]);
-            expect(first.topComments[0]).toMatchObject({ kudosCount: 2, kudosGiven: true });
-            expect(first.comments.map((x) => x.id)).toEqual([e, d]);
-
-            const next = await as().social.listComments({
-              clubId: id,
-              key,
-              pageSize: 2,
-              pageToken: first.nextPageToken
-            });
-            expect(next.topComments).toEqual([]);
-          } finally {
-            await drop(third);
-          }
-        });
-
         it('pages comments newest first', async (ctx) => {
           needTwo(ctx, Feature.SOCIAL);
 
@@ -1240,16 +1010,17 @@ export function contractSuite(env: ContractEnv) {
 
         it('answers NOT_FOUND to a pilot outside the club', async (ctx) => {
           needTwo(ctx, Feature.SOCIAL);
+          const outsider = await fresh(ctx);
 
-          const solo = (await as().club.createClub({ name: `${prefix}-solo` })).club?.id ?? '';
-          clubsMade.push(solo);
-          const own = newId();
-          await put(own, { clubs: [solo], club: { tag: own } }, {});
-          const key = (await feed(solo)).items.find((f) => summaryOf(f).tag === own)?.key ?? '';
-
-          await fails(as(env.token2).social.addKudos({ clubId: solo, key }), Code.NotFound);
-          await fails(as(env.token2).social.listComments({ clubId: solo, key }), Code.NotFound);
-          await fails(as(env.token2).social.addComment({ clubId: solo, key, text: 'hi' }), Code.NotFound);
+          try {
+            const { id } = await club();
+            const key = await share(id);
+            await fails(as(outsider.token).social.addKudos({ clubId: id, key }), Code.NotFound);
+            await fails(as(outsider.token).social.listComments({ clubId: id, key }), Code.NotFound);
+            await fails(as(outsider.token).social.addComment({ clubId: id, key, text: 'hi' }), Code.NotFound);
+          } finally {
+            await drop(outsider);
+          }
         });
 
         it('notifies the other members, never the actor', async (ctx) => {
@@ -1258,28 +1029,28 @@ export function contractSuite(env: ContractEnv) {
           const { id, other } = await club();
           const key = await share(id);
           const shared = await eventually(async () => {
-            const n = (await notes(id)).items.find((x) => x.kind === NotificationKind.FLIGHT_SHARED);
+            const n = (await notes(id, env.token, key)).items.find((x) => x.kind === NotificationKind.FLIGHT_SHARED);
             expect(n).toBeDefined();
             return n!;
           }, 30_000);
           expect(shared).toMatchObject({ key, actor: { id: other }, read: false, hasTrack: false });
 
-          expect((await notes(id, env.token2)).items).toEqual([]);
+          expect((await notes(id, env.token2, key)).items).toEqual([]);
 
           await as().social.addComment({ clubId: id, key, text: 'nice' });
           await as().social.addKudos({ clubId: id, key });
           const got = await eventually(async () => {
-            const kinds = (await notes(id, env.token2)).items.map((x) => x.kind);
+            const kinds = (await notes(id, env.token2, key)).items.map((x) => x.kind);
             expect(kinds).toContain(NotificationKind.COMMENT);
             expect(kinds).toContain(NotificationKind.KUDOS);
             return kinds;
           }, 30_000);
           expect(got.filter((k) => k === NotificationKind.COMMENT)).toHaveLength(1);
-          expect((await notes(id)).items.map((x) => x.kind)).toEqual([NotificationKind.FLIGHT_SHARED]);
+          expect((await notes(id, env.token, key)).items.map((x) => x.kind)).toEqual([NotificationKind.FLIGHT_SHARED]);
 
-          const before = await notes(id, env.token2);
+          const before = await notes(id, env.token2, key);
           await as(env.token2).social.markNotificationsRead({ notificationId: before.items[0].id });
-          const after = await notes(id, env.token2);
+          const after = await notes(id, env.token2, key);
           expect(after.unread).toBeLessThanOrEqual(before.unread - before.items.length);
           expect(after.items.every((x) => x.read)).toBe(true);
         });
@@ -1290,7 +1061,7 @@ export function contractSuite(env: ContractEnv) {
           const { id } = await club();
           const key = await share(id, { hasTrack: true });
           await eventually(async () => {
-            expect((await notes(id)).items.find((x) => x.key === key)).toMatchObject({ hasTrack: true });
+            expect((await notes(id, env.token, key)).items[0]).toMatchObject({ hasTrack: true });
           }, 30_000);
         });
 
@@ -1310,7 +1081,7 @@ export function contractSuite(env: ContractEnv) {
           expect(c?.mentionIds).toEqual([other]);
 
           const kinds = await eventually(async () => {
-            const k = (await notes(id, env.token2)).items.map((x) => x.kind);
+            const k = (await notes(id, env.token2, key)).items.map((x) => x.kind);
             expect(k).toContain(NotificationKind.MENTION);
             return k;
           }, 30_000);
@@ -1327,7 +1098,7 @@ export function contractSuite(env: ContractEnv) {
           await as(env.token2).social.addCommentKudos({ clubId: id, commentId });
 
           const got = await eventually(async () => {
-            const n = (await notes(id)).items.find((x) => x.kind === NotificationKind.KUDOS);
+            const n = (await notes(id, env.token, key)).items.find((x) => x.kind === NotificationKind.KUDOS);
             expect(n).toBeDefined();
             return n!;
           }, 30_000);
@@ -1417,15 +1188,17 @@ export function contractSuite(env: ContractEnv) {
 
             const board = await eventually(async () => {
               const r = await as().league.getLeaderboard({ clubId: id, league: 'XContest', season: 2026 });
-              expect(r.entries).toHaveLength(1);
+              expect(r.entries.some((e) => e.keys.includes(key))).toBe(true);
               return r;
             });
-            expect(board.entries[0]).toMatchObject({ rank: 1, keys: [key], pilot: { id: other } });
-            expect(board.entries[0].points).toBeCloseTo(points, 1);
+            // The club has flights of other runs, so the entry is found by its flight.
+            const entry = board.entries.find((e) => e.keys.includes(key));
+            expect(entry).toMatchObject({ pilot: { id: other } });
+            expect(entry?.points).toBeGreaterThanOrEqual(points - 0.1);
             expect(board.analysisVersion).not.toBe('');
 
             const other2025 = await as().league.getLeaderboard({ clubId: id, league: 'XContest', season: 2025 });
-            expect(other2025.entries).toEqual([]);
+            expect(other2025.entries.some((e) => e.keys.includes(key))).toBe(false);
             await fails(as().league.getLeaderboard({ clubId: id, league: 'nope', season: 2026 }), Code.InvalidArgument);
             await fails(
               as().league.getLeaderboard({ clubId: `${prefix}-nope`, league: 'XContest', season: 2026 }),
@@ -1445,18 +1218,21 @@ export function contractSuite(env: ContractEnv) {
             const b = await shareTrack(id, env.token2!, { lat: 47.505 });
             const c = await shareTrack(id, env.token2!, { date: '2026-07-16' });
 
+            // The club has flights of other runs, so the days are found by the flights.
             const days = await eventually(async () => {
               const r = await as().feed.listFlyDays({ clubId: id });
-              expect(r.flyDays.flatMap((d) => d.keys)).toHaveLength(3);
+              const keys = r.flyDays.flatMap((d) => d.keys);
+              expect([a.key, b.key, c.key].every((k) => keys.includes(k))).toBe(true);
               return r.flyDays;
             });
-            expect(days.map((d) => [d.date, [...d.keys].sort()])).toEqual([
-              ['2026-07-16', [c.key]],
-              ['2026-07-15', [a.key, b.key].sort()]
-            ]);
-            expect(days[1].site).toBe('Contract Hill');
-            // Two pilots flew the first day, one the second.
-            expect(days.map((d) => d.pilotCount)).toEqual([1, 2]);
+            const first = days.find((d) => d.keys.includes(a.key));
+            const second = days.find((d) => d.keys.includes(c.key));
+            expect(first?.keys).toContain(b.key);
+            expect(first?.keys).not.toContain(c.key);
+            expect(first?.date).toBe('2026-07-15');
+            expect(first?.site).toBe('Contract Hill');
+            expect(first?.pilotCount).toBeGreaterThanOrEqual(2);
+            expect(second?.date).toBe('2026-07-16');
           },
           SLOW
         );
@@ -1467,14 +1243,14 @@ export function contractSuite(env: ContractEnv) {
             needTwo(ctx, Feature.BADGES);
 
             const { id, other } = await club();
-            const { key } = await shareTrack(id, env.token2!);
+            await shareTrack(id, env.token2!);
 
             const badges = await eventually(async () => {
               const r = await as().league.listPilotBadges({ clubId: id, userId: other });
               expect(r.badges.find((x) => x.id === 'sites')).toBeDefined();
               return r;
             });
-            expect(badges.badges.find((x) => x.id === 'sites')).toMatchObject({ tier: 'bronze', value: 1, key });
+            expect(badges.badges.find((x) => x.id === 'sites')).toMatchObject({ tier: 'bronze', value: 1 });
             expect(badges.analysisVersion).not.toBe('');
             await fails(as().league.listPilotBadges({ clubId: id, userId: `${prefix}-nobody` }), Code.NotFound);
           },

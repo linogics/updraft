@@ -6,13 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { withFake } from './api/fake-features';
-import { SyncApi } from './api/http';
 import { SyncClient } from './client.svelte';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb';
 import { ClubService } from './gen/updraft/v1alpha1/club_pb';
 import { Feature } from './gen/updraft/v1alpha1/meta_pb';
 import { SyncService } from './gen/updraft/v1alpha1/sync_pb';
-import { feedOf, newServer, serverFetch, stubBrowser, TOKEN_A, TOKEN_B } from './testing';
+import { feedOf, newServer, serverFetch, stubBrowser, TOKEN_A } from './testing';
 
 const flight = (id: string): Flight => ({
   id,
@@ -441,15 +440,15 @@ describe('SyncClient clubs', () => {
     return s;
   };
 
-  it('announces applications and tags only when the server has them', async () => {
+  it('announces tags only when the server has them', async () => {
     const plain = await signedIn();
-    expect([plain.client.hasApplications, plain.client.hasClubTags]).toEqual([false, false]);
+    expect(plain.client.hasClubTags).toBe(false);
     await plain.client.disconnect();
 
     const extra = await signedIn(
-      withFake(newServer({ clubs: {} }), { features: [Feature.CLUB_APPLICATIONS, Feature.CLUB_TAGS], routes: () => {} })
+      withFake(newServer({ clubs: {} }), { features: [Feature.CLUB_TAGS], routes: () => {} })
     );
-    expect([extra.client.hasApplications, extra.client.hasClubTags]).toEqual([true, true]);
+    expect(extra.client.hasClubTags).toBe(true);
     await extra.client.disconnect();
   });
 
@@ -476,86 +475,55 @@ describe('SyncClient clubs', () => {
     await vi.waitFor(() => expect(open).toBe(0));
   });
 
-  it('keeps the club list in step with create, update, leave rules and delete', async () => {
-    const { client } = await signedIn();
+  it('keeps the club list in step with the leave rules', async () => {
+    const { client } = await signedIn(
+      newServer({
+        clubs: { c1: { name: 'One', members: ['acc-a'] }, c2: { name: 'Two', members: ['acc-b', 'acc-a'] } }
+      })
+    );
+    expect(client.clubs.map((c) => c.role)).toEqual(['owner', 'member']);
 
-    const club = await client.createClub({ name: 'A', description: '', questions: [] });
-    expect(client.clubs.map((c) => c.id)).toEqual([club.id]);
+    await expect(client.leaveClub('c1')).rejects.toMatchObject({ code: Code.FailedPrecondition });
+    expect(client.clubs).toHaveLength(2);
 
-    await client.updateClub(club.id, { name: 'B', description: '', questions: [] });
-    expect(client.clubs[0].name).toBe('B');
-
-    await expect(client.leaveClub(club.id)).rejects.toMatchObject({ code: Code.FailedPrecondition });
-    expect(client.clubs).toHaveLength(1);
-
-    await client.deleteClub(club.id);
-    expect(client.clubs).toEqual([]);
-    await client.disconnect();
-  });
-
-  it('joins with a link, transfers and leaves', async () => {
-    const handle = newServer({ clubs: { c1: { name: 'One', members: ['acc-b', 'acc-a'] } } });
-    const { client } = setup(handle);
-    configure();
-    await client.init();
-    await client.signIn({ kind: 'password' }, LOGIN);
-    expect(client.clubs.map((c) => c.role)).toEqual(['member']);
-
-    const owner = new SyncApi({ url: CONFIG.url, token: () => TOKEN_B, fetch: serverFetch(handle) });
-    const made = await owner.createClub({ name: 'Two', description: '', questions: [] });
-    const { token } = await owner.createInvite(made.id);
-
-    expect(await client.joinClub(token, [])).toMatchObject({ kind: 'joined' });
-    expect(client.clubs.map((c) => c.name)).toEqual(['One', 'Two']);
-
-    await client.leaveClub(made.id);
+    await client.leaveClub('c2');
     expect(client.clubs.map((c) => c.name)).toEqual(['One']);
     await client.disconnect();
   });
 
   it('keeps the club list when a refresh fails and tells the caller that changed clubs', async () => {
     let down = false;
-    const base = newServer({ clubs: { c1: { name: 'One', members: ['acc-a'] } } });
+    const base = newServer({
+      clubs: { c1: { name: 'One', members: ['acc-a'] }, c2: { name: 'Two', members: ['acc-b', 'acc-a'] } }
+    });
     const handle = (req: Request) =>
       down && req.url.endsWith('.ClubService/ListClubs') ? Response.error() : base(req);
     const { client } = setup(handle as typeof base);
     configure();
     await client.init();
     await client.signIn({ kind: 'password' }, LOGIN);
-    expect(client.clubs).toHaveLength(1);
+    expect(client.clubs).toHaveLength(2);
 
     down = true;
     await client.refreshClubs();
-    expect(client.clubs).toHaveLength(1);
+    expect(client.clubs).toHaveLength(2);
 
-    await expect(client.createClub({ name: 'Two', description: '', questions: [] })).rejects.toThrow();
-    expect(client.clubs).toHaveLength(1);
+    await expect(client.leaveClub('c2')).rejects.toThrow();
+    expect(client.clubs).toHaveLength(2);
     await client.disconnect();
   });
 
   it('lists the tags of all clubs once, sorted', async () => {
-    const tags = new Map<string, Set<string>>();
-    const kit = newServer({ clubs: {} });
+    const tags: Record<string, string[]> = { c1: ['xc'], c2: ['xc', 'air'] };
     const { client } = await signedIn(
-      withFake(kit, {
+      withFake(newServer({ clubs: { c1: { name: 'A', members: ['acc-a'] }, c2: { name: 'B', members: ['acc-a'] } } }), {
         features: [Feature.CLUB_TAGS],
         routes: (router) =>
-          router
-            .rpc(ClubService.method.putClubTag, (req) => {
-              tags.set(req.clubId, (tags.get(req.clubId) ?? new Set()).add(req.name));
-
-              return {};
-            })
-            .rpc(ClubService.method.listClubTags, (req) => ({
-              tags: [...(tags.get(req.clubId) ?? [])].map((name) => ({ name }))
-            }))
+          router.rpc(ClubService.method.listClubTags, (req) => ({
+            tags: (tags[req.clubId] ?? []).map((name) => ({ name }))
+          }))
       })
     );
-    const a = await client.createClub({ name: 'A', description: '', questions: [] });
-    const b = await client.createClub({ name: 'B', description: '', questions: [] });
-    await client.clubsApi().putClubTag(a.id, 'xc');
-    await client.clubsApi().putClubTag(b.id, 'xc');
-    await client.clubsApi().putClubTag(b.id, 'air');
 
     expect(await client.allClubTags()).toEqual(['air', 'xc']);
     await client.disconnect();

@@ -1,4 +1,4 @@
-// Node entry of the server. Usage: node main.ts serve | user add <email> [name] | user reset <email> | user list
+// Node entry of the server. Usage: node main.ts serve | user add <email> [name] | user reset <email> | user list | club ...
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -7,6 +7,7 @@ import { createContextValues } from '@connectrpc/connect';
 import { connectNodeAdapter } from '@connectrpc/connect-node';
 
 import { addUser, listUsers, resetPassword } from './accounts.ts';
+import { CLUB_USAGE, clubCommand } from './clubs.ts';
 import { authRateLimit, remoteAddress } from './ratelimit.ts';
 import { memoryRoutes } from './server.ts';
 import { sqliteStore } from './sqlite.ts';
@@ -16,7 +17,8 @@ const USAGE = `Usage:
   node main.ts serve
   node main.ts user add <email> [name]   (password in UPDRAFT_PASSWORD)
   node main.ts user reset <email>        (password in UPDRAFT_PASSWORD)
-  node main.ts user list`;
+  node main.ts user list
+${CLUB_USAGE}`;
 
 // The headers a Connect browser client sends and reads.
 const CORS = {
@@ -110,10 +112,21 @@ function user(args: string[]) {
   }
 }
 
+function club(args: string[]) {
+  const store = openStore();
+
+  try {
+    for (const line of clubCommand(store, args)) say(line);
+  } finally {
+    store.close();
+  }
+}
+
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'serve') serve();
   else if (command === 'user') user(args);
+  else if (command === 'club') club(args);
   else throw new Error(USAGE);
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);

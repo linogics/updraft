@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest';
 
 import { contractSuite } from '../../../src/lib/sync/api/contract';
 import { addUser, listUsers, resetPassword } from './accounts.ts';
+import { addMember, createClub } from './clubs.ts';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb.js';
-import { ClubService } from './gen/updraft/v1alpha1/club_pb.js';
 import { Collection, SyncService } from './gen/updraft/v1alpha1/sync_pb.js';
 import { memoryRoutes } from './server.ts';
 import { sqliteStore } from './sqlite.ts';
@@ -25,15 +25,14 @@ const put = (id: string, n: number) => ({
   precondition: { kind: { case: 'create' as const, value: true } }
 });
 
-const transport = createRouterTransport(memoryRoutes({ ...flags, tokens: {}, store: sqliteStore(file()) }));
+const store = sqliteStore(file());
+const transport = createRouterTransport(memoryRoutes({ ...flags, tokens: {}, store }));
 const auth = createClient(AuthService, transport);
-const clubs = createClient(ClubService, transport);
 
 const t1 = (await auth.signUp({ email: 'one@example.org', password: 'contract-pass-1' })).session!.token;
 const t2 = (await auth.signUp({ email: 'two@example.org', password: 'contract-pass-1' })).session!.token;
-const club = (await clubs.createClub({ name: 'Contract club' }, bearer(t1))).club!;
-const invite = (await clubs.createInvite({ clubId: club.id }, bearer(t1))).invite!;
-await clubs.joinClub({ token: invite.token }, bearer(t2));
+const club = createClub(store, 'Contract club', 'one@example.org');
+addMember(store, club.id, 'two@example.org');
 
 describe('sqlite kit', () => {
   contractSuite({ url: '', token: t1, token2: t2, club: club.id, transport });

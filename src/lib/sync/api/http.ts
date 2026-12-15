@@ -1,4 +1,4 @@
-import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
+import { timestampDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
 
@@ -47,21 +47,10 @@ export interface Club {
   /** Empty means an invite joins at once. */
   questions: string[];
 }
-export interface ClubInput {
-  name: string;
-  description: string;
-  questions: string[];
-}
 export interface ClubMember {
   id: string;
   name: string;
   role: ClubRole;
-}
-export interface Invite {
-  id: string;
-  /** Empty in a list, the server keeps only the CreateInvite answer secret. */
-  token: string;
-  expires: Date | null;
 }
 export interface InviteInfo {
   name: string;
@@ -71,12 +60,6 @@ export interface InviteInfo {
   clubId: string;
 }
 export type JoinResult = { kind: 'joined'; club: Club } | { kind: 'applied'; id: string };
-export interface ClubApplication {
-  id: string;
-  pilot: { id: string; name: string };
-  questions: string[];
-  answers: string[];
-}
 export interface ClubFlight {
   key: string;
   owner: string;
@@ -353,8 +336,6 @@ const toEntries = (list: { kind: NotificationKind; channel: NotificationChannel;
     return kind && channel ? [{ kind, channel, enabled: x.enabled }] : [];
   });
 
-const ROLE_PB = { member: Role.MEMBER, admin: Role.ADMIN, owner: Role.OWNER } as const;
-
 const toClub = (c: { id: string; name: string; description: string; role: Role; questions: string[] }): Club => ({
   id: c.id,
   name: c.name,
@@ -576,47 +557,6 @@ export class SyncApi {
     return this.run(async () => (await this.club.listClubs({})).clubs.map(toClub));
   }
 
-  createClub(input: ClubInput): Promise<Club> {
-    return this.run(async () => toClubRequired((await this.club.createClub(input)).club));
-  }
-
-  updateClub(clubId: string, input: ClubInput): Promise<Club> {
-    return this.run(async () => toClubRequired((await this.club.updateClub({ clubId, ...input })).club));
-  }
-
-  deleteClub(clubId: string): Promise<void> {
-    return this.run(async () => void (await this.club.deleteClub({ clubId })));
-  }
-
-  /** `days` is the lifetime, the server default (7 days) when omitted. */
-  createInvite(clubId: string, days?: number): Promise<Invite> {
-    return this.run(async () => {
-      const expireTime = days ? timestampFromDate(new Date(Date.now() + days * 86_400_000)) : undefined;
-      const { invite } = await this.club.createInvite({ clubId, expireTime });
-      if (!invite?.token) throw new Error('The server sent an invalid invite.');
-      return {
-        id: invite.id,
-        token: invite.token,
-        expires: invite.expireTime ? timestampDate(invite.expireTime) : null
-      };
-    });
-  }
-
-  /** The open invites, without their tokens. */
-  listInvites(clubId: string): Promise<Invite[]> {
-    return this.run(async () =>
-      (await this.club.listInvites({ clubId })).invites.map((i) => ({
-        id: i.id,
-        token: '',
-        expires: i.expireTime ? timestampDate(i.expireTime) : null
-      }))
-    );
-  }
-
-  revokeInvite(clubId: string, id: string): Promise<void> {
-    return this.run(async () => void (await this.club.revokeInvite({ clubId, id })));
-  }
-
   /** Works before joining. NOT_FOUND for an unknown, revoked or expired token. */
   getInvite(token: string): Promise<InviteInfo> {
     return this.run(async () => {
@@ -635,25 +575,6 @@ export class SyncApi {
     });
   }
 
-  listApplications(clubId: string): Promise<ClubApplication[]> {
-    return this.run(async () =>
-      (await this.club.listApplications({ clubId })).applications.map((a) => ({
-        id: a.id,
-        pilot: { id: a.pilot?.id ?? '', name: a.pilot?.name ?? '' },
-        questions: a.questions,
-        answers: a.answers
-      }))
-    );
-  }
-
-  acceptApplication(clubId: string, applicationId: string): Promise<void> {
-    return this.run(async () => void (await this.club.acceptApplication({ clubId, applicationId })));
-  }
-
-  rejectApplication(clubId: string, applicationId: string): Promise<void> {
-    return this.run(async () => void (await this.club.rejectApplication({ clubId, applicationId })));
-  }
-
   listMembers(clubId: string): Promise<ClubMember[]> {
     return this.run(async () =>
       (await this.club.listMembers({ clubId })).members.map((x) => ({
@@ -664,34 +585,13 @@ export class SyncApi {
     );
   }
 
-  setRole(clubId: string, userId: string, role: 'member' | 'admin'): Promise<void> {
-    return this.run(async () => void (await this.club.setRole({ clubId, userId, role: ROLE_PB[role] })));
-  }
-
-  removeMember(clubId: string, userId: string): Promise<void> {
-    return this.run(async () => void (await this.club.removeMember({ clubId, userId })));
-  }
-
   /** The owner gets FAILED_PRECONDITION and must transfer the club first. */
   leaveClub(clubId: string): Promise<void> {
     return this.run(async () => void (await this.club.leaveClub({ clubId })));
   }
 
-  transferOwnership(clubId: string, userId: string): Promise<void> {
-    return this.run(async () => void (await this.club.transferOwnership({ clubId, userId })));
-  }
-
   listClubTags(clubId: string): Promise<string[]> {
     return this.run(async () => (await this.club.listClubTags({ clubId })).tags.map((t) => t.name));
-  }
-
-  /** Adds a tag, or renames `previousName`. */
-  putClubTag(clubId: string, name: string, previousName = ''): Promise<void> {
-    return this.run(async () => void (await this.club.putClubTag({ clubId, name, previousName })));
-  }
-
-  deleteClubTag(clubId: string, name: string): Promise<void> {
-    return this.run(async () => void (await this.club.deleteClubTag({ clubId, name })));
   }
 
   /** FEATURE_LEAGUE. A league id that is not built in answers INVALID_ARGUMENT. */

@@ -1,7 +1,7 @@
-import { Code } from '@connectrpc/connect';
+import { Code, ConnectError } from '@connectrpc/connect';
 import type { Page } from '@playwright/test';
 
-import { ClubService } from '../src/lib/sync/gen/updraft/v1alpha1/club_pb';
+import { ClubService, Role } from '../src/lib/sync/gen/updraft/v1alpha1/club_pb';
 import { FeedService } from '../src/lib/sync/gen/updraft/v1alpha1/feed_pb';
 import { LeagueService } from '../src/lib/sync/gen/updraft/v1alpha1/league_pb';
 import { Feature } from '../src/lib/sync/gen/updraft/v1alpha1/meta_pb';
@@ -271,7 +271,7 @@ test('shows the empty state for a pilot who is in no club', async ({ page }) => 
   await signIn(page);
 
   await page.getByRole('link', { name: /^Club/ }).click();
-  await expect(page.getByText('Create one or open an invite link.')).toBeVisible();
+  await expect(page.getByText('Open an invite link')).toBeVisible();
 });
 
 /** A server with no clubs yet, or the given ones. */
@@ -283,72 +283,6 @@ async function openClub(page: Page) {
   await signIn(page);
   await page.getByRole('link', { name: /^Club/ }).click();
 }
-
-async function createClub(page: Page, name: string, questions = '') {
-  await page.getByRole('button', { name: 'New club' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New club' });
-  await dialog.getByLabel('Name').fill(name);
-  if (questions) await dialog.getByLabel('Questions for new members').fill(questions);
-  await dialog.getByRole('button', { name: 'Create club' }).click();
-  await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
-}
-
-/** Creates an invite link of the open club and returns its token. */
-async function inviteToken(page: Page) {
-  await page.getByRole('button', { name: 'Create invite link' }).click();
-  const link = await page.getByRole('textbox', { name: 'Invite link' }).inputValue();
-  await expect(page.locator('canvas')).toBeVisible();
-  return new URL(link).searchParams.get('join') ?? '';
-}
-
-test('creates a club, a second pilot joins with the invite, roles change, ownership moves and the owner leaves', async ({
-  page
-}) => {
-  const server = await extrasServer(page);
-  page.on('dialog', (d) => void d.accept());
-  await openClub(page);
-  await expect(page.getByText('Create one or open an invite link.')).toBeVisible();
-
-  await createClub(page, 'Fresh club');
-  await expect(page.getByText('Your role: Owner')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Leave club' })).toBeDisabled();
-  const token = await inviteToken(page);
-  expect(await server.other.joinClub(token, [])).toMatchObject({ kind: 'joined' });
-
-  await page.getByRole('button', { name: 'Rankings' }).click();
-  await page.getByRole('button', { name: 'Manage' }).click();
-  const members = page.getByRole('region', { name: 'Members' });
-  await expect(members.getByRole('listitem')).toHaveCount(2);
-
-  await members.getByLabel('Role of Pilot').selectOption('admin');
-  await expect.poll(async () => (await server.other.listMembers('club-new-1')).at(1)?.role).toBe('admin');
-
-  await members.getByRole('button', { name: 'Make Pilot the owner' }).click();
-  await expect(page.getByText('Your role: Admin')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Leave club' })).toBeEnabled();
-
-  await page.getByRole('button', { name: 'Leave club' }).click();
-  await expect(page.getByText('Create one or open an invite link.')).toBeVisible();
-  expect((await server.other.listClubs()).map((c) => c.name)).toEqual(['Fresh club']);
-});
-
-test('an admin removes a member and the owner deletes the club', async ({ page }) => {
-  const server = await extrasServer(page);
-  page.on('dialog', (d) => void d.accept());
-  await openClub(page);
-  await createClub(page, 'Short lived');
-  await server.other.joinClub(await inviteToken(page), []);
-
-  await page.getByRole('button', { name: 'Rankings' }).click();
-  await page.getByRole('button', { name: 'Manage' }).click();
-  await page.getByRole('button', { name: 'Remove Pilot' }).click();
-  await expect(page.getByRole('region', { name: 'Members' }).getByRole('listitem')).toHaveCount(1);
-  expect(await server.other.listClubs()).toEqual([]);
-
-  await page.getByRole('button', { name: 'Delete club' }).click();
-  await expect(page.getByText('Create one or open an invite link.')).toBeVisible();
-  expect(await server.me.listClubs()).toEqual([]);
-});
 
 test('an invite link asks a signed out pilot to sign in, then answers the questions and files an application', async ({
   page
@@ -383,15 +317,28 @@ test('an invite link asks a signed out pilot to sign in, then answers the questi
 });
 
 test('an invite link without questions joins at once and a bad link says so', async ({ page }) => {
-  const server = await extrasServer(page, { c1: { name: 'Open club', members: ['account-b'] } });
-  const { token } = await server.other.createInvite('c1');
+  await mockServer(page, {
+    clubs: {},
+    fake: {
+      features: [],
+      routes: (router) =>
+        router
+          .rpc(ClubService.method.getInvite, (req) => {
+            if (req.token === 'nope') throw new ConnectError('unknown invite', Code.NotFound);
+
+            return { clubName: 'Open club' };
+          })
+          .rpc(ClubService.method.joinClub, () => ({
+            result: { case: 'club', value: { id: 'c1', name: 'Open club', role: Role.MEMBER } }
+          }))
+    }
+  });
 
   await page.goto('/');
   await signIn(page);
-  await page.goto(`/club?join=${token}`);
+  await page.goto('/club?join=tok');
   await page.getByRole('button', { name: 'Join', exact: true }).click();
   await expect(page.getByText('You joined Open club.')).toBeVisible();
-  expect((await server.me.listClubs()).map((c) => c.name)).toEqual(['Open club']);
 
   await page.goto('/club?join=nope');
   await expect(page.getByText('This invite link is not valid.')).toBeVisible();
@@ -401,71 +348,24 @@ test('an invite link without questions joins at once and a bad link says so', as
   await expect(page.getByText('This invite link is not valid.')).toHaveCount(0);
 });
 
-test('an admin picks the expiry of an invite, sees the open invites and revokes one', async ({ page }) => {
-  const server = await extrasServer(page);
-  page.on('dialog', (d) => void d.accept());
-  await openClub(page);
-  await createClub(page, 'Lifetime');
-
-  await page.getByLabel('Valid for').selectOption({ label: '1 day' });
-  const token = await inviteToken(page);
-  const open = page.getByRole('region', { name: 'Invite link' }).getByRole('listitem');
-  await expect(open).toHaveCount(1);
-
-  await open.getByRole('button', { name: 'Revoke' }).click();
-  await expect(open).toHaveCount(0);
-  await expect(server.other.getInvite(token)).rejects.toMatchObject({ code: Code.NotFound });
-});
-
-test('an admin accepts and rejects applications', async ({ page }) => {
-  let token = '';
-  let pending = [
-    { id: 'app1', pilot: { id: 'account-b', name: 'Pilot' }, questions: ['Why us?'], answers: ['Love flying'] }
-  ];
-  const server = await mockServer(page, {
-    clubs: {},
-    fake: {
-      features: [Feature.CLUB_APPLICATIONS],
-      routes: (router) =>
-        router
-          .rpc(ClubService.method.listApplications, () => ({ applications: pending }))
-          .rpc(ClubService.method.acceptApplication, async () => {
-            pending = [];
-            await server.other.joinClub(token, []);
-
-            return {};
-          })
-          .rpc(ClubService.method.rejectApplication, () => {
-            pending = [];
-
-            return {};
-          })
-    }
+test('only an owner or admin gets the link to the admin site, a member only leaves', async ({ page }) => {
+  await extrasServer(page, {
+    c1: { name: 'Mine', members: ['account-a', 'account-b'] },
+    c2: { name: 'Theirs', members: ['account-b', 'account-a'] }
   });
   await openClub(page);
-  await createClub(page, 'Gate');
-  token = await inviteToken(page);
-
-  await page.getByRole('button', { name: 'Rankings' }).click();
   await page.getByRole('button', { name: 'Manage' }).click();
-  const apps = page.getByRole('region', { name: 'Applications' });
-  await expect(apps.getByText('Love flying')).toBeVisible();
-  await apps.getByRole('button', { name: 'Accept Pilot' }).click();
-
-  await expect(apps.getByText('No open applications.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Manage club' })).toHaveAttribute('href', `${SERVER}/admin/`);
   await expect(page.getByRole('region', { name: 'Members' }).getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Remove Pilot' })).toHaveCount(0);
 
-  await server.other.leaveClub('club-new-1');
-  pending = [{ id: 'app2', pilot: { id: 'account-b', name: 'Pilot' }, questions: ['Why us?'], answers: ['Again'] }];
-  await page.getByRole('button', { name: 'Rankings' }).click();
-  await page.getByRole('button', { name: 'Manage' }).click();
-  await apps.getByRole('button', { name: 'Reject Pilot' }).click();
-  await expect(apps.getByText('No open applications.')).toBeVisible();
-  expect(await server.other.listClubs()).toHaveLength(0);
+  await page.getByLabel('Club', { exact: true }).selectOption({ label: 'Theirs' });
+  await expect(page.getByText('Your role: Member')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Manage club' })).toHaveCount(0);
 });
 
-test('club tags are managed by an admin and filter the club feed', async ({ page }) => {
-  const tags: string[] = [];
+test('club tags filter the club feed', async ({ page }) => {
+  const tags = ['xc'];
   const entry = (key: string, tag: string) => ({
     key,
     ownerId: 'account-b',
@@ -481,11 +381,6 @@ test('club tags are managed by an admin and filter the club feed', async ({ page
       routes: (router) =>
         router
           .rpc(ClubService.method.listClubTags, () => ({ tags: tags.map((name) => ({ name })) }))
-          .rpc(ClubService.method.putClubTag, (req) => {
-            tags.push(req.name);
-
-            return {};
-          })
           // eslint-disable-next-line @typescript-eslint/require-await -- a stream implementation is an async generator
           .rpc(FeedService.method.listClubFlights, async function* () {
             yield { flights: [entry('f-xc', 'xc'), entry('f-fun', 'fun')], cursor: '1' };
@@ -495,13 +390,6 @@ test('club tags are managed by an admin and filter the club feed', async ({ page
 
   await openClub(page);
   await page.getByRole('button', { name: 'Rankings' }).waitFor();
-  await page.getByRole('button', { name: 'Manage' }).click();
-  const region = page.getByRole('region', { name: 'Club tags' });
-  await region.getByLabel('New tag').fill('xc');
-  await region.getByRole('button', { name: 'Add' }).click();
-  await expect(region.getByLabel('Name of the tag xc')).toBeVisible();
-  expect(tags).toEqual(['xc']);
-
   await page.getByRole('button', { name: 'Flights' }).click();
   await expect(page.getByRole('row')).toHaveCount(3);
   await page.getByLabel('Tag', { exact: true }).selectOption('xc');

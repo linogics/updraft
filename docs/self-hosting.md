@@ -22,7 +22,7 @@ The browser app is a static site. It calls the sync API over HTTPS. A reverse pr
 3. The proxy sends the calls over plain HTTP to the server on port 8090. The proxy must not buffer responses, so streams reach the app message by message.
 4. The kit runs on Node 24 and serves the Connect services. It creates its SQLite database at the first start.
 5. The kit stores the SQLite database, with the track files inside, in the `data` volume.
-6. The admin manages the pilots with CLI commands inside the kit container.
+6. The admin manages the pilots and clubs with CLI commands inside the kit container.
 
 </details>
 
@@ -86,7 +86,7 @@ For a quick local test, start with `UPDRAFT_SEED=true`. An empty server then get
 
 To run without Docker, use Node 24 and install the dependencies of the kit: `npm ci --omit=dev --workspace packages/kit`. Then run `node packages/kit/src/main.ts serve`.
 
-### Manage pilots
+### Manage pilots and clubs
 
 Run these commands inside the kit container, or with `node packages/kit/src/main.ts` on the host. They use the same data directory as the server.
 
@@ -96,7 +96,19 @@ Run these commands inside the kit container, or with `node packages/kit/src/main
 | `user reset <email>`         | Sets a new password from `UPDRAFT_PASSWORD` and ends all sessions of the pilot.                  |
 | `user list`                  | Prints the id, email and name of all pilots.                                                     |
 
-The running server sees the change at once. A command without `UPDRAFT_PASSWORD` fails with a message. An unknown command prints the usage and exits with code 1.
+| `club create <name> --owner <email>` | Creates a club. The owner is an existing pilot.                                          |
+| `club list`                  | Prints the id, name and member count of all clubs.                                               |
+| `club invite <club> [--days 1\|7\|30]` | Makes an invite link token, valid for 7 days by default. The pilot opens it in the app to join. |
+| `club invites <club>`        | Lists the open invites with their id and expiry.                                                 |
+| `club revoke <club> <invite>` | Revokes an invite by its id.                                                                    |
+| `club members <club>`        | Lists the members with their roles.                                                              |
+| `club add <club> <email> [--role member\|admin]` | Adds a pilot without an invite.                                             |
+| `club role <club> <email> <role>` | Sets the role `member` or `admin`.                                                          |
+| `club remove <club> <email>` | Removes a member. Their flights show as deleted in the club feed.                                |
+| `club owner <club> <email>`  | Makes a member the owner. The old owner becomes admin.                                           |
+| `club delete <club>`         | Deletes the club with its invites and feed entries.                                              |
+
+`<club>` is the club id or its unique name. A club has one owner, and the owner cannot be removed or get a new role until the club is transferred. The running server sees the change at once. A command without `UPDRAFT_PASSWORD` fails with a message. An unknown command prints the usage and exits with code 1.
 
 ## Environment variables
 
@@ -133,7 +145,7 @@ The server allows every origin and exposes the headers that the Connect protocol
 
 A pilot can share single flights with a club. Club members see the summary of a shared flight and its track. They cannot change them. The original file is visible only when the pilot allows it. The summary has pilot, date, site, glider, duration, distance, altitude, thermals and XC score. Nothing else leaves the logbook.
 
-Pilots create and manage clubs in the app. An owner or admin creates an invite link, and a pilot who opens it joins the club. Roles are owner, admin and member.
+Club administration is not part of the spec. Creating clubs, invites, roles, applications and tags is up to the server. A hosted server like updrafthq offers its own admin site. In the kit, the admin manages clubs with the `club` CLI commands above. In the app, a pilot who opens an invite link joins the club and can leave it again. Roles are owner, admin and member.
 
 A pilot shares a flight when the pilot lists the club in `data.clubs` of the flight. The server keeps the summary, `hasTrack` and `allowOriginal` in the club feed. So a club feed never loads the heavy flight data. A pilot can only share with a club the pilot belongs to. When a pilot leaves a club or is removed, the flights of this pilot show as deleted in the feed of the other members. Every call on a club that the pilot does not belong to answers `NOT_FOUND`.
 

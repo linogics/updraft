@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// Prepares a fresh server for the contract suite: two pilots that are members of one club.
-// Needs signup on (UPDRAFT_SIGNUP=true on the kit). Prints T1, T2 and CLUB as KEY=value lines.
+// Prepares a fresh kit server for the contract suite: two pilots and a club both belong to. The spec has no club
+// admin, so the club comes from the kit CLI, run with `docker exec` in the container. Needs signup on (UPDRAFT_SIGNUP=true).
+// Prints T1, T2 and CLUB as KEY=value lines.
 //
-// Usage: node scripts/seed-contract.mjs --url <server>
+// Usage: node scripts/seed-contract.mjs --url <server> --container <name>
+import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
-const { values } = parseArgs({ options: { url: { type: 'string' } } });
+const { values } = parseArgs({ options: { url: { type: 'string' }, container: { type: 'string' } } });
 
-if (!values.url) {
-  console.error('Usage: node scripts/seed-contract.mjs --url <server>');
+if (!values.url || !values.container) {
+  console.error('Usage: node scripts/seed-contract.mjs --url <server> --container <name>');
   process.exit(1);
 }
 
@@ -44,8 +46,14 @@ for (const n of [1, 2]) {
   tokens.push(session.token);
 }
 
-const { club } = await call('ClubService/CreateClub', { name: 'Contract club' }, tokens[0]);
-const { invite } = await call('ClubService/CreateInvite', { clubId: club.id }, tokens[0]);
-await call('ClubService/JoinClub', { token: invite.token }, tokens[1]);
+const club = (...args) =>
+  execFileSync('docker', ['exec', values.container, 'node', 'packages/kit/src/main.ts', 'club', ...args], {
+    encoding: 'utf8'
+  });
 
-console.log(`T1=${tokens[0]}\nT2=${tokens[1]}\nCLUB=${club.id}`);
+const created = club('create', 'Contract club', '--owner', 'contract1@example.org');
+const id = /id (\S+)/.exec(created)?.[1];
+if (!id) throw new Error(`The kit did not print a club id: ${created}`);
+club('add', id, 'contract2@example.org');
+
+console.log(`T1=${tokens[0]}\nT2=${tokens[1]}\nCLUB=${id}`);

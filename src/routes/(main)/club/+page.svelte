@@ -11,7 +11,6 @@
   import { CATEGORIES, type Category, type Medal, rankings } from '#lib/club/rankings';
   import { loadServerBadges, type ServerBadgeRow } from '#lib/club/serverBadges';
   import TierMedal from '#lib/components/badges/TierMedal.svelte';
-  import ClubDialog from '#lib/components/club/ClubDialog.svelte';
   import ClubFlyDays from '#lib/components/club/ClubFlyDays.svelte';
   import ClubLeaderboard from '#lib/components/club/ClubLeaderboard.svelte';
   import ClubManage from '#lib/components/club/ClubManage.svelte';
@@ -52,7 +51,6 @@
   let view = $state<'rankings' | 'flights' | 'badges' | 'flydays' | 'manage'>('rankings');
   // The token of an invite link. A signed out pilot signs in in the logbook, so it waits in the session until then.
   let joinToken = $state('');
-  let clubDialog: ClubDialog;
   // The club tags the Flights tab can filter by, next to the tags the flights carry.
   let clubTags = $state.raw<string[]>([]);
   let tag = $state('');
@@ -182,11 +180,6 @@
     tag = '';
   }
 
-  function created(c: { id: string }) {
-    pickClub(c.id);
-    view = 'manage';
-  }
-
   // The token must not join again on a reload.
   function clearToken() {
     sessionStorage.removeItem(PENDING_JOIN);
@@ -202,14 +195,6 @@
   function dismissJoin() {
     clearToken();
     joinToken = '';
-  }
-
-  async function reloadTags() {
-    try {
-      clubTags = await syncClient.clubsApi().listClubTags(clubId);
-    } catch {
-      // The filter keeps the tags it had.
-    }
   }
 
   const toggleComments = (key: string) => (openKey = openKey === key ? '' : key);
@@ -267,7 +252,7 @@
     if (tag && !tagChoices.includes(tag)) tag = '';
   });
 
-  // Reloads when the pilot picks, creates, joins or leaves a club, or signs in.
+  // Reloads when the pilot picks, joins or leaves a club, or signs in.
   $effect(() => {
     const id = clubId;
     void syncClient.hasClub;
@@ -317,7 +302,6 @@
         {/if}
         {#if syncClient.hasNotifications}<NotificationBell />{/if}
         <button onclick={refresh} disabled={loading}>{m.club_refresh()}</button>
-        <button onclick={() => clubDialog.open()} disabled={syncClient.readOnly}>{m.club_new()}</button>
       </div>
     {/if}
   </header>
@@ -334,7 +318,7 @@
   {:else if !clubs.length}
     <p class="muted">{m.club_none()}</p>
   {:else if view === 'manage' && club}
-    <ClubManage {club} onedit={() => clubDialog.open(club)} ontags={reloadTags} />
+    <ClubManage {club} />
   {:else if view === 'flydays' && syncClient.hasFlyDays}
     <ClubFlyDays {clubId} />
   {:else if !entries.length}
@@ -484,8 +468,6 @@
     </table>
   {/if}
 </div>
-
-<ClubDialog bind:this={clubDialog} onsaved={created} />
 
 <style>
   .club {
