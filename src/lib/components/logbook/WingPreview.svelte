@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { buildWingMesh, type WingColors, type WingKind } from '@linogics/updraft-glider/wingModel';
+
   import type { GliderPattern } from '#lib/gliders/glider';
-  import { buildWingMesh, type WingColors, type WingKind } from '#lib/gliders/wingModel';
   import { m } from '#lib/paraglide/messages';
 
   let { kind, colors, pattern }: { kind: WingKind; colors: WingColors; pattern: GliderPattern } = $props();

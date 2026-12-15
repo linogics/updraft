@@ -1,8 +1,10 @@
-import type { Glider, GliderPattern } from './glider';
-
-export type WingPattern = GliderPattern;
+export type WingPattern = 'plain' | 'chevron' | 'stripes';
 export type WingKind = 'paraglider' | 'hang';
-export type WingColors = Glider['colors'];
+export interface WingColors {
+  main: string;
+  accent: string;
+  detail: string;
+}
 
 /**
  * Triangle soup in metres at real size. Axes: x left, y up, z forward, the glTF convention.
@@ -11,6 +13,8 @@ export type WingColors = Glider['colors'];
 export interface WingMesh {
   /** xyz per vertex, three vertices per triangle. */
   positions: Float32Array;
+  /** Atlas uv per vertex, see ATLAS_WING_V. The upper surface takes the left half, the lower one the right half. */
+  uvs: Float32Array;
   /** sRGB rgb bytes per vertex. */
   colors: Uint8Array;
 }
@@ -34,8 +38,8 @@ interface Shape {
   /** Front edge z at u. */
   front: (u: number) => number;
   chord: (u: number) => number;
-  /** Height of the lower surface at u. */
-  height: (u: number) => number;
+  /** Height of the lower surface at u. arch is 0..1 and 0.5 is the stock curve. */
+  height: (u: number, arch: number) => number;
   /** Thickness as a share of the chord. */
   thick: number;
   /** Spanwise cells per half and rows along the chord. */
@@ -51,7 +55,7 @@ const SHAPES: Record<WingKind, Shape> = {
     half: 5,
     front: (u) => 1.3 - 0.9 * u * u,
     chord: (u) => 2.6 - 1.2 * Math.abs(u),
-    height: (u) => 6.5 + 1.5 * (1 - u * u),
+    height: (u, arch) => 6.5 + 3 * arch * (1 - u * u),
     thick: 0.12,
     rows: [0, 0.12, 0.4, 0.7, 1]
   },
@@ -60,7 +64,7 @@ const SHAPES: Record<WingKind, Shape> = {
     half: 5,
     front: (u) => 2.5 - 3.9 * Math.abs(u),
     chord: (u) => 3.7 - 2.3 * Math.abs(u),
-    height: (u) => 1.3 + 0.4 * Math.abs(u),
+    height: (u, arch) => 1.3 + 0.8 * arch * Math.abs(u),
     thick: 0.02,
     rows: [0, 0.12, 0.4, 0.7, 1]
   }
@@ -69,27 +73,71 @@ const SHAPES: Record<WingKind, Shape> = {
 /** Airfoil section, 0 at both edges and thickest near a quarter of the chord. */
 const section = (v: number) => Math.sin(Math.PI * Math.sqrt(v));
 
+/** Share of the atlas height that the wing takes. The strip below is solid detail colour for the pilot and the lines. */
+export const ATLAS_WING_V = 0.9;
+/** Atlas uv of the solid detail strip. */
+const SOLID_UV = [0.25, 0.95];
+
+export interface WingShape {
+  /** Scale of the span, 1 is stock. */
+  span: number;
+  /** Scale of the chord, 1 is stock. */
+  chord: number;
+  /** Arch of a paraglider or sweep of a hang glider, 0 to 1, 0.5 is stock. */
+  arch: number;
+}
+
+export const STOCK_SHAPE: WingShape = { span: 1, chord: 1, arch: 0.5 };
+
+/** The rows of the wing cells along the chord, shared by the mesh and the painter. */
+export const wingRows = (kind: WingKind): number[] => SHAPES[kind].rows;
+export const WING_SPAN_CELLS = SPAN_CELLS;
+export const LOWER_SHADE_FACTOR = LOWER_SHADE;
+
 /** Builds the model for a wing. Both surfaces carry the pattern, the lower one is darker. */
-export function buildWingMesh(kind: WingKind, colors: WingColors, pattern: WingPattern = 'plain'): WingMesh {
+export function buildWingMesh(
+  kind: WingKind,
+  colors: WingColors,
+  pattern: WingPattern = 'plain',
+  shape: WingShape = STOCK_SHAPE
+): WingMesh {
   const pos: number[] = [];
   const col: number[] = [];
-  const tri = (a: number[], b: number[], c: number[], color: number[]) => {
+  const uvs: number[] = [];
+  const tri = (a: number[], b: number[], c: number[], color: number[], ua = SOLID_UV, ub = SOLID_UV, uc = SOLID_UV) => {
     pos.push(...a, ...b, ...c);
     col.push(...color, ...color, ...color);
+    uvs.push(...ua, ...ub, ...uc);
   };
 
-  const quad = (a: number[], b: number[], c: number[], d: number[], color: number[]) => {
-    tri(a, b, c, color);
-    tri(a, c, d, color);
+  const quad = (
+    a: number[],
+    b: number[],
+    c: number[],
+    d: number[],
+    color: number[],
+    ua?: number[],
+    ub?: number[],
+    uc?: number[],
+    ud?: number[]
+  ) => {
+    tri(a, b, c, color, ua, ub, uc);
+    tri(a, c, d, color, ua, uc, ud);
   };
 
   const rgbs = { main: rgb(colors.main), accent: rgb(colors.accent), detail: rgb(colors.detail) };
   const s = SHAPES[kind];
   const point = (i: number, v: number, upper: boolean) => {
     const u = -1 + (2 * i) / SPAN_CELLS;
-    const c = s.chord(u);
-    return [u * s.half, s.height(u) + (upper ? s.thick * c * section(v) : 0), s.front(u) - v * c];
+    const c = s.chord(u) * shape.chord;
+    return [
+      u * s.half * shape.span,
+      s.height(u, shape.arch) + (upper ? s.thick * c * section(v) : 0),
+      s.front(u) * shape.chord - v * c
+    ];
   };
+
+  const uv = (i: number, v: number, upper: boolean) => [((upper ? 0 : 1) + i / SPAN_CELLS) / 2, v * ATLAS_WING_V];
 
   for (let i = 0; i < SPAN_CELLS; i++) {
     for (let r = 0; r < s.rows.length - 1; r++) {
@@ -98,7 +146,17 @@ export function buildWingMesh(kind: WingKind, colors: WingColors, pattern: WingP
       for (const upper of [true, false]) {
         const base = rgbs[role];
         const color = upper ? base : base.map((x) => Math.round(x * LOWER_SHADE));
-        quad(point(i, v0, upper), point(i + 1, v0, upper), point(i + 1, v1, upper), point(i, v1, upper), color);
+        quad(
+          point(i, v0, upper),
+          point(i + 1, v0, upper),
+          point(i + 1, v1, upper),
+          point(i, v1, upper),
+          color,
+          uv(i, v0, upper),
+          uv(i + 1, v0, upper),
+          uv(i + 1, v1, upper),
+          uv(i, v1, upper)
+        );
       }
     }
   }
@@ -134,7 +192,7 @@ export function buildWingMesh(kind: WingKind, colors: WingColors, pattern: WingP
     tri([side * 0.2, y0 + py, 0], point(i, 0.3, false), point(i, 0.7, false), dark);
   }
 
-  return { positions: new Float32Array(pos), colors: new Uint8Array(col) };
+  return { positions: new Float32Array(pos), uvs: new Float32Array(uvs), colors: new Uint8Array(col) };
 }
 
 const srgbToLinear = (b: number) => {

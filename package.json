@@ -66,6 +66,7 @@
     "@connectrpc/connect": "^2.4.0",
     "@connectrpc/connect-web": "^2.4.0",
     "@linogics/updraft-analysis": "*",
+    "@linogics/updraft-glider": "*",
     "@lucide/svelte": "^1.90.0",
     "@mapbox/vector-tile": "^3.0.0",
     "cesium": "^1.148.1",
