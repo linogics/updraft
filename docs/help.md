@@ -296,7 +296,7 @@ When you are signed in, the Sync section shows your account.
 
 ## Club
 
-A club is a group on your server. You can be in several clubs. Club admins manage a club on the server's admin site. The club page needs [Sync](#sync) and a server with clubs, see [Clubs](self-hosting.md#clubs). The app shares nothing until you choose to share.
+A club is a group on your server. You can be in several clubs. Club admins manage a club on the server's admin site. A server without one, such as the self-hosted kit, uses the `club` commands in its container. The club page needs [Sync](#sync) and a server with clubs, see [Clubs](self-hosting.md#clubs). The app shares nothing until you choose to share.
 
 - To share a flight, click **Share** on a flight with a track in the logbook.
   - If you are in one club, the button changes to **Shared**. The flight goes to that club at once. Click the button again to unshare.
@@ -324,7 +324,7 @@ Roles are owner, admin and member. A club has one owner. Club admins manage the 
 - To join, open the invite link. If you are signed out, sign in with **Sync** first. The page then shows the club. Click **Join**. If the club asks questions, answer them and click **Send application**. An admin of the club reviews it on the admin site.
 - **Members** lists all pilots of the club.
 - **Club tags** (servers with club tags): members see the list. The tag field of a flight in the logbook suggests these tags. In **Flights**, the **Tag** list shows only the flights with a tag.
-- **Leave club** removes you from the club and your shared flights from its list. The owner cannot leave. Hand off the club first on the admin site.
+- **Leave club** removes you from the club and your shared flights from its list. The owner cannot leave. Hand off the club first on the admin site or with the `club owner` command of the kit.
 
 ## Settings
 
