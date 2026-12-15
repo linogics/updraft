@@ -154,10 +154,12 @@
     discovered = await client.discover(identity);
   }
 
-  function signUpPassword(e: SubmitEvent) {
+  async function signUpPassword(e: SubmitEvent) {
     e.preventDefault();
-    void client.signUp({ email: identity, password });
+    const signing = client.signUp({ email: identity, password });
     password = '';
+    await signing;
+    if (client.confirming) signingUp = false;
   }
 </script>
 
@@ -254,6 +256,9 @@
       {/if}
       {#if passwordMethod && (!client.canDiscover || found?.password)}
         {@const up = signingUp && client.canSignUp}
+        {#if client.confirming}
+          <p role="status">{m.sync_confirm_email({ email: client.confirming })}</p>
+        {/if}
         <form onsubmit={up ? signUpPassword : signInPassword}>
           <!-- Kept for password managers, step 1 shows the address. -->
           <label class:visually-hidden={!!found}>
@@ -285,6 +290,10 @@
             <button type="submit" disabled={client.busy}>{up ? m.sync_create_account() : m.sync_sign_in()}</button>
           </div>
         </form>
+        {#if client.passwordResetUrl && !up}
+          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a page of the sync server -->
+          <a href={client.passwordResetUrl} target="_blank" rel="noopener noreferrer">{m.sync_forgot_password()}</a>
+        {/if}
         {#if client.canSignUp}
           <button type="button" class="link" onclick={() => (signingUp = !signingUp)}>
             {up ? m.sync_have_account() : m.sync_create_account()}

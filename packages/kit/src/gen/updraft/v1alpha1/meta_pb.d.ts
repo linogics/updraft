@@ -103,6 +103,28 @@ export declare type AuthMethods = Message<"updraft.v1alpha1.AuthMethods"> & {
    * @generated from field: repeated updraft.v1alpha1.OAuthProvider oauth = 3;
    */
   oauth: OAuthProvider[];
+
+  /**
+   * SignUp needs the solved puzzle of AuthService.GetSignUpChallenge.
+   *
+   * @generated from field: bool proof_of_work = 4;
+   */
+  proofOfWork: boolean;
+
+  /**
+   * SignUp answers without a session and mails a link to confirm the address.
+   *
+   * @generated from field: bool email_confirmation = 5;
+   */
+  emailConfirmation: boolean;
+
+  /**
+   * A web page of the server where a pilot who forgot the password gets a new one. The client links to it.
+   * Empty when the server has none.
+   *
+   * @generated from field: string password_reset_url = 6;
+   */
+  passwordResetUrl: string;
 };
 
 /**

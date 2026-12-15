@@ -9,7 +9,7 @@ import { file_updraft_v1alpha1_meta } from "./meta_pb.js";
  * Describes the file updraft/v1alpha1/auth.proto.
  */
 export const file_updraft_v1alpha1_auth = /*@__PURE__*/
-  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2F1dGgucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiMAoNU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSI8Cg5TaWduSW5SZXNwb25zZRIqCgdzZXNzaW9uGAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5TZXNzaW9uIjAKDVNpZ25VcFJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkiPAoOU2lnblVwUmVzcG9uc2USKgoHc2Vzc2lvbhgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuU2Vzc2lvbiIQCg5TaWduT3V0UmVxdWVzdCIRCg9TaWduT3V0UmVzcG9uc2UiJgoVRGlzY292ZXJTaWduSW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIl0KFkRpc2NvdmVyU2lnbkluUmVzcG9uc2USEAoIcGFzc3dvcmQYASABKAgSMQoIcHJvdmlkZXIYAiABKAsyHy51cGRyYWZ0LnYxYWxwaGExLk9BdXRoUHJvdmlkZXIiPgoHU2Vzc2lvbhINCgV0b2tlbhgBIAEoCRIkCgR1c2VyGAIgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyIiAKBFVzZXISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCTLhAgoLQXV0aFNlcnZpY2USSwoGU2lnbkluEh8udXBkcmFmdC52MWFscGhhMS5TaWduSW5SZXF1ZXN0GiAudXBkcmFmdC52MWFscGhhMS5TaWduSW5SZXNwb25zZRJLCgZTaWduVXASHy51cGRyYWZ0LnYxYWxwaGExLlNpZ25VcFJlcXVlc3QaIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25VcFJlc3BvbnNlEk4KB1NpZ25PdXQSIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25PdXRSZXF1ZXN0GiEudXBkcmFmdC52MWFscGhhMS5TaWduT3V0UmVzcG9uc2USaAoORGlzY292ZXJTaWduSW4SJy51cGRyYWZ0LnYxYWxwaGExLkRpc2NvdmVyU2lnbkluUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuRGlzY292ZXJTaWduSW5SZXNwb25zZSIDkAIBYgZwcm90bzM", [file_updraft_v1alpha1_meta]);
+  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2F1dGgucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiMAoNU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSI8Cg5TaWduSW5SZXNwb25zZRIqCgdzZXNzaW9uGAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5TZXNzaW9uIl4KDVNpZ25VcFJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSLAoFcHJvb2YYAyABKAsyHS51cGRyYWZ0LnYxYWxwaGExLlByb29mT2ZXb3JrIjwKDlNpZ25VcFJlc3BvbnNlEioKB3Nlc3Npb24YASABKAsyGS51cGRyYWZ0LnYxYWxwaGExLlNlc3Npb24iGwoZR2V0U2lnblVwQ2hhbGxlbmdlUmVxdWVzdCJDChpHZXRTaWduVXBDaGFsbGVuZ2VSZXNwb25zZRIRCgljaGFsbGVuZ2UYASABKAkSEgoKZGlmZmljdWx0eRgCIAEoBSIvCgtQcm9vZk9mV29yaxIRCgljaGFsbGVuZ2UYASABKAkSDQoFbm9uY2UYAiABKAkiEAoOU2lnbk91dFJlcXVlc3QiEQoPU2lnbk91dFJlc3BvbnNlIiYKFURpc2NvdmVyU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCSJdChZEaXNjb3ZlclNpZ25JblJlc3BvbnNlEhAKCHBhc3N3b3JkGAEgASgIEjEKCHByb3ZpZGVyGAIgASgLMh8udXBkcmFmdC52MWFscGhhMS5PQXV0aFByb3ZpZGVyIj4KB1Nlc3Npb24SDQoFdG9rZW4YASABKAkSJAoEdXNlchgCIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuVXNlciIgCgRVc2VyEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAky0gMKC0F1dGhTZXJ2aWNlEksKBlNpZ25JbhIfLnVwZHJhZnQudjFhbHBoYTEuU2lnbkluUmVxdWVzdBogLnVwZHJhZnQudjFhbHBoYTEuU2lnbkluUmVzcG9uc2USSwoGU2lnblVwEh8udXBkcmFmdC52MWFscGhhMS5TaWduVXBSZXF1ZXN0GiAudXBkcmFmdC52MWFscGhhMS5TaWduVXBSZXNwb25zZRJvChJHZXRTaWduVXBDaGFsbGVuZ2USKy51cGRyYWZ0LnYxYWxwaGExLkdldFNpZ25VcENoYWxsZW5nZVJlcXVlc3QaLC51cGRyYWZ0LnYxYWxwaGExLkdldFNpZ25VcENoYWxsZW5nZVJlc3BvbnNlEk4KB1NpZ25PdXQSIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25PdXRSZXF1ZXN0GiEudXBkcmFmdC52MWFscGhhMS5TaWduT3V0UmVzcG9uc2USaAoORGlzY292ZXJTaWduSW4SJy51cGRyYWZ0LnYxYWxwaGExLkRpc2NvdmVyU2lnbkluUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuRGlzY292ZXJTaWduSW5SZXNwb25zZSIDkAIBYgZwcm90bzM", [file_updraft_v1alpha1_meta]);
 
 /**
  * Describes the message updraft.v1alpha1.SignInRequest.
@@ -40,46 +40,67 @@ export const SignUpResponseSchema = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_auth, 3);
 
 /**
+ * Describes the message updraft.v1alpha1.GetSignUpChallengeRequest.
+ * Use `create(GetSignUpChallengeRequestSchema)` to create a new message.
+ */
+export const GetSignUpChallengeRequestSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 4);
+
+/**
+ * Describes the message updraft.v1alpha1.GetSignUpChallengeResponse.
+ * Use `create(GetSignUpChallengeResponseSchema)` to create a new message.
+ */
+export const GetSignUpChallengeResponseSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 5);
+
+/**
+ * Describes the message updraft.v1alpha1.ProofOfWork.
+ * Use `create(ProofOfWorkSchema)` to create a new message.
+ */
+export const ProofOfWorkSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 6);
+
+/**
  * Describes the message updraft.v1alpha1.SignOutRequest.
  * Use `create(SignOutRequestSchema)` to create a new message.
  */
 export const SignOutRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 4);
+  messageDesc(file_updraft_v1alpha1_auth, 7);
 
 /**
  * Describes the message updraft.v1alpha1.SignOutResponse.
  * Use `create(SignOutResponseSchema)` to create a new message.
  */
 export const SignOutResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 5);
+  messageDesc(file_updraft_v1alpha1_auth, 8);
 
 /**
  * Describes the message updraft.v1alpha1.DiscoverSignInRequest.
  * Use `create(DiscoverSignInRequestSchema)` to create a new message.
  */
 export const DiscoverSignInRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 6);
+  messageDesc(file_updraft_v1alpha1_auth, 9);
 
 /**
  * Describes the message updraft.v1alpha1.DiscoverSignInResponse.
  * Use `create(DiscoverSignInResponseSchema)` to create a new message.
  */
 export const DiscoverSignInResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 7);
+  messageDesc(file_updraft_v1alpha1_auth, 10);
 
 /**
  * Describes the message updraft.v1alpha1.Session.
  * Use `create(SessionSchema)` to create a new message.
  */
 export const SessionSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 8);
+  messageDesc(file_updraft_v1alpha1_auth, 11);
 
 /**
  * Describes the message updraft.v1alpha1.User.
  * Use `create(UserSchema)` to create a new message.
  */
 export const UserSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 9);
+  messageDesc(file_updraft_v1alpha1_auth, 12);
 
 /**
  * Sign in and account creation. OAuth uses the HTTP routes named in meta.proto.

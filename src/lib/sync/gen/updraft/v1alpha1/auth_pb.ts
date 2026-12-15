@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file updraft/v1alpha1/auth.proto.
  */
 export const file_updraft_v1alpha1_auth: GenFile = /*@__PURE__*/
-  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2F1dGgucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiMAoNU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSI8Cg5TaWduSW5SZXNwb25zZRIqCgdzZXNzaW9uGAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5TZXNzaW9uIjAKDVNpZ25VcFJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkiPAoOU2lnblVwUmVzcG9uc2USKgoHc2Vzc2lvbhgBIAEoCzIZLnVwZHJhZnQudjFhbHBoYTEuU2Vzc2lvbiIQCg5TaWduT3V0UmVxdWVzdCIRCg9TaWduT3V0UmVzcG9uc2UiJgoVRGlzY292ZXJTaWduSW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIl0KFkRpc2NvdmVyU2lnbkluUmVzcG9uc2USEAoIcGFzc3dvcmQYASABKAgSMQoIcHJvdmlkZXIYAiABKAsyHy51cGRyYWZ0LnYxYWxwaGExLk9BdXRoUHJvdmlkZXIiPgoHU2Vzc2lvbhINCgV0b2tlbhgBIAEoCRIkCgR1c2VyGAIgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyIiAKBFVzZXISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCTLhAgoLQXV0aFNlcnZpY2USSwoGU2lnbkluEh8udXBkcmFmdC52MWFscGhhMS5TaWduSW5SZXF1ZXN0GiAudXBkcmFmdC52MWFscGhhMS5TaWduSW5SZXNwb25zZRJLCgZTaWduVXASHy51cGRyYWZ0LnYxYWxwaGExLlNpZ25VcFJlcXVlc3QaIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25VcFJlc3BvbnNlEk4KB1NpZ25PdXQSIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25PdXRSZXF1ZXN0GiEudXBkcmFmdC52MWFscGhhMS5TaWduT3V0UmVzcG9uc2USaAoORGlzY292ZXJTaWduSW4SJy51cGRyYWZ0LnYxYWxwaGExLkRpc2NvdmVyU2lnbkluUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuRGlzY292ZXJTaWduSW5SZXNwb25zZSIDkAIBYgZwcm90bzM", [file_updraft_v1alpha1_meta]);
+  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2F1dGgucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiMAoNU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSI8Cg5TaWduSW5SZXNwb25zZRIqCgdzZXNzaW9uGAEgASgLMhkudXBkcmFmdC52MWFscGhhMS5TZXNzaW9uIl4KDVNpZ25VcFJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSLAoFcHJvb2YYAyABKAsyHS51cGRyYWZ0LnYxYWxwaGExLlByb29mT2ZXb3JrIjwKDlNpZ25VcFJlc3BvbnNlEioKB3Nlc3Npb24YASABKAsyGS51cGRyYWZ0LnYxYWxwaGExLlNlc3Npb24iGwoZR2V0U2lnblVwQ2hhbGxlbmdlUmVxdWVzdCJDChpHZXRTaWduVXBDaGFsbGVuZ2VSZXNwb25zZRIRCgljaGFsbGVuZ2UYASABKAkSEgoKZGlmZmljdWx0eRgCIAEoBSIvCgtQcm9vZk9mV29yaxIRCgljaGFsbGVuZ2UYASABKAkSDQoFbm9uY2UYAiABKAkiEAoOU2lnbk91dFJlcXVlc3QiEQoPU2lnbk91dFJlc3BvbnNlIiYKFURpc2NvdmVyU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCSJdChZEaXNjb3ZlclNpZ25JblJlc3BvbnNlEhAKCHBhc3N3b3JkGAEgASgIEjEKCHByb3ZpZGVyGAIgASgLMh8udXBkcmFmdC52MWFscGhhMS5PQXV0aFByb3ZpZGVyIj4KB1Nlc3Npb24SDQoFdG9rZW4YASABKAkSJAoEdXNlchgCIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuVXNlciIgCgRVc2VyEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAky0gMKC0F1dGhTZXJ2aWNlEksKBlNpZ25JbhIfLnVwZHJhZnQudjFhbHBoYTEuU2lnbkluUmVxdWVzdBogLnVwZHJhZnQudjFhbHBoYTEuU2lnbkluUmVzcG9uc2USSwoGU2lnblVwEh8udXBkcmFmdC52MWFscGhhMS5TaWduVXBSZXF1ZXN0GiAudXBkcmFmdC52MWFscGhhMS5TaWduVXBSZXNwb25zZRJvChJHZXRTaWduVXBDaGFsbGVuZ2USKy51cGRyYWZ0LnYxYWxwaGExLkdldFNpZ25VcENoYWxsZW5nZVJlcXVlc3QaLC51cGRyYWZ0LnYxYWxwaGExLkdldFNpZ25VcENoYWxsZW5nZVJlc3BvbnNlEk4KB1NpZ25PdXQSIC51cGRyYWZ0LnYxYWxwaGExLlNpZ25PdXRSZXF1ZXN0GiEudXBkcmFmdC52MWFscGhhMS5TaWduT3V0UmVzcG9uc2USaAoORGlzY292ZXJTaWduSW4SJy51cGRyYWZ0LnYxYWxwaGExLkRpc2NvdmVyU2lnbkluUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuRGlzY292ZXJTaWduSW5SZXNwb25zZSIDkAIBYgZwcm90bzM", [file_updraft_v1alpha1_meta]);
 
 /**
  * @generated from message updraft.v1alpha1.SignInRequest
@@ -68,6 +68,14 @@ export type SignUpRequest = Message<"updraft.v1alpha1.SignUpRequest"> & {
    * @generated from field: string password = 2;
    */
   password: string;
+
+  /**
+   * AuthMethods.proof_of_work. A missing, wrong, used or expired proof answers INVALID_ARGUMENT with a
+   * google.rpc.ErrorInfo of reason PROOF_OF_WORK and domain updraft.
+   *
+   * @generated from field: updraft.v1alpha1.ProofOfWork proof = 3;
+   */
+  proof?: ProofOfWork | undefined;
 };
 
 /**
@@ -82,6 +90,9 @@ export const SignUpRequestSchema: GenMessage<SignUpRequest> = /*@__PURE__*/
  */
 export type SignUpResponse = Message<"updraft.v1alpha1.SignUpResponse"> & {
   /**
+   * Not set with AuthMethods.email_confirmation. The server then mails a link, and the account exists once the
+   * pilot confirmed it. Until then SignIn answers like for an unknown email. A second SignUp sends a new link.
+   *
    * @generated from field: updraft.v1alpha1.Session session = 1;
    */
   session?: Session | undefined;
@@ -95,6 +106,71 @@ export const SignUpResponseSchema: GenMessage<SignUpResponse> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_auth, 3);
 
 /**
+ * @generated from message updraft.v1alpha1.GetSignUpChallengeRequest
+ */
+export type GetSignUpChallengeRequest = Message<"updraft.v1alpha1.GetSignUpChallengeRequest"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetSignUpChallengeRequest.
+ * Use `create(GetSignUpChallengeRequestSchema)` to create a new message.
+ */
+export const GetSignUpChallengeRequestSchema: GenMessage<GetSignUpChallengeRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 4);
+
+/**
+ * @generated from message updraft.v1alpha1.GetSignUpChallengeResponse
+ */
+export type GetSignUpChallengeResponse = Message<"updraft.v1alpha1.GetSignUpChallengeResponse"> & {
+  /**
+   * Opaque, ASCII. Works for one SignUp and for a few minutes.
+   *
+   * @generated from field: string challenge = 1;
+   */
+  challenge: string;
+
+  /**
+   * The number of leading zero bits the hash needs, at most 24.
+   *
+   * @generated from field: int32 difficulty = 2;
+   */
+  difficulty: number;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetSignUpChallengeResponse.
+ * Use `create(GetSignUpChallengeResponseSchema)` to create a new message.
+ */
+export const GetSignUpChallengeResponseSchema: GenMessage<GetSignUpChallengeResponse> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 5);
+
+/**
+ * Solved when the SHA-256 of the UTF-8 text `<challenge>:<nonce>` starts with `difficulty` zero bits.
+ *
+ * @generated from message updraft.v1alpha1.ProofOfWork
+ */
+export type ProofOfWork = Message<"updraft.v1alpha1.ProofOfWork"> & {
+  /**
+   * @generated from field: string challenge = 1;
+   */
+  challenge: string;
+
+  /**
+   * Any ASCII text of at most 32 characters, for example a decimal counter.
+   *
+   * @generated from field: string nonce = 2;
+   */
+  nonce: string;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ProofOfWork.
+ * Use `create(ProofOfWorkSchema)` to create a new message.
+ */
+export const ProofOfWorkSchema: GenMessage<ProofOfWork> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_auth, 6);
+
+/**
  * @generated from message updraft.v1alpha1.SignOutRequest
  */
 export type SignOutRequest = Message<"updraft.v1alpha1.SignOutRequest"> & {
@@ -105,7 +181,7 @@ export type SignOutRequest = Message<"updraft.v1alpha1.SignOutRequest"> & {
  * Use `create(SignOutRequestSchema)` to create a new message.
  */
 export const SignOutRequestSchema: GenMessage<SignOutRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 4);
+  messageDesc(file_updraft_v1alpha1_auth, 7);
 
 /**
  * @generated from message updraft.v1alpha1.SignOutResponse
@@ -118,7 +194,7 @@ export type SignOutResponse = Message<"updraft.v1alpha1.SignOutResponse"> & {
  * Use `create(SignOutResponseSchema)` to create a new message.
  */
 export const SignOutResponseSchema: GenMessage<SignOutResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 5);
+  messageDesc(file_updraft_v1alpha1_auth, 8);
 
 /**
  * @generated from message updraft.v1alpha1.DiscoverSignInRequest
@@ -135,7 +211,7 @@ export type DiscoverSignInRequest = Message<"updraft.v1alpha1.DiscoverSignInRequ
  * Use `create(DiscoverSignInRequestSchema)` to create a new message.
  */
 export const DiscoverSignInRequestSchema: GenMessage<DiscoverSignInRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 6);
+  messageDesc(file_updraft_v1alpha1_auth, 9);
 
 /**
  * @generated from message updraft.v1alpha1.DiscoverSignInResponse
@@ -161,7 +237,7 @@ export type DiscoverSignInResponse = Message<"updraft.v1alpha1.DiscoverSignInRes
  * Use `create(DiscoverSignInResponseSchema)` to create a new message.
  */
 export const DiscoverSignInResponseSchema: GenMessage<DiscoverSignInResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 7);
+  messageDesc(file_updraft_v1alpha1_auth, 10);
 
 /**
  * The answer of a sign in. The server chooses the token lifetime. There is no refresh.
@@ -187,7 +263,7 @@ export type Session = Message<"updraft.v1alpha1.Session"> & {
  * Use `create(SessionSchema)` to create a new message.
  */
 export const SessionSchema: GenMessage<Session> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 8);
+  messageDesc(file_updraft_v1alpha1_auth, 11);
 
 /**
  * @generated from message updraft.v1alpha1.User
@@ -212,7 +288,7 @@ export type User = Message<"updraft.v1alpha1.User"> & {
  * Use `create(UserSchema)` to create a new message.
  */
 export const UserSchema: GenMessage<User> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_auth, 9);
+  messageDesc(file_updraft_v1alpha1_auth, 12);
 
 /**
  * Sign in and account creation. OAuth uses the HTTP routes named in meta.proto.
@@ -233,6 +309,7 @@ export const AuthService: GenService<{
   /**
    * No token needed. A taken email answers ALREADY_EXISTS. When AuthMethods.signup is false it answers
    * PERMISSION_DENIED.
+   * With AuthMethods.email_confirmation a taken email gets the same answer as a free one.
    *
    * @generated from rpc updraft.v1alpha1.AuthService.SignUp
    */
@@ -240,6 +317,16 @@ export const AuthService: GenService<{
     methodKind: "unary";
     input: typeof SignUpRequestSchema;
     output: typeof SignUpResponseSchema;
+  },
+  /**
+   * No token needed. AuthMethods.proof_of_work. Hands out a puzzle that SignUp wants solved.
+   *
+   * @generated from rpc updraft.v1alpha1.AuthService.GetSignUpChallenge
+   */
+  getSignUpChallenge: {
+    methodKind: "unary";
+    input: typeof GetSignUpChallengeRequestSchema;
+    output: typeof GetSignUpChallengeResponseSchema;
   },
   /**
    * Ends the session of the token when the server can. The client always drops the token itself. A server

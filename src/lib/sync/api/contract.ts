@@ -22,6 +22,7 @@ import {
   SyncService,
   type WatchChangesResponse
 } from '../gen/updraft/v1alpha1/sync_pb';
+import { solveProof } from '../proof';
 import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema } from './retry';
 
 export interface ContractEnv {
@@ -104,6 +105,8 @@ export function contractSuite(env: ContractEnv) {
   const clubsMade: string[] = [];
   let features: Feature[] = [];
   let signup = false;
+  let proofOfWork = false;
+  let emailConfirmation = false;
   let pushKey = '';
   let limits = { maxPage: 100, maxItemBytes: 0, maxTrackBytes: 0 };
   let n = 0;
@@ -177,12 +180,23 @@ export function contractSuite(env: ContractEnv) {
     return items.filter((i) => i.id.startsWith(prefix));
   }
 
-  /** A throwaway account, so a test may fill it up or delete it. Skips the test when the server has no sign up. */
+  /** A solved challenge, or none when the server asks for none. */
+  async function proof() {
+    if (!proofOfWork) return undefined;
+    const c = await unlimited(() => as(null).auth.getSignUpChallenge({}));
+    return solveProof(c.challenge, c.difficulty);
+  }
+
+  /**
+   * A throwaway account, so a test may fill it up or delete it. Skips the test when the server has no sign up or
+   * wants the email confirmed first.
+   */
   async function fresh(ctx: TestContext) {
-    if (!signup) ctx.skip();
+    if (!signup || emailConfirmation) ctx.skip();
 
     const email = `${prefix}-${++n}@example.invalid`;
-    const res = await unlimited(() => as(null).auth.signUp({ email, password: 'contract-pass-1' }));
+    const solved = await proof();
+    const res = await unlimited(() => as(null).auth.signUp({ email, password: 'contract-pass-1', proof: solved }));
     return { email, token: res.session?.token ?? '', name: res.session?.user?.name ?? '' };
   }
 
@@ -205,6 +219,8 @@ export function contractSuite(env: ContractEnv) {
     const caps = await as(null).meta.getCapabilities({});
     features = caps.features;
     signup = !!caps.auth?.signup;
+    proofOfWork = !!caps.auth?.proofOfWork;
+    emailConfirmation = !!caps.auth?.emailConfirmation;
     pushKey = caps.webPushPublicKey;
     limits = {
       maxPage: caps.limits?.maxPage || 100,
@@ -263,6 +279,52 @@ export function contractSuite(env: ContractEnv) {
         unlimited(() => as(null).auth.signIn({ email: `${prefix}@example.invalid`, password: 'wrong-password' })),
         Code.Unauthenticated
       );
+    });
+  });
+
+  describe('sign up', () => {
+    const signUp = (solved?: { challenge: string; nonce: string }) =>
+      unlimited(() =>
+        as(null).auth.signUp({ email: `${prefix}-up@example.invalid`, password: 'contract-pass-1', proof: solved })
+      );
+
+    it('answers UNIMPLEMENTED to a challenge without proof of work', async (ctx) => {
+      if (proofOfWork) ctx.skip();
+
+      await fails(
+        unlimited(() => as(null).auth.getSignUpChallenge({})),
+        Code.Unimplemented
+      );
+    });
+
+    it('refuses a missing, a wrong and a used proof', async (ctx) => {
+      if (!signup || !proofOfWork) ctx.skip();
+
+      const refused = async (solved?: { challenge: string; nonce: string }) => {
+        const e = await fails(signUp(solved), Code.InvalidArgument);
+        expect(e.findDetails(ErrorInfoSchema)[0]).toMatchObject({ reason: 'PROOF_OF_WORK', domain: 'updraft' });
+      };
+
+      await refused();
+      const solved = (await proof())!;
+      await refused({ ...solved, challenge: 'contract-unknown-challenge' });
+
+      await refused({ ...solved, nonce: 'x'.repeat(33) });
+
+      // A refused proof may use the challenge up, so this one is fresh.
+      const good = (await proof())!;
+      const res = await signUp(good);
+      if (res.session) await drop({ email: `${prefix}-up@example.invalid`, token: res.session.token });
+      await refused(good);
+    });
+
+    it('answers the same without a session for a new and a repeated email', async (ctx) => {
+      if (!signup || !emailConfirmation) ctx.skip();
+
+      const first = await signUp(await proof());
+      const second = await signUp(await proof());
+      expect(first.session).toBeUndefined();
+      expect(second).toEqual(first);
     });
   });
 

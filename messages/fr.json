@@ -654,6 +654,8 @@
   "sync_server": "Adresse du serveur",
   "sync_server_in_use": "Serveur : {url}",
   "sync_settings_note": "Les vols, trajectoires de caméra et routes se synchronisent. Les unités, la ligue XC, la référence d'altitude et les calques de carte aussi. Les dispositions, la langue et les clés restent sur chaque appareil.",
+  "sync_confirm_email": "Nous avons envoyé un lien à {email}. Ouvrez-le pour terminer la création de votre compte, puis connectez-vous ici. Pas de message ? Regardez dans les spams ou créez le compte à nouveau.",
+  "sync_forgot_password": "Mot de passe oublié ?",
   "sync_create_account": "Créer un compte",
   "sync_have_account": "Déjà un compte ? Se connecter",
   "sync_email": "E-mail",
