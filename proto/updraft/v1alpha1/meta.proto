@@ -60,6 +60,8 @@ enum Feature {
   FEATURE_WATCH = 10;
   // AuthService.DiscoverSignIn.
   FEATURE_SSO_DISCOVERY = 11;
+  // GliderService. Needs FEATURE_CLUBS.
+  FEATURE_GLIDER_DESIGN = 12;
 }
 
 message GetCapabilitiesRequest {}

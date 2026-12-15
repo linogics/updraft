@@ -26,6 +26,7 @@ import { AccountService } from './gen/updraft/v1alpha1/account_pb.js';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb.js';
 import { ClubService, Role } from './gen/updraft/v1alpha1/club_pb.js';
 import { FeedService } from './gen/updraft/v1alpha1/feed_pb.js';
+import { GliderService } from './gen/updraft/v1alpha1/glider_pb.js';
 import { LeagueService } from './gen/updraft/v1alpha1/league_pb.js';
 import { Feature, MetaService } from './gen/updraft/v1alpha1/meta_pb.js';
 import { Collection, type Fix, type Item, ItemSchema, SyncService } from './gen/updraft/v1alpha1/sync_pb.js';
@@ -554,6 +555,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
     });
 
     // Answers UNIMPLEMENTED for every RPC, as the spec asks of a feature the server does not offer.
+    // Optional, the kit answers UNIMPLEMENTED.
+    router.service(GliderService, {});
     router.service(LeagueService, {});
 
     router.service(AccountService, {

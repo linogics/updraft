@@ -280,6 +280,13 @@ export enum Feature {
    * @generated from enum value: FEATURE_SSO_DISCOVERY = 11;
    */
   SSO_DISCOVERY = 11,
+
+  /**
+   * GliderService. Needs FEATURE_CLUBS.
+   *
+   * @generated from enum value: FEATURE_GLIDER_DESIGN = 12;
+   */
+  GLIDER_DESIGN = 12,
 }
 
 /**
