@@ -21,8 +21,8 @@ import {
 } from './api/http';
 import { loadSyncConfig, parseSyncConfig, type SyncConfig, writeOverride } from './config';
 import { SyncEngine, type SyncOptions } from './engine.svelte';
-import { message } from './message';
 import { Feature } from './gen/updraft/v1alpha1/meta_pb';
+import { message } from './message';
 import { PrefsSync } from './prefs';
 import { localPrefs, watchPrefs } from './prefs.svelte';
 import { createRemote } from './remote';
