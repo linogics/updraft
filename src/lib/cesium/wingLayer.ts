@@ -1,7 +1,7 @@
+import { type WingColors, type WingKind, wingModelUri, type WingPattern } from '@linogics/updraft-glider/wingModel';
 import * as Cesium from 'cesium';
 
 import { wingPose } from '#lib/domain/wing';
-import { type WingColors, type WingKind, wingModelUri, type WingPattern } from '#lib/gliders/wingModel';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 
 export interface WingStyle {

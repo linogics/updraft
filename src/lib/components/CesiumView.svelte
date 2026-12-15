@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fallbackColors } from '@linogics/updraft-glider/wingModel';
   import * as Cesium from 'cesium';
   import { onMount, untrack } from 'svelte';
 
@@ -21,7 +22,6 @@
   import { viewAt } from '#lib/domain/cameraPath';
   import type { BasemapId, TerrainSource } from '#lib/domain/scene';
   import { gliders } from '#lib/gliders/gliders.svelte';
-  import { fallbackColors } from '#lib/gliders/wingModel';
   import { m } from '#lib/paraglide/messages';
   import { colorPrefs } from '#lib/state/colorPrefs.svelte';
   import { measure } from '#lib/state/measure.svelte';
