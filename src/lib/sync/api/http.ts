@@ -10,8 +10,8 @@ import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { type Comment, NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
-import type { SyncCollection } from '../types';
 import { solveProof } from '../proof';
+import type { SyncCollection } from '../types';
 import { ErrorInfoSchema, QuotaFailureSchema, retryDelayMs, RetryInfoSchema } from './retry';
 
 export type Collection = SyncCollection;
