@@ -7,11 +7,15 @@ import { ATLAS_HEIGHT, ATLAS_WIDTH, paintAtlas, type PaintContext } from './pain
 function recorder() {
   const rects: { fill: string; x: number; y: number; w: number; h: number }[] = [];
   const texts: { text: string; fill: string }[] = [];
+  const fills: string[] = [];
   const ctx = {
     fillStyle: '',
     font: '',
     textAlign: 'start',
     textBaseline: 'alphabetic',
+    fill() {
+      fills.push(this.fillStyle as string);
+    },
     fillRect(x: number, y: number, w: number, h: number) {
       rects.push({ fill: this.fillStyle as string, x, y, w, h });
     },
@@ -24,8 +28,11 @@ function recorder() {
     rotate() {},
     scale() {}
   } satisfies PaintContext;
-  return { ctx, rects, texts };
+  return { ctx, rects, texts, fills };
 }
+
+// Node has no Path2D, the painter only hands the path on.
+globalThis.Path2D ??= class {} as unknown as typeof Path2D;
 
 describe('paintAtlas', () => {
   it('fills the atlas with the detail color first and stays inside it', () => {
@@ -103,5 +110,15 @@ describe('textured wing', () => {
     expect(g.images[0].uri).toBe('data:image/png;base64,AAAA');
     expect(g.meshes[0].primitives[0].attributes).toEqual({ POSITION: 0, TEXCOORD_0: 1 });
     expect(g.accessors[0].count).toBe(mesh.positions.length / 3);
+  });
+
+  it('fills a decal, twice when mirrored, and skips an id it does not know', () => {
+    const decal = { type: 'decal', id: 'star', surface: 'bottom', u: 0.3, v: 0.5, scale: 1, rotation: 0, color: '#fff', mirror: true } as const;
+    const a = recorder();
+    paintAtlas(a.ctx, { ...DEFAULT_DESIGN, layers: [decal] });
+    expect(a.fills).toEqual(['#fff', '#fff']);
+    const b = recorder();
+    paintAtlas(b.ctx, { ...DEFAULT_DESIGN, layers: [{ ...decal, id: 'nope' }] });
+    expect(b.fills).toEqual([]);
   });
 });
