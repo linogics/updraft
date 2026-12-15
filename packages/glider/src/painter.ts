@@ -1,3 +1,4 @@
+import { DECALS } from './decals';
 import type { GliderDesign, Layer } from './design';
 import { ATLAS_WING_V, LOWER_SHADE_FACTOR, patternRole, WING_SPAN_CELLS, wingRows } from './wingModel';
 
@@ -8,6 +9,7 @@ export interface PaintContext {
   textAlign: CanvasTextAlign;
   textBaseline: CanvasTextBaseline;
   fillRect(x: number, y: number, w: number, h: number): void;
+  fill(path: Path2D): void;
   fillText(text: string, x: number, y: number): void;
   save(): void;
   restore(): void;
@@ -31,8 +33,8 @@ const shade = (hex: string, k: number) =>
   `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).join(',')})`;
 
 function paintLayer(ctx: PaintContext, layer: Layer) {
-  // A decal needs its path from the editor library, an unknown id is skipped.
-  if (layer.type !== 'text') return;
+  // An id that this version does not know is skipped.
+  if (layer.type === 'decal' && !DECALS[layer.id]) return;
   const half = ATLAS_WIDTH / 2;
   const wingH = ATLAS_HEIGHT * ATLAS_WING_V;
   const draw = (mirror: boolean) => {
@@ -42,10 +44,15 @@ function paintLayer(ctx: PaintContext, layer: Layer) {
     ctx.rotate(((mirror ? -layer.rotation : layer.rotation) * Math.PI) / 180);
     ctx.scale(mirror ? -layer.scale : layer.scale, layer.scale);
     ctx.fillStyle = layer.color;
-    ctx.font = `64px ${FONT_FAMILY[layer.font]}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(layer.text, 0, 0);
+    if (layer.type === 'decal') {
+      ctx.fill(new Path2D(DECALS[layer.id]));
+    } else {
+      ctx.font = `64px ${FONT_FAMILY[layer.font]}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(layer.text, 0, 0);
+    }
+
     ctx.restore();
   };
 
