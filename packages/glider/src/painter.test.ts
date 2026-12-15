@@ -113,7 +113,17 @@ describe('textured wing', () => {
   });
 
   it('fills a decal, twice when mirrored, and skips an id it does not know', () => {
-    const decal = { type: 'decal', id: 'star', surface: 'bottom', u: 0.3, v: 0.5, scale: 1, rotation: 0, color: '#fff', mirror: true } as const;
+    const decal = {
+      type: 'decal',
+      id: 'star',
+      surface: 'bottom',
+      u: 0.3,
+      v: 0.5,
+      scale: 1,
+      rotation: 0,
+      color: '#fff',
+      mirror: true
+    } as const;
     const a = recorder();
     paintAtlas(a.ctx, { ...DEFAULT_DESIGN, layers: [decal] });
     expect(a.fills).toEqual(['#fff', '#fff']);
