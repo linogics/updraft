@@ -94,6 +94,19 @@ describe('MapLayers', () => {
   });
 });
 
+describe('claimClicks', () => {
+  it('holds the clicks until every claim is given back', () => {
+    const state = new MapLayers();
+    const a = state.claimClicks();
+    const b = state.claimClicks();
+    a();
+    a();
+    expect(state.claimed).toBe(true);
+    b();
+    expect(state.claimed).toBe(false);
+  });
+});
+
 describe('scopeMap', () => {
   it('prefixes ids with the plugin and removes its layers on dispose', () => {
     const state = new MapLayers();

@@ -14,6 +14,8 @@ export class PlanState {
   drag = $state.raw<TaskPoint[] | null>(null);
   task = $state.raw<TaskMeta>(DEFAULT_TASK);
   selected = $state<number | null>(null);
+  /** Counts the selections, so selecting the same point again is seen. */
+  picks = $state(0);
   /** km/h */
   speed = $state(DEFAULT_SPEED);
   score = $state<XcScore | null>(null);

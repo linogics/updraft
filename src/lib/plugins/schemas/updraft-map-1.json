@@ -30,6 +30,14 @@
         "x-kind": "void"
       }
     },
+    "claimClicks": {
+      "description": "Takes over map clicks, for example for a pick mode. While a claim is held, a click adds no route point and moves no other planner state. `click` still fires. Returns a function that gives the clicks back. Inside a plugin the claim also ends when the plugin unmounts.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "x-kind": "function"
+      }
+    },
     "removeLayer": {
       "description": "Removes the layer `id`. An unknown id does nothing.",
       "access": "read",
@@ -197,7 +205,7 @@
       "description": "The map moved, zoomed or changed size. Positions from `project` changed."
     },
     "click": {
-      "description": "The user clicked the map. Read the place with `lastClick`. The planner also handles the click as usual."
+      "description": "The user clicked the map. Read the place with `lastClick`. The planner also handles the click as usual, unless a plugin holds `claimClicks`."
     },
     "move": {
       "description": "The pointer moved over the map or left it. Read the place with `pointer`."

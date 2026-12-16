@@ -801,7 +801,7 @@ export type PlanEvent =
   | 'route'
   /** The route of `draft()` changed: during a point drag, on the drop and whenever `route` fires. */
   | 'draft'
-  /** The user selected another route point on the map, or none. */
+  /** The user selected a route point on the map, also the same one again, or none. */
   | 'select'
   /** The planned speed changed. */
   | 'speed'
@@ -864,7 +864,7 @@ export interface PlanService {
 export type MapEvent =
   /** The map moved, zoomed or changed size. Positions from `project` changed. */
   | 'view'
-  /** The user clicked the map. Read the place with `lastClick`. The planner also handles the click as usual. */
+  /** The user clicked the map. Read the place with `lastClick`. The planner also handles the click as usual, unless a plugin holds `claimClicks`. */
   | 'click'
   /** The pointer moved over the map or left it. Read the place with `pointer`. */
   | 'move';
@@ -932,6 +932,12 @@ export interface MapService {
    * plugin already has 50 layers. Layers set before the map loads appear when it is ready.
    */
   setLayer(id: string, data: MapData, style?: MapLayerStyle): void;
+  /**
+   * Takes over map clicks, for example for a pick mode. While a claim is held, a click adds no route point and
+   * moves no other planner state. `click` still fires. Returns a function that gives the clicks back. Inside a
+   * plugin the claim also ends when the plugin unmounts.
+   */
+  claimClicks(): () => void;
   /** Removes the layer `id`. An unknown id does nothing. */
   removeLayer(id: string): void;
   /** Pixel position on the map of a place. `x` and `y` count from the top left corner of the map. Null until the map loads. */

@@ -104,8 +104,24 @@ export class MapLayers {
   view = $state(0);
   click = $state<LatLon | null>(null);
   pointer = $state<LatLon | null>(null);
+  private claims = $state(0);
   private map: MapLibreMap | undefined;
   private before = '';
+
+  /** True while a plugin holds the map clicks. */
+  get claimed() {
+    return this.claims > 0;
+  }
+
+  claimClicks() {
+    let held = true;
+    this.claims++;
+    return () => {
+      if (!held) return;
+      held = false;
+      this.claims--;
+    };
+  }
 
   attach(map: MapLibreMap, before: string) {
     this.map = map;
@@ -204,6 +220,7 @@ export function scopeMap(map: MapService, owner: string, keep: (stop: () => void
           );
         }
       },
+      claimClicks: { value: () => keep(map.claimClicks()) },
       removeLayer: {
         value(id: string) {
           const stop = stops.get(id);
@@ -227,6 +244,7 @@ export function provideMapService(state: MapLayers) {
           move: () => void state.pointer
         }),
         setLayer: (id, data, style) => state.setLayer(id, data, style),
+        claimClicks: () => state.claimClicks(),
         removeLayer: (id) => state.removeLayer(id),
         project: (at) => state.project(at),
         unproject: (at) => state.unproject(at),

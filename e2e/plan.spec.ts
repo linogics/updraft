@@ -514,6 +514,18 @@ test('the route profile draws the terrain and checks each leg against the glide'
 
   await panel.getByRole('img', { name: /Side view of the route/ }).click();
   await expect(panel).toContainText('No airspace over this point.');
+
+  // Pick mode: a click on a leg of the map picks the slice there and adds no point.
+  await page.reload();
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Leg 2' })).toBeVisible();
+  await expect(panel).not.toContainText('No airspace over this point.');
+  const pick = panel.getByRole('button', { name: 'Pick on map' });
+  await pick.click();
+  await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  const middle = (await page.getByRole('button', { name: 'Insert point before point 2' }).boundingBox())!;
+  await page.mouse.click(middle.x + middle.width / 2, middle.y + middle.height / 2);
+  await expect(panel).toContainText('No airspace over this point.');
+  await expect(page.locator('button.pt')).toHaveCount(3);
 });
 
 /** An Open-Meteo answer of 7 calm days with a windy third day. */

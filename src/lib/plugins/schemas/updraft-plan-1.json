@@ -180,7 +180,7 @@
       "description": "The route of `draft()` changed: during a point drag, on the drop and whenever `route` fires."
     },
     "select": {
-      "description": "The user selected another route point on the map, or none."
+      "description": "The user selected a route point on the map, also the same one again, or none."
     },
     "speed": {
       "description": "The planned speed changed."

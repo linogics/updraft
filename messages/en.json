@@ -1157,6 +1157,7 @@
   "profile_slice_title": "Airspace at this point",
   "profile_slice_hint": "Click the profile to see the airspace layers at that point.",
   "profile_no_airspace": "No airspace over this point.",
+  "profile_pick": "Pick on map",
   "profile_point": "Point on the route",
   "forecast_title": "Forecast",
   "forecast_place": "Place",

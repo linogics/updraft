@@ -113,9 +113,10 @@
   let startMarker: maplibregl.Marker | undefined;
 
   function marker(el: HTMLElement, p: LatLon, draggable: boolean) {
-    // While measuring, clicks go through to the map and the route cannot change by mistake.
-    if (measure.active) el.style.pointerEvents = 'none';
-    const mk = new maplibregl.Marker({ element: el, draggable: draggable && !measure.active })
+    // While measuring or picking, clicks go through to the map and the route cannot change by mistake.
+    const locked = measure.active || layers.claimed;
+    if (locked) el.style.pointerEvents = 'none';
+    const mk = new maplibregl.Marker({ element: el, draggable: draggable && !locked })
       .setLngLat([p.lon, p.lat])
       .addTo(map!);
     markers.push(mk);
@@ -259,7 +260,8 @@
       ready = true;
     });
     m.on('click', (e) => {
-      if (measure.active) return;
+      // An armed glide start is the newer intent, so it wins over a plugin that holds the clicks.
+      if (measure.active || (layers.claimed && !armed)) return;
       onselect(null);
       if (armed) return onstart({ lat: e.lngLat.lat, lon: e.lngLat.lng });
       onadd({ lat: e.lngLat.lat, lon: e.lngLat.lng });
@@ -280,6 +282,7 @@
     void (map.getSource('rings') as GeoJSONSource).setData(rings(points));
     void selected;
     void measure.active;
+    void layers.claimed;
     rebuild();
   });
 
@@ -290,7 +293,7 @@
 
   $effect(() => {
     if (!ready || !map) return;
-    map.getCanvas().style.cursor = armed ? 'crosshair' : '';
+    map.getCanvas().style.cursor = armed || layers.claimed ? 'crosshair' : '';
   });
 
   $effect(() => {
