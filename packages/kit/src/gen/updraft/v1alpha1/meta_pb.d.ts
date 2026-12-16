@@ -73,6 +73,14 @@ export declare type GetCapabilitiesResponse = Message<"updraft.v1alpha1.GetCapab
    * @generated from field: string web_push_public_key = 4;
    */
   webPushPublicKey: string;
+
+  /**
+   * The address of the web site of the server, without a trailing slash. Pilots create their account at
+   * {web_url}/signup. Empty when the server has no such site.
+   *
+   * @generated from field: string web_url = 5;
+   */
+  webUrl: string;
 };
 
 /**

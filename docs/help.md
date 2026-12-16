@@ -270,7 +270,7 @@ Sync keeps your logbook the same on several devices. It needs a server that you 
 
 1. Open the logbook and find the **Sync** section above Backup.
 2. Enter the server address and click **Connect**. Use `https`. Plain `http` works only for `localhost`. If the site that you use already has a server set up, the app fills in the address.
-3. Sign in with your email or username and password. Or use one of the providers that the server offers. If the server allows it, click **Create account** to sign up from the app.
+3. Sign in with your email or username and password. Or use one of the providers that the server offers. If the server has a web site, click **Create account** to sign up there.
 4. The status line shows the last sync. With a server, every change goes to the server first. The app checks the server for new changes when it starts, when you return to the tab and when the network comes back. Click **Sync now** to check at once.
 
 With a server, the server holds the main copy. Your browser keeps a copy for reading. If the server cannot be reached, the logbook is read-only. A banner tells you. Import, add, edit, delete, restore and plan saving are off until the server is back. If another device changed an item first, the app loads the new version and shows a message. Make your change again.
