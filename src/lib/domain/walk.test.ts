@@ -70,6 +70,11 @@ describe('keepWalk', () => {
     expect(keepWalk([a, b, c, x], prev)).toEqual([a, walked(b), c, x]);
   });
 
+  it('finds a leg again after the URL rounded its points', () => {
+    const fine = { lat: 1.000004, lon: 2.000004 };
+    expect(keepWalk([a, { lat: 1, lon: 2 }], [a, walked(fine)])).toStrictEqual([a, walked({ lat: 1, lon: 2 })]);
+  });
+
   it('does not walk a new leg and obeys false', () => {
     expect(keepWalk([x, b, c], prev)).toStrictEqual([x, b, c]);
     expect(keepWalk([a, { ...b, walk: false }], prev)).toStrictEqual([a, b]);

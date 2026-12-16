@@ -76,7 +76,9 @@ export function removePoint(points: readonly TaskPoint[], i: number): TaskPoint[
  * no flag gets lost on an unchanged leg and a new leg is flown. `false` makes a leg flown.
  */
 export function keepWalk(next: readonly TaskPoint[], prev: readonly TaskPoint[]): TaskPoint[] {
-  const key = (from: TaskPoint, to: TaskPoint) => `${from.lat},${from.lon},${to.lat},${to.lon}`;
+  // Rounded like the share URL, so a route read from it still matches.
+  const at = (p: TaskPoint) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+  const key = (from: TaskPoint, to: TaskPoint) => `${at(from)},${at(to)}`;
   const walked = new Set(prev.slice(1).flatMap((p, i) => (p.walk ? [key(prev[i], p)] : [])));
   return next.map((p, i) => withWalk(p, i > 0 && (p.walk ?? walked.has(key(next[i - 1], p)))));
 }

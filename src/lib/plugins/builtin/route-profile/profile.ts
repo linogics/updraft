@@ -282,8 +282,9 @@ export function checkLegs(
 
   for (const leg of out) {
     if (leg.status === 'walk') continue;
-    // A launch that never gets the margin still arrives low.
-    if (leg.through.length || leg.arrival < margin) leg.status = 'low';
+    // A launch that never gets the margin still arrives low. A zero length leg has no arrival of its own.
+    const short = Number.isFinite(leg.arrival) && leg.arrival < margin;
+    if (leg.through.length || short) leg.status = 'low';
     else if (leg.status === 'ok' && leg.arrival < 2 * margin) leg.status = 'close';
   }
 

@@ -656,6 +656,13 @@ test('a walk leg shows its walking time, is no glide and stays with the saved pl
   await page.reload();
   await expect(leg).toContainText('5 h 03 min');
 
+  // An unsaved change elsewhere keeps the walk leg over a reload.
+  await page.getByRole('button', { name: 'Point 3', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove selected point' }).click();
+  await page.reload();
+  await expect(leg).toContainText('5 h 03 min');
+  await page.goto(page.url().replace(/r=[^&]*/, 'r=' + encodeURIComponent('47,8~47,8.2~47.2,8.1')));
+
   // Without terrain there is a message and no time.
   await page.unroute(/elevation-tiles-prod/);
   await page.route(/elevation-tiles-prod/, (route) => route.abort());

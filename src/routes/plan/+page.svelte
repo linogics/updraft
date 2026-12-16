@@ -29,7 +29,7 @@
   } from '#lib/domain/route';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import type { TaskPoint } from '#lib/domain/task';
-  import { type Climb, climbOf, insertPoint, removePoint, walkSeconds, withWalk } from '#lib/domain/walk';
+  import { type Climb, climbOf, insertPoint, keepWalk, removePoint, walkSeconds, withWalk } from '#lib/domain/walk';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { computeReach } from '#lib/map/reach';
   import { groundProfile } from '#lib/map/terrainService';
@@ -131,8 +131,10 @@
     }
 
     // A route in the URL wins over the saved one, so unsaved edits survive a reload and stay dirty. The URL has no
-    // walk legs, so a URL with the saved route keeps the saved points.
-    if (q.has('r') && !(saved && q.get('r') === encodeRoute(saved.points))) plan.points = decodeRoute(q.get('r'));
+    // walk legs, so unchanged legs take them from the saved plan and an unchanged route keeps the saved points.
+    if (q.has('r') && !(saved && q.get('r') === encodeRoute(saved.points))) {
+      plan.points = keepWalk(decodeRoute(q.get('r')), saved?.points ?? []);
+    }
     if (q.has('t')) plan.task = decodeTask(q.get('t'));
     const v = Number(q.get('v'));
     if (v > 0) plan.speed = v;
