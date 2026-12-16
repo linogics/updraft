@@ -44,6 +44,7 @@
     vBestGlide: string | number | null;
     bestGlide: string | number | null;
     vTop: string | number | null;
+    vStall: string | number | null;
     createdAt: number;
   }
 
@@ -73,6 +74,7 @@
       vBestGlide: p ? show(p.vBestGlide, (v) => toSpeed(v, u.speed)) : '',
       bestGlide: p ? String(Math.round(p.bestGlide * 10) / 10) : '',
       vTop: p ? show(p.vTop, (v) => toSpeed(v, u.speed)) : '',
+      vStall: p?.vStall ? show(p.vStall, (v) => toSpeed(v, u.speed)) : '',
       createdAt: g?.createdAt ?? Date.now()
     };
   }
@@ -81,13 +83,15 @@
   function polarOf(d: Draft): Polar | null | undefined {
     // bind:value on a number input stores a number, or null when empty.
     const fields = [d.vMinSink, d.minSink, d.vBestGlide, d.bestGlide, d.vTop].map((f) => (f == null ? '' : String(f)));
-    if (fields.every((f) => f.trim() === '')) return null;
+    const stall = d.vStall == null ? '' : String(d.vStall).trim();
+    if (!stall && fields.every((f) => f.trim() === '')) return null;
     const polar = {
       vMinSink: fromSpeed(Number(d.vMinSink), u.speed),
       minSink: fromVario(Number(d.minSink), u.vario),
       vBestGlide: fromSpeed(Number(d.vBestGlide), u.speed),
       bestGlide: Number(d.bestGlide),
-      vTop: fromSpeed(Number(d.vTop), u.speed)
+      vTop: fromSpeed(Number(d.vTop), u.speed),
+      ...(stall && { vStall: fromSpeed(Number(stall), u.speed) })
     };
     return fields.some((f) => f.trim() === '') || !validPolar(polar) ? undefined : polar;
   }
@@ -170,7 +174,8 @@
   function path(p: Polar): string {
     const pts = polarCurve(p);
     const maxSink = Math.max(...pts.map((q) => q.sink)) * 1.1;
-    const x = (v: number) => ((v - p.vMinSink * 0.9) / (p.vTop - p.vMinSink * 0.9)) * W;
+    const left = pts[0].v * 0.9;
+    const x = (v: number) => ((v - left) / (p.vTop - left)) * W;
     const y = (s: number) => (s / maxSink) * H;
     return pts.map((q, i) => `${i ? 'L' : 'M'}${x(q.v).toFixed(1)} ${y(q.sink).toFixed(1)}`).join('');
   }
@@ -262,6 +267,10 @@
           <label>
             {m.gliders_v_top({ unit: UNIT_LABELS.speed[u.speed] })}
             <input type="number" min="0" step="any" bind:value={draft.vTop} />
+          </label>
+          <label>
+            {m.gliders_v_stall({ unit: UNIT_LABELS.speed[u.speed] })}
+            <input type="number" min="0" step="any" bind:value={draft.vStall} />
           </label>
         </div>
         <button type="button" onclick={fill} disabled={!draft.name.trim()}>{m.gliders_fill()}</button>
