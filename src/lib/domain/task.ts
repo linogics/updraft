@@ -22,6 +22,8 @@ export interface TaskPoint extends LatLon {
   /** Cylinder radius in metres. */
   radius?: number;
   type?: TurnpointType;
+  /** The leg that ends at this point is walked. Absent means flown. */
+  walk?: boolean;
 }
 
 /** Task settings. Times are UTC as `HH:MM:SS`. */
@@ -51,7 +53,7 @@ export const hasDuplicateTypes = (points: TaskPoint[]): boolean =>
 /** Checks a stored point. Returns a clean copy, or null when any field is invalid. Absent optional fields stay absent. */
 export function parseTaskPoint(raw: unknown): TaskPoint | null {
   if (!isObj(raw)) return null;
-  const { lat, lon, name, radius, type } = raw;
+  const { lat, lon, name, radius, type, walk } = raw;
   if (typeof lat !== 'number' || typeof lon !== 'number' || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) {
     return null;
   }
@@ -70,6 +72,11 @@ export function parseTaskPoint(raw: unknown): TaskPoint | null {
   if (type !== undefined) {
     if (!TURNPOINT_TYPES.includes(type as TurnpointType)) return null;
     p.type = type as TurnpointType;
+  }
+
+  if (walk !== undefined) {
+    if (typeof walk !== 'boolean') return null;
+    if (walk) p.walk = true;
   }
 
   return p;
