@@ -254,6 +254,9 @@
   $effect(() => {
     void syncClient.designsRev;
     void syncClient.hasGliderDesign;
+    // Offline only the session shows that there may be cached designs.
+    void syncClient.userId;
+    void syncClient.capabilities;
     void untrack(() => designs.refresh());
   });
 
