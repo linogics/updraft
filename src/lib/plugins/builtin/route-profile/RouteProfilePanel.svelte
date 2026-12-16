@@ -189,9 +189,10 @@
     void inputs;
     return points.slice(1).map((p, i) => glide.ratio(bearing(points[i], p)));
   });
-  const line = $derived(route && inputs ? glideLine(route.samples, inputs.altitude, ratios) : []);
+  const walk = $derived(points.slice(1).map((p) => !!p.walk));
+  const line = $derived(route && inputs ? glideLine(route.samples, inputs.altitude, ratios, walk) : []);
   const checks = $derived(
-    route && inputs ? checkLegs(route.samples, line, points.length - 1, inputs.margin, spaces, height) : []
+    route && inputs ? checkLegs(route.samples, line, points.length - 1, inputs.margin, spaces, height, walk) : []
   );
 
   const W = 320;
@@ -254,14 +255,17 @@
     return runs;
   });
 
-  const glideShape = $derived(
-    view && route
-      ? path(
-          route.samples.filter((_, i) => Number.isFinite(line[i])).map((s) => view.x(s.distance)),
-          line.filter((h) => Number.isFinite(h)).map((h) => view.y(h))
-        )
-      : ''
-  );
+  /** The glide as separate runs, broken at walk legs. */
+  const glideRuns = $derived.by(() => {
+    if (!view || !route) return [];
+    const runs: string[][] = [[]];
+    route.samples.forEach((s, i) => {
+      if (walk[s.leg]) runs.push([]);
+      else if (Number.isFinite(line[i]))
+        runs.at(-1)!.push(`${view.x(s.distance).toFixed(1)},${view.y(line[i]).toFixed(1)}`);
+    });
+    return runs.filter((r) => r.length > 1).map((r) => r.join(' '));
+  });
 
   const sampleAt = (e: MouseEvent): number | null => {
     if (!route || !view) return null;
@@ -285,7 +289,12 @@
     return s ? slice(s, s.height, spaces, height) : [];
   });
 
-  const STATUS = { ok: () => m.profile_ok(), close: () => m.profile_close(), low: () => m.profile_low() } as const;
+  const STATUS = {
+    ok: () => m.profile_ok(),
+    close: () => m.profile_close(),
+    low: () => m.profile_low(),
+    walk: () => m.profile_walk()
+  } as const;
 </script>
 
 <div class="grid">
@@ -315,7 +324,9 @@
       {#each legalRuns as r, i (i)}
         <polyline points={r} class="legal" />
       {/each}
-      <polyline points={glideShape} class="glide" />
+      {#each glideRuns as r, i (i)}
+        <polyline points={r} class="glide" />
+      {/each}
       {#if hover !== null && route.samples[hover]}
         <line
           x1={view.x(route.samples[hover].distance)}
@@ -356,11 +367,13 @@
       {#each checks as c, i (i)}
         <li class={c.status}>
           <strong>{m.profile_leg({ n: i + 1 })}</strong>
-          <span>
-            {Number.isFinite(c.arrival)
-              ? m.profile_arrival({ height: formatAlt(c.arrival, units) })
-              : m.profile_unflyable()}
-          </span>
+          {#if c.status !== 'walk'}
+            <span>
+              {Number.isFinite(c.arrival)
+                ? m.profile_arrival({ height: formatAlt(c.arrival, units) })
+                : m.profile_unflyable()}
+            </span>
+          {/if}
           <span class="status">{STATUS[c.status]()}</span>
           {#if c.through.length}
             <span class="warn">{m.profile_through({ names: c.through.join(', ') })}</span>
@@ -472,6 +485,10 @@
   }
   .legs li.close {
     border-color: var(--warning, #f5a524);
+  }
+  .legs li.walk {
+    border-color: var(--muted);
+    border-left-style: dashed;
   }
   .legs li.low {
     border-color: var(--danger, #e5484d);

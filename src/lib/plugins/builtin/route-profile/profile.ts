@@ -183,22 +183,30 @@ export function maxLegal(samples: readonly RouteSample[], boxes: readonly Box[])
 }
 
 /**
- * Glide height at each sample, starting at `start` m MSL and sinking by distance over the ratio of the leg.
- * A leg with ratio 0 cannot be flown: the line drops out of sight there.
+ * Height of the glide at each sample, NaN on walk legs. After a walk the pilot launches again, so the glide starts at
+ * the ground where the walk ends. `walk` holds one flag per leg.
  */
-export function glideLine(samples: readonly RouteSample[], start: number, ratios: readonly number[]): number[] {
+export function glideLine(
+  samples: readonly RouteSample[],
+  start: number,
+  ratios: readonly number[],
+  walk: readonly boolean[] = []
+): number[] {
   let h = start;
   return samples.map((s, i) => {
+    if (walk[s.leg]) return NaN;
     if (i > 0) {
+      const from = samples[i - 1];
+      if (walk[from.leg]) h = from.height;
       const r = ratios[s.leg];
-      h = r > 0 ? h - (s.distance - samples[i - 1].distance) / r : -Infinity;
+      h = r > 0 ? h - (s.distance - from.distance) / r : -Infinity;
     }
 
     return h;
   });
 }
 
-export type LegStatus = 'ok' | 'close' | 'low';
+export type LegStatus = 'ok' | 'close' | 'low' | 'walk';
 
 export interface LegCheck {
   /** Height above the ground at the end of the leg in m. */
@@ -220,6 +228,8 @@ export interface Closeness {
 /**
  * Checks each leg: arrival height over the ground, and airspaces the glide enters or comes close to. A leg is low
  * when the glide goes below the ground plus margin or into an airspace, close when it arrives within twice the margin.
+ * A walk leg is not checked. After a walk the glide starts on the ground, so until it first has the margin only the
+ * ground itself counts.
  */
 export function checkLegs(
   samples: readonly RouteSample[],
@@ -228,6 +238,7 @@ export function checkLegs(
   margin: number,
   airspaces: readonly Airspace[],
   height: Height,
+  walk: readonly boolean[] = [],
   near: Closeness = { horizontal: 500, vertical: 100 }
 ): LegCheck[] {
   const out: LegCheck[] = Array.from({ length: legs }, () => ({
@@ -237,11 +248,19 @@ export function checkLegs(
     near: []
   }));
 
+  let launching = false;
   for (const [i, s] of samples.entries()) {
     const leg = out[s.leg];
+    if (walk[s.leg]) {
+      leg.status = 'walk';
+      launching = true;
+      continue;
+    }
+
     const agl = line[i] - s.height;
     leg.arrival = agl;
-    if (i > 0 && agl < margin) leg.status = 'low';
+    if (agl >= margin) launching = false;
+    if (i > 0 && agl < (launching ? 0 : margin)) leg.status = 'low';
 
     for (const a of airspaces) {
       // Far from the airspace box, it can be neither entered nor close.
@@ -260,7 +279,9 @@ export function checkLegs(
   }
 
   for (const leg of out) {
-    if (leg.through.length) leg.status = 'low';
+    if (leg.status === 'walk') continue;
+    // A launch that never gets the margin still arrives low.
+    if (leg.through.length || leg.arrival < margin) leg.status = 'low';
     else if (leg.status === 'ok' && leg.arrival < 2 * margin) leg.status = 'close';
   }
 
