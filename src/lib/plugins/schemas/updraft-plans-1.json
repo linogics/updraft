@@ -65,7 +65,7 @@
       }
     },
     "create": {
-      "description": "Stores a new plan and resolves to its id. It does not open the plan. The league, glide inputs and reach start point come from the planner now. It rejects when `input` is not an object, `points` is not an array or has more than 100 points, a point lacks a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180], `name` is not a string or has more than 200 characters, `speed` is not a finite number more than 0, `note` is not a string, or `date` is not an empty string or `YYYY-MM-DD`.",
+      "description": "Stores a new plan and resolves to its id. It does not open the plan. The league, glide inputs and reach start point come from the planner now. It rejects when `input` is not an object, `points` is not an array or has more than 100 points, a point lacks a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180], a `walk` is not a boolean, `name` is not a string or has more than 200 characters, `speed` is not a finite number more than 0, `note` is not a string, or `date` is not an empty string or `YYYY-MM-DD`.",
       "access": "write",
       "params": [
         {
@@ -178,19 +178,7 @@
         "points": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "lat": {
-                "type": "number"
-              },
-              "lon": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "lat",
-              "lon"
-            ]
+            "$ref": "#/$defs/RoutePoint"
           },
           "description": "The route."
         },
@@ -288,6 +276,28 @@
         "updatedAt"
       ]
     },
+    "RoutePoint": {
+      "description": "A point of a planned route.",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "description": "Latitude in degrees, -90 to 90."
+        },
+        "lon": {
+          "type": "number",
+          "description": "Longitude in degrees, -180 to 180."
+        },
+        "walk": {
+          "type": "boolean",
+          "description": "True when the leg that ends at this point is walked. Absent on a flown leg. The first point never has it. When\nyou pass a route in, a point without `walk` keeps the flag of a leg with the same start and end, and a new leg\nis flown. Pass `false` to make a leg flown."
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ]
+    },
     "PlanInput": {
       "description": "The values of a new or changed saved plan.",
       "type": "object",
@@ -299,19 +309,7 @@
         "points": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "lat": {
-                "type": "number"
-              },
-              "lon": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "lat",
-              "lon"
-            ]
+            "$ref": "#/$defs/RoutePoint"
           },
           "description": "The route, at most 100 points. Each point needs a finite `lat` in [-90, 90] and a finite `lon` in [-180, 180]."
         },

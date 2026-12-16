@@ -1,7 +1,8 @@
 import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
 
 import { MAX_ROUTE_POINTS } from '#lib/domain/route';
-import { DEFAULT_TASK } from '#lib/domain/task';
+import { DEFAULT_TASK, type TaskPoint } from '#lib/domain/task';
+import { keepWalk, readWalk, withWalk } from '#lib/domain/walk';
 import type { PlanInput, PlansEvent, PlansService, SavedPlanInfo } from '#lib/plugins/api';
 import { plansSchema } from '#lib/plugins/coreSchemas';
 import { eventsOf } from '#lib/plugins/events.svelte';
@@ -22,11 +23,13 @@ const MAX_NAME = 200;
 
 const point = (p: LatLon) => Object.freeze({ lat: p.lat, lon: p.lon });
 
+const routePoint = (p: TaskPoint) => Object.freeze(withWalk({ lat: p.lat, lon: p.lon }, p.walk));
+
 function info(p: SavedPlan): SavedPlanInfo {
   return Object.freeze({
     id: p.id,
     name: p.name,
-    points: Object.freeze(p.points.map(point)),
+    points: Object.freeze(p.points.map(routePoint)),
     speed: p.speed,
     league: p.league,
     glide: Object.freeze({ ...p.glide }),
@@ -39,7 +42,7 @@ function info(p: SavedPlan): SavedPlanInfo {
 }
 
 /** Checks the fields that are present. Returns clean copies, or throws a plain error. */
-function check(input: unknown): Partial<Omit<PlanInput, 'points'>> & { points?: LatLon[] } {
+function check(input: unknown): Partial<Omit<PlanInput, 'points'>> & { points?: TaskPoint[] } {
   if (typeof input !== 'object' || input === null) throw new Error('The input must be an object.');
 
   const { name, points, speed, note, date } = input as Record<string, unknown>;
@@ -57,8 +60,8 @@ function check(input: unknown): Partial<Omit<PlanInput, 'points'>> & { points?: 
     if (!Array.isArray(points)) throw new Error('Route must be an array of points.');
     if (points.length > MAX_ROUTE_POINTS) throw new Error(`Route has more than ${MAX_ROUTE_POINTS} points.`);
 
-    out.points = points.map((p: unknown, i): LatLon => {
-      const { lat, lon } = (typeof p === 'object' && p !== null ? p : {}) as Record<string, unknown>;
+    out.points = points.map((p: unknown, i): TaskPoint => {
+      const { lat, lon, walk } = (typeof p === 'object' && p !== null ? p : {}) as Record<string, unknown>;
       if (typeof lat !== 'number' || !(lat >= -90 && lat <= 90)) {
         throw new Error(`Point ${i} needs a finite lat between -90 and 90.`);
       }
@@ -67,7 +70,7 @@ function check(input: unknown): Partial<Omit<PlanInput, 'points'>> & { points?: 
         throw new Error(`Point ${i} needs a finite lon between -180 and 180.`);
       }
 
-      return { lat, lon };
+      return { lat, lon, ...readWalk(walk, i) };
     });
   }
 
@@ -96,7 +99,7 @@ function check(input: unknown): Partial<Omit<PlanInput, 'points'>> & { points?: 
 }
 
 /** Provides `updraft/plans@1` for as long as the planner is open. Returns the unregister function. */
-export function providePlansService(plan: PlanState, { commit }: { commit: (next: LatLon[]) => void }) {
+export function providePlansService(plan: PlanState, { commit }: { commit: (next: TaskPoint[]) => void }) {
   const find = async (id: string) => {
     const saved = await flightRepository.getPlan(id);
     if (!saved) throw new Error(`Unknown plan "${id}".`);
@@ -131,7 +134,7 @@ export function providePlansService(plan: PlanState, { commit }: { commit: (next
           await flightRepository.savePlan({
             id,
             name: v.name || defaultPlanName(),
-            points: v.points,
+            points: keepWalk(v.points, []),
             task: DEFAULT_TASK,
             speed: v.speed ?? plan.speed,
             league: xcPrefs.league,
@@ -150,12 +153,13 @@ export function providePlansService(plan: PlanState, { commit }: { commit: (next
         async update(id, patch) {
           const v = check(patch);
           const saved = await find(id);
-          const next: SavedPlan = { ...saved, ...v, updatedAt: Date.now() };
+          const points = v.points ? keepWalk(v.points, saved.points) : saved.points;
+          const next: SavedPlan = { ...saved, ...v, points, updatedAt: Date.now() };
           const clean = plan.openId === id && !plan.dirty;
 
           await flightRepository.savePlan(next);
           if (plan.openId === id) {
-            if (v.points) commit(v.points);
+            if (v.points) commit(keepWalk(v.points, plan.points));
             if (v.speed !== undefined) plan.speed = v.speed;
             if (v.name !== undefined) plan.name = v.name;
             if (v.note !== undefined) plan.note = v.note;

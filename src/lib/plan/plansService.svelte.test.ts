@@ -64,6 +64,20 @@ describe('updraft/plans@1', () => {
     await expect(s.update('nope', { name: 'x' })).rejects.toThrow('Unknown plan "nope".');
   });
 
+  it('saves walk legs and keeps them on unchanged legs', async () => {
+    const walked = [route[0], { ...route[1], walk: true }];
+    const id = await s.create({ name: 'A', points: walked });
+    expect((await s.get(id))?.points).toStrictEqual(walked);
+    await s.update(id, { points: route });
+    expect((await s.get(id))?.points).toStrictEqual(walked);
+    await s.open(id);
+    await s.update(id, { points: [...route, route[0]] });
+    expect(plan.points).toStrictEqual([...walked, route[0]]);
+    expect(s.dirty()).toBe(false);
+    await s.update(id, { points: [route[0], { ...route[1], walk: false }] });
+    expect((await s.get(id))?.points).toStrictEqual(route);
+  });
+
   it('opens and asks when the open plan is dirty', async () => {
     const a = await s.create({ name: 'A', points: route });
     const b = await s.create({ name: 'B', points: [route[0]] });

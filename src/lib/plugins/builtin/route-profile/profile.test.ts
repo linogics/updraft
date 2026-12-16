@@ -89,6 +89,34 @@ describe('glide line and leg check', () => {
   });
 });
 
+describe('walk legs', () => {
+  it('draws no glide on a walk leg and relaunches from the ground after it', () => {
+    const line = glideLine(samples, 2000, [10, 5], [true, false]);
+    expect(line.slice(0, 4).every(Number.isNaN)).toBe(true);
+    expect(line[4]).toBeCloseTo(500 - 222.6, 1);
+  });
+
+  it('does not check a walk leg', () => {
+    const spaces = [square('TMA', 0, 3000, 0, 0.02)];
+    const checks = checkLegs(samples, glideLine(samples, 600, [10, 10], [true, false]), 2, 150, spaces, height, [
+      true,
+      false
+    ]);
+    expect(checks[0]).toMatchObject({ status: 'walk', through: [], near: [] });
+    expect(checks[1].status).toBe('low');
+  });
+
+  it('allows a launch below the margin while the glide climbs away from falling ground', () => {
+    const slope = samples.map((s, i) => ({ ...s, height: i < 4 ? 1500 : 1500 - (i - 3) * 500 }));
+    const walk = [true, false];
+    const check = (ratio: number) =>
+      checkLegs(slope, glideLine(slope, 0, [10, ratio], walk), 2, 150, [], height, walk)[1];
+    expect(check(10).status).toBe('ok');
+    // A glide into the ground right after the launch is low.
+    expect(checkLegs(samples, glideLine(samples, 0, [10, 10], walk), 2, 150, [], height, walk)[1].status).toBe('low');
+  });
+});
+
 describe('helpers', () => {
   it('measures the distance to an airspace edge', () => {
     expect(edgeDistance(square('A', 0, 1), { lat: 0, lon: 0.03 })).toBe(0);

@@ -621,3 +621,53 @@ test('the forecast warns of a south foehn when the route is in the lee', async (
   await expect(section).toContainText('No warning does not mean the day is safe.');
   await expect(page.locator('.foehn-banner')).toContainText('South foehn');
 });
+
+test('a walk leg shows its walking time, is no glide and stays with the saved plan', async ({ page }) => {
+  const tile = flatTile();
+  await page.route(/elevation-tiles-prod/, (route) => route.fulfill({ contentType: 'image/png', body: tile }));
+  await page.goto('/plan?r=' + encodeURIComponent('47,8~47,8.2~47.2,8.1'));
+
+  const walk = page.getByRole('button', { name: 'Walk to here' });
+  await expect(walk).toBeDisabled();
+  await page.getByRole('button', { name: 'Point 1', exact: true }).click();
+  await expect(walk).toBeDisabled();
+  await page.getByRole('button', { name: 'Point 2', exact: true }).click();
+  await walk.click();
+  await expect(walk).toHaveAttribute('aria-pressed', 'true');
+
+  // 15.2 km on flat ground at 4.5 km/h.
+  const leg = page.getByRole('listitem').filter({ hasText: '1 to 2 on foot' });
+  await expect(leg).toContainText('3 h 22 min');
+  await expect(leg).toContainText('Ascent 0 m, descent 0 m');
+  await page.keyboard.press('Control+z');
+  await expect(leg).toBeHidden();
+  await page.keyboard.press('Control+Shift+z');
+  await expect(leg).toBeVisible();
+  await page.getByLabel('Flat (km/h)').fill('3');
+  await page.getByLabel('Flat (km/h)').blur();
+  await expect(leg).toContainText('5 h 03 min');
+
+  await page.getByRole('button', { name: 'Route profile', exact: true }).click();
+  const profile = page.getByRole('region', { name: 'Route profile' });
+  await expect(profile.getByRole('listitem').filter({ hasText: 'Leg 1' })).toContainText('On foot, no glide');
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/plan=/);
+  await page.reload();
+  await expect(leg).toContainText('5 h 03 min');
+
+  // An unsaved change elsewhere keeps the walk leg over a reload.
+  await page.getByRole('button', { name: 'Point 3', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove selected point' }).click();
+  await page.reload();
+  await expect(leg).toContainText('5 h 03 min');
+  await page.goto(page.url().replace(/r=[^&]*/, 'r=' + encodeURIComponent('47,8~47,8.2~47.2,8.1')));
+
+  // Without terrain there is a message and no time.
+  await page.unroute(/elevation-tiles-prod/);
+  await page.route(/elevation-tiles-prod/, (route) => route.abort());
+  await page.getByRole('button', { name: 'Point 3', exact: true }).click();
+  await walk.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'no walking time' })).toBeVisible();
+  await expect(leg).not.toContainText('h 03 min');
+});

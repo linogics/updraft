@@ -1218,5 +1218,16 @@
   "foehn_ridge_wind": "Wind 700 hPa",
   "foehn_show_lee": "Leehänge auf der Karte zeigen",
   "foehn_no_warning": "Keine Warnung heißt nicht, dass der Tag sicher ist.",
-  "foehn_status": "Föhn heute"
+  "foehn_status": "Föhn heute",
+  "plan_walk_here": "Hierher gehen",
+  "plan_walk_leg": "{from} bis {to} zu Fuß",
+  "profile_walk": "Zu Fuß, kein Gleiten",
+  "walk_climb": "Aufstieg {up}, Abstieg {down}",
+  "walk_down": "Bergab (Höhenmeter pro Stunde)",
+  "walk_flat": "Eben (km/h)",
+  "walk_speeds": "Gehtempo",
+  "walk_terrain_failed": "Das Gelände konnte nicht geladen werden, daher gibt es keine Gehzeit.",
+  "walk_time": "Gehzeit",
+  "walk_total": "Zu Fuß",
+  "walk_up": "Bergauf (Höhenmeter pro Stunde)"
 }

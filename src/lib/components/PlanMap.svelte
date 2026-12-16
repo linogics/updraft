@@ -14,6 +14,7 @@
   import PlaceSearch from '#lib/components/PlaceSearch.svelte';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import type { TaskPoint } from '#lib/domain/task';
+  import { walkRuns } from '#lib/domain/walk';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
   import { attachMeasure } from '#lib/map/measureLayer.svelte';
   import { rings } from '#lib/map/rings';
@@ -95,10 +96,14 @@
   let markers: maplibregl.Marker[] = [];
   let detachMeasure: (() => void) | undefined;
 
-  const line = (pts: LatLon[]) => ({
-    type: 'Feature' as const,
-    properties: {},
-    geometry: { type: 'LineString' as const, coordinates: pts.map((p) => [p.lon, p.lat]) }
+  /** The route as one line per run of flown or walked legs, so the walked ones can be dashed. */
+  const lines = (pts: TaskPoint[]) => ({
+    type: 'FeatureCollection' as const,
+    features: walkRuns(pts).map((r) => ({
+      type: 'Feature' as const,
+      properties: { walk: r.walk },
+      geometry: { type: 'LineString' as const, coordinates: r.points.map((p) => [p.lon, p.lat]) }
+    }))
   });
 
   const polygon = (ring: LatLon[] | null) => ({
@@ -145,7 +150,7 @@
       mk.on('drag', () => {
         const next = points.slice();
         next[i] = { ...points[i], ...at() };
-        void (map!.getSource('route') as GeoJSONSource).setData(line(next));
+        void (map!.getSource('route') as GeoJSONSource).setData(lines(next));
         void (map!.getSource('rings') as GeoJSONSource).setData(rings(next));
         ondraft(next);
       });
@@ -214,7 +219,7 @@
       }
     });
     m.on('load', () => {
-      m.addSource('route', { type: 'geojson', data: line(points) });
+      m.addSource('route', { type: 'geojson', data: lines(points) });
       m.addSource('reach', { type: 'geojson', data: polygon(reach) });
       m.addLayer({
         id: 'reach-fill',
@@ -252,8 +257,17 @@
         id: 'route',
         type: 'line',
         source: 'route',
+        filter: ['!', ['get', 'walk']],
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#ffd400', 'line-width': 3 }
+      });
+      m.addLayer({
+        id: 'route-walk',
+        type: 'line',
+        source: 'route',
+        filter: ['get', 'walk'],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#ffd400', 'line-width': 3, 'line-dasharray': [2, 1.5] }
       });
       layers.attach(m, 'route-casing');
       detachMeasure = attachMeasure(m, measure);
@@ -278,7 +292,7 @@
 
   $effect(() => {
     if (!ready || !map) return;
-    void (map.getSource('route') as GeoJSONSource).setData(line(points));
+    void (map.getSource('route') as GeoJSONSource).setData(lines(points));
     void (map.getSource('rings') as GeoJSONSource).setData(rings(points));
     void selected;
     void measure.active;

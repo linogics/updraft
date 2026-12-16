@@ -1,6 +1,6 @@
-import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
-
 import { MAX_ROUTE_POINTS } from '#lib/domain/route';
+import type { TaskPoint } from '#lib/domain/task';
+import { keepWalk, readWalk, withWalk } from '#lib/domain/walk';
 import type { PlanEvent, PlanService } from '#lib/plugins/api';
 import { planSchema } from '#lib/plugins/coreSchemas';
 import { eventsOf } from '#lib/plugins/events.svelte';
@@ -15,10 +15,13 @@ export type { PlanService };
 
 export const PLAN_SERVICE = 'updraft/plan@1';
 
+/** A frozen copy of the public fields of a route point. */
+const routePoint = (p: TaskPoint) => Object.freeze(withWalk({ lat: p.lat, lon: p.lon }, p.walk));
+
 /** Provides `updraft/plan@1` for as long as the planner is open. Returns the unregister function. */
 export function providePlanService(
   plan: Pick<PlanState, 'points' | 'drag' | 'selected' | 'picks' | 'total' | 'speed' | 'date'>,
-  { commit }: { commit: (next: LatLon[]) => void }
+  { commit }: { commit: (next: TaskPoint[]) => void }
 ) {
   return services.provide(
     PLAN_SERVICE,
@@ -46,7 +49,7 @@ export function providePlanService(
       const current = () => {
         if (src !== plan.points) {
           src = plan.points;
-          points = Object.freeze(plan.points.map((p) => Object.freeze({ lat: p.lat, lon: p.lon })));
+          points = Object.freeze(plan.points.map(routePoint));
         }
 
         return points;
@@ -60,7 +63,7 @@ export function providePlanService(
 
           if (draftSrc !== plan.drag) {
             draftSrc = plan.drag;
-            draft = Object.freeze(plan.drag.map((p) => Object.freeze({ lat: p.lat, lon: p.lon })));
+            draft = Object.freeze(plan.drag.map(routePoint));
           }
 
           return draft;
@@ -84,8 +87,8 @@ export function providePlanService(
             throw new Error(`Route has more than ${MAX_ROUTE_POINTS} points.`);
           }
 
-          const next = input.map((p: unknown, i): LatLon => {
-            const { lat, lon } = (typeof p === 'object' && p !== null ? p : {}) as Record<string, unknown>;
+          const next = input.map((p: unknown, i): TaskPoint => {
+            const { lat, lon, walk } = (typeof p === 'object' && p !== null ? p : {}) as Record<string, unknown>;
             if (typeof lat !== 'number' || !(lat >= -90 && lat <= 90)) {
               throw new Error(`Point ${i} needs a finite lat between -90 and 90.`);
             }
@@ -94,10 +97,10 @@ export function providePlanService(
               throw new Error(`Point ${i} needs a finite lon between -180 and 180.`);
             }
 
-            return { lat, lon };
+            return { lat, lon, ...readWalk(walk, i) };
           });
 
-          commit(next);
+          commit(keepWalk(next, plan.points));
         },
         league: () => xcPrefs.league,
         leagues() {
