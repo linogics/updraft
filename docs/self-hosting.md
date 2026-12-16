@@ -80,7 +80,7 @@ The table shows which data goes to your server and which data stays on the devic
 2. Add a pilot: `docker compose -f server/compose.yaml exec -e UPDRAFT_PASSWORD='a-long-password' kit node packages/kit/src/main.ts user add you@example.com 'Your Name'`. The password needs at least 8 characters.
 3. Restart the server: `docker compose -f server/compose.yaml restart kit`. The running server keeps its data in memory, so it reads the new user after a restart.
 
-Public sign up is off. To allow it, start the server with `UPDRAFT_SIGNUP=true`, see [Environment variables](#environment-variables). Only password sign in exists. There is no OAuth and no admin dashboard.
+Public sign up is off. The app has no sign up form, the web site of the server takes sign ups. To allow it, start the server with `UPDRAFT_SIGNUP=true`, see [Environment variables](#environment-variables). Only password sign in exists. There is no OAuth and no admin dashboard.
 
 For a quick local test, start with `UPDRAFT_SEED=true`. An empty server then gets two pilots, `pilot-a@test.local` and `pilot-b@test.local`, both with the password `secret-pass-1`. Do not use this on a public server.
 

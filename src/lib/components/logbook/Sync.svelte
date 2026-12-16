@@ -16,7 +16,6 @@
   let connecting = $state(false);
   let identity = $state('');
   let password = $state('');
-  let signingUp = $state(false);
   // The answer of DiscoverSignIn for `identity`. Null shows the email step.
   let discovered = $state.raw<SignInDiscovery | null>(null);
   let signOutDialog: HTMLDialogElement;
@@ -153,14 +152,6 @@
     e.preventDefault();
     discovered = await client.discover(identity);
   }
-
-  async function signUpPassword(e: SubmitEvent) {
-    e.preventDefault();
-    const signing = client.signUp({ email: identity, password });
-    password = '';
-    await signing;
-    if (client.confirming) signingUp = false;
-  }
 </script>
 
 <div>
@@ -255,18 +246,14 @@
         {/if}
       {/if}
       {#if passwordMethod && (!client.canDiscover || found?.password)}
-        {@const up = signingUp && client.canSignUp}
-        {#if client.confirming}
-          <p role="status">{m.sync_confirm_email({ email: client.confirming })}</p>
-        {/if}
-        <form onsubmit={up ? signUpPassword : signInPassword}>
+        <form onsubmit={signInPassword}>
           <!-- Kept for password managers, step 1 shows the address. -->
           <label class:visually-hidden={!!found}>
-            {up ? m.sync_email() : m.sync_identity()}
+            {m.sync_identity()}
             <input
-              type={up ? 'email' : 'text'}
-              name={up ? 'email' : 'identity'}
-              autocomplete={up ? 'email' : 'username'}
+              type="text"
+              name="identity"
+              autocomplete="username"
               autocapitalize="none"
               spellcheck="false"
               required
@@ -277,27 +264,19 @@
           </label>
           <label>
             {m.sync_password()}
-            <input
-              type="password"
-              name="password"
-              autocomplete={up ? 'new-password' : 'current-password'}
-              minlength={up ? 8 : undefined}
-              required
-              bind:value={password}
-            />
+            <input type="password" name="password" autocomplete="current-password" required bind:value={password} />
           </label>
           <div class="row">
-            <button type="submit" disabled={client.busy}>{up ? m.sync_create_account() : m.sync_sign_in()}</button>
+            <button type="submit" disabled={client.busy}>{m.sync_sign_in()}</button>
           </div>
         </form>
-        {#if client.passwordResetUrl && !up}
+        {#if client.passwordResetUrl}
           <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a page of the sync server -->
           <a href={client.passwordResetUrl} target="_blank" rel="noopener noreferrer">{m.sync_forgot_password()}</a>
         {/if}
-        {#if client.canSignUp}
-          <button type="button" class="link" onclick={() => (signingUp = !signingUp)}>
-            {up ? m.sync_have_account() : m.sync_create_account()}
-          </button>
+        {#if client.signUpUrl}
+          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a page of the sync server -->
+          <a href={client.signUpUrl} target="_blank" rel="noopener noreferrer">{m.sync_create_account()}</a>
         {/if}
       {/if}
       {#if redirects.length}

@@ -45,6 +45,8 @@ export interface MemoryServerOptions {
   proofOfWork?: number;
   /** Sign up answers without a session, like a server that mails a link first. No account is made. */
   emailConfirmation?: boolean;
+  /** The web site of the server, offered as `web_url`. */
+  webUrl?: string;
   /** Real accounts in the store: scrypt passwords and random session tokens. `tokens` and `password` still work beside it. */
   accounts?: boolean;
   /** Numbers the versions and cursors from the clock, so none repeats after a restore from a backup. */
@@ -306,6 +308,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
           emailConfirmation: !!options.emailConfirmation
         },
         features: [...(options.clubs ? [Feature.CLUBS] : [])],
+        webUrl: options.webUrl ?? '',
         limits: { ...LIMITS, maxItemBytes: BigInt(LIMITS.maxItemBytes), maxTrackBytes: BigInt(LIMITS.maxTrackBytes) }
       })
     });

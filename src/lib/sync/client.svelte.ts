@@ -105,8 +105,6 @@ export class SyncClient {
   /** Reactive status of the running engine. */
   engine = $state.raw<SyncEngine | null>(null);
   error = $state<string | null>(null);
-  /** The address of a new account that waits for the link in the mail. */
-  confirming = $state('');
   busy = $state(false);
   /** Records the first upload to an account could not put on the server. */
   uploadErrors = $state.raw<string[]>([]);
@@ -160,8 +158,11 @@ export class SyncClient {
     return this.capabilities?.auth.passwordResetUrl ?? '';
   }
 
-  get canSignUp(): boolean {
-    return this.capabilities?.auth.signup === true;
+  /** The page of the server where a pilot creates an account, empty when the server has none. */
+  get signUpUrl(): string {
+    const base = this.capabilities?.webUrl;
+
+    return base ? `${base}/signup` : '';
   }
 
   /** The server says how an address signs in, so the form asks for the email first. */
@@ -362,26 +363,6 @@ export class SyncClient {
     }
   }
 
-  /**
-   * Creates an account and signs in, like the password path of `signIn`. A server that checks the address first
-   * signs nobody in, then `confirming` holds the address.
-   */
-  signUp(input: { email: string; password: string }): Promise<void> {
-    const api = this.api;
-    if (!api || !this.canSignUp || this.busy) return Promise.resolve();
-
-    this.busy = true;
-    this.error = null;
-    this.confirming = '';
-    const signing = api.signUp(input.email, input.password, this.capabilities?.auth.proofOfWork);
-    return this.finishSignIn(
-      signing.then((s) => {
-        if (!s) this.confirming = input.email;
-        return s && toStored(s);
-      })
-    );
-  }
-
   /** The server keeps the data, so the cache of this device is wiped. */
   async signOut(): Promise<void> {
     this.cancelQuestion();
@@ -476,7 +457,6 @@ export class SyncClient {
       const session = await signing;
       if (!session) return;
 
-      this.confirming = '';
       this.store?.set(session);
       if (!(await this.link(session))) {
         this.leave();
@@ -600,7 +580,6 @@ export class SyncClient {
     this.config = config;
     this.session = null;
     this.capabilities = null;
-    this.confirming = '';
     this.clubs = [];
     this.error = null;
     this.uploadErrors = [];

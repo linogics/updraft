@@ -12,7 +12,6 @@ import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { type Comment, NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
-import { solveProof } from '../proof';
 import type { SyncCollection } from '../types';
 import { ErrorInfoSchema, QuotaFailureSchema, retryDelayMs, RetryInfoSchema } from './retry';
 
@@ -175,14 +174,13 @@ export interface SettingsData {
 export interface Capabilities {
   auth: {
     password: boolean;
-    signup: boolean;
     oauth: { id: string; label: string }[];
-    /** Sign up needs a solved puzzle. */
-    proofOfWork: boolean;
     /** The page for a forgotten password. Empty when the server has none. */
     passwordResetUrl: string;
   };
   features: Feature[];
+  /** The web site of the server without a trailing slash, empty when it has none. */
+  webUrl: string;
   /** Empty when the server offers no Web Push. */
   webPushPublicKey: string;
   limits: { maxPage: number; maxItemBytes: number; maxTrackBytes: number };
@@ -432,12 +430,11 @@ export class SyncApi {
     return {
       auth: {
         password: res.auth?.password === true,
-        signup: res.auth?.signup === true,
         oauth: (res.auth?.oauth ?? []).map((p) => ({ id: p.id, label: p.label })),
-        proofOfWork: res.auth?.proofOfWork === true,
         passwordResetUrl: webUrl(res.auth?.passwordResetUrl)
       },
       features: res.features,
+      webUrl: webUrl(res.webUrl).replace(/\/$/, ''),
       webPushPublicKey: res.webPushPublicKey,
       limits: {
         maxPage: num(res.limits?.maxPage, 100),
@@ -449,16 +446,6 @@ export class SyncApi {
 
   signInWithPassword(identity: string, password: string): Promise<Session> {
     return this.run(async () => session((await this.auth.signIn({ email: identity, password })).session));
-  }
-
-  /** Null when the pilot has to confirm the email address first. */
-  signUp(email: string, password: string, proofOfWork = false): Promise<Session | null> {
-    return this.run(async () => {
-      const c = proofOfWork ? await this.auth.getSignUpChallenge({}) : null;
-      const proof = c ? await solveProof(c.challenge, c.difficulty) : undefined;
-      const res = await this.auth.signUp({ email, password, proof });
-      return res.session ? session(res.session) : null;
-    });
   }
 
   /** FEATURE_SSO_DISCOVERY. How the owner of `email` signs in. */
