@@ -40,6 +40,17 @@ class PluginPrefs {
     this.save(this.list.map((e) => (e.id === id ? { ...e, requires, grants } : e)));
   }
 
+  setWatches(id: string, on: boolean) {
+    if (!this.list.some((e) => e.id === id && !!e.watches !== on)) return;
+    this.save(
+      this.list.map((e) => {
+        if (e.id !== id) return e;
+        const { watches: _watches, ...rest } = e;
+        return on ? { ...rest, watches: true as const } : rest;
+      })
+    );
+  }
+
   private save(next: PluginEntry[]) {
     this.list = next;
     try {

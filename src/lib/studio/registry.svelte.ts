@@ -52,7 +52,10 @@ export function pluginPanel(e: PluginEntry): PanelDef {
     key,
     title: () => e.name,
     dock: e.dock ?? 'right',
-    watches: e.watches,
+    // Read live, a load can change the stored flag. A new def would mount the panel again.
+    get watches() {
+      return pluginPrefs.list.find((x) => x.id === e.id)?.watches;
+    },
     load: async () => {
       // Service plugins may provide what this one requires.
       await startServicePlugins();
@@ -64,6 +67,8 @@ export function pluginPanel(e: PluginEntry): PanelDef {
       if (plugin.id !== e.id) throw new Error(`The plugin now has the id "${plugin.id}" instead of "${e.id}".`);
       registerProvides(plugin);
       if (plugin.kind !== 'studio') throw new Error(`"${e.id}" is not a studio plugin.`);
+      // An update can add or drop `watch` after the plugin was added.
+      pluginPrefs.setWatches(e.id, !!plugin.watch);
 
       return hostProps(plugin);
     }
