@@ -261,8 +261,9 @@
     const runs: string[][] = [[]];
     route.samples.forEach((s, i) => {
       if (walk[s.leg]) runs.push([]);
-      else if (Number.isFinite(line[i]))
+      else if (Number.isFinite(line[i])) {
         runs.at(-1)!.push(`${view.x(s.distance).toFixed(1)},${view.y(line[i]).toFixed(1)}`);
+      }
     });
     return runs.filter((r) => r.length > 1).map((r) => r.join(' '));
   });

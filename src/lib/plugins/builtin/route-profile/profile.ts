@@ -193,6 +193,7 @@ export function glideLine(
   walk: readonly boolean[] = []
 ): number[] {
   let h = start;
+
   return samples.map((s, i) => {
     if (walk[s.leg]) return NaN;
     if (i > 0) {

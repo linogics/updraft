@@ -30,7 +30,6 @@
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import type { TaskPoint } from '#lib/domain/task';
   import { type Climb, climbOf, insertPoint, removePoint, walkSeconds, withWalk } from '#lib/domain/walk';
-  import { paramsOnTrack } from '#lib/gliders/polar';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { computeReach } from '#lib/map/reach';
   import { groundProfile } from '#lib/map/terrainService';
