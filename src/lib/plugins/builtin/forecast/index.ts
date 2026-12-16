@@ -23,13 +23,15 @@ const plugin: StudioPlugin = {
   watch(ctx, status) {
     const plan = ctx.use<PlanService>(PLAN);
     let run = 0;
+    // The forecast days are Zurich days, so is today.
+    const zurichDay = () => new Date().toLocaleDateString('sv', { timeZone: 'Europe/Zurich' });
+    let day = '';
     const check = async () => {
       const id = ++run;
-      // The forecast days are Zurich days, so is today.
-      const today = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Zurich' });
+      day = zurichDay();
       let warn = false;
       try {
-        warn = await foehnToday(plan.points()[0], today);
+        warn = await foehnToday(plan.points()[0], day);
       } catch {
         // No data, no badge.
       }
@@ -37,8 +39,20 @@ const plugin: StudioPlugin = {
       if (id === run) status(warn ? { text: m.foehn_status(), level: 'warn' } : null);
     };
 
+    const checkNewDay = () => {
+      if (zurichDay() !== day) void check();
+    };
+
     void check();
-    return plan.on('route', () => void check());
+    const off = plan.on('route', () => void check());
+    // A planner left open passes midnight. Timers are slowed down in hidden tabs, so becoming visible checks too.
+    const timer = setInterval(checkNewDay, 60_000);
+    document.addEventListener('visibilitychange', checkNewDay);
+    return () => {
+      off();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', checkNewDay);
+    };
   },
   mount(el, ctx) {
     const map = ctx.use<MapService>(MAP);
