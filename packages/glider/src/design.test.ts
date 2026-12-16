@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_DESIGN, parseDesign } from './design';
+import { DEFAULT_DESIGN, parseDesign, serializeDesign } from './design';
 
 const text = {
   type: 'text',
@@ -43,6 +43,22 @@ describe('parseDesign', () => {
     expect(parseDesign({ ...DEFAULT_DESIGN, layers: [{ ...text, text: '<b>' }] })).toBeNull();
     expect(parseDesign({ ...DEFAULT_DESIGN, layers: [{ ...text, font: 'comic' }] })).toBeNull();
     expect(parseDesign({ ...DEFAULT_DESIGN, layers: [{ ...text, u: 2 }] })).toBeNull();
+  });
+
+  it('writes unknown layers back where they were', () => {
+    const gradient = { type: 'gradient', stops: 2 };
+    const { text: _text, font: _font, ...base } = text;
+    const decal = { ...base, type: 'decal', id: 'star' };
+    const glow = { type: 'glow' };
+    const stored = { ...DEFAULT_DESIGN, schemaVersion: 7, layers: [gradient, text, glow, gradient, decal] };
+
+    const d = parseDesign(stored)!;
+
+    expect(d.layers).toHaveLength(2);
+    expect(serializeDesign(d)).toEqual(stored);
+    // The editor removed every known layer.
+    expect(serializeDesign({ ...d, layers: [] }).layers).toEqual([gradient, glow, gradient]);
+    expect(serializeDesign(DEFAULT_DESIGN)).toEqual(DEFAULT_DESIGN);
   });
 
   it('limits text layers, layers and size', () => {

@@ -45,6 +45,11 @@ export interface GliderDesign {
   colors: WingColors;
   /** Bottom to top. */
   layers: Layer[];
+  /**
+   * Layers of a type this version does not know, as stored. `at` counts the known layers below. They are not drawn
+   * and count towards DESIGN_MAX_LAYERS. Save with `serializeDesign`, so that they are not lost.
+   */
+  unknownLayers?: { at: number; layer: Record<string, unknown> }[];
 }
 
 export const DEFAULT_DESIGN: GliderDesign = {
@@ -98,7 +103,7 @@ function withinSize(raw: unknown): boolean {
 
 /**
  * Validates a design. Returns null when the wing itself is invalid or a limit is broken.
- * A layer of an unknown type is skipped, so a newer editor never breaks an older client. A newer
+ * A layer of an unknown type is not drawn, so a newer editor never breaks an older client. A newer
  * `schemaVersion` still renders shape, colors and the layers that this version knows.
  */
 export function parseDesign(raw: unknown): GliderDesign | null {
@@ -113,16 +118,16 @@ export function parseDesign(raw: unknown): GliderDesign | null {
   if (!isObj(colors) || !isHex(colors.main) || !isHex(colors.accent) || !isHex(colors.detail)) return null;
   if (!Array.isArray(layers) || layers.length > DESIGN_MAX_LAYERS) return null;
 
-  const known = layers.flatMap((l) => {
+  const out: Layer[] = [];
+  const unknownLayers: NonNullable<GliderDesign['unknownLayers']> = [];
+  for (const l of layers) {
     const parsed = parseLayer(l);
-    // A layer of a type this version has never seen is dropped, a known type with bad values fails the design.
-    if (parsed) return [parsed];
-    if (isObj(l) && l.type !== 'decal' && l.type !== 'text') return [];
-    return [null];
-  });
+    // A layer of a type this version has never seen is kept aside, a known type with bad values fails the design.
+    if (parsed) out.push(parsed);
+    else if (isObj(l) && l.type !== 'decal' && l.type !== 'text') unknownLayers.push({ at: out.length, layer: l });
+    else return null;
+  }
 
-  if (known.includes(null)) return null;
-  const out = known as Layer[];
   if (out.filter((l) => l.type === 'text').length > DESIGN_MAX_TEXT_LAYERS) return null;
   return {
     schemaVersion,
@@ -130,6 +135,14 @@ export function parseDesign(raw: unknown): GliderDesign | null {
     pattern,
     shape: { span: shape.span, chord: shape.chord, arch: shape.arch },
     colors: { main: colors.main, accent: colors.accent, detail: colors.detail },
-    layers: out
+    layers: out,
+    ...(unknownLayers.length && { unknownLayers })
   };
+}
+
+/** The design as it is stored, with the unknown layers back between the known ones. */
+export function serializeDesign({ unknownLayers = [], layers, ...design }: GliderDesign): Record<string, unknown> {
+  const all: unknown[] = [...layers];
+  unknownLayers.forEach(({ at, layer }, i) => all.splice(at + i, 0, layer));
+  return { ...design, layers: all };
 }
