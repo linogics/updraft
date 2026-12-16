@@ -38,7 +38,7 @@ import {
 import { defaultSyncMode, shiftFixes, type SyncMode, syncOffsets } from '#lib/domain/sync';
 import { indexAt } from '#lib/domain/timeline';
 import { groundSeries } from '#lib/map/groundHeights';
-import { slopeSeries } from '#lib/map/slope';
+import { SLOPE_EVERY, slopePicks, slopeSeries } from '#lib/map/slope';
 import type { NeedKind } from '#lib/plugins/api';
 import { colorPrefs } from '#lib/state/colorPrefs.svelte';
 import { toast } from '#lib/state/toast.svelte';
@@ -59,8 +59,6 @@ export type { NeedKind };
 const CAMERA_SAVE_DELAY = 300;
 
 /** Climbs that pass the thermal filter. Index-based, like the analysis. */
-/** Slope is sampled at every n-th fix and stands for the fixes up to the next sample. */
-const SLOPE_EVERY = 5;
 
 export interface Climbs {
   thermals: Thermal[];
@@ -342,18 +340,14 @@ export class StudioState {
 
   /**
    * Slope below the low parts of the flight, only when the flight has wind. A failure leaves it out.
-   * It is sampled at every SLOPE_EVERY-th fix, slope changes slowly. A margin above LOW_AGL keeps fixes
+   * A margin above LOW_AGL keeps fixes
    * covered when the altitude offset changes after the load.
    */
   private async slopeOf(f: LoadedFlight, ground: Float32Array) {
     if (!f.analysis.wind.samples.length) return undefined;
     const { fixes } = f.source;
     const lowAt = (i: number) => fixes[i].alt + f.altOffset - ground[i] < LOW_AGL + 100;
-    const picks = fixes.flatMap((_, i) => {
-      if (i % SLOPE_EVERY) return [];
-      for (let k = i; k < Math.min(i + SLOPE_EVERY, fixes.length); k++) if (lowAt(k)) return [i];
-      return [];
-    });
+    const picks = slopePicks(fixes.length, lowAt);
     return slopeSeries(fixes, picks).catch(() => undefined);
   }
 

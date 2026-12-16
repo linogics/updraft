@@ -1,6 +1,9 @@
 // Decoding of Terrarium elevation tiles (AWS Terrain Tiles / Mapzen), free and keyless.
 // Each RGB pixel encodes a height in metres: r*256 + g + b/256 - 32768.
 
+/** Here and not with the basemaps, so a worker can load it without the translations. */
+export const TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+
 export function terrariumHeight(r: number, g: number, b: number): number {
   return r * 256 + g + b / 256 - 32768;
 }

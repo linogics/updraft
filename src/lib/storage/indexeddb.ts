@@ -4,6 +4,7 @@ import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 import { type GliderDesign, parseDesign, serializeDesign } from '@linogics/updraft-glider/design';
 import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from 'idb';
 
+import type { CoachRecord } from '../coach/local';
 import { type CameraTracks, parseTracks } from '../domain/cameraPath';
 import { cleanTags } from '../domain/logbook';
 import { type Glider, parseGlider } from '../gliders/glider';
@@ -60,6 +61,7 @@ interface FlightDb extends DBSchema {
   cameraPaths: { key: string; value: CameraPath };
   xcScores: { key: string; value: XcRecord; indexes: { flightId: string } };
   badgeStats: { key: string; value: BadgeStatsRecord; indexes: { flightId: string } };
+  coachStats: { key: string; value: CoachRecord };
   sync: { key: string; value: SyncMeta };
   syncState: { key: string; value: SyncState };
   routes: { key: string; value: SavedPlan };
@@ -74,6 +76,7 @@ const STORES = [
   'cameraPaths',
   'xcScores',
   'badgeStats',
+  'coachStats',
   'sync',
   'syncState',
   'routes',
@@ -126,6 +129,7 @@ async function removeFlightRecords(tx: Tx, id: string) {
     tx.objectStore('summaries').delete(id),
     tx.objectStore('tracks').delete(id),
     tx.objectStore('originals').delete(id),
+    tx.objectStore('coachStats').delete(id),
     ...(await scores.index('flightId').getAllKeys(id)).map((k) => scores.delete(k)),
     ...(await stats.index('flightId').getAllKeys(id)).map((k) => stats.delete(k))
   ]);
@@ -147,9 +151,9 @@ export class IndexedDbFlightRepository {
 
   constructor(name = 'updraft') {
     // Version 6 split flights into metadata and track, added originals and new sync stores. Pre-release, so an
-    // older database is recreated instead of converted. Version 7 adds saved plans, version 8 gliders and version 9 cached glider designs,
-    // all keep everything else.
-    this.db = openDB<FlightDb>(name, 9, {
+    // older database is recreated instead of converted. Version 7 adds saved plans, version 8 gliders version 9 cached glider designs
+    // and version 10 cached coach figures, all keep everything else.
+    this.db = openDB<FlightDb>(name, 10, {
       upgrade(db, oldVersion) {
         if (oldVersion < 6) {
           for (const n of Array.from(db.objectStoreNames)) db.deleteObjectStore(n);
@@ -167,6 +171,7 @@ export class IndexedDbFlightRepository {
         if (oldVersion < 7) db.createObjectStore('routes', { keyPath: 'id' });
         if (oldVersion < 8) db.createObjectStore('gliders', { keyPath: 'id' });
         if (oldVersion < 9) db.createObjectStore('designs', { keyPath: 'owner' });
+        if (oldVersion < 10) db.createObjectStore('coachStats', { keyPath: 'id' });
       }
     });
   }
@@ -486,6 +491,18 @@ export class IndexedDbFlightRepository {
     await (await this.db).put('badgeStats', { key: xcKey(flightId, league), flightId, stats });
   }
 
+  /** Cached coach figures of a flight. Dropped with the flight. */
+  async getCoachStats(flightId: string): Promise<CoachRecord | undefined> {
+    return (await this.db).get('coachStats', flightId);
+  }
+
+  async putCoachStats(record: CoachRecord): Promise<void> {
+    await this.write(async (tx) => {
+      // The flight may have been deleted while its figures were computed.
+      if (await tx.objectStore('summaries').get(record.id)) await tx.objectStore('coachStats').put(record);
+    });
+  }
+
   async list(): Promise<StoredSummary[]> {
     const all = await (await this.db).getAll('summaries');
     return all.sort((a, b) => b.date.localeCompare(a.date) || b.startTime - a.startTime);
@@ -639,7 +656,7 @@ export class IndexedDbFlightRepository {
         for (const key of await db.getAllKeys('routes')) if (!routes.has(key)) await this.deletePlanItem(key);
         for (const key of await db.getAllKeys('gliders')) if (!gliders.has(key)) await this.deleteGliderItem(key);
         // Scores are derived, a replaced flight may have another track.
-        await Promise.all([db.clear('xcScores'), db.clear('badgeStats')]);
+        await Promise.all([db.clear('xcScores'), db.clear('badgeStats'), db.clear('coachStats')]);
       }
 
       for (const f of backup.flights) await this.putFlight(f);
