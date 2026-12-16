@@ -639,6 +639,10 @@ test('a walk leg shows its walking time, is no glide and stays with the saved pl
   const leg = page.getByRole('listitem').filter({ hasText: '1 to 2 on foot' });
   await expect(leg).toContainText('3 h 22 min');
   await expect(leg).toContainText('Ascent 0 m, descent 0 m');
+  await page.keyboard.press('Control+z');
+  await expect(leg).toBeHidden();
+  await page.keyboard.press('Control+Shift+z');
+  await expect(leg).toBeVisible();
   await page.getByLabel('Flat (km/h)').fill('3');
   await page.getByLabel('Flat (km/h)').blur();
   await expect(leg).toContainText('5 h 03 min');
