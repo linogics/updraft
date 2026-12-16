@@ -1,9 +1,12 @@
 import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+import { measureSegment } from '@linogics/updraft-analysis/domain/measure';
 import type { GeoJSONSource } from 'maplibre-gl';
 import * as maplibregl from 'maplibre-gl';
 
 import { m } from '#lib/paraglide/messages';
 import type { MeasureState } from '#lib/state/measure.svelte';
+import { unitPrefs } from '#lib/state/units.svelte';
+import { formatDistance } from '#lib/ui/units';
 
 /** A place with an altitude in m MSL, for a click that snaps to a track. */
 export type Snap = (p: LatLon, map: maplibregl.Map) => (LatLon & { alt: number }) | null;
@@ -38,7 +41,20 @@ export function attachMeasure(map: maplibregl.Map, state: MeasureState, snap?: S
   });
 
   let markers: maplibregl.Marker[] = [];
-  const draw = (points: readonly LatLon[]) => void (map.getSource(SOURCE) as GeoJSONSource).setData(lineOf(points));
+  // HTML markers, the planner style has no fonts for a symbol layer.
+  let labels: maplibregl.Marker[] = [];
+  const draw = (points: readonly LatLon[]) => {
+    void (map.getSource(SOURCE) as GeoJSONSource).setData(lineOf(points));
+    for (const mk of labels) mk.remove();
+    labels = points.slice(1).map((b, i) => {
+      const a = points[i];
+      const el = document.createElement('div');
+      el.className = 'measure-leg';
+      const { distance } = measureSegment({ ...a, height: null }, { ...b, height: null });
+      el.textContent = formatDistance(distance, unitPrefs.units);
+      return new maplibregl.Marker({ element: el }).setLngLat([(a.lon + b.lon) / 2, (a.lat + b.lat) / 2]).addTo(map);
+    });
+  };
 
   const onclick = (e: maplibregl.MapMouseEvent) => {
     if (!state.active) return;
@@ -86,7 +102,8 @@ export function attachMeasure(map: maplibregl.Map, state: MeasureState, snap?: S
   return () => {
     stop();
     map.off('click', onclick);
-    for (const mk of markers) mk.remove();
+    for (const mk of [...markers, ...labels]) mk.remove();
     markers = [];
+    labels = [];
   };
 }

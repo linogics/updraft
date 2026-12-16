@@ -421,6 +421,7 @@ test('the measure tool adds points on the map without touching the route', async
   await canvas.click({ position: { x: 300, y: 200 } });
   await expect(page.getByRole('button', { name: /^Measure point \d+$/ })).toHaveCount(2);
   await expect(card.getByRole('row', { name: /^1-2/ })).toContainText('km');
+  await expect(page.locator('.measure-leg')).toHaveText(/^[\d.,]+ (km|m)$/);
   await expect(page.getByRole('button', { name: /^Point \d+$/ })).toHaveCount(3);
 
   await page.keyboard.press('Delete');

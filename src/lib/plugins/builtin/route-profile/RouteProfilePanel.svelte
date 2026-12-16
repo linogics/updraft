@@ -372,8 +372,6 @@
       {/each}
     </ol>
 
-    <button type="button" aria-pressed={!!release} onclick={togglePick}>{m.profile_pick()}</button>
-
     {#if picked !== null}
       <section aria-label={m.profile_slice_title()}>
         <strong>{m.profile_slice_title()}</strong>
@@ -394,6 +392,10 @@
     {:else}
       <p class="muted">{m.profile_slice_hint()}</p>
     {/if}
+  {/if}
+  <!-- Outside the states above, the clicks it holds must always be given back. -->
+  {#if points.length >= 2}
+    <button type="button" aria-pressed={!!release} onclick={togglePick}>{m.profile_pick()}</button>
   {/if}
 </div>
 

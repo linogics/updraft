@@ -428,6 +428,16 @@ body {
   font: 600 12px/1 var(--display, sans-serif);
   cursor: grab;
 }
+/* Clicks and drags go through to the map and the points. */
+.measure-leg {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #0b0c0f;
+  color: #fff;
+  font: 600 12px/1.3 sans-serif;
+  pointer-events: none;
+}
+
 .measure-pt.sel,
 .measure-pt:focus-visible {
   outline: 2px solid #ffd400;

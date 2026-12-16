@@ -94,6 +94,8 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Points are task turnpoints. The Task panel imports an `.xctsk` file (version 1 or 2), or you drop the file on the planner. It also imports the XCTrack QR code (`XCTSK:` text) from pasted text, from a picture or from a live camera scan. The decoding happens on the device. It lists the points with name, type (takeoff, turnpoint, start of speed section, end of speed section) and radius in metres. The last point is the goal. It also sets the start (race or elapsed time, enter or exit, start times in UTC) and the goal (cylinder or line, deadline in UTC). The map shows a ring at the radius of each point, 400 m by default. Task edits can be undone. Saved plans keep them.
 - A search box on the map finds places. Your logbook sites come first, then results from Photon. Pick a result to move the map there. It adds no route point. A button on the map shows your location. The map opens at the view that you left, unless the route has points.
 - Thermal overlay and airspaces on the planner map.
+- The route profile panel shows the terrain, airspace and glide line along the route. A click on the profile, or on the route line with "Pick on map", lists the airspace at that place.
+- A measure tool on the 2D maps and in 3D shows the distance of each leg on the line. Points can be dragged.
 - The sidebar holds panels in one column in the sidebar: Saved plans, Thermal overlay, XC score, Task, Airspace and Legs (only while the route has legs).
   - Drag a panel by its grip, fold it, or use the actions menu (Move up, Move down, Reset layout).
   - All panels start folded except Legs.
