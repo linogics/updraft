@@ -523,7 +523,7 @@ test('the route profile draws the terrain and checks each leg against the glide'
   const pick = panel.getByRole('button', { name: 'Pick on map' });
   await pick.click();
   await expect(pick).toHaveAttribute('aria-pressed', 'true');
-  const middle = (await page.getByRole('button', { name: 'Insert point before point 2' }).boundingBox())!;
+  const middle = (await page.getByRole('button', { name: 'Insert point before 2' }).boundingBox())!;
   await page.mouse.click(middle.x + middle.width / 2, middle.y + middle.height / 2);
   await expect(panel).toContainText('No airspace over this point.');
   await expect(page.locator('button.pt')).toHaveCount(3);
