@@ -1,4 +1,5 @@
 import type { GliderDesign } from '@linogics/updraft-glider/design';
+import { paintWithFonts } from '@linogics/updraft-glider/fonts';
 import {
   canopyHeight,
   STOCK_SHAPE,
@@ -96,6 +97,18 @@ export class WingLayer {
       : `${style.kind}|${style.colors.main}|${style.colors.accent}|${style.colors.detail}|${style.pattern}`;
     if (key === this.key) return;
     this.key = key;
+    if (!style.design) {
+      this.build(style);
+      return;
+    }
+
+    // Text is painted into the atlas, so its fonts load first.
+    void paintWithFonts(style.design, document.fonts, () => {
+      if (key === this.key) this.build(style);
+    });
+  }
+
+  private build(style: WingStyle) {
     const request = ++this.request;
     Cesium.Model.fromGltfAsync({ url: wingUri(style) })
       .then((model) => {
@@ -134,6 +147,7 @@ export class WingLayer {
   }
 
   destroy() {
+    this.key = '';
     this.request++;
     this.drop();
     this.remove();

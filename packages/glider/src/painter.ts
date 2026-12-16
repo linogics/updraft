@@ -1,5 +1,6 @@
 import { DECALS } from './decals';
 import type { GliderDesign, Layer } from './design';
+import { FONT_FAMILY } from './fonts';
 import { ATLAS_WING_V, LOWER_SHADE_FACTOR, patternRole, WING_SPAN_CELLS, wingRows } from './wingModel';
 
 /** The part of CanvasRenderingContext2D the painter uses, so tests and workers can pass a stand in. */
@@ -22,13 +23,6 @@ export interface PaintContext {
 export const ATLAS_WIDTH = 1024;
 export const ATLAS_HEIGHT = 512;
 
-const FONT_FAMILY = {
-  sans: 'sans-serif',
-  condensed: '"Arial Narrow", sans-serif',
-  script: 'cursive',
-  block: 'Impact, sans-serif'
-};
-
 const shade = (hex: string, k: number) =>
   `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).join(',')})`;
 
@@ -47,7 +41,8 @@ function paintLayer(ctx: PaintContext, layer: Layer) {
     if (layer.type === 'decal') {
       ctx.fill(new Path2D(DECALS[layer.id]));
     } else {
-      ctx.font = `64px ${FONT_FAMILY[layer.font]}`;
+      const { bundled, fallback } = FONT_FAMILY[layer.font];
+      ctx.font = `64px ${bundled}, ${fallback}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(layer.text, 0, 0);
