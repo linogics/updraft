@@ -1,8 +1,15 @@
 import type { GliderDesign } from '@linogics/updraft-glider/design';
-import { type WingColors, type WingKind, wingModelUri, type WingPattern } from '@linogics/updraft-glider/wingModel';
+import {
+  canopyHeight,
+  STOCK_SHAPE,
+  type WingColors,
+  type WingKind,
+  wingModelUri,
+  type WingPattern
+} from '@linogics/updraft-glider/wingModel';
 import * as Cesium from 'cesium';
 
-import { wingPose } from '#lib/domain/wing';
+import { type WingPose, wingPose } from '#lib/domain/wing';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 
 import { designWingUri } from './wingTexture';
@@ -30,6 +37,31 @@ function wingUri(style: WingStyle): string {
   return wingModelUri(style.kind, style.colors, style.pattern);
 }
 
+/**
+ * Model matrix of a wing whose pilot is at `position`. Heading and pitch turn about the pilot, the bank turns about the
+ * canopy, `canopy` metres above the pilot at scale 1.
+ */
+export function wingMatrix(
+  position: Cesium.Cartesian3,
+  pose: WingPose,
+  canopy: number,
+  scale: number,
+  result: Cesium.Matrix4
+): Cesium.Matrix4 {
+  // Cesium heading 0 faces east and grows clockwise, a compass bearing 0 faces north.
+  const hpr = new Cesium.HeadingPitchRoll(Cesium.Math.toRadians(pose.heading - 90), Cesium.Math.toRadians(pose.pitch));
+  Cesium.Transforms.headingPitchRollToFixedFrame(position, hpr, undefined, undefined, result);
+  const roll = Cesium.Math.toRadians(pose.bank);
+  const h = canopy * scale;
+  // T(c) * Rx(roll) * T(-c) is the roll plus this offset.
+  const offset = new Cesium.Cartesian3(0, h * Math.sin(roll), h * (1 - Math.cos(roll)));
+  return Cesium.Matrix4.multiply(
+    result,
+    Cesium.Matrix4.fromRotationTranslation(Cesium.Matrix3.fromRotationX(roll), offset),
+    result
+  );
+}
+
 /** A glider model that follows one flight. It is a scene primitive, so captures include it. */
 export class WingLayer {
   private model?: Cesium.Model;
@@ -37,7 +69,6 @@ export class WingLayer {
   private request = 0;
   private visible = true;
   private style?: WingStyle;
-  private readonly hpr = new Cesium.HeadingPitchRoll();
   private readonly drop: Cesium.Event.RemoveCallback;
   private readonly at = new Cesium.Cartesian3();
 
@@ -90,16 +121,9 @@ export class WingLayer {
     if (!model || !style) return;
     const t = this.getTime();
     const pose = wingPose(this.getFixes(), t);
-    // Cesium heading 0 faces east and grows clockwise, a compass bearing 0 faces north.
-    this.hpr.heading = Cesium.Math.toRadians(pose.heading - 90);
-    this.hpr.roll = Cesium.Math.toRadians(pose.bank);
-    Cesium.Transforms.headingPitchRollToFixedFrame(
-      this.position(t, this.at),
-      this.hpr,
-      undefined,
-      undefined,
-      model.modelMatrix
-    );
+    const shape = style.design?.shape ?? STOCK_SHAPE;
+    const kind = style.design?.kind ?? style.kind;
+    wingMatrix(this.position(t, this.at), pose, canopyHeight(kind, shape), style.scale, model.modelMatrix);
     model.scale = style.scale;
     model.show = this.visible;
   }

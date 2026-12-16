@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { WingColors } from './wingModel';
-import { buildGltf, buildWingMesh, fallbackColors, patternRole, wingModelUri } from './wingModel';
+import { buildGltf, buildWingMesh, canopyHeight, fallbackColors, patternRole, wingModelUri } from './wingModel';
 
 const colors: WingColors = { main: '#ff0000', accent: '#00ff00', detail: '#0000ff' };
 
@@ -46,6 +46,24 @@ describe('buildWingMesh', () => {
     expect(span('paraglider')).toBeCloseTo(10, 0);
     expect(span('hang')).toBeCloseTo(10, 0);
   });
+
+  it('puts the canopy pivot on the middle of the wing, following the arch', () => {
+    expect(canopyHeight('paraglider')).toBe(8);
+    expect(canopyHeight('paraglider', { span: 1, chord: 1, arch: 1 })).toBe(9.5);
+    expect(canopyHeight('hang')).toBe(1.3);
+  });
+
+  it.each(['paraglider', 'hang'] as const)(
+    '%s draws pilot and lines in the detail colour with few triangles',
+    (kind) => {
+      const mesh = buildWingMesh(kind, colors);
+      // Everything after the wing cells: 10 span cells, 4 rows, 2 surfaces, 2 triangles.
+      const extra = mesh.colors.subarray(10 * 4 * 2 * 2 * 9);
+      expect(distinct(extra)).toEqual(new Set(['0,0,255']));
+      expect(extra.length / 9).toBeLessThan(80);
+      expect(extra.length / 9).toBeGreaterThan(30);
+    }
+  );
 
   it('falls back to neutral accent and detail colours', () => {
     expect(fallbackColors('#123456')).toEqual({ main: '#123456', accent: '#e8e8e8', detail: '#333333' });
