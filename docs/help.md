@@ -349,7 +349,7 @@ Airspaces need a free key from [openaip.net](https://www.openaip.net). Enter the
 Airspace limits in 3D follow the data:
 
 - AGL limits follow the terrain. The terrain comes from coarse height tiles, so the volume edge can differ from the real ground by some metres.
-- Flight levels use the air pressure (QNH) of the selected flight at the time of the flight. The Airspace panel shows the QNH. If the pressure cannot be loaded, the standard pressure of 1013 hPa applies. The route profile in the planner uses the forecast pressure for now at the middle of the route and shows it under the chart. The other planner views use the standard pressure.
+- Flight levels use the air pressure (QNH) of the selected flight at the time of the flight. The Airspace panel shows the QNH. If the pressure cannot be loaded, the standard pressure of 1013 hPa applies. The route profile in the planner uses the pressure at the middle of the route and shows it under the chart. It takes the value at 12:00 UTC of the plan date, or the value for now when the plan has no date. The forecast reaches 16 days. For a later date the standard pressure applies. The other planner views use the standard pressure.
 - FIR and UIR are not shown.
 
 The altitude chart shows the airspaces that the selected pilot flies through, only in the altitude view. Each box spans the floor to the ceiling over the time inside the airspace. In the AGL view, the limits are drawn as height above ground. The hover lists the airspaces at the cursor time. The chart uses the same classes, floor filter and key as the 3D view. Own airspace files show in the chart in their file colour, also without a key.
@@ -402,7 +402,7 @@ The map needs tiles from public servers. These servers see your IP address and t
 - Street map: OpenStreetMap
 - Terrain heights: AWS open data (Terrarium tiles)
 - Airspaces: OpenAIP
-- Air pressure for flight levels: Open-Meteo, only while airspaces are shown in the studio. It sees the rough position and the date of the selected flight.
+- Air pressure for flight levels: Open-Meteo, while airspaces are shown in the studio or the route profile is open. It sees the rough position and the date of the selected flight or of the plan.
 - Thermals and skyways: thermal.kk7.ch
 - 3D terrain and imagery: Cesium ion, only if you add an ion token
 - Place search: Photon (photon.komoot.io), only while you type in the planner search box. It sees what you type.

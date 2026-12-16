@@ -79,6 +79,14 @@
         "type": "number"
       }
     },
+    "date": {
+      "description": "Planned day as `YYYY-MM-DD`, or an empty string when the plan has none.",
+      "access": "read",
+      "params": [],
+      "returns": {
+        "type": "string"
+      }
+    },
     "units": {
       "description": "The same frozen object until the user changes units.",
       "access": "read",
@@ -176,6 +184,9 @@
     },
     "speed": {
       "description": "The planned speed changed."
+    },
+    "date": {
+      "description": "The planned date changed."
     },
     "units": {
       "description": "The user changed the display units."

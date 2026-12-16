@@ -54,7 +54,7 @@
   let spaces = $state.raw<Airspace[]>([]);
   let terrainError = $state(false);
   let airspaceError = $state(false);
-  /** Sea level pressure now at the middle of the route, undefined until it loads or when it cannot. */
+  /** Sea level pressure of the planned day at the middle of the route, undefined until it loads or when it cannot. */
   let qnh = $state<number | undefined>();
   let hover = $state<number | null>(null);
   let picked = $state<number | null>(null);
@@ -62,6 +62,7 @@
   let mapHover = false;
   let request = 0;
   let airspaceRequest = 0;
+  let qnhRequest = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   /** Loads the ground of every leg and the airspaces around the route after a short pause, so quick edits load once. */
@@ -84,9 +85,19 @@
         })
         .catch(() => id === request && (terrainError = true));
       loadAirspace(pts);
-      const [w, s, e, n] = bboxOf(pts, 0);
-      void fetchQnh((s + n) / 2, (w + e) / 2, Date.now()).then((v) => id === request && (qnh = v));
+      loadQnh(pts);
     }, 300);
+  }
+
+  /** The pressure at midday UTC of the planned day, now for a plan without one. */
+  function loadQnh(pts = points) {
+    const id = ++qnhRequest;
+    qnh = undefined;
+    if (pts.length < 2) return;
+    const [w, s, e, n] = bboxOf(pts, 0);
+    const date = plan.date();
+    const time = date ? Date.parse(`${date}T12:00Z`) : Date.now();
+    void fetchQnh((s + n) / 2, (w + e) / 2, time).then((v) => id === qnhRequest && (qnh = v));
   }
 
   /** Airspaces in boxes of at most 3 degrees, so long routes keep theirs. Late answers are dropped. */
@@ -123,6 +134,7 @@
         load();
       }),
       plan.on('units', () => (units = plan.units())),
+      plan.on('date', () => loadQnh()),
       glide.on('change', () => (inputs = glide.inputs())),
       airspace.on('change', () => loadAirspace()),
       plan.on('select', pickSelected),
