@@ -1,4 +1,5 @@
 import { BASE, cachedJson, DAYS, type Hourly, type LoadOptions, num } from './forecast';
+import { ROWS, SOUTH, STEP, WEST } from './watershed';
 
 interface Point {
   lat: number;
@@ -64,44 +65,6 @@ export const PAIRS: readonly FoehnPair[] = [
   }
 ];
 
-/** The main Alpine ridge from Mont Blanc to the Niedere Tauern, west to east, as [lat, lon]. */
-const RIDGE: readonly (readonly [number, number])[] = [
-  [45.83, 6.5],
-  [45.83, 6.86], // Mont Blanc
-  [45.87, 7.17], // Great St Bernard
-  [45.98, 7.66], // Matterhorn
-  [45.94, 7.87], // Monte Rosa
-  [46.25, 8.03], // Simplon
-  [46.56, 8.57], // Gotthard
-  [46.56, 8.8], // Lukmanier
-  [46.5, 9.17], // San Bernardino
-  [46.51, 9.33], // Spluegen
-  [46.4, 9.69], // Maloja
-  [46.41, 10.02], // Bernina
-  [46.83, 10.51], // Reschen
-  [46.91, 11.1], // Timmelsjoch
-  [47.0, 11.51], // Brenner
-  [46.97, 11.73], // Hochfeiler
-  [47.07, 12.21], // Dreiherrnspitze
-  [47.07, 12.69], // Grossglockner
-  [47.01, 13.32], // Hochalmspitze
-  [47.25, 13.56], // Radstaedter Tauern
-  // Niedere Tauern, approximate.
-  [47.3, 14.0],
-  [47.35, 14.8]
-];
-
-/** Latitude of the main ridge at a longitude, undefined outside the line. */
-export function ridgeLat(lon: number): number | undefined {
-  for (let i = 1; i < RIDGE.length; i++) {
-    const [lat0, lon0] = RIDGE[i - 1];
-    const [lat1, lon1] = RIDGE[i];
-    if (lon >= lon0 && lon <= lon1) return lat0 + ((lon - lon0) / (lon1 - lon0)) * (lat1 - lat0);
-  }
-
-  return undefined;
-}
-
 /** South and north edge of the Alps. */
 const ALPS_SOUTH = 45.4;
 const ALPS_NORTH = 48.0;
@@ -146,14 +109,27 @@ export function classify(dp: number, speed: number, dir: number): Pick<FoehnHour
   return { regime: 'none', lee };
 }
 
+/** Whether a place inside the grid drains to the north side of the main ridge, undefined outside the grid. */
+function drainsNorth(p: Point): boolean | undefined {
+  const row = ROWS[Math.floor((p.lat - SOUTH) / STEP)];
+  const col = Math.floor((p.lon - WEST) / STEP);
+  if (!row || col < 0) return undefined;
+
+  // The counts take turns, south first.
+  let end = 0;
+  const run = row.split(' ').findIndex((n) => col < (end += Number(n)));
+  return run < 0 ? undefined : run % 2 === 1;
+}
+
 /**
- * True when a place is on the lee side of a foehn: north of the main ridge for a south foehn.
- * shortcut: one ridge line, side valleys that cross it (Ticino north of the line) count by latitude only.
+ * True when a place is on the lee side of a foehn: north of the main ridge for a south foehn. The river basin of the
+ * place tells the side, so a valley along the ridge counts where its water goes.
+ * shortcut: a grid of 0.01 degrees, a place next to a pass can land on either side.
  */
 export function affected(p: Point, pair: FoehnPair, regime: Regime) {
-  const ridge = ridgeLat(p.lon);
-  if (pairFor(p) !== pair || ridge === undefined) return false;
-  return regime === 'south' ? p.lat > ridge : regime === 'north' ? p.lat < ridge : false;
+  const north = drainsNorth(p);
+  if (pairFor(p) !== pair || north === undefined) return false;
+  return regime === 'south' ? north : regime === 'north' ? !north : false;
 }
 
 /** Hourly foehn values for a pair. The three points come in one request, kept for one hour. */

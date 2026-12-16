@@ -409,6 +409,8 @@ The map needs tiles from public servers. These servers see your IP address and t
 - 3D terrain and imagery: Cesium ion, only if you add an ion token
 - Place search: Photon (photon.komoot.io), only while you type in the planner search box. It sees what you type.
 
+The Forecast panel tells the lee side of a foehn by the river basin of a place. Places in the basins of the north, like Rhône, Rhine, Inn, Salzach and Enns, are in the lee of a south foehn. Places in the basins of the south, like Po, Adige, Drau and Mur, are in the lee of a north foehn. A place next to a pass can count on either side. The basin grid ships with the app and needs no request. It comes from the AWS Terrarium tiles (Terrain: Mapzen, AWS Terrain Tiles).
+
 ## Troubleshooting
 
 - **Flights are gone**: The browser data was cleared, or you use another browser, profile or private window. Restore a backup.
