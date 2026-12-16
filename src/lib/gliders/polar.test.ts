@@ -48,4 +48,30 @@ describe('polar', () => {
     expect(north.windSpeed).toBe(6);
     expect(north.ld).toBeCloseTo(north.airspeed / sinkAt(polar, north.airspeed));
   });
+
+  const stalling: Polar = { ...polar, vStall: 7 };
+
+  it('wants a stall speed between zero and the speed of minimum sink', () => {
+    expect(validPolar(stalling)).toBe(true);
+    for (const vStall of [0, -1, 9.5, 12, NaN]) expect(validPolar({ ...polar, vStall })).toBe(false);
+  });
+
+  it('sinks steeply towards the stall and stays there below it', () => {
+    expect(sinkAt(stalling, 9.5)).toBeCloseTo(1.1);
+    // Twice the minimum sink on top of the parabola.
+    expect(sinkAt(stalling, 7)).toBeCloseTo(sinkAt(polar, 7) + 1.1);
+    expect(sinkAt(stalling, 7.5)).toBeGreaterThan(sinkAt(stalling, 8.5));
+    expect(sinkAt(stalling, 3)).toBe(sinkAt(stalling, 7));
+    expect(sinkAt(stalling, 13)).toBe(sinkAt(polar, 13));
+  });
+
+  it('draws the curve from the stall speed', () => {
+    expect(polarCurve(stalling)[0].v).toBe(7);
+  });
+
+  it('keeps the best speed for the wind with a stall speed', () => {
+    for (let wind = -10; wind <= 10; wind++) {
+      expect(bestGlideWithWind(stalling, wind)).toEqual(bestGlideWithWind(polar, wind));
+    }
+  });
 });

@@ -33,9 +33,10 @@ const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{
 
 export function parsePolar(raw: unknown): Polar | null {
   if (!isObj(raw)) return null;
-  const { vMinSink, minSink, vBestGlide, bestGlide, vTop } = raw;
+  const { vMinSink, minSink, vBestGlide, bestGlide, vTop, vStall } = raw;
   if (![vMinSink, minSink, vBestGlide, bestGlide, vTop].every(isNum)) return null;
-  const polar = { vMinSink, minSink, vBestGlide, bestGlide, vTop } as Polar;
+  if (vStall !== undefined && !isNum(vStall)) return null;
+  const polar = { vMinSink, minSink, vBestGlide, bestGlide, vTop, ...(vStall !== undefined && { vStall }) } as Polar;
   return validPolar(polar) ? polar : null;
 }
 

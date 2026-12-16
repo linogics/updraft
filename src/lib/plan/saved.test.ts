@@ -28,6 +28,8 @@ describe('parseSavedPlan', () => {
 
   it('keeps a valid polar, loads an old plan without one and rejects a broken one', () => {
     expect(parseSavedPlan({ ...plan(), polar })).toEqual({ ...plan(), polar });
+    const stalling = { ...polar, vStall: 6 };
+    expect(parseSavedPlan({ ...plan(), polar: stalling })).toEqual({ ...plan(), polar: stalling });
     expect(parseSavedPlan(plan())).not.toHaveProperty('polar');
     expect(parseSavedPlan({ ...plan(), polar: null })).not.toHaveProperty('polar');
     expect(parseSavedPlan({ ...plan(), polar: { ...polar, vTop: 5 } })).toBeNull();

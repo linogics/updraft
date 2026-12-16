@@ -28,6 +28,13 @@ describe('parseGlider', () => {
     expect(parseGlider({ ...glider, pattern: 'dots' })).toBeNull();
   });
 
+  it('keeps an optional stall speed and rejects a broken one', () => {
+    const polar = { ...glider.polar!, vStall: 7 };
+    expect(parseGlider({ ...glider, polar })?.polar).toEqual(polar);
+    expect(parseGlider(glider)?.polar).not.toHaveProperty('vStall');
+    for (const vStall of [10, 0, '7', null]) expect(parseGlider({ ...glider, polar: { ...polar, vStall } })).toBeNull();
+  });
+
   it('rejects invalid records', () => {
     expect(parseGlider({ ...glider, name: ' ' })).toBeNull();
     expect(parseGlider({ ...glider, class: 'E' })).toBeNull();

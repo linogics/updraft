@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { affected, classify, foehnDay, foehnToday, leeCells, loadFoehn, pairFor, PAIRS, ridgeLat } from './foehn';
+import { affected, classify, foehnDay, foehnToday, leeCells, loadFoehn, pairFor, PAIRS } from './foehn';
 
 describe('foehn', () => {
   it('finds the station pair for a place in the Alps', () => {
@@ -37,12 +37,31 @@ describe('foehn', () => {
     expect(affected({ lat: 46.12, lon: 8.29 }, gotthard, 'north')).toBe(true);
   });
 
-  it('follows the ridge line between its points', () => {
-    expect(ridgeLat(11.51)).toBeCloseTo(47.0);
-    const mid = ridgeLat(8.3);
-    expect(mid).toBeGreaterThan(46.25);
-    expect(mid).toBeLessThan(46.56);
-    expect(ridgeLat(3)).toBeUndefined();
+  it.each([
+    ['Zermatt', 46.02, 7.75, 'north'],
+    ['Sion', 46.23, 7.36, 'north'],
+    ['Bourg-Saint-Maurice', 45.62, 6.77, 'north'],
+    ['Aosta', 45.74, 7.32, 'south'],
+    ['Locarno', 46.17, 8.8, 'south'],
+    ['St. Moritz', 46.5, 9.84, 'north'],
+    ['Scuol', 46.8, 10.3, 'north'],
+    ['Livigno', 46.54, 10.13, 'north'],
+    ['Santa Maria Val Muestair', 46.6, 10.43, 'south'],
+    ['Merano', 46.67, 11.16, 'south'],
+    ['Bolzano', 46.5, 11.35, 'south'],
+    ['Innsbruck', 47.27, 11.39, 'north'],
+    ['Lienz', 46.83, 12.77, 'south'],
+    ['Zell am See', 47.32, 12.8, 'north'],
+    ['Villach', 46.61, 13.85, 'south'],
+    ['Tamsweg', 47.12, 13.81, 'south'],
+    ['Radstadt', 47.38, 13.46, 'north'],
+    ['Schladming', 47.39, 13.69, 'north'],
+    ['Liezen', 47.57, 14.24, 'north']
+  ])('puts %s on the side its river drains to', (_, lat, lon, side) => {
+    const place = { lat, lon };
+    const pair = pairFor(place)!;
+    expect(affected(place, pair, 'south')).toBe(side === 'north');
+    expect(affected(place, pair, 'north')).toBe(side === 'south');
   });
 
   it('reads the three points of a pair', async () => {
