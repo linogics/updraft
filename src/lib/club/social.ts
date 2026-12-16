@@ -100,7 +100,9 @@ const TEXT: Record<NotificationKindName, (p: { actor: string }, o?: { locale?: L
   comment: (p, o) => m.social_notif_comment(p, o),
   mention: (p, o) => m.social_notif_mention(p, o),
   application: (p, o) => m.social_notif_application(p, o),
-  kudos: (p, o) => m.social_notif_kudos(p, o)
+  kudos: (p, o) => m.social_notif_kudos(p, o),
+  announcement: (p, o) => m.social_notif_announcement(p, o),
+  event: (p, o) => m.social_notif_event(p, o)
 };
 
 /** `commentId` is set for a kudos on a comment. Without a `locale` the active one applies. */
@@ -120,7 +122,9 @@ const KIND_OF_PB: Partial<Record<NotificationKind, NotificationKindName>> = {
   [NotificationKind.COMMENT]: 'comment',
   [NotificationKind.APPLICATION]: 'application',
   [NotificationKind.MENTION]: 'mention',
-  [NotificationKind.KUDOS]: 'kudos'
+  [NotificationKind.KUDOS]: 'kudos',
+  [NotificationKind.ANNOUNCEMENT]: 'announcement',
+  [NotificationKind.EVENT]: 'event'
 };
 
 /**
@@ -161,7 +165,17 @@ export function pushNotification(
 }
 
 /** The kinds a pilot can switch. KUDOS only shows in the list. */
-const SETTING_KINDS = ['flight_shared', 'comment', 'mention', 'application'] as const satisfies NotificationKindName[];
+const SETTING_KINDS = [
+  'flight_shared',
+  'comment',
+  'mention',
+  'application',
+  'announcement',
+  'event'
+] as const satisfies NotificationKindName[];
+
+/** Not every server has these, so their switches only show when it lists them. */
+const OPTIONAL_KINDS: NotificationKindName[] = ['announcement', 'event'];
 
 export interface SettingsRow {
   kind: (typeof SETTING_KINDS)[number];
@@ -172,7 +186,9 @@ export interface SettingsRow {
 export function matrixOf(data: SettingsData): { channels: ChannelName[]; rows: SettingsRow[] } {
   return {
     channels: data.channels,
-    rows: SETTING_KINDS.map((kind) => ({
+    rows: SETTING_KINDS.filter(
+      (kind) => !OPTIONAL_KINDS.includes(kind) || data.settings.some((s) => s.kind === kind)
+    ).map((kind) => ({
       kind,
       enabled: Object.fromEntries(
         data.channels.map((c) => [c, data.settings.find((s) => s.kind === kind && s.channel === c)?.enabled ?? true])

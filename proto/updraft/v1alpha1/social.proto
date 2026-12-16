@@ -173,6 +173,10 @@ enum NotificationKind {
   NOTIFICATION_KIND_APPLICATION = 3;
   NOTIFICATION_KIND_MENTION = 4;
   NOTIFICATION_KIND_KUDOS = 5;
+  // An admin posted an announcement to the club. Without a key.
+  NOTIFICATION_KIND_ANNOUNCEMENT = 6;
+  // A member created a club event. Without a key.
+  NOTIFICATION_KIND_EVENT = 7;
 }
 
 // A way to reach the pilot outside the app.
