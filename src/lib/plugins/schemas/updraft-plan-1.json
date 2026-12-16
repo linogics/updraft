@@ -9,19 +9,7 @@
       "returns": {
         "type": "array",
         "items": {
-          "type": "object",
-          "properties": {
-            "lat": {
-              "type": "number"
-            },
-            "lon": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "lat",
-            "lon"
-          ]
+          "$ref": "#/$defs/RoutePoint"
         }
       }
     },
@@ -32,19 +20,7 @@
       "returns": {
         "type": "array",
         "items": {
-          "type": "object",
-          "properties": {
-            "lat": {
-              "type": "number"
-            },
-            "lon": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "lat",
-            "lon"
-          ]
+          "$ref": "#/$defs/RoutePoint"
         }
       }
     },
@@ -96,7 +72,7 @@
       }
     },
     "setRoute": {
-      "description": "Replaces the whole route. The user can undo it in the planner as one step. An empty array clears the route. It throws when the argument is not an array or has more than 100 points. It also throws when a point lacks a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180]. The function copies the points.",
+      "description": "Replaces the whole route. The user can undo it in the planner as one step. An empty array clears the route. It throws when the argument is not an array or has more than 100 points. It also throws when a point lacks a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180], or has a `walk` that is not a boolean. The function copies the points.",
       "access": "write",
       "params": [
         {
@@ -104,19 +80,7 @@
           "schema": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "lat": {
-                  "type": "number"
-                },
-                "lon": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "lat",
-                "lon"
-              ]
+              "$ref": "#/$defs/RoutePoint"
             }
           }
         }
@@ -196,6 +160,28 @@
     }
   },
   "$defs": {
+    "RoutePoint": {
+      "description": "A point of a planned route.",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "description": "Latitude in degrees, -90 to 90."
+        },
+        "lon": {
+          "type": "number",
+          "description": "Longitude in degrees, -180 to 180."
+        },
+        "walk": {
+          "type": "boolean",
+          "description": "True when the leg that ends at this point is walked. Absent on a flown leg. The first point never has it. When\nyou pass a route in, a point without `walk` keeps the flag of a leg with the same start and end, and a new leg\nis flown. Pass `false` to make a leg flown."
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ]
+    },
     "Units": {
       "description": "The four display units. Values from the studio are always SI. Convert them for display.",
       "type": "object",

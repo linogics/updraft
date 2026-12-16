@@ -134,6 +134,19 @@ describe('updraft/plan@1', () => {
       ]);
     });
 
+    it('shows walk legs and keeps them on unchanged legs', () => {
+      const { plan, s } = setup();
+      const a = { lat: 1, lon: 2 };
+      const b = { lat: 1, lon: 3 };
+      s.setRoute([a, { ...b, walk: true }]);
+      expect(s.points()).toStrictEqual([a, { ...b, walk: true }]);
+      s.setRoute([a, b, a]);
+      expect(plan.points).toStrictEqual([a, { ...b, walk: true }, a]);
+      s.setRoute([a, { ...b, walk: false }]);
+      expect(plan.points).toStrictEqual([a, b]);
+      expect(() => s.setRoute([a, { ...b, walk: 'yes' as never }])).toThrow('walk');
+    });
+
     it('clears with an empty array', () => {
       const { plan, s } = setup();
       s.setRoute([]);

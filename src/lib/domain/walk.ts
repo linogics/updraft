@@ -20,6 +20,12 @@ export function parseWalkSpeeds(raw: unknown): WalkSpeeds {
   return { up: pick('up'), flat: pick('flat'), down: pick('down') };
 }
 
+/** Checks the `walk` value of point `i` that a plugin passed. */
+export function readWalk(walk: unknown, i: number): { walk?: boolean } {
+  if (walk !== undefined && typeof walk !== 'boolean') throw new Error(`Point ${i} needs a boolean walk or none.`);
+  return walk === undefined ? {} : { walk };
+}
+
 /** Metres of ascent and descent. */
 export interface Climb {
   ascent: number;

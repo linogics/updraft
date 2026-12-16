@@ -812,6 +812,20 @@ export type PlanEvent =
   /** The XC scoring league changed. */
   | 'league';
 
+/** A point of a planned route. */
+export interface RoutePoint {
+  /** Latitude in degrees, -90 to 90. */
+  lat: number;
+  /** Longitude in degrees, -180 to 180. */
+  lon: number;
+  /**
+   * True when the leg that ends at this point is walked. Absent on a flown leg. The first point never has it. When
+   * you pass a route in, a point without `walk` keeps the flag of a leg with the same start and end, and a new leg
+   * is flown. Pass `false` to make a leg flown.
+   */
+  walk?: boolean;
+}
+
 /**
  * Service `updraft/plan@1`. The planner provides it while it is open. The studio does not.
  * You read everything through functions, so it is always current.
@@ -826,12 +840,12 @@ export interface PlanService {
    */
   on(event: PlanEvent, fn: () => void): () => void;
   /** The route. The same frozen array until the route changes. */
-  points(): readonly Readonly<{ lat: number; lon: number }>[];
+  points(): readonly Readonly<RoutePoint>[];
   /**
    * The route as the map shows it. While the user drags a point, it has the point at the pointer. Otherwise it is
    * `points()`. Use it for a preview that follows the drag. The drag is not in the undo history until the drop.
    */
-  draft(): readonly Readonly<{ lat: number; lon: number }>[];
+  draft(): readonly Readonly<RoutePoint>[];
   /** Index in `points()` of the route point the user selected on the map, or null. */
   selected(): number | null;
   /** Route length in m. */
@@ -845,10 +859,11 @@ export interface PlanService {
   /**
    * Replaces the whole route. The user can undo it in the planner as one step. An empty array clears the route.
    * It throws when the argument is not an array or has more than 100 points. It also throws when a point lacks
-   * a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180]. The function copies the points.
+   * a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180], or has a `walk` that is not a boolean. The function
+   * copies the points.
    * @write
    */
-  setRoute(points: readonly { lat: number; lon: number }[]): void;
+  setRoute(points: readonly RoutePoint[]): void;
   /** Id of the active XC scoring league. Plugin leagues are `<plugin id>:<league id>`. The id is `XContest` when the chosen league was removed. */
   league(): string;
   /** The leagues the user can pick. The same frozen array until the list changes. */
@@ -1055,7 +1070,7 @@ export interface SavedPlanInfo {
   /** Name of the plan. */
   name: string;
   /** The route. */
-  points: readonly Readonly<{ lat: number; lon: number }>[];
+  points: readonly Readonly<RoutePoint>[];
   /** Planned speed in km/h. */
   speed: number;
   /** Id of the XC scoring league. */
@@ -1086,7 +1101,7 @@ export interface PlanInput {
   /** Name of the plan, at most 200 characters. An empty name on `create` becomes "Plan YYYY-MM-DD" with the date of today. */
   name: string;
   /** The route, at most 100 points. Each point needs a finite `lat` in [-90, 90] and a finite `lon` in [-180, 180]. */
-  points: readonly { lat: number; lon: number }[];
+  points: readonly RoutePoint[];
   /** Planned speed in km/h. Must be finite and more than 0. The default is the current planner speed. */
   speed?: number;
   /** Free text note. The default is empty. */
@@ -1120,7 +1135,7 @@ export interface PlansService {
    * Stores a new plan and resolves to its id. It does not open the plan.
    * The league, glide inputs and reach start point come from the planner now.
    * It rejects when `input` is not an object, `points` is not an array or has more than 100 points,
-   * a point lacks a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180],
+   * a point lacks a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180], a `walk` is not a boolean,
    * `name` is not a string or has more than 200 characters, `speed` is not a finite number more than 0,
    * `note` is not a string, or `date` is not an empty string or `YYYY-MM-DD`.
    * @write
