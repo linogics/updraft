@@ -1,10 +1,11 @@
 import { bearing, distance, headingDelta } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
 
-import { positionAt } from './timeline';
+import { indexAt, positionAt } from './timeline';
 
 const G = 9.81;
 const MAX_BANK = 60;
+const MAX_PITCH = 30;
 /** Half span of the window that turn rate and speed are measured over, ms. */
 const HALF_MS = 2_000;
 /** Raw banks are averaged over this many samples, one per second, centred on the time. */
@@ -18,6 +19,8 @@ export interface WingPose {
   heading: number;
   /** Degrees, positive when banked right. */
   bank: number;
+  /** Degrees of the flight path, positive nose up. */
+  pitch: number;
 }
 
 /** Bank of a coordinated turn, degrees. Positive omega (rad/s) is a right turn. */
@@ -35,16 +38,42 @@ function rawBank(fixes: Fix[], t: number): number {
   return turnBank(speed, omega);
 }
 
+/** Ground speed (m/s) and end points of the window around t. */
+function track(fixes: Fix[], t: number) {
+  const a = positionAt(fixes, t - HALF_MS);
+  const c = positionAt(fixes, t + HALF_MS);
+  return { a, c, ground: distance(a, c), moving: distance(a, c) / ((2 * HALF_MS) / 1000) >= MIN_SPEED };
+}
+
 /**
- * Heading and bank of the wing at time t, from the track alone.
- * The heading follows the track over +-2 s. The bank is a 5 s moving average of the turn bank,
+ * The last heading before t at which the pilot moved, else the first one after it, else north.
+ * shortcut: linear over the fixes of a rest, cache per track when long ground waits make frames slow.
+ */
+function restHeading(fixes: Fix[], t: number): number {
+  const at = indexAt(fixes, t);
+  for (let i = at; i >= 0; i--) {
+    const w = track(fixes, fixes[i].t);
+    if (w.moving) return bearing(w.a, w.c);
+  }
+
+  for (let i = at + 1; i < fixes.length; i++) {
+    const w = track(fixes, fixes[i].t);
+    if (w.moving) return bearing(w.a, w.c);
+  }
+
+  return 0;
+}
+
+/**
+ * Heading, bank and pitch of the wing at time t, from the track alone.
+ * Heading and pitch follow the track over +-2 s. The bank is a 5 s moving average of the turn bank,
  * so it does not jump with GPS noise. Stateless, so scrubbing and video export give the same pose.
  */
 export function wingPose(fixes: Fix[], t: number): WingPose {
-  const a = positionAt(fixes, t - HALF_MS);
-  const c = positionAt(fixes, t + HALF_MS);
-  // shortcut: a pilot standing still faces north, upgrade when ground handling should look right.
-  const heading = distance(a, c) / ((2 * HALF_MS) / 1000) < MIN_SPEED ? 0 : bearing(a, c);
+  const { a, c, ground, moving } = track(fixes, t);
+  const heading = moving ? bearing(a, c) : restHeading(fixes, t);
+  const climb = moving ? (Math.atan2(c.alt - a.alt, ground) * 180) / Math.PI : 0;
+  const pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, climb));
   const bank = SMOOTH_STEPS.reduce((s, k) => s + rawBank(fixes, t + k * SMOOTH_MS), 0) / SMOOTH_STEPS.length;
-  return { heading, bank };
+  return { heading, bank, pitch };
 }

@@ -78,3 +78,39 @@ describe('turnBank', () => {
     expect(turnBank(30, -3)).toBe(-60);
   });
 });
+
+describe('pitch', () => {
+  const sloped = (speed: number, sink: number): Fix[] =>
+    straight(90, speed, 60).map((f, s) => ({ ...f, alt: 2000 - sink * s }));
+
+  it('follows the flight path, nose down when sinking and nose up when climbing', () => {
+    expect(wingPose(sloped(10, 1), 30_000).pitch).toBeCloseTo((-Math.atan(0.1) * 180) / Math.PI, 1);
+    expect(wingPose(sloped(10, -1), 30_000).pitch).toBeGreaterThan(5);
+  });
+
+  it('is limited, and level when the pilot does not move over ground', () => {
+    expect(wingPose(sloped(1, 10), 30_000).pitch).toBe(-30);
+    expect(wingPose(sloped(0, 3), 30_000).pitch).toBe(0);
+  });
+});
+
+describe('heading at rest', () => {
+  // 20 s standing, 20 s flying east, 60 s standing.
+  const fixes: Fix[] = Array.from({ length: 101 }, (_, s) => ({
+    t: s * 1000,
+    ...destination(ORIGIN, 90, Math.max(0, Math.min(20, s - 20)) * 10),
+    alt: 1000
+  }));
+
+  it('keeps the last known heading', () => {
+    expect(wingPose(fixes, 90_000).heading).toBeCloseTo(90, 0);
+  });
+
+  it('takes the first heading before the pilot has moved at all', () => {
+    expect(wingPose(fixes, 5_000).heading).toBeCloseTo(90, 0);
+  });
+
+  it('faces north on a track that never moves', () => {
+    expect(wingPose(straight(90, 0, 30), 10_000).heading).toBe(0);
+  });
+});
