@@ -421,6 +421,7 @@ test('the measure tool adds points on the map without touching the route', async
   await canvas.click({ position: { x: 300, y: 200 } });
   await expect(page.getByRole('button', { name: /^Measure point \d+$/ })).toHaveCount(2);
   await expect(card.getByRole('row', { name: /^1-2/ })).toContainText('km');
+  await expect(page.locator('.measure-leg')).toHaveText(/^[\d.,]+ (km|m)$/);
   await expect(page.getByRole('button', { name: /^Point \d+$/ })).toHaveCount(3);
 
   await page.keyboard.press('Delete');
@@ -514,6 +515,18 @@ test('the route profile draws the terrain and checks each leg against the glide'
 
   await panel.getByRole('img', { name: /Side view of the route/ }).click();
   await expect(panel).toContainText('No airspace over this point.');
+
+  // Pick mode: a click on a leg of the map picks the slice there and adds no point.
+  await page.reload();
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Leg 2' })).toBeVisible();
+  await expect(panel).not.toContainText('No airspace over this point.');
+  const pick = panel.getByRole('button', { name: 'Pick on map' });
+  await pick.click();
+  await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  const middle = (await page.getByRole('button', { name: 'Insert point before 2' }).boundingBox())!;
+  await page.mouse.click(middle.x + middle.width / 2, middle.y + middle.height / 2);
+  await expect(panel).toContainText('No airspace over this point.');
+  await expect(page.locator('button.pt')).toHaveCount(3);
 });
 
 /** An Open-Meteo answer of 7 calm days with a windy third day. */

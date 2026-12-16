@@ -11,7 +11,7 @@ Subscribe with `on(event: PlanEvent, fn: () => void): () => void`.
 | --- | --- |
 | `route` | The route changed. It fires once a dragged point is dropped, not during the drag. |
 | `draft` | The route of `draft()` changed: during a point drag, on the drop and whenever `route` fires. |
-| `select` | The user selected another route point on the map, or none. |
+| `select` | The user selected a route point on the map, also the same one again, or none. |
 | `speed` | The planned speed changed. |
 | `date` | The planned date changed. |
 | `units` | The user changed the display units. |

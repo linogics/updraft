@@ -363,7 +363,10 @@
         onmove={move}
         ondraft={(r) => (plan.drag = r)}
         oninsert={insert}
-        onselect={(i) => (plan.selected = i)}
+        onselect={(i) => {
+          plan.selected = i;
+          if (i !== null) plan.picks++;
+        }}
         reach={glide.reach}
         start={glide.start}
         armed={glide.armed}

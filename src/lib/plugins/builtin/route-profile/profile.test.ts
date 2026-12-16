@@ -131,6 +131,12 @@ describe('long routes', () => {
     const project = (p: { lat: number; lon: number }) => ({ x: (p.lon - 8) * 1000, y: 0 });
     expect(nearestOnMap(samples, project, { x: 21, y: 3 }, 12)).toBe(2);
     expect(nearestOnMap(samples, project, { x: 21, y: 40 }, 12)).toBeNull();
+    // Zoomed in the samples are far apart, a point on the line between them still counts.
+    const zoomed = (s: { lat: number; lon: number }) => ({ x: project(s).x * 100, y: project(s).y * 100 });
+    const b = zoomed(samples[2]);
+    const a = zoomed(samples[1]);
+    const near = { x: a.x + (b.x - a.x) * 0.7, y: a.y + (b.y - a.y) * 0.7 + 3 };
+    expect(nearestOnMap(samples, zoomed, near, 12)).toBe(2);
     expect(nearestOnMap(samples, () => null, { x: 0, y: 0 }, 12)).toBeNull();
   });
 });

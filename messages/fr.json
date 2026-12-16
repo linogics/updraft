@@ -1157,6 +1157,7 @@
   "profile_slice_title": "Espace aérien à ce point",
   "profile_slice_hint": "Cliquez sur le profil pour voir les espaces aériens à ce point.",
   "profile_no_airspace": "Aucun espace aérien au-dessus de ce point.",
+  "profile_pick": "Choisir sur la carte",
   "profile_point": "Point sur la route",
   "forecast_title": "Prévisions",
   "forecast_place": "Lieu",

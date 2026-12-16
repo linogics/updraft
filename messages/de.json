@@ -1157,6 +1157,7 @@
   "profile_slice_title": "Luftraum an diesem Punkt",
   "profile_slice_hint": "Klicke ins Profil, um die Lufträume an diesem Punkt zu sehen.",
   "profile_no_airspace": "Kein Luftraum über diesem Punkt.",
+  "profile_pick": "Auf der Karte wählen",
   "profile_point": "Punkt auf der Route",
   "forecast_title": "Wetterprognose",
   "forecast_place": "Ort",

@@ -26,10 +26,19 @@ export function nearestOnMap(
 ): number | null {
   let best: number | null = null;
   let bestPx = maxPx;
+  // Distance to the line between two samples, zoomed in the samples lie far apart on screen.
+  let a: { x: number; y: number } | null = null;
   samples.forEach((s, i) => {
-    const p = project(s);
-    const px = p ? Math.hypot(p.x - at.x, p.y - at.y) : Infinity;
-    if (px <= bestPx) [best, bestPx] = [i, px];
+    const b = project(s);
+    if (b) {
+      const dx = a ? a.x - b.x : 0;
+      const dy = a ? a.y - b.y : 0;
+      const t = Math.max(0, Math.min(1, ((at.x - b.x) * dx + (at.y - b.y) * dy) / (dx * dx + dy * dy || 1)));
+      const px = Math.hypot(b.x + t * dx - at.x, b.y + t * dy - at.y);
+      if (px <= bestPx) [best, bestPx] = [t > 0.5 ? i - 1 : i, px];
+    }
+
+    a = b;
   });
   return best;
 }

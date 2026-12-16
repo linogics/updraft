@@ -60,6 +60,21 @@
   let picked = $state<number | null>(null);
   /** The hover comes from the pointer on the map, so leaving the route clears it. */
   let mapHover = false;
+  /** Set while the pick mode holds the map clicks. It gives them back. */
+  let release = $state.raw<(() => void) | undefined>();
+  /** How near to the route line a click or the pointer counts, in px. */
+  const NEAR = 12;
+  const NEAR_CLICK = 20;
+
+  /** The sample of the route line under a place on the map, or null. */
+  function sampleOnMap(p: { lat: number; lon: number } | null, maxPx: number) {
+    const at = p && map.project(p);
+    return at && route ? nearestOnMap(route.samples, (s) => map.project(s), at, maxPx) : null;
+  }
+
+  function togglePick() {
+    release = release ? void release() : map.claimClicks();
+  }
   let request = 0;
   let airspaceRequest = 0;
   let qnhRequest = 0;
@@ -74,7 +89,11 @@
     show(null);
     terrainError = false;
     clearTimeout(timer);
-    if (pts.length < 2) return;
+    if (pts.length < 2) {
+      // Without a route there is nothing to pick, and the clicks must add points again.
+      if (release) togglePick();
+      return;
+    }
 
     timer = setTimeout(() => {
       Promise.all(pts.slice(1).map((p, i) => terrain.profile(pts[i], p, STEP)))
@@ -123,6 +142,13 @@
     if (i !== null && route?.turns[i] !== undefined) picked = sampleAtDistance(route.samples, route.turns[i]);
   }
 
+  function hoverMap() {
+    const i = sampleOnMap(map.pointer(), NEAR);
+    if (i === null && !mapHover) return;
+    mapHover = i !== null;
+    show(i);
+  }
+
   onMount(() => {
     points = plan.points();
     units = plan.units();
@@ -138,20 +164,19 @@
       glide.on('change', () => (inputs = glide.inputs())),
       airspace.on('change', () => loadAirspace()),
       plan.on('select', pickSelected),
-      // The pointer near the route line on the map moves the chart cursor.
-      map.on('move', () => {
-        const p = map.pointer();
-        const at = p && map.project(p);
-        const i = at && route ? nearestOnMap(route.samples, (s) => map.project(s), at, 12) : null;
-        if (i === null && !mapHover) return;
-        mapHover = i !== null;
-        show(i);
+      // The pointer near the route line on the map moves the chart cursor, also when the map moves under it.
+      map.on('move', hoverMap),
+      map.on('view', hoverMap),
+      map.on('click', () => {
+        const i = release ? sampleOnMap(map.lastClick(), NEAR_CLICK) : null;
+        if (i !== null) picked = i;
       })
     ];
 
     return () => {
       clearTimeout(timer);
       stops.forEach((stop) => stop());
+      release?.();
       map.removeLayer('cursor');
     };
   });
@@ -367,6 +392,10 @@
     {:else}
       <p class="muted">{m.profile_slice_hint()}</p>
     {/if}
+  {/if}
+  <!-- Outside the states above, the clicks it holds must always be given back. -->
+  {#if points.length >= 2}
+    <button type="button" aria-pressed={!!release} onclick={togglePick}>{m.profile_pick()}</button>
   {/if}
 </div>
 

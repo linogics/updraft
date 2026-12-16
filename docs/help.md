@@ -213,6 +213,8 @@ Open "XC Planner" in the navigation.
 - **XCTrack QR code** shows the task as a QR code that XCTrack scans. **Download PNG** saves it as an image. It needs at least 2 points.
 - Pick a format in the export list and press **Download**. The list has XCTrack task, GPX route, SeeYou task, XCSoar task, Google Earth KML and FormatGEO waypoints. The app remembers your choice on this device. XCTrack, SeeYou and XCSoar get the cylinder of each point, 400 m by default. FormatGEO has only the points.
 - The planner map has the same base maps, thermal overlay and airspaces as the studio.
+- The route profile draws the route from the side. To see the airspace at one place, click the profile. With **Pick on map**, a click on the route line does the same and adds no point.
+- Press M for the measure tool. Click the map to add points and drag them to move them. Each leg shows its distance. In the 3D view of the studio you can drag the points too.
 - On a phone, the panels are in a drawer. Tap the menu button or swipe to open it. The top bar stays at the top.
 
 ## Logbook
