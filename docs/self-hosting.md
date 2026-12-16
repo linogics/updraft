@@ -63,6 +63,7 @@ The table shows which data goes to your server and which data stays on the devic
 | Camera paths                                                                                  | IndexedDB `cameraPaths`             | Yes                                                        |
 | Saved plans of the planner                                                                    | IndexedDB `routes`                  | Yes                                                        |
 | Glider profiles                                                                               | IndexedDB `gliders`                 | Yes                                                        |
+| 3D glider designs of the pilot and club mates, cached for offline use | IndexedDB `designs` | No, read only from the server |
 | Preferences `units`, `thermalPrefs`, `airspacePrefs`, `thermalOverlayPrefs`, `xcLeague`, `xcEnabled`, `altRef`, `updraft.glide`, `cesiumIonToken`, `openaipKey` | localStorage                        | No, by design. A backup includes them. |
 | Summary and track of a flight that the pilot shares with a club                               | IndexedDB                           | Only on request. Club members can read it, not change it.  |
 | Studio layout, logbook and planner panel layouts, planner sidebar, language                   | localStorage                        | No, by design                                              |

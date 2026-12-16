@@ -38,7 +38,7 @@ The diagram shows the main layers and the data flow.
 
 1. The Svelte UI (`components/`, `cesium/`) reads preferences from `state/`. It uses the analysis code in `domain/`. It loads plugins through `plugins/`.
 2. `state/` saves the preferences in localStorage.
-3. `storage/` uses the types from `domain/`. It reads and writes IndexedDB. IndexedDB has 10 stores: `summaries`, `tracks`, `originals`, `cameraPaths`, `xcScores`, `badgeStats`, `sync`, `syncState`, `routes` (saved plans) and `gliders` (glider profiles).
+3. `storage/` uses the types from `domain/`. It reads and writes IndexedDB. IndexedDB has 11 stores: `summaries`, `tracks`, `originals`, `cameraPaths`, `xcScores`, `badgeStats`, `sync`, `syncState`, `routes` (saved plans), `gliders` (glider profiles) and `designs` (cached glider designs).
 4. `data/` provides the core services to the plugins. The flights service reads `storage/`. The sync service reads the status of the sync engine.
 5. `SyncEngine` (`src/lib/sync/engine.svelte.ts`) mirrors the flights in `storage/` to the server.
 6. `SyncEngine` calls the server through the typed client `src/lib/sync/api/http.ts`. The calls use HTTPS and follow the Connect server spec.

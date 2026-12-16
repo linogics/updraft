@@ -1,6 +1,7 @@
 import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
 import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
 import type { XcScore } from '@linogics/updraft-analysis/xc/types';
+import { type GliderDesign, parseDesign, serializeDesign } from '@linogics/updraft-glider/design';
 import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from 'idb';
 
 import { type CameraTracks, parseTracks } from '../domain/cameraPath';
@@ -8,7 +9,7 @@ import { cleanTags } from '../domain/logbook';
 import { type Glider, parseGlider } from '../gliders/glider';
 import { parseSavedPlan, type SavedPlan } from '../plan/saved';
 import { toast } from '../state/toast.svelte';
-import { type Item, QuotaError } from '../sync/api/http';
+import { type DesignRecord, type Item, QuotaError } from '../sync/api/http';
 import { ConflictError, OfflineError } from '../sync/errors';
 import type { RemoteWriter } from '../sync/remote';
 import { EMPTY_SYNC_STATE, type Original, type SyncCollection, type SyncMeta, type SyncState } from '../sync/types';
@@ -45,6 +46,13 @@ interface BadgeStatsRecord {
   stats: ClubStats;
 }
 
+/** The last design the server sent for an owner, as it is stored there. */
+interface CachedDesign {
+  owner: string;
+  revision: string;
+  design: unknown;
+}
+
 interface FlightDb extends DBSchema {
   summaries: { key: string; value: StoredSummary };
   tracks: { key: string; value: TrackRecord };
@@ -56,6 +64,7 @@ interface FlightDb extends DBSchema {
   syncState: { key: string; value: SyncState };
   routes: { key: string; value: SavedPlan };
   gliders: { key: string; value: Glider };
+  designs: { key: string; value: CachedDesign };
 }
 
 const STORES = [
@@ -68,7 +77,8 @@ const STORES = [
   'sync',
   'syncState',
   'routes',
-  'gliders'
+  'gliders',
+  'designs'
 ] as const;
 
 type Tx = IDBPTransaction<FlightDb, typeof STORES, 'readwrite'>;
@@ -137,8 +147,9 @@ export class IndexedDbFlightRepository {
 
   constructor(name = 'updraft') {
     // Version 6 split flights into metadata and track, added originals and new sync stores. Pre-release, so an
-    // older database is recreated instead of converted. Version 7 adds saved plans and version 8 gliders, both keep everything else.
-    this.db = openDB<FlightDb>(name, 8, {
+    // older database is recreated instead of converted. Version 7 adds saved plans, version 8 gliders and version 9 cached glider designs,
+    // all keep everything else.
+    this.db = openDB<FlightDb>(name, 9, {
       upgrade(db, oldVersion) {
         if (oldVersion < 6) {
           for (const n of Array.from(db.objectStoreNames)) db.deleteObjectStore(n);
@@ -155,6 +166,7 @@ export class IndexedDbFlightRepository {
 
         if (oldVersion < 7) db.createObjectStore('routes', { keyPath: 'id' });
         if (oldVersion < 8) db.createObjectStore('gliders', { keyPath: 'id' });
+        if (oldVersion < 9) db.createObjectStore('designs', { keyPath: 'owner' });
       }
     });
   }
@@ -682,6 +694,37 @@ export class IndexedDbFlightRepository {
     notifyLocalChange();
   }
 
+  /** The cached designs of these owners. Records this version cannot read are left out. */
+  async listDesigns(owners: string[]): Promise<Map<string, GliderDesign>> {
+    const db = await this.db;
+    const found = new Map<string, GliderDesign>();
+    for (const r of await Promise.all(owners.map((o) => db.get('designs', o)))) {
+      const design = r && parseDesign(r.design);
+      if (r && design) found.set(r.owner, design);
+    }
+
+    return found;
+  }
+
+  /** Stores the answer of the server for `asked`. An owner without a design in it loses the cached one. */
+  async cacheDesigns(asked: string[], found: Map<string, DesignRecord>): Promise<void> {
+    await this.write(async (tx) => {
+      const store = tx.objectStore('designs');
+      await Promise.all(
+        asked.map((owner) => {
+          const r = found.get(owner);
+          return r
+            ? store.put({ owner, revision: r.revision, design: serializeDesign(r.design) })
+            : store.delete(owner);
+        })
+      );
+    });
+  }
+
+  async clearDesigns(): Promise<void> {
+    await (await this.db).clear('designs');
+  }
+
   /** The ids of every local record per collection. */
   async localIds(): Promise<Record<SyncCollection, string[]>> {
     const db = await this.db;
@@ -729,7 +772,9 @@ export class IndexedDbFlightRepository {
   /** Forgets the server. The records stay as plain local records. */
   async clearSync(): Promise<void> {
     await this.write(async (tx) => {
-      await Promise.all([tx.objectStore('sync').clear(), tx.objectStore('syncState').clear()]);
+      await Promise.all(
+        ['sync', 'syncState', 'designs'].map((n) => tx.objectStore(n as (typeof STORES)[number]).clear())
+      );
     });
   }
 
