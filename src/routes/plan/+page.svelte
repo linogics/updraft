@@ -135,6 +135,7 @@
     if (q.has('r') && !(saved && q.get('r') === encodeRoute(saved.points))) {
       plan.points = keepWalk(decodeRoute(q.get('r')), saved?.points ?? []);
     }
+
     if (q.has('t')) plan.task = decodeTask(q.get('t'));
     const v = Number(q.get('v'));
     if (v > 0) plan.speed = v;
