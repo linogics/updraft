@@ -121,7 +121,8 @@ export interface Usage {
   flights: number;
   flightsLimit: number;
 }
-export type NotificationKindName = 'flight_shared' | 'comment' | 'application' | 'mention' | 'kudos';
+export type NotificationKindName =
+  'flight_shared' | 'comment' | 'application' | 'mention' | 'kudos' | 'announcement' | 'event';
 export type ChannelName = 'push' | 'email';
 export interface ClubComment {
   id: string;
@@ -310,7 +311,9 @@ const KIND_OF: Partial<Record<NotificationKind, NotificationKindName>> = {
   [NotificationKind.COMMENT]: 'comment',
   [NotificationKind.APPLICATION]: 'application',
   [NotificationKind.MENTION]: 'mention',
-  [NotificationKind.KUDOS]: 'kudos'
+  [NotificationKind.KUDOS]: 'kudos',
+  [NotificationKind.ANNOUNCEMENT]: 'announcement',
+  [NotificationKind.EVENT]: 'event'
 };
 const KIND_PB = Object.fromEntries(Object.entries(KIND_OF).map(([k, v]) => [v, Number(k)])) as Record<
   NotificationKindName,

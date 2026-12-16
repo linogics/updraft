@@ -737,6 +737,20 @@ export enum NotificationKind {
    * @generated from enum value: NOTIFICATION_KIND_KUDOS = 5;
    */
   KUDOS = 5,
+
+  /**
+   * An admin posted an announcement to the club. Without a key.
+   *
+   * @generated from enum value: NOTIFICATION_KIND_ANNOUNCEMENT = 6;
+   */
+  ANNOUNCEMENT = 6,
+
+  /**
+   * A member created a club event. Without a key.
+   *
+   * @generated from enum value: NOTIFICATION_KIND_EVENT = 7;
+   */
+  EVENT = 7,
 }
 
 /**

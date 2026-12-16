@@ -19,7 +19,9 @@
     comment: () => m.social_kind_comment(),
     mention: () => m.social_kind_mention(),
     application: () => m.social_kind_application(),
-    kudos: () => ''
+    kudos: () => '',
+    announcement: () => m.social_kind_announcement(),
+    event: () => m.social_kind_event()
   };
   const CHANNELS: Record<ChannelName, () => string> = {
     push: () => m.social_channel_push(),

@@ -220,3 +220,11 @@ describe('web push key', () => {
     expect([...vapidKey('AQID_-A')]).toEqual([1, 2, 3, 255, 224]);
   });
 });
+
+it('shows switches for announcements and events only when the server lists them', () => {
+  const kinds = (settings: Parameters<typeof matrixOf>[0]['settings']) =>
+    matrixOf({ channels: ['push'], settings }).rows.map((r) => r.kind);
+
+  expect(kinds([])).not.toContain('announcement');
+  expect(kinds([{ kind: 'event', channel: 'push', enabled: true }])).toContain('event');
+});
