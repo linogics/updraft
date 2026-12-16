@@ -1218,5 +1218,16 @@
   "foehn_ridge_wind": "700 hPa wind",
   "foehn_show_lee": "Show lee slopes on the map",
   "foehn_no_warning": "No warning does not mean the day is safe.",
-  "foehn_status": "Foehn today"
+  "foehn_status": "Foehn today",
+  "plan_walk_here": "Walk to here",
+  "plan_walk_leg": "{from} to {to} on foot",
+  "profile_walk": "On foot, no glide",
+  "walk_climb": "Ascent {up}, descent {down}",
+  "walk_down": "Downhill (m of descent per hour)",
+  "walk_flat": "Flat (km/h)",
+  "walk_speeds": "Walking speeds",
+  "walk_terrain_failed": "Terrain could not load, so there is no walking time.",
+  "walk_time": "Walking time",
+  "walk_total": "On foot",
+  "walk_up": "Uphill (m of ascent per hour)"
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { bearing, type LatLon } from '@linogics/updraft-analysis/domain/geo';
+  import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { beforeNavigate, replaceState } from '$app/navigation';
 
@@ -8,6 +8,7 @@
   import MeasureCard from '#lib/components/measure/MeasureCard.svelte';
   import NavRail from '#lib/components/NavRail.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
+  import LegsPanel from '#lib/components/plan/LegsPanel.svelte';
   import PlanPanelsMenu from '#lib/components/plan/PlanPanelsMenu.svelte';
   import PlanMap from '#lib/components/PlanMap.svelte';
   import SideDrawer from '#lib/components/SideDrawer.svelte';
@@ -17,7 +18,6 @@
   import PanelHost from '#lib/components/studio/PanelHost.svelte';
   import PanelWatch from '#lib/components/studio/PanelWatch.svelte';
   import TopBar from '#lib/components/TopBar.svelte';
-  import { heightNeeded } from '#lib/domain/glide';
   import {
     decodeRoute,
     decodeTask,
@@ -29,9 +29,11 @@
   } from '#lib/domain/route';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import type { TaskPoint } from '#lib/domain/task';
+  import { type Climb, climbOf, insertPoint, removePoint, walkSeconds, withWalk } from '#lib/domain/walk';
   import { paramsOnTrack } from '#lib/gliders/polar';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { computeReach } from '#lib/map/reach';
+  import { groundProfile } from '#lib/map/terrainService';
   import { m } from '#lib/paraglide/messages';
   import { provideGlideService } from '#lib/plan/glideService.svelte';
   import { MapLayers, provideMapService } from '#lib/plan/mapService.svelte';
@@ -48,12 +50,13 @@
   import { LEGS_PANEL, planLayout } from '#lib/state/planLayout.svelte';
   import { PLAN_SIDEBAR, planSidebar } from '#lib/state/planSidebar.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
+  import { walkPrefs } from '#lib/state/walkPrefs.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
   import type { PluginHostEnv } from '#lib/studio/pluginContext.svelte';
   import { pluginEntry, pluginPanelId } from '#lib/studio/registry.svelte';
   import { flash, scrollToPanel } from '#lib/ui/attention';
   import { formatDuration } from '#lib/ui/format';
-  import { formatAlt, formatDistance } from '#lib/ui/units';
+  import { formatDistance } from '#lib/ui/units';
   import { scoreFlight } from '#lib/xc/score';
 
   const plan = new PlanState();
@@ -128,8 +131,9 @@
       savedPlans.open(plan, saved, { force: true });
     }
 
-    // A route in the URL wins over the saved one, so unsaved edits survive a reload and stay dirty.
-    if (q.has('r')) plan.points = decodeRoute(q.get('r'));
+    // A route in the URL wins over the saved one, so unsaved edits survive a reload and stay dirty. The URL has no
+    // walk legs, so a URL with the saved route keeps the saved points.
+    if (q.has('r') && !(saved && q.get('r') === encodeRoute(saved.points))) plan.points = decodeRoute(q.get('r'));
     if (q.has('t')) plan.task = decodeTask(q.get('t'));
     const v = Number(q.get('v'));
     if (v > 0) plan.speed = v;
@@ -171,8 +175,13 @@
   const add = (p: LatLon) => plan.points.length < MAX_ROUTE_POINTS && commit([...plan.points, p]);
   const move = (i: number, p: LatLon) => commit(plan.points.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const insert = (i: number, p: LatLon) =>
-    plan.points.length < MAX_ROUTE_POINTS && commit(plan.points.toSpliced(i, 0, p));
-  const remove = () => plan.selected !== null && commit(plan.points.toSpliced(plan.selected, 1));
+    plan.points.length < MAX_ROUTE_POINTS && commit(insertPoint(plan.points, i, p));
+  const remove = () => plan.selected !== null && commit(removePoint(plan.points, plan.selected));
+  /** Marks the leg that ends at the selected point. Unlike `commit` it keeps the selection. */
+  function toggleWalk() {
+    const i = plan.selected;
+    if (i) plan.points = plan.points.map((p, j) => (j === i ? withWalk(p, !p.walk) : p));
+  }
 
   const mapCenter = () => (mapEl ? mapLayers.unproject({ x: mapEl.clientWidth / 2, y: mapEl.clientHeight / 2 }) : null);
 
@@ -248,6 +257,40 @@
     return () => clearTimeout(timer);
   });
 
+  // Ascent and descent of the walk legs. Null climbs mean that the terrain did not load.
+  let walkData = $state.raw<{ points: TaskPoint[]; climbs: (Climb | null)[] | null }>();
+  let walkRun = 0;
+  $effect(() => {
+    const points = plan.points;
+    const id = ++walkRun;
+    if (!points.slice(1).some((p) => p.walk)) return;
+    const timer = setTimeout(() => {
+      void Promise.all(
+        points.slice(1).map(async (p, i) => (p.walk ? climbOf(await groundProfile(points[i], p, 100)) : null))
+      )
+        .catch(() => null)
+        .then((climbs) => {
+          if (id === walkRun) walkData = { points, climbs };
+        });
+    }, 300);
+    return () => clearTimeout(timer);
+  });
+
+  const climbs = $derived(walkData?.points === plan.points ? (walkData.climbs ?? undefined) : undefined);
+  const walkFailed = $derived(walkData?.points === plan.points && !walkData.climbs);
+  const walkTimes = $derived(
+    climbs && plan.legs.map((d, i) => (climbs[i] ? walkSeconds(d, climbs[i], walkPrefs.speeds) : 0))
+  );
+  /** Flown legs at the planned speed plus walk legs at the walking speeds. Null when one of them is unknown. */
+  const duration = $derived.by(() => {
+    const walked = plan.points.slice(1).map((p) => !!p.walk);
+    const flown = plan.legs.reduce((sum, d, i) => (walked[i] ? sum : sum + d), 0);
+    if (!plan.total || (flown && !(plan.speed > 0))) return null;
+    if (walked.includes(true) && !walkTimes) return null;
+    const walk = walkTimes?.reduce((a, b) => a + b, 0) ?? 0;
+    return (flown ? (flown / 1000 / plan.speed) * 3600 : 0) + (walked.includes(true) ? walk : 0);
+  });
+
   let reachRun = 0;
   $effect(() => {
     const { start, polar } = glide;
@@ -318,9 +361,7 @@
         </div>
 
         <div class="readout">
-          <span class="big">
-            {plan.speed > 0 && plan.total ? formatDuration((plan.total / 1000 / plan.speed) * 3600) : '–'}
-          </span>
+          <span class="big">{duration === null ? '–' : formatDuration(duration)}</span>
           <span class="unit">{m.plan_estimated_time()}</span>
         </div>
 
@@ -387,6 +428,9 @@
     {#snippet center()}
       <div class="row">
         <button onclick={remove} disabled={plan.selected === null}>{m.plan_remove_point()}</button>
+        <button onclick={toggleWalk} disabled={!plan.selected} aria-pressed={!!plan.points[plan.selected ?? 0]?.walk}>
+          {m.plan_walk_here()}
+        </button>
         <button onclick={() => commit([])} disabled={!plan.points.length}>{m.common_clear()}</button>
         <button onclick={copy} disabled={!plan.points.length}>{copied ? m.plan_copied() : m.plan_copy_link()}</button>
       </div>
@@ -406,24 +450,7 @@
 
 {#snippet body(id: string)}
   {#if id === LEGS_PANEL}
-    <ol>
-      <li class="head">
-        <span>{m.glide_leg()}</span><span>{m.logbook_col_distance()}</span><span>{m.glide_needed()}</span>
-      </li>
-      {#each plan.legs as d, i (i)}
-        {@const track = bearing(plan.points[i], plan.points[i + 1])}
-        {@const need = heightNeeded(
-          d,
-          track,
-          glide.polar ? paramsOnTrack(glide.polar, track, glide.inputs) : glide.inputs
-        )}
-        <li>
-          <span>{m.plan_leg({ from: i + 1, to: i + 2 })}</span>
-          <span>{formatDistance(d, unitPrefs.units)}</span>
-          <span title={m.glide_needed()}>{need === null ? '–' : formatAlt(need, unitPrefs.units)}</span>
-        </li>
-      {/each}
-    </ol>
+    <LegsPanel {plan} {climbs} times={walkTimes} failed={walkFailed} />
   {:else}
     {@const panel = planRegistry.byId.get(id)}
     {#if panel}<PanelHost {panel} {host} />{/if}
@@ -538,26 +565,6 @@
   .big {
     font: 500 28px/1 var(--display);
     font-variant-numeric: tabular-nums;
-  }
-  ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    font-size: var(--text-md);
-  }
-  li {
-    display: grid;
-    grid-template-columns: 1fr auto 5em;
-    gap: var(--space-2);
-    text-align: right;
-    padding: var(--space-1) 0;
-    border-bottom: 1px solid var(--border);
-  }
-  li.head {
-    color: var(--muted);
-  }
-  li > :first-child {
-    text-align: left;
   }
   @media (max-width: 800px) {
     .page {

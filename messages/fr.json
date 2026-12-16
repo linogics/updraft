@@ -1218,5 +1218,16 @@
   "foehn_ridge_wind": "Vent 700 hPa",
   "foehn_show_lee": "Afficher les pentes sous le vent sur la carte",
   "foehn_no_warning": "L’absence d’alerte ne veut pas dire que la journée est sûre.",
-  "foehn_status": "Foehn aujourd’hui"
+  "foehn_status": "Foehn aujourd’hui",
+  "plan_walk_here": "Marcher jusqu'ici",
+  "plan_walk_leg": "{from} à {to} à pied",
+  "profile_walk": "À pied, pas de plané",
+  "walk_climb": "Montée {up}, descente {down}",
+  "walk_down": "Descente (m de dénivelé par heure)",
+  "walk_flat": "Plat (km/h)",
+  "walk_speeds": "Vitesses de marche",
+  "walk_terrain_failed": "Le relief n'a pas pu être chargé, il n'y a donc pas de temps de marche.",
+  "walk_time": "Temps de marche",
+  "walk_total": "À pied",
+  "walk_up": "Montée (m de dénivelé par heure)"
 }
