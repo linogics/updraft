@@ -196,6 +196,7 @@ export function glideLine(
 
   return samples.map((s, i) => {
     if (walk[s.leg]) return NaN;
+
     if (i > 0) {
       const from = samples[i - 1];
       if (walk[from.leg]) h = from.height;
