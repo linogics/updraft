@@ -23,6 +23,9 @@ export interface WingPose {
   pitch: number;
 }
 
+/** Lowest airspeed (m/s) a wing flies at, for the pitch. */
+const MIN_AIRSPEED = 8;
+
 /** Bank of a coordinated turn, degrees. Positive omega (rad/s) is a right turn. */
 export const turnBank = (speed: number, omega: number): number =>
   Math.max(-MAX_BANK, Math.min(MAX_BANK, (Math.atan((speed * omega) / G) * 180) / Math.PI));
@@ -72,7 +75,9 @@ function restHeading(fixes: Fix[], t: number): number {
 export function wingPose(fixes: Fix[], t: number): WingPose {
   const { a, c, ground, moving } = track(fixes, t);
   const heading = moving ? bearing(a, c) : restHeading(fixes, t);
-  const climb = moving ? (Math.atan2(c.alt - a.alt, ground) * 180) / Math.PI : 0;
+  // Into wind the ground speed is far below the airspeed, and GPS noise over a short distance would tip the wing.
+  const run = Math.max(ground, (MIN_AIRSPEED * 2 * HALF_MS) / 1000);
+  const climb = moving ? (Math.atan2(c.alt - a.alt, run) * 180) / Math.PI : 0;
   const pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, climb));
   const bank = SMOOTH_STEPS.reduce((s, k) => s + rawBank(fixes, t + k * SMOOTH_MS), 0) / SMOOTH_STEPS.length;
   return { heading, bank, pitch };

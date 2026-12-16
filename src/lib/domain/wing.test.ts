@@ -88,6 +88,10 @@ describe('pitch', () => {
     expect(wingPose(sloped(10, -1), 30_000).pitch).toBeGreaterThan(5);
   });
 
+  it('stays moderate when the wind holds the ground speed low', () => {
+    expect(wingPose(sloped(2, -1), 30_000).pitch).toBeCloseTo((Math.atan(1 / 8) * 180) / Math.PI, 1);
+  });
+
   it('is limited, and level when the pilot does not move over ground', () => {
     expect(wingPose(sloped(1, 10), 30_000).pitch).toBe(-30);
     expect(wingPose(sloped(0, 3), 30_000).pitch).toBe(0);
