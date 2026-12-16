@@ -94,6 +94,10 @@ export const wingRows = (kind: WingKind): number[] => SHAPES[kind].rows;
 export const WING_SPAN_CELLS = SPAN_CELLS;
 export const LOWER_SHADE_FACTOR = LOWER_SHADE;
 
+/** Height of the middle of the canopy above the pilot in metres, the pivot of the bank. */
+export const canopyHeight = (kind: WingKind, shape: WingShape = STOCK_SHAPE): number =>
+  SHAPES[kind].height(0, shape.arch);
+
 /** Builds the model for a wing. Both surfaces carry the pattern, the lower one is darker. */
 export function buildWingMesh(
   kind: WingKind,
@@ -161,35 +165,53 @@ export function buildWingMesh(
     }
   }
 
-  // Pilot block and two flat lines up to the wing, both in the detail colour.
+  // The pilot and the lines, all in the detail colour.
   const dark = rgbs.detail;
-  const [px, py, pz] = kind === 'hang' ? [0.25, 0.3, 0.9] : [0.25, 0.8, 0.2];
-  const y0 = kind === 'hang' ? -0.3 : -0.8;
-  const box = [
-    [px, y0, pz],
-    [-px, y0, pz],
-    [-px, y0 + py, pz],
-    [px, y0 + py, pz],
-    [px, y0, -pz],
-    [-px, y0, -pz],
-    [-px, y0 + py, -pz],
-    [px, y0 + py, -pz]
-  ];
+  /** A box whose front and back faces may differ in size and place, so torsos and legs taper. */
+  const box = (back: number[], front: number[]) => {
+    const face = ([z, y, w, h]: number[]) => [
+      [w, y - h, z],
+      [-w, y - h, z],
+      [-w, y + h, z],
+      [w, y + h, z]
+    ];
+    const [b, f] = [face(back), face(front)];
+    for (let i = 0; i < 4; i++) quad(b[i], b[(i + 1) % 4], f[(i + 1) % 4], f[i], dark);
+    quad(b[0], b[1], b[2], b[3], dark);
+    quad(f[0], f[1], f[2], f[3], dark);
+  };
 
-  for (const f of [
-    [0, 1, 2, 3],
-    [5, 4, 7, 6],
-    [4, 0, 3, 7],
-    [1, 5, 6, 2],
-    [3, 2, 6, 7],
-    [4, 5, 1, 0]
-  ]) {
-    quad(box[f[0]], box[f[1]], box[f[2]], box[f[3]], dark);
-  }
+  /** A thin sliver, turned so it shows from the front and from the side. */
+  const line = (from: number[], to: number[], width = 0.04) =>
+    tri(from, [to[0] - width / 2, to[1], to[2] - width / 2], [to[0] + width / 2, to[1], to[2] + width / 2], dark);
 
-  for (const side of [-1, 1]) {
-    const i = side < 0 ? 3 : 7;
-    tri([side * 0.2, y0 + py, 0], point(i, 0.3, false), point(i, 0.7, false), dark);
+  // Each end of a box is [z, centre height, half width, half height].
+  if (kind === 'hang') {
+    box([-0.9, -0.05, 0.12, 0.08], [0.15, 0, 0.25, 0.18]); // legs
+    box([0.15, 0, 0.25, 0.18], [0.55, 0, 0.2, 0.14]); // torso
+    box([0.6, 0.08, 0.13, 0.13], [0.85, 0.08, 0.11, 0.11]); // head
+    const nose = [0, canopyHeight(kind, shape), 0.2];
+    const bar = [-0.65, -0.55, 0.45];
+    for (const side of [-1, 1]) {
+      const corner = [side * bar[0], bar[1], bar[2]];
+      line(nose, corner, 0.08); // control frame
+      line([0, nose[1], -0.3], [side * 0.15, 0.1, -0.1]); // hang strap
+    }
+
+    line([bar[0], bar[1], bar[2]], [-bar[0], bar[1], bar[2]], 0.08);
+    line([-bar[0], bar[1], bar[2]], [bar[0], bar[1], bar[2]], 0.08);
+  } else {
+    box([-0.35, -0.2, 0.22, 0.25], [0.15, -0.3, 0.25, 0.15]); // seat
+    box([-0.3, 0.15, 0.17, 0.3], [0, 0.15, 0.2, 0.3]); // torso
+    box([-0.25, 0.65, 0.12, 0.13], [-0.02, 0.65, 0.12, 0.13]); // head
+    box([0.15, -0.3, 0.18, 0.1], [0.75, -0.55, 0.12, 0.07]); // legs
+    for (const side of [-1, 1]) {
+      const riser = [side * 0.3, 0.9, 0];
+      line([side * 0.22, 0.25, -0.05], riser, 0.08);
+      for (const i of side < 0 ? [1, 3, 5] : [9, 7, 5]) {
+        for (const v of [0.12, 0.7]) line(riser, point(i, v, false));
+      }
+    }
   }
 
   return { positions: new Float32Array(pos), uvs: new Float32Array(uvs), colors: new Uint8Array(col) };

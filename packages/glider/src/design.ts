@@ -12,6 +12,8 @@ export type FontId = (typeof FONTS)[number];
 
 export const SHAPE_RANGE = { span: [0.8, 1.2], chord: [0.8, 1.2], arch: [0, 1] } as const;
 
+export const LAYER_RANGE = { u: [0, 1], v: [0, 1], scale: [0.05, 2], rotation: [-360, 360] } as const;
+
 interface LayerBase {
   surface: 'top' | 'bottom';
   /** Position on the surface, 0..1 across the span and along the chord. */
@@ -71,9 +73,8 @@ function parseLayer(raw: unknown): Layer | null {
   const { type, surface, u, v, scale, rotation, color, mirror } = raw;
   if (surface !== 'top' && surface !== 'bottom') return null;
 
-  if (!inRange(u, [0, 1]) || !inRange(v, [0, 1]) || !inRange(scale, [0.05, 2]) || !inRange(rotation, [-360, 360])) {
-    return null;
-  }
+  if (!inRange(u, LAYER_RANGE.u) || !inRange(v, LAYER_RANGE.v)) return null;
+  if (!inRange(scale, LAYER_RANGE.scale) || !inRange(rotation, LAYER_RANGE.rotation)) return null;
 
   if (!isHex(color) || typeof mirror !== 'boolean') return null;
   const base: LayerBase = { surface, u, v, scale, rotation, color, mirror };
