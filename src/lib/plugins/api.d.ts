@@ -805,6 +805,8 @@ export type PlanEvent =
   | 'select'
   /** The planned speed changed. */
   | 'speed'
+  /** The planned date changed. */
+  | 'date'
   /** The user changed the display units. */
   | 'units'
   /** The XC scoring league changed. */
@@ -836,6 +838,8 @@ export interface PlanService {
   distance(): number;
   /** Planned speed in km/h. */
   speed(): number;
+  /** Planned day as `YYYY-MM-DD`, or an empty string when the plan has none. */
+  date(): string;
   /** The same frozen object until the user changes units. */
   units(): Readonly<Units>;
   /**

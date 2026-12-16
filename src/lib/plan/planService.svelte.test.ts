@@ -95,10 +95,19 @@ describe('updraft/plan@1', () => {
     expect(s.selected()).toBe(2);
   });
 
+  it('gives the planned date', () => {
+    const plan = new PlanState();
+    providePlanService(plan, { commit: () => {} });
+    const s = services.use<PlanService>(PLAN_SERVICE);
+    expect(s.date()).toBe('');
+    plan.date = '2026-07-10';
+    expect(s.date()).toBe('2026-07-10');
+  });
+
   it('has events and refuses unknown ones', () => {
     providePlanService(new PlanState(), { commit: () => {} });
     const s = services.use<PlanService>(PLAN_SERVICE);
-    for (const e of ['route', 'draft', 'select', 'speed', 'units', 'league'] as const) s.on(e, () => {})();
+    for (const e of ['route', 'draft', 'select', 'speed', 'date', 'units', 'league'] as const) s.on(e, () => {})();
     expect(() => s.on('x' as 'route', () => {})).toThrow('Unknown event "x" of updraft/plan@1.');
   });
 

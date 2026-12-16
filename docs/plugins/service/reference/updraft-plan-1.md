@@ -13,6 +13,7 @@ Subscribe with `on(event: PlanEvent, fn: () => void): () => void`.
 | `draft` | The route of `draft()` changed: during a point drag, on the drop and whenever `route` fires. |
 | `select` | The user selected another route point on the map, or none. |
 | `speed` | The planned speed changed. |
+| `date` | The planned date changed. |
 | `units` | The user changed the display units. |
 | `league` | The XC scoring league changed. |
 
@@ -27,6 +28,7 @@ Methods marked `write` change state, the others only read.
 | `selected(): number \| null` | read | Index in `points()` of the route point the user selected on the map, or null. |
 | `distance(): number` | read | Route length in m. |
 | `speed(): number` | read | Planned speed in km/h. |
+| `date(): string` | read | Planned day as `YYYY-MM-DD`, or an empty string when the plan has none. |
 | `units(): Readonly<Units>` | read | The same frozen object until the user changes units. |
 | `setRoute(points: readonly { lat: number; lon: number }[]): void` | write | Replaces the whole route. The user can undo it in the planner as one step. An empty array clears the route. It throws when the argument is not an array or has more than 100 points. It also throws when a point lacks a finite `lat` in [-90, 90] or a finite `lon` in [-180, 180]. The function copies the points. |
 | `league(): string` | read | Id of the active XC scoring league. Plugin leagues are `<plugin id>:<league id>`. The id is `XContest` when the chosen league was removed. |

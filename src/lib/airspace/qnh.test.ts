@@ -29,6 +29,19 @@ describe('fetchQnh', () => {
     expect(String((f.mock.calls as unknown[][])[0][0])).toContain('api.open-meteo.com/v1/forecast');
   });
 
+  it('asks for enough forecast days for a later day and gives up past the forecast', async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 6, 8, 18) });
+    const f = reply([1010, 1018, 1020]);
+    vi.stubGlobal('fetch', f);
+    expect(await fetchQnh(20, 20, Date.UTC(2026, 6, 10, 12))).toBe(1020);
+    expect(String((f.mock.calls as unknown[][])[0][0])).toContain('past_days=0&forecast_days=3&');
+    // The nearest hour the service has is days away.
+    expect(await fetchQnh(20, 20, Date.UTC(2026, 6, 14, 12))).toBeUndefined();
+    expect(await fetchQnh(20, 20, Date.UTC(2026, 7, 10, 12))).toBeUndefined();
+    expect(f).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
   it('returns undefined for bad data and failures', async () => {
     vi.stubGlobal('fetch', reply([5, null, 'x']));
     expect(await fetchQnh(1, 1, Date.UTC(2026, 6, 10, 11))).toBeUndefined();

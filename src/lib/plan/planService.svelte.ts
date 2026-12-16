@@ -17,7 +17,7 @@ export const PLAN_SERVICE = 'updraft/plan@1';
 
 /** Provides `updraft/plan@1` for as long as the planner is open. Returns the unregister function. */
 export function providePlanService(
-  plan: Pick<PlanState, 'points' | 'drag' | 'selected' | 'total' | 'speed'>,
+  plan: Pick<PlanState, 'points' | 'drag' | 'selected' | 'total' | 'speed' | 'date'>,
   { commit }: { commit: (next: LatLon[]) => void }
 ) {
   return services.provide(
@@ -38,6 +38,7 @@ export function providePlanService(
         draft: () => void (plan.drag ?? plan.points),
         select: () => void plan.selected,
         speed: () => void plan.speed,
+        date: () => void plan.date,
         units: () => void unitPrefs.units,
         league: () => void xcPrefs.league
       });
@@ -67,6 +68,7 @@ export function providePlanService(
         selected: () => plan.selected,
         distance: () => plan.total,
         speed: () => plan.speed,
+        date: () => plan.date,
         units() {
           if (unitsSrc !== unitPrefs.units) {
             unitsSrc = unitPrefs.units;
