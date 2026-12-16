@@ -6,8 +6,8 @@ export default defineConfig({
   // Timing runs only via `npm run bench:ui`.
   testIgnore: process.env.PERF ? undefined : /perf\.spec\.ts/,
   fullyParallel: true,
-  // The CI runner has 4 cores, the default would use 2. Locally the default stays.
-  workers: process.env.CI ? 4 : undefined,
+  // More than one worker on the CI runner contends for the CPU. Locally the default stays.
+  workers: process.env.CI ? 1 : undefined,
   retries: process.env.CI ? 1 : 0,
   // CI: list prints per-test durations, html feeds the playwright-report artifact.
   reporter: process.env.CI ? [['list'], ['html']] : undefined,
