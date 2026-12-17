@@ -116,7 +116,7 @@ export declare const BBoxSchema: GenMessage<BBox>;
  */
 export declare type SearchFlightsRequest = Message<"updraft.v1alpha1.SearchFlightsRequest"> & {
   /**
-   * Flights whose track crosses this box. The box spans at most 5 degrees each way, else INVALID_ARGUMENT.
+   * Flights whose track crosses this box. The box spans at most 2 degrees each way, else INVALID_ARGUMENT.
    *
    * @generated from field: updraft.v1alpha1.BBox crossed = 1;
    */
@@ -668,7 +668,8 @@ export declare const DiscoverService: GenService<{
     output: typeof GetSceneResponseSchema;
   },
   /**
-   * Public scenes, newest first. Unlisted scenes are not listed.
+   * Public scenes, newest first. Unlisted scenes are not listed. A page holds at most 20 scenes, a larger `page_size`
+   * gets 20.
    *
    * @generated from rpc updraft.v1alpha1.DiscoverService.ListScenes
    */

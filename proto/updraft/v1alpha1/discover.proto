@@ -25,7 +25,8 @@ service DiscoverService {
   rpc GetScene(GetSceneRequest) returns (GetSceneResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Public scenes, newest first. Unlisted scenes are not listed.
+  // Public scenes, newest first. Unlisted scenes are not listed. A page holds at most 20 scenes, a larger `page_size`
+  // gets 20.
   rpc ListScenes(ListScenesRequest) returns (ListScenesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -60,7 +61,7 @@ message BBox {
 }
 
 message SearchFlightsRequest {
-  // Flights whose track crosses this box. The box spans at most 5 degrees each way, else INVALID_ARGUMENT.
+  // Flights whose track crosses this box. The box spans at most 2 degrees each way, else INVALID_ARGUMENT.
   BBox crossed = 1;
   BBox takeoff = 2;
   BBox landing = 3;
