@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vit
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
+import { DiscoverService, Visibility } from '../gen/updraft/v1alpha1/discover_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
@@ -131,6 +132,7 @@ export function contractSuite(env: ContractEnv) {
       account: createClient(AccountService, transport),
       sync: createClient(SyncService, transport),
       club: createClient(ClubService, transport),
+      discover: createClient(DiscoverService, transport),
       feed: createClient(FeedService, transport),
       league: createClient(LeagueService, transport),
       glider: createClient(GliderService, transport),
@@ -1392,6 +1394,99 @@ export function contractSuite(env: ContractEnv) {
           SLOW
         );
       });
+    });
+  });
+
+  describe('discover', () => {
+    const needDiscover = (ctx: TestContext) => {
+      if (!features.includes(Feature.DISCOVER)) ctx.skip();
+    };
+
+    const bbox = { south: 40, west: 5, north: 41, east: 6 };
+
+    it('refuses a box wider than 5 degrees and a bad page token', async (ctx) => {
+      needDiscover(ctx);
+
+      await fails(
+        as(null).discover.searchFlights({ crossed: { south: 0, west: 0, north: 1, east: 6 } }),
+        Code.InvalidArgument
+      );
+      await fails(as(null).discover.searchFlights({ pageToken: 'not-a-token' }), Code.InvalidArgument);
+      await fails(as(null).discover.listScenes({ pageToken: 'not-a-token' }), Code.InvalidArgument);
+    });
+
+    it('searches and counts without a session', async (ctx) => {
+      needDiscover(ctx);
+
+      const found = await as(null).discover.searchFlights({ crossed: bbox, pageSize: 5 });
+      expect(found.flights.length).toBeLessThanOrEqual(5);
+      const stats = await as(null).discover.getStats({ takeoff: bbox });
+      for (const m of stats.months) {
+        expect(m.month).toBeGreaterThanOrEqual(1);
+        expect(m.over200).toBeLessThanOrEqual(m.over100);
+        expect(m.over100).toBeLessThanOrEqual(m.over50);
+      }
+    });
+
+    it('lists a public flight and serves its track', async (ctx) => {
+      needDiscover(ctx);
+
+      const fixes = Array.from({ length: 10 }, (_, i) => ({
+        time: 1_784_000_000_000 + i * 1000,
+        lat: 40.5,
+        lon: 5.5 + i / 1000,
+        alt: 1000
+      }));
+      const [open, hidden] = [newId(), newId()];
+      for (const [id, visibility] of [
+        [open, 'public'],
+        [hidden, 'private']
+      ]) {
+        await put(id, { date: '2026-07-15', pilot: 'Contract', sourceName: 'a.igc', hasTrack: true, visibility }, {});
+        await as().sync.putFixes({ flightId: id, fixes });
+      }
+
+      const flight = await eventually(async () => {
+        const r = await as(null).discover.searchFlights({ crossed: bbox, pageSize: 100 });
+        const hit = r.flights.find((f) => f.hasTrack);
+        expect(hit).toBeDefined();
+        return r.flights;
+      });
+      expect(flight.length).toBeGreaterThan(0);
+      const { fixes: served } = await as(null).discover.getPublicFixes({ id: flight[0].id });
+      expect(served.length).toBeGreaterThan(0);
+    }, 120_000);
+
+    it('publishes, lists, hides and unpublishes a scene', async (ctx) => {
+      needDiscover(ctx);
+
+      const data = json({ f: [`${prefix}-x`] });
+      const made = await as().discover.publishScene({
+        title: `${prefix} scene`,
+        visibility: Visibility.PUBLIC,
+        data,
+        flightIds: []
+      });
+      const id = made.scene?.id ?? '';
+      expect(id).toHaveLength(8);
+
+      expect((await as(null).discover.getScene({ id })).scene?.title).toBe(`${prefix} scene`);
+      const listed = await as(null).discover.listScenes({ pageSize: 100 });
+      expect(listed.scenes.some((x) => x.id === id)).toBe(true);
+
+      await fails(as(null).discover.unpublishScene({ id }), Code.Unauthenticated);
+      await as().discover.unpublishScene({ id });
+      await as().discover.unpublishScene({ id });
+      await fails(as(null).discover.getScene({ id }), Code.NotFound);
+    });
+
+    it('answers a report only with a session', async (ctx) => {
+      needDiscover(ctx);
+
+      await fails(
+        as(null).discover.report({ target: { case: 'sceneId', value: 'abcdefgh' }, reason: 'x' }),
+        Code.Unauthenticated
+      );
     });
   });
 }

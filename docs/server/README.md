@@ -41,6 +41,13 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
 - `AuthService.SignOut` ends the session when the server can. A server with stateless tokens may only check the token.
 - League, fly days and badges (`FEATURE_LEAGUE`, `FEATURE_FLY_DAYS`, `FEATURE_BADGES`) are scored by the server from the stored fixes, never from the summary a client sent. The rules are in `packages/analysis/src/club/league.ts`. A server in Node can use the package as is, it loads without a bundler.
 - Club administration is not part of the spec. `ClubService` has only the member side: list clubs, read an invite, join, leave, list members and list tags. Creating and deleting clubs, invites, applications, roles, members, ownership and tags is up to the server. A hosted server like updrafthq has its own admin site. The kit manages clubs with its `club` CLI commands: `create`, `list`, `invite`, `invites`, `revoke`, `members`, `add`, `role`, `remove`, `owner` and `delete`, see [self-hosting.md](../self-hosting.md).
+- Public flights and scenes (`FEATURE_DISCOVER`, `DiscoverService`) work like this:
+  - A flight is public when its item data has `"visibility":"public"`. The app writes it from the visibility control in the logbook. A missing or other value means private. The app also writes the `club` summary of the flight, and the server lists that summary.
+  - `SearchFlights`, `GetPublicFixes`, `GetStats`, `GetScene` and `ListScenes` need no session. The app calls them without a token, also for a scene link that names another server.
+  - A `PublicFlight` has its own opaque id. It is not the id of the item. The app finds the public id of one of its own flights with a search over the box of the track, and takes the flight whose `takeoff_time` lies inside the track times.
+  - The app does not trust a scene. It decodes `data` with the same checks as a URL, drops what it does not know and accepts only a JSON object. The scene `data` of the app is `{ "v": 1, "query": "<studio URL query>", "camera": <camera keys>, "pilots": { "<public id>": { "pilot", "glider", "site" } } }`. The names are in the scene because there is no call that reads one public flight.
+  - The app keeps the scenes it published in the browser, so it can offer **Unpublish** later. A server never needs to list the scenes of one pilot.
+  - The kit does not implement `DiscoverService`. The contract suite checks the group only when the server announces the feature, and the app tests use a fake in front of the kit.
 
 ## Generate stubs
 

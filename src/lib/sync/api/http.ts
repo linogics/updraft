@@ -6,6 +6,12 @@ import { type GliderDesign, parseDesign } from '@linogics/updraft-glider/design'
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
+import {
+  DiscoverService,
+  type PublicFlight as PublicFlightPb,
+  type Scene,
+  Visibility
+} from '../gen/updraft/v1alpha1/discover_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
@@ -192,6 +198,70 @@ export interface SignInDiscovery {
   /** The provider of the organization of the address. */
   provider?: { id: string; label: string };
 }
+/** A box in degrees. */
+export interface BBox {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}
+/** FEATURE_DISCOVER. Every filter is optional, a flight must match all that are set. */
+export interface DiscoverFilter {
+  /** The track crosses this box, at most 5 degrees each way. */
+  crossed?: BBox;
+  takeoff?: BBox;
+  landing?: BBox;
+  /** Months 1 to 12 of any year. */
+  months?: number[];
+  yearFrom?: number;
+  yearTo?: number;
+  gliderClass?: string;
+  minKm?: number;
+  maxKm?: number;
+}
+export interface PublicFlight {
+  id: string;
+  /** The club summary of the flight. Null when it has none. */
+  summary: Fields | null;
+  /** Epoch ms. */
+  takeoffTime: number;
+  takeoff: { lat: number; lon: number };
+  landing: { lat: number; lon: number };
+  distanceKm: number;
+  gliderClass: string;
+  hasTrack: boolean;
+}
+export interface PublicFlightPage {
+  flights: PublicFlight[];
+  /** Empty on the last page. */
+  next: string;
+}
+export interface MonthStat {
+  year: number;
+  month: number;
+  flights: number;
+  totalKm: number;
+  maxKm: number;
+  over50: number;
+  over100: number;
+  over200: number;
+}
+export type SceneVisibility = 'unlisted' | 'public';
+export interface PublicScene {
+  id: string;
+  title: string;
+  visibility: SceneVisibility;
+  /** The scene as the app wrote it. Null when the server sent something that is not a JSON object. */
+  data: Fields | null;
+  flightIds: string[];
+  /** Epoch ms. */
+  createdAt: number;
+}
+export interface ScenePage {
+  scenes: PublicScene[];
+  /** Empty on the last page. */
+  next: string;
+}
 /** A GPS fix as the app stores it, `t` in ms. */
 export interface TrackFix {
   t: number;
@@ -361,6 +431,30 @@ function toClubRequired(c: Parameters<typeof toClub>[0] | undefined): Club {
   return toClub(c);
 }
 
+const toBBox = (b?: BBox) => b && { ...b };
+const toPublicFlight = (f: PublicFlightPb): PublicFlight => ({
+  id: f.id,
+  summary: f.summary.length ? jsonObject(f.summary) : null,
+  takeoffTime: Number(f.takeoffTime),
+  takeoff: { lat: f.takeoffLat, lon: f.takeoffLon },
+  landing: { lat: f.landingLat, lon: f.landingLon },
+  distanceKm: f.distanceKm,
+  gliderClass: f.gliderClass,
+  hasTrack: f.hasTrack
+});
+
+const toScene = (s: Scene | undefined): PublicScene => {
+  if (!s) throw new ApiError('The server sent no scene.', Code.Internal);
+  return {
+    id: s.id,
+    title: s.title,
+    visibility: s.visibility === Visibility.PUBLIC ? 'public' : 'unlisted',
+    data: jsonObject(s.data),
+    flightIds: s.flightIds,
+    createdAt: Number(s.createdAt)
+  };
+};
+
 const toFixes = (fixes: { time: number; lat: number; lon: number; alt: number }[]): TrackFix[] =>
   fixes.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }));
 
@@ -382,6 +476,7 @@ export class SyncApi {
   private readonly club;
   private readonly feed;
   private readonly league;
+  private readonly discover;
   private readonly glider;
   private readonly social;
   private readonly account;
@@ -405,6 +500,7 @@ export class SyncApi {
     this.club = createClient(ClubService, transport);
     this.feed = createClient(FeedService, transport);
     this.league = createClient(LeagueService, transport);
+    this.discover = createClient(DiscoverService, transport);
     this.glider = createClient(GliderService, transport);
     this.social = createClient(SocialService, transport);
     this.account = createClient(AccountService, transport);
@@ -821,6 +917,96 @@ export class SyncApi {
 
   getClubFixes(clubId: string, key: string): Promise<TrackFix[]> {
     return this.run(async () => toFixes((await this.feed.getClubFixes({ clubId, key })).fixes));
+  }
+
+  /** FEATURE_DISCOVER. Public flights that match the filter, newest first. Needs no session. */
+  searchFlights(filter: DiscoverFilter, pageToken = '', pageSize = 50): Promise<PublicFlightPage> {
+    return this.run(async () => {
+      const { crossed, takeoff, landing, ...rest } = filter;
+      const res = await this.discover.searchFlights({
+        ...rest,
+        crossed: toBBox(crossed),
+        takeoff: toBBox(takeoff),
+        landing: toBBox(landing),
+        pageToken,
+        pageSize
+      });
+      return { flights: res.flights.map(toPublicFlight), next: res.nextPageToken };
+    });
+  }
+
+  getPublicFixes(id: string): Promise<TrackFix[]> {
+    return this.run(async () => toFixes((await this.discover.getPublicFixes({ id })).fixes));
+  }
+
+  /** Counts per month. The takeoff box, glider class and years of the filter apply. */
+  getDiscoverStats(
+    filter: Pick<DiscoverFilter, 'takeoff' | 'gliderClass' | 'yearFrom' | 'yearTo'>
+  ): Promise<MonthStat[]> {
+    return this.run(async () => {
+      const { takeoff, ...rest } = filter;
+      const res = await this.discover.getStats({ ...rest, takeoff: toBBox(takeoff) });
+      return res.months.map(({ year, month, flights, totalKm, maxKm, over50, over100, over200 }) => ({
+        year,
+        month,
+        flights,
+        totalKm,
+        maxKm,
+        over50,
+        over100,
+        over200
+      }));
+    });
+  }
+
+  /** Needs a session. The scene is a copy, later edits do not change it. */
+  publishScene(scene: {
+    title: string;
+    visibility: SceneVisibility;
+    data: Fields;
+    flightIds: string[];
+  }): Promise<PublicScene> {
+    return this.run(async () =>
+      toScene(
+        (
+          await this.discover.publishScene({
+            title: scene.title,
+            visibility: scene.visibility === 'public' ? Visibility.PUBLIC : Visibility.UNLISTED,
+            data: encoder.encode(JSON.stringify(scene.data)),
+            flightIds: scene.flightIds
+          })
+        ).scene
+      )
+    );
+  }
+
+  /** Needs no session. NOT_FOUND for an unknown, unpublished or hidden scene. */
+  getScene(id: string): Promise<PublicScene> {
+    return this.run(async () => toScene((await this.discover.getScene({ id })).scene));
+  }
+
+  listScenes(pageToken = '', pageSize = 20): Promise<ScenePage> {
+    return this.run(async () => {
+      const res = await this.discover.listScenes({ pageToken, pageSize });
+      return { scenes: res.scenes.map((s) => toScene(s)), next: res.nextPageToken };
+    });
+  }
+
+  /** Only the owner. Idempotent. */
+  unpublishScene(id: string): Promise<void> {
+    return this.run(async () => void (await this.discover.unpublishScene({ id })));
+  }
+
+  /** Files a report on a public flight or a scene. Needs a session. */
+  report(target: { flight: string } | { scene: string }, reason: string): Promise<void> {
+    return this.run(
+      async () =>
+        void (await this.discover.report({
+          target:
+            'flight' in target ? { case: 'flightId', value: target.flight } : { case: 'sceneId', value: target.scene },
+          reason
+        }))
+    );
   }
 
   private async once(call: () => Promise<unknown>): Promise<'ok' | 'exists' | 'gone'> {

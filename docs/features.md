@@ -159,6 +159,17 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - With servers that offer them: questions for new members, and club tags (admins manage them on the server's admin site, suggested in the logbook, filter in the club flight list).
 - With servers that offer them: kudos and comments on shared flights (plain text, up to 2000 characters, edit and delete your own, `@` mentions of club members), a notification bell with an unread count in the club page (its links open the flight in the studio when it has a track), a Kudos and comments panel in the studio for a flight opened from a club, and notification settings and Web Push in Sync. The app hides all of it when the server does not offer it.
 
+## Discover
+
+For servers that offer public flights. The app shows nothing of it on other servers.
+
+- Visibility of a flight in the logbook editor: private (default), club or public. A public flight is listed for everyone, also without an account.
+- Discover page, linked from the navigation. Search public flights by the area the track crossed, the takeoff area, the landing area, months, years, glider class and distance. Results show in a list and on a map with all tracks. Click a result to open it in the studio, or use it as a route in the planner.
+- Stats tab: counts and distance per month, and flights over 50, 100 and 200 km, for an area, years and glider class.
+- Latest scenes tab: scenes that pilots published as listed.
+- Publish a scene from the Scene panel in the studio: the flights, alignment, camera keys and colours. The panel shows the link and an **Unpublish** button. Every flight in the scene must be public. The link opens the scene read-only without an account.
+- Report a public flight or a scene when you are signed in.
+
 ## Settings and app
 
 - Units: metric, imperial or aviation preset, or each unit on its own (distance, altitude, vario, speed).

@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+import "updraft/v1alpha1/sync.proto";
+
+// FEATURE_DISCOVER. Public flights and public scenes. A flight is public when its data has `"visibility":"public"`.
+// The default is private. Search and statistics read public flights only, and need no session.
+service DiscoverService {
+  // Public flights that match all filters, newest first. The page token is opaque, a bad one answers INVALID_ARGUMENT.
+  rpc SearchFlights(SearchFlightsRequest) returns (SearchFlightsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The fixes of a public flight.
+  rpc GetPublicFixes(GetPublicFixesRequest) returns (GetPublicFixesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Counts and distances of public flights, grouped by month. Filters work like in SearchFlights.
+  rpc GetStats(GetStatsRequest) returns (GetStatsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Publishes a scene of the signed in pilot. The scene is a copy, later edits do not change it.
+  rpc PublishScene(PublishSceneRequest) returns (PublishSceneResponse);
+  // Needs no session. NOT_FOUND for an unknown, unpublished or hidden scene.
+  rpc GetScene(GetSceneRequest) returns (GetSceneResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Public scenes, newest first. Unlisted scenes are not listed. A page holds at most 20 scenes, a larger `page_size`
+  // gets 20.
+  rpc ListScenes(ListScenesRequest) returns (ListScenesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Only the owner. Idempotent.
+  rpc UnpublishScene(UnpublishSceneRequest) returns (UnpublishSceneResponse);
+  // Files a report on a public flight or a scene. Needs a session.
+  rpc Report(ReportRequest) returns (ReportResponse);
+}
+
+// A public flight. It carries a summary, never the track.
+message PublicFlight {
+  // Opaque id, stable for the flight.
+  string id = 1;
+  // The `club` summary of the flight data as UTF-8 JSON. Empty when absent.
+  bytes summary = 2;
+  // Milliseconds since the epoch.
+  int64 takeoff_time = 3;
+  double takeoff_lat = 4;
+  double takeoff_lon = 5;
+  double landing_lat = 6;
+  double landing_lon = 7;
+  double distance_km = 8;
+  string glider_class = 9;
+  bool has_track = 10;
+}
+
+message BBox {
+  double south = 1;
+  double west = 2;
+  double north = 3;
+  double east = 4;
+}
+
+message SearchFlightsRequest {
+  // Flights whose track crosses this box. The box spans at most 2 degrees each way, else INVALID_ARGUMENT.
+  BBox crossed = 1;
+  BBox takeoff = 2;
+  BBox landing = 3;
+  // Months 1 to 12, any year. Empty means all.
+  repeated int32 months = 4;
+  int32 year_from = 5;
+  int32 year_to = 6;
+  string glider_class = 7;
+  double min_km = 8;
+  double max_km = 9;
+  string page_token = 10;
+  // 1 to 100, 50 when 0.
+  int32 page_size = 11;
+}
+
+message SearchFlightsResponse {
+  repeated PublicFlight flights = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message GetPublicFixesRequest {
+  string id = 1;
+}
+
+message GetPublicFixesResponse {
+  repeated Fix fixes = 1;
+}
+
+message GetStatsRequest {
+  BBox takeoff = 1;
+  string glider_class = 2;
+  int32 year_from = 3;
+  int32 year_to = 4;
+}
+
+message MonthStat {
+  int32 year = 1;
+  int32 month = 2;
+  int32 flights = 3;
+  double total_km = 4;
+  double max_km = 5;
+  // Flights above 50, 100 and 200 km.
+  int32 over_50 = 6;
+  int32 over_100 = 7;
+  int32 over_200 = 8;
+}
+
+message GetStatsResponse {
+  repeated MonthStat months = 1;
+}
+
+enum Visibility {
+  VISIBILITY_UNSPECIFIED = 0;
+  // Reachable by link only.
+  VISIBILITY_UNLISTED = 1;
+  // Also listed by ListScenes.
+  VISIBILITY_PUBLIC = 2;
+}
+
+message Scene {
+  // Short link id, 8 characters.
+  string id = 1;
+  string title = 2;
+  Visibility visibility = 3;
+  // The scene as UTF-8 JSON: flight ids, alignment, camera keys, layout and style. At most 256 KiB.
+  bytes data = 4;
+  // Flights of the scene, as public flights. Fixes come from GetPublicFixes.
+  repeated string flight_ids = 5;
+  int64 created_at = 6;
+}
+
+message PublishSceneRequest {
+  string title = 1;
+  Visibility visibility = 2;
+  bytes data = 3;
+  repeated string flight_ids = 4;
+}
+
+message PublishSceneResponse {
+  Scene scene = 1;
+}
+
+message GetSceneRequest {
+  string id = 1;
+}
+
+message GetSceneResponse {
+  Scene scene = 1;
+}
+
+message ListScenesRequest {
+  string page_token = 1;
+  int32 page_size = 2;
+}
+
+message ListScenesResponse {
+  repeated Scene scenes = 1;
+  string next_page_token = 2;
+}
+
+message UnpublishSceneRequest {
+  string id = 1;
+}
+
+message UnpublishSceneResponse {}
+
+message ReportRequest {
+  oneof target {
+    string flight_id = 1;
+    string scene_id = 2;
+  }
+  // At most 500 characters.
+  string reason = 3;
+}
+
+message ReportResponse {}

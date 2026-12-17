@@ -47,4 +47,11 @@ describe('isFlightData', () => {
     expect(isFlightData({ ...ok, allowOriginal: true })).toBe(true);
     expect(isFlightData({ ...ok, allowOriginal: 'yes' })).toBe(false);
   });
+
+  it('accepts visibility only as private or public', () => {
+    expect(isFlightData({ ...ok, visibility: 'public' })).toBe(true);
+    expect(isFlightData({ ...ok, visibility: 'private' })).toBe(true);
+    expect(isFlightData({ ...ok, visibility: 'everyone' })).toBe(false);
+    expect(isFlightData({ ...ok, visibility: true })).toBe(false);
+  });
 });

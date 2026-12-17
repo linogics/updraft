@@ -45,6 +45,7 @@ export declare type Item = Message<"updraft.v1alpha1.Item"> & {
    * - `hasTrack`: false for a manual flight without a track.
    * - `allowOriginal`: true lets club members download the original file.
    * - `tags`: club tags, with FEATURE_CLUB_TAGS.
+   * - `visibility`: "public" lists the flight in DiscoverService, anything else keeps it private.
    *
    * @generated from field: bytes data = 4;
    */

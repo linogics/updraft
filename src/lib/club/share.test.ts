@@ -2,12 +2,12 @@ import 'fake-indexeddb/auto';
 
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { chain, straight } from '@linogics/updraft-analysis/domain/testing/tracks';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { isFlight } from '../storage/validate';
 import { connect, newServer } from '../sync/testing';
-import { shareFlight } from './share';
+import { setVisibility, shareFlight, visibilityOf } from './share';
 
 const flight: Flight = {
   id: 'f',
@@ -57,5 +57,75 @@ describe('shareFlight', () => {
 
   it('throws for an unknown flight', async () => {
     await expect(shareFlight('nope', ['c1'], { repo: await setup() })).rejects.toThrow(/not found/);
+  });
+});
+
+describe('setVisibility', () => {
+  it('moves a flight between private, club and public and syncs the field', async () => {
+    const repo = await setup();
+    const deps = { repo, ground: async () => undefined };
+    const level = async () => visibilityOf((await repo.summary('f'))!);
+
+    expect(await level()).toBe('private');
+
+    await setVisibility('f', 'public', ['c1'], deps);
+    const pub = await repo.summary('f');
+    expect(pub).toMatchObject({ visibility: 'public' });
+    expect(pub?.club).toMatchObject({ v: 1, pilot: 'P' });
+    expect(await level()).toBe('public');
+    expect((await repo.getMeta('flights', 'f'))?.times).toHaveProperty('visibility');
+
+    await setVisibility('f', 'club', ['c1'], deps);
+    expect(await level()).toBe('club');
+    expect((await repo.summary('f'))?.clubs).toEqual(['c1']);
+    expect(await repo.summary('f')).not.toHaveProperty('visibility');
+
+    await setVisibility('f', 'public', ['c1'], deps);
+    await shareFlight('f', [], deps);
+    expect((await repo.summary('f'))?.club).toBeDefined();
+
+    await setVisibility('f', 'private', [], deps);
+    const off = await repo.summary('f');
+    expect(await level()).toBe('private');
+    expect(off && 'club' in off).toBe(false);
+  });
+
+  it('keeps a public flight public when sharing with the clubs fails', async () => {
+    const repo = await setup();
+    const deps = { repo, ground: async () => undefined };
+    await setVisibility('f', 'public', [], deps);
+
+    const update = repo.updateMeta.bind(repo);
+    vi.spyOn(repo, 'updateMeta').mockImplementation((id, patch) =>
+      patch.clubs ? Promise.reject(new Error('offline')) : update(id, patch)
+    );
+    await expect(setVisibility('f', 'club', ['c1'], deps)).rejects.toThrow('offline');
+    expect(visibilityOf((await repo.summary('f'))!)).toBe('public');
+  });
+
+  it('does not change a flight that has no track to summarize', async () => {
+    const repo = await setup();
+    await expect(setVisibility('missing', 'public', [], { repo })).rejects.toThrow('not found');
+    await expect(
+      setVisibility('f', 'public', [], {
+        repo,
+        ground: async () => {
+          throw new Error('no ground');
+        }
+      })
+    ).rejects.toThrow('no ground');
+    expect(visibilityOf((await repo.summary('f'))!)).toBe('private');
+  });
+
+  it('drops public and clubs together when going private', async () => {
+    const repo = await setup();
+    const deps = { repo, ground: async () => undefined };
+    await setVisibility('f', 'club', ['c1'], deps);
+    await setVisibility('f', 'public', ['c1'], deps);
+    expect(visibilityOf((await repo.summary('f'))!)).toBe('public');
+    await setVisibility('f', 'private', [], deps);
+    const s = await repo.summary('f');
+    expect(visibilityOf(s!)).toBe('private');
+    expect(s?.clubs).toEqual([]);
   });
 });

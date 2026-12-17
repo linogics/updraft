@@ -239,6 +239,10 @@
           "type": "boolean",
           "description": "Club members may download the original file. Off when missing."
         },
+        "visibility": {
+          "const": "public",
+          "description": "`public` lists the flight for everyone on a server with the discover feature. Private when missing."
+        },
         "tags": {
           "type": "array",
           "items": {
@@ -463,6 +467,14 @@
         "allowOriginal": {
           "type": "boolean",
           "description": "Lets club members download the original file."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "private",
+            "public"
+          ],
+          "description": "`public` lists the entry for everyone on a server with the discover feature, `private` removes it again."
         },
         "tags": {
           "type": "array",

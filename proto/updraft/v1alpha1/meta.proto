@@ -62,6 +62,8 @@ enum Feature {
   FEATURE_SSO_DISCOVERY = 11;
   // GliderService. Needs FEATURE_CLUBS.
   FEATURE_GLIDER_DESIGN = 12;
+  // DiscoverService.
+  FEATURE_DISCOVER = 13;
 }
 
 message GetCapabilitiesRequest {}

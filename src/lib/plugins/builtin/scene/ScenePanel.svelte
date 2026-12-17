@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PublishScene from '#lib/components/studio/PublishScene.svelte';
   import { BASEMAP_IDS, EXAGGERATION } from '#lib/domain/scene';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { m } from '#lib/paraglide/messages';
@@ -96,6 +97,8 @@
   />
 </div>
 <p class="hint">{m.view_hint_3d()}</p>
+
+<PublishScene {studio} />
 
 <style>
   .fields {
