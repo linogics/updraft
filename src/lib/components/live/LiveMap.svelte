@@ -11,7 +11,7 @@
   import { isStale } from '#lib/live/live';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { m } from '#lib/paraglide/messages';
-  import type { LivePilot } from '#lib/sync/api/http';
+  import type { LiveFix, LivePilot } from '#lib/sync/api/http';
 
   let {
     pilots,
@@ -167,13 +167,13 @@
 
   $effect(() => {
     const mm = map;
-    const located = pilots.flatMap((p) => (p.last ? [p] : []));
+    const located = pilots.filter((p): p is LivePilot & { last: LiveFix } => !!p.last);
     const key = located.map((p) => p.trackerId).join();
     if (!ready || !mm || !located.length || key === fitted) return;
 
     fitted = key;
     const bounds = new maplibregl.LngLatBounds();
-    for (const p of located) bounds.extend([p.last!.lon, p.last!.lat]);
+    for (const p of located) bounds.extend([p.last.lon, p.last.lat]);
 
     mm.fitBounds(bounds, { padding: 50, maxZoom: 11, duration: 0 });
   });

@@ -34,6 +34,7 @@
   let me = $state.raw<{ lat: number; lon: number } | null>(null);
   let loaded = $state(false);
   let error = $state('');
+  let locateError = $state('');
   let notice = $state('');
   let saving = $state<string | null>(null);
   let map = $state<LiveMap>();
@@ -53,6 +54,8 @@
       if (mine !== run) return;
 
       pilots = list;
+      // A tracker that left the list cannot stay selected.
+      if (selected && !list.some((x) => x.trackerId === selected)) selected = null;
       now = Date.now();
       loaded = true;
       error = '';
@@ -62,9 +65,10 @@
   }
 
   function locate() {
+    locateError = '';
     navigator.geolocation.getCurrentPosition(
       (p) => (me = { lat: p.coords.latitude, lon: p.coords.longitude }),
-      () => (error = m.livetrack_locate_failed()),
+      () => (locateError = m.livetrack_locate_failed()),
       { enableHighAccuracy: true, maximumAge: 60_000, timeout: 15_000 }
     );
   }
@@ -164,6 +168,7 @@
     </div>
 
     <div role="alert">{error}</div>
+    <div role="alert">{locateError}</div>
     <p class="notice" role="status">
       {notice}
       {#if notice}<a href="/">{m.livetrack_open_logbook()}</a>{/if}
