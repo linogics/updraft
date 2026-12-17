@@ -444,7 +444,7 @@
       <ul class="results">
         {#each scenes as s (s.id)}
           <li>
-            <a class="row" href="/scene/{s.id}">
+            <a class="row" href="/scene/{encodeURIComponent(s.id)}">
               <span class="when">{formatDate(new Date(s.createdAt).toISOString().slice(0, 10))}</span>
               <span class="who">{s.title || s.id}</span>
               <span class="where">{m.discover_scene_flights({ count: s.flightIds.length })}</span>
