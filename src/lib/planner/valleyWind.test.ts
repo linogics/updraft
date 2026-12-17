@@ -72,6 +72,32 @@ describe('arrow and colors', () => {
   });
 });
 
+describe('sun at the poles', () => {
+  it('has a day of 24 hours in polar summer and none in polar winter', () => {
+    const summer = sunHours(80, 6);
+    expect(summer.set - summer.rise).toBeCloseTo(24);
+    const winter = sunHours(80, 12);
+    expect(winter.set - winter.rise).toBeCloseTo(0);
+  });
+});
+
+describe('arrow direction on an east-west line', () => {
+  const eastWest = {
+    points: [
+      { lat: 46, lon: 8 },
+      { lat: 46, lon: 8.1 },
+      { lat: 46, lon: 8.2 }
+    ]
+  };
+
+  it('goes west by day and east by night when the line runs down valley toward the east', () => {
+    const [day] = breezeArrow(eastWest, { regime: 'up', speed: 2 })!;
+    expect(day[1].lon).toBeLessThan(day[0].lon);
+    const [night] = breezeArrow(eastWest, { regime: 'down', speed: 1 })!;
+    expect(night[1].lon).toBeGreaterThan(night[0].lon);
+  });
+});
+
 describe('solar hour', () => {
   it('takes summer time off the clock', () => {
     // Zurich in July is UTC+2 at 8.5 degrees east.

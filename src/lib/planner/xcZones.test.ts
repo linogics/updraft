@@ -47,6 +47,12 @@ describe('xc speed', () => {
     expect(windFactor(12, 10)).toBe(0);
   });
 
+  it('flies nowhere when the wind reaches the speed', () => {
+    expect(windFactor(10, 10)).toBe(0);
+    expect(windFactor(15, 10)).toBe(0);
+    expect(windFactor(3, 0)).toBe(0);
+  });
+
   it('thins the band', () => {
     expect(bandFactor(3000)).toBe(1);
     expect(bandFactor(1000)).toBeCloseTo(0.4);
