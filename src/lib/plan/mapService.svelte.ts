@@ -170,6 +170,12 @@ export class MapLayers {
     for (const kind of KINDS) if (map.getLayer(`${src}-${kind}`)) map.removeLayer(`${src}-${kind}`);
   }
 
+  /** The map center, null until the map loads. */
+  center() {
+    const c = this.map?.getCenter();
+    return c ? { lat: c.lat, lon: c.lng } : null;
+  }
+
   private draw(id: string) {
     const map = this.map;
     const layer = this.layers.get(id);
