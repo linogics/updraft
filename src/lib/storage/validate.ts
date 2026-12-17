@@ -52,7 +52,7 @@ export const isFlightData = (v: unknown) =>
   optNum(v.maxAlt) &&
   optNum(v.trackKm) &&
   (v.allowOriginal === undefined || typeof v.allowOriginal === 'boolean') &&
-  (v.visibility === undefined || typeof v.visibility === 'string') &&
+  (v.visibility === undefined || v.visibility === 'private' || v.visibility === 'public') &&
   isClubs(v.clubs) &&
   (v.club === undefined || isClubStats(v.club));
 
