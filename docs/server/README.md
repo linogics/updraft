@@ -56,6 +56,11 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
   - `GetTrail` serves only the owner. The app asks for the 24 hours before the last fix and builds a logbook flight from the last part of the points. It drops points that are not finite, sorts them, keeps one point per time and cuts the trail at a gap of more than 30 minutes. A point with `alt` 0 takes the last known altitude, and a trail with no altitude is not saved. A stored flight with the same first fix time counts as saved already.
   - A `LivePoint` with `alt` 0 or `vario` 0 has no value for it. A negative `speed` has none either.
   - The kit does not implement `LiveService`. The contract suite checks the group only when the server announces the feature, and the app tests use a fake in front of the kit.
+- Planner data (`FEATURE_PLANNER_DATA`, `PlannerDataService`) works like this:
+  - Both calls need no session. The app calls them with the box of the map view.
+  - `GetXcZones` returns the zones of a 0.25 degree grid whose center lies in the box, at most 400 and 168 hours each, else `INVALID_ARGUMENT`. The app asks for a box of 4.8 degrees and loads again when the map center leaves the middle half of it.
+  - `GetValleyWinds` returns the valley segments with their midpoint in the box, at most 2000, else `INVALID_ARGUMENT`. The app asks for a box of 1.6 degrees. A segment has at least 2 points and 12 `sun_share` values. The line runs down valley, so `rise_m` is 0 or below and up valley is toward the start of the line.
+  - The app computes distances and breezes itself, see [features](../features.md#planner-data). The kit does not implement `PlannerDataService`. The contract suite checks the group only when the server announces the feature.
 
 ## Generate stubs
 

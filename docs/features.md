@@ -182,6 +182,17 @@ For servers that offer live tracking. The app shows nothing of it on other serve
 - **Save trail as flight** turns the trail of one of your trackers into a logbook flight. The source of the flight reads "Live tracker" and the name of the tracker.
 - Follow up: a live layer in the studio is not part of this.
 
+## Planner data
+
+For servers that announce `FEATURE_PLANNER_DATA`. The data is public, so the panel needs no sign in. The planner shows nothing of it on other servers.
+
+- The **XC zones and valley winds** panel in the planner has two layer switches and a picker for the next 7 days.
+- XC zones: a grid of 0.25 degree cells (about 25 km) coloured by the possible open distance of the picked day. The distance comes from the prepared forecast of each hour (thermal strength, ceiling, wind, rain and storm risk) and the polar of the chosen glider, or a typical EN-B polar without one. A thin working band, strong wind and the pilot level (relaxed, skilled, expert) lower the speed. An hour with rain, storm risk, a ceiling below 1000 m above ground or too much wind does not count. The triangle distance is 0.7 times the open distance.
+- The panel lists the best zones with the flyable window and warnings. A zone shows open and triangle distance, climbs, ceiling, and hourly bars with the low, mid and high cloud layers. **Launch here** sets the route start to the highest known takeoff of your logbook in the zone, or to the zone center.
+- A high distance does not mean a safe day. The panel says so.
+- Valley winds: arrows along the valley lines, coloured from light yellow to strong red. The hour comes from a slider, the ridge wind from the 700 hPa forecast at the map center. By day the air moves up valley some time after sunrise, by night down valley. A strong ridge wind fades it. Hover a line to read the speed.
+- The valley model is a simple approximation and has not been validated against high resolution models yet. A hit rate report is an open follow up.
+
 ## Settings and app
 
 - Units: metric, imperial or aviation preset, or each unit on its own (distance, altitude, vario, speed).
