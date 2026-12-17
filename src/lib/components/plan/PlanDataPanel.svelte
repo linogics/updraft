@@ -47,8 +47,8 @@
     api
   }: { plan: PlanState; commit: (next: TaskPoint[]) => void; layers: MapLayers; api: SyncApi } = $props();
 
-  /** Half the side of the loaded box in degrees. Zones are 0.25 degrees, so 2.4 stays under 400 zones. */
-  const HALF = { xc: 2.4, valley: 0.8 };
+  /** Half the side of the loaded box in degrees. Zones are 0.25 degrees, so 2.3 stays under 400 zones. */
+  const HALF = { xc: 2.3, valley: 0.8 };
   /** The pointer must be this close to a valley line in meters. */
   const HOVER_M = 2000;
   const LEVELS: PilotLevel[] = ['relaxed', 'skilled', 'expert'];
@@ -70,8 +70,11 @@
   let picked = $state<string | null>(null);
   let picking = $state(false);
   let launched = $state(false);
-  let xcArea: BBox | undefined;
-  let valleyArea: BBox | undefined;
+  let xcArea = $state.raw<BBox>();
+  let valleyArea = $state.raw<BBox>();
+  /** The visible map after the last move. */
+  let view = $state.raw<BBox | null>(null);
+  let launchTimer: ReturnType<typeof setTimeout> | undefined;
   let release: (() => void) | undefined;
   let armedClick: unknown;
 
@@ -80,6 +83,13 @@
   const current = $derived(forecast?.key === placeKey ? forecast : null);
   /** Seconds the clock of the weather place is ahead of UTC, undefined while unknown. */
   const offset = $derived(current?.offset);
+  /** The visible map reaches beyond the loaded box, so part of it shows no data. */
+  const partial = $derived.by(() => {
+    const out = (a: BBox | undefined) =>
+      !!view && !!a && (view.south < a.south || view.north > a.north || view.west < a.west || view.east > a.east);
+
+    return (xcOn && out(xcArea)) || (valleyOn && out(valleyArea));
+  });
   const polar = $derived(glide.polar ?? DEFAULT_POLAR);
   const days = $derived(zones.length ? daysOf(zones, offset) : upcoming(offset));
   const month = $derived(Number(day.slice(5, 7)) || 1);
@@ -150,6 +160,7 @@
         if (!c) return;
 
         center = c;
+        view = layers.bounds();
         if (wantXc && !covers(xcArea, c, HALF.xc)) void load('xc', c);
         if (wantValley && !covers(valleyArea, c, HALF.valley)) void load('valley', c);
       },
@@ -295,6 +306,7 @@
 
   onDestroy(() => {
     stopPicking();
+    clearTimeout(launchTimer);
     for (const id of [...xcIds, ...valleyIds]) layers.removeLayer(id);
   });
 
@@ -317,7 +329,8 @@
     const [first, ...rest] = plan.points;
     commit(first ? [{ ...first, ...at }, ...rest] : [at]);
     launched = true;
-    setTimeout(() => (launched = false), 1500);
+    clearTimeout(launchTimer);
+    launchTimer = setTimeout(() => (launched = false), 1500);
   }
 
   const WARN: Record<Warning, () => string> = {
@@ -360,6 +373,7 @@
     {#if error}<p class="muted" role="alert">{error}</p>{:else if loading > 0}<p class="muted" aria-live="polite">
         {m.plandata_loading()}
       </p>{/if}
+    {#if partial}<p class="muted">{m.plandata_partial()}</p>{/if}
   {/if}
 
   {#if xcOn}
@@ -379,6 +393,7 @@
           {/each}
         </select>
       </label>
+      <p class="muted">{m.plandata_wind_note()}</p>
       <ul class="legend" aria-label={m.plandata_legend_xc()}>
         {#each DISTANCE_COLORS as c, i (c)}
           <li>

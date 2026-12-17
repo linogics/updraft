@@ -1460,5 +1460,7 @@
   "plandata_down": "down valley",
   "plandata_valley_note": "The valley wind model is a simple approximation and has not been validated against high resolution models yet.",
   "plandata_solar_unknown": "The clock zone of this place is not known yet, so the hour is used as solar time. The breeze can be off by up to two hours.",
-  "plandata_hover_unknown": "Valley wind {speed} {regime}, ridge wind unknown"
+  "plandata_hover_unknown": "Valley wind {speed} {regime}, ridge wind unknown",
+  "plandata_partial": "The map shows more than the loaded area. Move the map to load the data for the rest.",
+  "plandata_wind_note": "Only the wind at flying height is modelled. Surface wind and gusts are not, so launch and landing can be rough."
 }

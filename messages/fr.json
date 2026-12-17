@@ -1460,5 +1460,7 @@
   "plandata_down": "descendant",
   "plandata_valley_note": "Le modèle de vent de vallée est une approximation simple et n'a pas encore été validé avec des modèles à haute résolution.",
   "plandata_solar_unknown": "Le fuseau horaire de ce lieu n'est pas encore connu, l'heure est donc prise pour l'heure solaire. La brise peut être décalée de deux heures.",
-  "plandata_hover_unknown": "Vent de vallée {speed} {regime}, vent de crête inconnu"
+  "plandata_hover_unknown": "Vent de vallée {speed} {regime}, vent de crête inconnu",
+  "plandata_partial": "La carte montre plus que la zone chargée. Déplace la carte pour charger les données du reste.",
+  "plandata_wind_note": "Seul le vent à la hauteur de vol est modélisé. Le vent au sol et les rafales ne le sont pas, le décollage et l'atterrissage peuvent donc être agités."
 }

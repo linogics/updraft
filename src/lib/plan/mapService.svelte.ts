@@ -170,6 +170,12 @@ export class MapLayers {
     for (const kind of KINDS) if (map.getLayer(`${src}-${kind}`)) map.removeLayer(`${src}-${kind}`);
   }
 
+  /** The visible area, null until the map loads. */
+  bounds() {
+    const b = this.map?.getBounds();
+    return b ? { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() } : null;
+  }
+
   /** The map center, null until the map loads. */
   center() {
     const c = this.map?.getCenter();

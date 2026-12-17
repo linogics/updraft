@@ -1460,5 +1460,7 @@
   "plandata_down": "talabwärts",
   "plandata_valley_note": "Das Talwind-Modell ist eine einfache Näherung und wurde noch nicht mit hochauflösenden Modellen überprüft.",
   "plandata_solar_unknown": "Die Zeitzone dieses Orts ist noch nicht bekannt, deshalb gilt die Uhrzeit als Sonnenzeit. Die Brise kann bis zu zwei Stunden abweichen.",
-  "plandata_hover_unknown": "Talwind {speed} {regime}, Gratwind unbekannt"
+  "plandata_hover_unknown": "Talwind {speed} {regime}, Gratwind unbekannt",
+  "plandata_partial": "Die Karte zeigt mehr als das geladene Gebiet. Verschiebe die Karte, um die Daten für den Rest zu laden.",
+  "plandata_wind_note": "Nur der Wind auf Flughöhe ist modelliert. Bodenwind und Böen nicht, Start und Landung können also ruppig sein."
 }
