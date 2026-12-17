@@ -5,7 +5,7 @@
   import { goto, replaceState } from '$app/navigation';
 
   import { countsForBadges } from '#lib/badges/local';
-  import { setVisibility, shareFlight, type Visibility, visibilityOf } from '#lib/club/share';
+  import { setVisibility, shareFlight, visibilityOf } from '#lib/club/share';
   import Dropzone from '#lib/components/Dropzone.svelte';
   import Achievements from '#lib/components/logbook/Achievements.svelte';
   import Backup from '#lib/components/logbook/Backup.svelte';
@@ -79,7 +79,7 @@
     glider: '',
     notes: '',
     tags: [] as string[],
-    visibility: 'private' as Visibility
+    visibility: 'private' as ReturnType<typeof visibilityOf>
   });
   // Tags the clubs of the pilot offer, read when an edit starts.
   let clubTags = $state.raw<string[]>([]);

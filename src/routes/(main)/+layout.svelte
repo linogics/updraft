@@ -13,7 +13,13 @@
   const current = (href: string) => (page.url.pathname.replace(/\/$/, '') || '/') === href;
 
   const title = $derived(
-    current('/club') ? m.home_club_title() : current('/convert') ? m.home_convert_title() : m.home_logbook_title()
+    current('/club')
+      ? m.home_club_title()
+      : current('/discover')
+        ? m.discover_title()
+        : current('/convert')
+          ? m.home_convert_title()
+          : m.home_logbook_title()
   );
 </script>
 

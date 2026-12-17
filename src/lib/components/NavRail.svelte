@@ -3,6 +3,7 @@
   import BookOpen from '@lucide/svelte/icons/book-open';
   import ChevronsLeft from '@lucide/svelte/icons/chevrons-left';
   import ChevronsRight from '@lucide/svelte/icons/chevrons-right';
+  import Compass from '@lucide/svelte/icons/compass';
   import Mountain from '@lucide/svelte/icons/mountain';
   import RouteIcon from '@lucide/svelte/icons/route';
   import Users from '@lucide/svelte/icons/users';
@@ -65,8 +66,10 @@
     { href: '/studio', label: () => m.home_studio_title(), icon: Mountain },
     { href: '/plan', label: () => m.home_planner_title(), icon: RouteIcon },
     { href: '/club', label: () => m.home_club_title(), icon: Users },
+    { href: '/discover', label: () => m.discover_title(), icon: Compass },
     { href: '/convert', label: () => m.home_convert_title(), icon: ArrowLeftRight }
   ];
+  const shown = $derived(links.filter((l) => l.href !== '/discover' || syncClient.hasDiscover));
 
   const sync = $derived(
     railSync({
@@ -103,7 +106,7 @@
   <Logo />
 
   <nav aria-label={m.home_tools()}>
-    {#each links as { href, label, icon: Icon } (href)}
+    {#each shown as { href, label, icon: Icon } (href)}
       {@const name = label()}
       {#if href === '/studio' && !studioId}
         <!-- Not a link without a flight, but still reachable so the reason can be read. -->
