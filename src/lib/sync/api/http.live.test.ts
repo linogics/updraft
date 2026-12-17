@@ -8,7 +8,14 @@ import { SyncApi } from './http';
 import { createMemoryServer } from './memory-server';
 
 const seen: Record<string, unknown> = {};
-const tracker = { id: 't1', source: TrackerSource.SPOT, identifier: 'abc', label: 'Pia', clubIds: ['c1'], hasPassword: false };
+const tracker = {
+  id: 't1',
+  source: TrackerSource.SPOT,
+  identifier: 'abc',
+  label: 'Pia',
+  clubIds: ['c1'],
+  hasPassword: false
+};
 const kit = createMemoryServer({ tokens: { a: 'acc-a' } });
 const handle = withFake(kit, {
   features: [Feature.LIVE],
@@ -72,7 +79,15 @@ describe('SyncApi live', () => {
 
   it('lists, updates and removes trackers', async () => {
     expect(await api.listTrackers()).toEqual([
-      { id: 't1', source: 'spot', identifier: 'abc', label: 'Pia', clubIds: ['c1'], hasPassword: false, error: 'feed down' }
+      {
+        id: 't1',
+        source: 'spot',
+        identifier: 'abc',
+        label: 'Pia',
+        clubIds: ['c1'],
+        hasPassword: false,
+        error: 'feed down'
+      }
     ]);
     expect(await api.updateTracker('t1', { label: 'New', clubIds: [] })).toMatchObject({ label: 'New', clubIds: [] });
     expect(seen.update).toMatchObject({ id: 't1', label: 'New' });

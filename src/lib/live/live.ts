@@ -64,10 +64,7 @@ export const LIVE_SOURCE_PREFIX = 'Live tracker';
  * Turns the fixes of a tracker into a flight. Fixes without a finite position or time are dropped, the rest is
  * sorted and a second fix at the same time is dropped. Null when fewer than two fixes remain.
  */
-export function trailToFlight(
-  points: LiveFix[],
-  info: { id: string; label: string; pilot: string }
-): Flight | null {
+export function trailToFlight(points: LiveFix[], info: { id: string; label: string; pilot: string }): Flight | null {
   const sorted = points
     .filter((p) => [p.t, p.lat, p.lon, p.alt].every(Number.isFinite) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180)
     .sort((a, b) => a.t - b.t);

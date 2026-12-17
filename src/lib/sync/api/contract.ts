@@ -11,10 +11,10 @@ import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { DiscoverService, Visibility } from '../gen/updraft/v1alpha1/discover_pb';
-import { LiveService, TrackerSource } from '../gen/updraft/v1alpha1/live_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
+import { LiveService, TrackerSource } from '../gen/updraft/v1alpha1/live_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import {

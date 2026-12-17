@@ -2,16 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LiveFix, LivePilot } from '../sync/api/http';
 import { UNIT_PRESETS } from '../ui/units';
-import {
-  ageMinutes,
-  direction,
-  isStale,
-  navigateLinks,
-  rangeFrom,
-  sortPilots,
-  STALE_MS,
-  trailToFlight
-} from './live';
+import { ageMinutes, direction, isStale, navigateLinks, rangeFrom, sortPilots, STALE_MS, trailToFlight } from './live';
 
 const fix = (t: number, lat = 46, lon = 8, alt = 1000): LiveFix => ({ t, lat, lon, alt, speed: 0, vario: 0 });
 const pilot = (over: Partial<LivePilot>): LivePilot => ({
@@ -75,7 +66,12 @@ describe('sortPilots', () => {
   it('puts SOS first and stale last', () => {
     const now = 1_000_000;
     const list = sortPilots(
-      [pilot({ label: 'b' }), pilot({ label: 'z', sos: true }), pilot({ label: 'a', stale: true }), pilot({ label: 'a2' })],
+      [
+        pilot({ label: 'b' }),
+        pilot({ label: 'z', sos: true }),
+        pilot({ label: 'a', stale: true }),
+        pilot({ label: 'a2' })
+      ],
       now
     );
     expect(list.map((p) => p.label)).toEqual(['z', 'a2', 'b', 'a']);

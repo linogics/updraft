@@ -21,6 +21,7 @@ const pilot: LivePilot = {
   stale: false,
   sos: false
 };
+
 const apiOf = (points: LiveFix[]) => {
   const getTrail = vi.fn(async () => points);
   return { api: { getTrail } as unknown as SyncApi, getTrail };

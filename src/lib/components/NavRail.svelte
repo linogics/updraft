@@ -5,6 +5,7 @@
   import ChevronsRight from '@lucide/svelte/icons/chevrons-right';
   import Compass from '@lucide/svelte/icons/compass';
   import Mountain from '@lucide/svelte/icons/mountain';
+  import Radio from '@lucide/svelte/icons/radio';
   import RouteIcon from '@lucide/svelte/icons/route';
   import Users from '@lucide/svelte/icons/users';
   import type { Component } from 'svelte';
@@ -67,9 +68,14 @@
     { href: '/plan', label: () => m.home_planner_title(), icon: RouteIcon },
     { href: '/club', label: () => m.home_club_title(), icon: Users },
     { href: '/discover', label: () => m.discover_title(), icon: Compass },
+    { href: '/live', label: () => m.livetrack_title(), icon: Radio },
     { href: '/convert', label: () => m.home_convert_title(), icon: ArrowLeftRight }
   ];
-  const shown = $derived(links.filter((l) => l.href !== '/discover' || syncClient.hasDiscover));
+  const shown = $derived(
+    links.filter(
+      (l) => (l.href !== '/discover' || syncClient.hasDiscover) && (l.href !== '/live' || syncClient.hasLive)
+    )
+  );
 
   const sync = $derived(
     railSync({

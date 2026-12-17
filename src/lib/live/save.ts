@@ -1,5 +1,5 @@
-import type { LivePilot, SyncApi } from '../sync/api/http';
 import { flightRepository } from '../storage';
+import type { LivePilot, SyncApi } from '../sync/api/http';
 import { TRAIL_WINDOW_MS, trailToFlight } from './live';
 
 /**
