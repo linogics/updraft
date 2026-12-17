@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+import "updraft/v1alpha1/discover.proto";
+
+// FEATURE_PLANNER_DATA. Prepared weather and terrain data for the planner. The server computes it once per model run
+// or once per region, so no browser fetches the many forecast points itself. Needs no session.
+service PlannerDataService {
+  // Forecast per zone and hour for the next 7 days. The zones are the cells of a 0.25 degree grid (about 25 km)
+  // whose center lies in `area`, at most 400 zones, else INVALID_ARGUMENT.
+  rpc GetXcZones(GetXcZonesRequest) returns (GetXcZonesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Valley segments whose midpoint lies in `area`, at most 2000, else INVALID_ARGUMENT. The server prepares them from
+  // a terrain model, a region only has segments after the server ran the valley build for it.
+  rpc GetValleyWinds(GetValleyWindsRequest) returns (GetValleyWindsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetXcZonesRequest {
+  BBox area = 1;
+}
+
+// One hour of one zone.
+message ZoneHour {
+  // Start of the hour in milliseconds since the epoch.
+  int64 time_ms = 1;
+  // Mean thermal climb rate in meters per second at the strongest part of the day cycle, 0 when none.
+  double thermal_ms = 2;
+  // Meters above ground where the thermals stop.
+  double ceiling_agl_m = 3;
+  // Meters per second at flying height.
+  double wind_ms = 4;
+  // Degrees the wind blows from, 0 to 359.
+  double wind_dir = 5;
+  // Cloud cover in percent.
+  int32 cloud_low = 6;
+  int32 cloud_mid = 7;
+  int32 cloud_high = 8;
+  // Rain in millimeters per hour.
+  double rain_mm = 9;
+  // Thunderstorm risk 0 to 100.
+  int32 storm_risk = 10;
+}
+
+message Zone {
+  string id = 1;
+  double lat = 2;
+  double lon = 3;
+  // Mean terrain height of the zone in meters.
+  double elevation_m = 4;
+  // Hours in time order, 168 at most.
+  repeated ZoneHour hours = 5;
+}
+
+message GetXcZonesResponse {
+  repeated Zone zones = 1;
+  // Start of the model run the data comes from.
+  int64 model_run_ms = 2;
+}
+
+message GetValleyWindsRequest {
+  BBox area = 1;
+}
+
+// A stretch of a valley. The client turns the numbers into a breeze for a day and an hour.
+message ValleySegment {
+  string id = 1;
+  // The line along the valley floor, down valley, as lat and lon pairs. At least 2 points.
+  repeated double lat = 2;
+  repeated double lon = 3;
+  // Depth of the valley below the ridges beside it, in meters.
+  double depth_m = 4;
+  // Width at ridge height, in meters.
+  double width_m = 5;
+  // Share of the slopes that face the sun, 0 to 1, for each month January to December, 12 values.
+  repeated double sun_share = 6;
+  // Degrees the slopes of the main side face, 0 to 359.
+  double slope_aspect = 7;
+  // Meters of height gained along the segment from its start to its end.
+  double rise_m = 8;
+}
+
+message GetValleyWindsResponse {
+  repeated ValleySegment segments = 1;
+}

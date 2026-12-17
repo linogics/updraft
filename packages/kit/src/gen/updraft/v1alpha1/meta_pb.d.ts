@@ -309,6 +309,13 @@ export enum Feature {
    * @generated from enum value: FEATURE_LIVE = 14;
    */
   LIVE = 14,
+
+  /**
+   * PlannerDataService.
+   *
+   * @generated from enum value: FEATURE_PLANNER_DATA = 15;
+   */
+  PLANNER_DATA = 15,
 }
 
 /**
