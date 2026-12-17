@@ -83,11 +83,7 @@ export function valleyBreeze(
  * The arrow of a breeze as two lines: the shaft along the middle of the valley line, up valley is toward its start and the head. Null when calm.
  * `scale` is meters of shaft per m/s.
  */
-export function breezeArrow(
-  seg: Pick<ValleySegment, 'points' | 'rise'>,
-  breeze: Breeze,
-  scale = 400
-): LatLon[][] | null {
+export function breezeArrow(seg: Pick<ValleySegment, 'points'>, breeze: Breeze, scale = 400): LatLon[][] | null {
   if (breeze.regime === 'calm' || seg.points.length < 2) return null;
 
   const i = Math.min(Math.floor((seg.points.length - 1) / 2), seg.points.length - 2);

@@ -181,23 +181,30 @@
     else valleyArea = area;
 
     // Only the newest request of a kind writes, so a slow old answer or error cannot replace a newer one.
-    await gates[what].run(
-      () => (what === 'xc' ? api.getXcZones(area) : api.getValleyWinds(area)),
-      (res) => {
-        if ('zones' in res) {
+    const fail = (e: unknown) => {
+      if (what === 'xc') xcArea = undefined;
+      else valleyArea = undefined;
+
+      error = m.plandata_failed({ message: e instanceof Error ? e.message : String(e) });
+    };
+
+    if (what === 'xc') {
+      await gates.xc.run(
+        () => api.getXcZones(area),
+        (res) => {
           zones = res.zones;
           modelRun = res.modelRun;
-        } else {
-          segments = res;
-        }
-      },
-      (e) => {
-        if (what === 'xc') xcArea = undefined;
-        else valleyArea = undefined;
+        },
+        fail
+      );
+    } else {
+      await gates.valley.run(
+        () => api.getValleyWinds(area),
+        (res) => (segments = res),
+        fail
+      );
+    }
 
-        error = m.plandata_failed({ message: e instanceof Error ? e.message : String(e) });
-      }
-    );
     loading--;
   }
 
