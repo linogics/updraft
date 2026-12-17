@@ -285,7 +285,8 @@ export declare const PlannerDataService: GenService<{
     output: typeof GetXcZonesResponseSchema;
   },
   /**
-   * Valley segments whose midpoint lies in `area`, at most 2000, else INVALID_ARGUMENT. The server prepares them from
+   * Valley segments whose midpoint lies in `area`, at most 2000, else INVALID_ARGUMENT. The box spans at most 2 degrees each way, else INVALID_ARGUMENT. A box does
+   * not cross the antimeridian, a client splits it. The server prepares them from
    * a terrain model, a region only has segments after the server ran the valley build for it.
    *
    * @generated from rpc updraft.v1alpha1.PlannerDataService.GetValleyWinds
