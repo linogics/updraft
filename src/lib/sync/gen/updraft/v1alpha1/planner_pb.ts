@@ -245,7 +245,7 @@ export type ValleySegment = Message<"updraft.v1alpha1.ValleySegment"> & {
   slopeAspect: number;
 
   /**
-   * Meters of height gained along the segment from its start to its end.
+   * Height of the end above the start in meters. The line runs down valley, so this is 0 or below. Up valley is toward the start.
    *
    * @generated from field: double rise_m = 8;
    */

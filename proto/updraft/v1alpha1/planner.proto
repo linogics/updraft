@@ -79,7 +79,7 @@ message ValleySegment {
   repeated double sun_share = 6;
   // Degrees the slopes of the main side face, 0 to 359.
   double slope_aspect = 7;
-  // Meters of height gained along the segment from its start to its end.
+  // Height of the end above the start in meters. The line runs down valley, so this is 0 or below. Up valley is toward the start.
   double rise_m = 8;
 }
 
