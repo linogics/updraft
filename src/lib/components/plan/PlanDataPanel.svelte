@@ -5,9 +5,9 @@
   import type { TaskPoint } from '#lib/domain/task';
   import { siteEntries } from '#lib/map/placeSearch';
   import { m } from '#lib/paraglide/messages';
+  import type { MapLayers } from '#lib/plan/mapService.svelte';
   import { covers, loadBox } from '#lib/planner/area';
   import { latest } from '#lib/planner/latest';
-  import type { MapLayers } from '#lib/plan/mapService.svelte';
   import {
     BREEZE_COLORS,
     BREEZE_STEPS,
