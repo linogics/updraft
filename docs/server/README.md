@@ -48,6 +48,14 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
   - The app does not trust a scene. It decodes `data` with the same checks as a URL, drops what it does not know and accepts only a JSON object. The scene `data` of the app is `{ "v": 1, "query": "<studio URL query>", "camera": <camera keys>, "pilots": { "<public id>": { "pilot", "glider", "site" } } }`. The names are in the scene because there is no call that reads one public flight.
   - The app keeps the scenes it published in the browser, so it can offer **Unpublish** later. A server never needs to list the scenes of one pilot.
   - The kit does not implement `DiscoverService`. The contract suite checks the group only when the server announces the feature, and the app tests use a fake in front of the kit.
+- Live tracking (`FEATURE_LIVE`, `LiveService`) works like this:
+  - Every call needs a session. The server polls the tracker feeds, so the app needs no vendor access.
+  - The password of an inReach feed goes in `AddTracker` only. The server stores it encrypted and returns only `has_password`. The app clears it from its state after the call and never logs it.
+  - `ListLive` returns the trackers of the pilot and the trackers shared with the clubs of the pilot. `LivePilot.trail` is newest first, the app reverses it to draw a line. The app also fades a pilot whose last fix is older than 30 minutes, so it stays correct between two refreshes.
+  - The app calls `ListLive` every 30 seconds while the tab is visible.
+  - `GetTrail` serves only the owner. The app asks for the 8 hours before the last fix and builds a logbook flight from the points. It drops points that are not finite, sorts them and keeps one point per time.
+  - A `LivePoint` with `alt` 0 or `vario` 0 has no value for it. A negative `speed` has none either.
+  - The kit does not implement `LiveService`. The contract suite checks the group only when the server announces the feature, and the app tests use a fake in front of the kit.
 
 ## Generate stubs
 

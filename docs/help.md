@@ -279,6 +279,39 @@ You cannot make a flight public that you logged by hand.
 4. Click **Copy link**. Anyone with the link sees the scene in the studio without an account. They cannot change it, and a later change in your studio does not change it.
 5. To take the scene back, click **Unpublish**. The panel lists the scenes you published in this browser.
 
+## Live tracking
+
+Live tracking shows where pilots are now. It needs a server that offers it and a signed in account, otherwise the page and the link in the navigation do not show.
+
+### Add a tracker
+
+1. Sign in to the server.
+2. In the logbook, open the account settings and find **Live trackers**.
+3. Click **Add tracker** and pick the tracker type:
+   - **Garmin inReach**: type the MapShare name. If the feed has a password, type it too. The server stores it encrypted and the app never shows it again.
+   - **SPOT**: type the feed id of the shared page.
+   - **OGN (FLARM)**: type the device id, 6 hex digits.
+4. Type a name for the map. Tick the clubs that may see the tracker. If you tick none, only you see it.
+5. Click **Add**.
+
+You can have at most 5 trackers. If the server cannot read a feed, the list shows the last poll error. Click **Edit** to change the name or the clubs. Click **Remove** to delete the tracker and its stored positions.
+
+### Watch pilots
+
+1. Open **Live** in the navigation.
+2. Pick a club to see only its trackers, or keep **All clubs**.
+3. Click **Use my location** to see the distance and bearing to each pilot. The app does not send your location to the server.
+4. Click a pilot in the list or on the map to select it. Click **Navigate here** to open the map app of your phone.
+
+The page refreshes every 30 seconds while the tab is visible. A pilot without a fix for 30 minutes is faded. A pilot with an active SOS is red and listed first.
+
+### Save a trail as a flight
+
+1. On the Live page, find one of your trackers. Only your own trackers have the button.
+2. Click **Save trail as flight**. The app reads the last 8 hours before the last fix and adds a flight to your logbook. If the same trail is already there, the app does not add it again.
+
+The altitude is the one the tracker reported. Some trackers send no altitude, so check the flight before you use it.
+
 ## Convert
 
 Open "Convert" in the navigation. Drop files and pick an output format (IGC, GPX, KML or GeoJSON). Then download one file or all files. The app does not sign the IGC files that it writes here. Competitions and XContest do not accept them.

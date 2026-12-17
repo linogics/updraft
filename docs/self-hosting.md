@@ -159,7 +159,7 @@ A pilot shares a flight when the pilot lists the club in `data.clubs` of the fli
 | Password sign in, sync, track files, export, clubs | Always. Clubs are `FEATURE_CLUBS`.               |
 | Sign up                                           | `UPDRAFT_SIGNUP=true`                             |
 
-The kit keeps to the basics. It does not offer club applications with questions, club tags, usage and account limits, the league, fly days, badges, kudos, comments, notifications, watch streams, public flights and scenes (`FEATURE_DISCOVER`) and OAuth. These calls answer `UNIMPLEMENTED` and the server does not announce them. Account export and account delete work.
+The kit keeps to the basics. It does not offer club applications with questions, club tags, usage and account limits, the league, fly days, badges, kudos, comments, notifications, watch streams, public flights and scenes (`FEATURE_DISCOVER`), live tracking (`FEATURE_LIVE`) and OAuth. These calls answer `UNIMPLEMENTED` and the server does not announce them. Account export and account delete work.
 
 ## Limits and conflicts
 
