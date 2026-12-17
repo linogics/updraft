@@ -3,7 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TRACKS } from '../domain/cameraPath';
 import { DEFAULT_SCENE } from '../domain/scene';
 import type { PublicFlight } from '../sync/api/http';
-import { buildSceneFile, matchPublic, publicFlightOf, readSceneFile, sceneHref, trackBox } from './scene';
+import {
+  AmbiguousPublicFlight,
+  buildSceneFile,
+  findPublic,
+  matchPublic,
+  publicFlightOf,
+  readSceneFile,
+  sceneHref,
+  trackBox,
+  trackKm
+} from './scene';
 
 const pub = (id: string, takeoffTime: number): PublicFlight => ({
   id,
@@ -57,20 +67,44 @@ describe('scene file', () => {
 });
 
 describe('public flights', () => {
+  // About 11.1 km north in 1000 s.
   const fixes = [
     { t: 1_000_000, lat: 46, lon: 8, alt: 1 },
-    { t: 2_000_000, lat: 47, lon: 9, alt: 1 }
+    { t: 2_000_000, lat: 46.1, lon: 8, alt: 1 }
   ];
-
-  it('finds the box of a track', () => {
-    expect(trackBox(fixes)).toEqual({ south: 46, west: 8, north: 47, east: 9 });
+  const km = trackKm(fixes);
+  const fit = (id: string, over: Partial<PublicFlight> = {}): PublicFlight => ({
+    ...pub(id, 1_010_000),
+    landing: { lat: 46.1, lon: 8 },
+    distanceKm: km,
+    ...over
   });
 
-  it('matches by takeoff time inside the track and picks the closest', () => {
-    expect(matchPublic(fixes, [pub('late', 3_000_000), pub('far', 1_500_000), pub('near', 1_010_000)])?.id).toBe(
-      'near'
-    );
-    expect(matchPublic(fixes, [pub('late', 3_000_000)])).toBeUndefined();
+  it('finds the box of a track', () => {
+    expect(trackBox(fixes)).toEqual({ south: 46, west: 8, north: 46.1, east: 8 });
+  });
+
+  it('matches by takeoff time, landing and distance', () => {
+    expect(matchPublic(fixes, [fit('late', { takeoffTime: 3_000_000 })])).toBeUndefined();
+    expect(matchPublic(fixes, [fit('far', { landing: { lat: 46.2, lon: 8 } })])).toBeUndefined();
+    expect(matchPublic(fixes, [fit('long', { distanceKm: km * 1.05 })])).toBeUndefined();
+    expect(
+      matchPublic(fixes, [fit('near', { distanceKm: km * 1.01 }), fit('late', { takeoffTime: 3_000_000 })])?.id
+    ).toBe('near');
+  });
+
+  it('throws when two flights fit', () => {
+    expect(() => matchPublic(fixes, [fit('a'), fit('b')])).toThrow(AmbiguousPublicFlight);
+  });
+
+  it('reads every page before it decides', async () => {
+    const pages: Record<string, { flights: PublicFlight[]; next: string }> = {
+      '': { flights: [fit('a'), fit('x', { takeoffTime: 0 })], next: 'p2' },
+      p2: { flights: [fit('b')], next: '' }
+    };
+    await expect(findPublic(fixes, async (t) => pages[t])).rejects.toThrow(AmbiguousPublicFlight);
+    pages[''] = { flights: [fit('x', { takeoffTime: 0 })], next: 'p2' };
+    expect((await findPublic(fixes, async (t) => pages[t]))?.id).toBe('b');
   });
 
   it('builds a studio flight with the date of the track', () => {

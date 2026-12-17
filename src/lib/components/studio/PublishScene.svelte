@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
 
   import { type PublishedScene, readPublished, writePublished } from '#lib/discover/published';
-  import { buildSceneFile, matchPublic, type PilotInfo, sceneHref, trackBox } from '#lib/discover/scene';
+  import { NotPublic, publishBlocked, resolvePublicIds } from '#lib/discover/publish';
+  import { AmbiguousPublicFlight, buildSceneFile, type PilotInfo, sceneHref } from '#lib/discover/scene';
   import { m } from '#lib/paraglide/messages';
   import type { StudioState } from '#lib/state/studio.svelte';
-  import type { SceneVisibility, SyncApi } from '#lib/sync/api/http';
+  import type { SceneVisibility } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
 
   let { studio }: { studio: StudioState } = $props();
@@ -17,39 +19,10 @@
   let published = $state<PublishedScene[]>([]);
 
   const server = $derived(syncClient.config?.url ?? '');
+  const blocked = $derived(publishBlocked(studio.readOnly, page.url.searchParams));
   const mine = $derived(published.filter((s) => s.server === server));
 
   onMount(() => (published = readPublished()));
-
-  /** Flights opened from the discover page already carry public ids. A local flight is looked up by its track. */
-  async function publicIds(api: SyncApi): Promise<Map<string, string>> {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain data, not UI state
-    const ids = new Map<string, string>();
-    for (const { source } of studio.flights) {
-      if (studio.readOnly) {
-        ids.set(source.id, source.id);
-        continue;
-      }
-
-      const t = new Date(source.fixes[0].t);
-      const page = await api.searchFlights(
-        {
-          takeoff: trackBox(source.fixes),
-          months: [t.getUTCMonth() + 1],
-          yearFrom: t.getUTCFullYear(),
-          yearTo: t.getUTCFullYear()
-        },
-        '',
-        100
-      );
-      const hit = matchPublic(source.fixes, page.flights);
-      if (!hit) throw new Error(m.scene_publish_not_public({ pilot: source.pilot, date: source.date }));
-
-      ids.set(source.id, hit.id);
-    }
-
-    return ids;
-  }
 
   async function publish(e: SubmitEvent) {
     e.preventDefault();
@@ -59,7 +32,10 @@
     busy = true;
     error = '';
     try {
-      const ids = await publicIds(api);
+      const ids = await resolvePublicIds(
+        studio.flights.map((f) => f.source),
+        (filter, token) => api.searchFlights(filter, token, 100)
+      );
       const pilots: Record<string, PilotInfo> = Object.fromEntries(
         studio.flights.map(({ source: s }) => [s.id, { pilot: s.pilot, glider: s.glider, site: s.site }])
       );
@@ -74,7 +50,12 @@
       writePublished(published);
       title = '';
     } catch (err) {
-      error = m.scene_publish_error({ error: err instanceof Error ? err.message : String(err) });
+      error =
+        err instanceof NotPublic
+          ? m.scene_publish_not_public({ pilot: err.flight.pilot, date: err.flight.date })
+          : err instanceof AmbiguousPublicFlight
+            ? m.scene_publish_ambiguous()
+            : m.scene_publish_error({ error: err instanceof Error ? err.message : String(err) });
     } finally {
       busy = false;
     }
@@ -98,7 +79,9 @@
 {#if syncClient.hasDiscover}
   <section class="publish" aria-labelledby="publish-title">
     <h3 id="publish-title">{m.scene_publish()}</h3>
-    {#if syncClient.canPublish}
+    {#if blocked}
+      <p class="hint">{m.scene_publish_foreign()}</p>
+    {:else if syncClient.canPublish}
       <form onsubmit={publish}>
         <label>
           {m.scene_title()}

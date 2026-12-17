@@ -1359,5 +1359,7 @@
   "discover_error_box": "The box is not valid. South must be below north and west below east.",
   "discover_error_crossed_size": "The crossed box may span at most 5 degrees each way.",
   "discover_error_years": "The first year is after the last year.",
-  "discover_error_km": "The minimum distance is above the maximum."
+  "discover_error_km": "The minimum distance is above the maximum.",
+  "scene_publish_ambiguous": "More than one public flight fits a flight of this scene. Remove the duplicate and try again.",
+  "scene_publish_foreign": "A scene that was opened from a link or from Discover cannot be published again."
 }

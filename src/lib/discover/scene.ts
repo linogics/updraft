@@ -1,4 +1,5 @@
 // Pure helpers of public scenes: the scene file, the link and the match of local flights to public ones.
+import { distance } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix, Flight } from '@linogics/updraft-analysis/domain/model';
 
 import { type CameraTracks, parseTracks } from '../domain/cameraPath';
@@ -110,13 +111,54 @@ export function trackBox(fixes: Pick<Fix, 'lat' | 'lon'>[]) {
   return { south, west, north, east };
 }
 
+/** Two public flights fit one local track, so the app cannot tell which one is it. */
+export class AmbiguousPublicFlight extends Error {}
+
+const LANDING_TOLERANCE_M = 1000;
+const DISTANCE_TOLERANCE = 0.02;
+
+/** Length of the track in km. */
+export function trackKm(fixes: Pick<Fix, 'lat' | 'lon'>[]): number {
+  let m = 0;
+  for (let i = 1; i < fixes.length; i++) m += distance(fixes[i - 1], fixes[i]);
+  return m / 1000;
+}
+
 /**
- * The public flight that belongs to a local track, picked from a search over the track box.
- * Its takeoff must fall inside the track times. The closest to the first fix wins.
+ * The public flight that belongs to a local track, picked from the search results.
+ * Its takeoff time must fall inside the track times, its landing within 1 km of the last fix and its distance
+ * within 2% of the track length. Throws AmbiguousPublicFlight when more than one fits, undefined when none does.
  */
 export function matchPublic(fixes: Fix[], candidates: PublicFlight[]): PublicFlight | undefined {
   const [start, end] = [fixes[0].t, fixes[fixes.length - 1].t];
-  return candidates
-    .filter((c) => c.takeoffTime >= start - 60_000 && c.takeoffTime <= end)
-    .sort((a, b) => Math.abs(a.takeoffTime - start) - Math.abs(b.takeoffTime - start))[0];
+  const last = fixes[fixes.length - 1];
+  const km = trackKm(fixes);
+  const fits = candidates.filter(
+    (c) =>
+      c.takeoffTime >= start - 60_000 &&
+      c.takeoffTime <= end &&
+      distance(c.landing, last) <= LANDING_TOLERANCE_M &&
+      Math.abs(c.distanceKm - km) <= km * DISTANCE_TOLERANCE
+  );
+  if (fits.length > 1) throw new AmbiguousPublicFlight(fits.map((c) => c.id).join(','));
+
+  return fits[0];
+}
+
+/** Reads result pages until the last one, up to `maxPages`, and matches over all of them. */
+export async function findPublic(
+  fixes: Fix[],
+  page: (token: string) => Promise<{ flights: PublicFlight[]; next: string }>,
+  maxPages = 20
+): Promise<PublicFlight | undefined> {
+  const all: PublicFlight[] = [];
+  let token = '';
+  for (let i = 0; i < maxPages; i++) {
+    const res = await page(token);
+    all.push(...res.flights);
+    token = res.next;
+    if (!token) break;
+  }
+
+  return matchPublic(fixes, all);
 }

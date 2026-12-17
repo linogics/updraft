@@ -1359,5 +1359,7 @@
   "discover_error_box": "Die Box ist ungültig. Süd muss unter Nord und West unter Ost liegen.",
   "discover_error_crossed_size": "Die Durchquert-Box darf höchstens 5 Grad in jede Richtung umfassen.",
   "discover_error_years": "Das erste Jahr liegt nach dem letzten Jahr.",
-  "discover_error_km": "Die Mindestdistanz liegt über der Höchstdistanz."
+  "discover_error_km": "Die Mindestdistanz liegt über der Höchstdistanz.",
+  "scene_publish_ambiguous": "Mehr als ein öffentlicher Flug passt zu einem Flug dieser Szene. Entferne das Duplikat und versuche es erneut.",
+  "scene_publish_foreign": "Eine Szene, die über einen Link oder Entdecken geöffnet wurde, lässt sich nicht erneut veröffentlichen."
 }
