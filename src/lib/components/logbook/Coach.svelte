@@ -1,20 +1,25 @@
 <script lang="ts">
+  import { type Advice, advice, ADVICE_RECENT } from '#lib/coach/advice';
+  import { STRONG_WIND, WEAK_CLIMB } from '#lib/coach/figures';
   import { countsForCoach, coachItems } from '#lib/coach/local';
   import type { CoachItem } from '#lib/coach/figures';
   import { profile } from '#lib/coach/profile';
   import { coachWorker } from '#lib/coach/worker';
+  import { isDemoFlight } from '#lib/demo/demoFlights';
+  import { localDate } from '#lib/domain/formats/common';
   import { m } from '#lib/paraglide/messages';
   import type { FlightSummary } from '#lib/plugins/api';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { flightRepository } from '#lib/storage';
-  import { formatNumber } from '#lib/ui/format';
-  import { formatAlt, formatVario } from '#lib/ui/units';
+  import { studioHref } from '#lib/storage/importFlights';
+  import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
+  import { formatAlt, formatSpeed, formatVario } from '#lib/ui/units';
 
-  let { shown }: { shown: FlightSummary[] } = $props();
+  let { flights, shown }: { flights: FlightSummary[]; shown: FlightSummary[] } = $props();
 
   // Every part starts folded. Nothing is computed before the pilot opens one that needs the tracks.
-  const open = $state({ profile: false });
-  const needsFigures = $derived(open.profile);
+  const open = $state({ profile: false, advice: false });
+  const needsFigures = $derived(open.profile || open.advice);
 
   // Null until the first run is done.
   let result = $state.raw<{ items: CoachItem[]; missing: number } | null>(null);
@@ -25,17 +30,30 @@
   const items = $derived(result?.items ?? []);
   const prof = $derived(profile(items));
 
+  // The logbook lists the newest flight first.
+  const recent = $derived(shown.filter(countsForCoach).slice(0, ADVICE_RECENT));
+  const noGround = $derived(recent.filter((f) => items.some((i) => i.id === f.id && !i.terrain)).length);
+  const lastFlight = $derived(
+    flights
+      .filter((f) => !isDemoFlight(f))
+      .reduce<string | null>((last, f) => (last && last > f.date ? last : f.date), null)
+  );
+  const tips = $derived(advice(items, lastFlight, localDate(Date.now())));
+
   // A newer run supersedes this one, so a changed filter never mixes two selections.
   $effect(() => {
     if (!needsFigures) return;
     let current = true;
     const list = shown;
+    // Ground heights load from the network, so only an open advice part asks for them.
+    const terrainIds = open.advice ? new Set(recent.map((f) => f.id)) : undefined;
     const worker = coachWorker();
     reading = { done: 0, total };
 
     void coachItems(list, {
       repo: flightRepository,
       compute: worker.compute,
+      terrainIds,
       isCurrent: () => current,
       onProgress: (done, all) => (reading = { done, total: all })
     })
@@ -54,6 +72,44 @@
 
   const percent = (v: number) => `${formatNumber(v * 100, 0)} %`;
   const climb = (v: number | null) => (v === null ? '–' : formatVario(v, u));
+
+  function textOf(a: Advice): { title: string; evidence: string; practise: string } {
+    switch (a.rule) {
+      case 'lee':
+        return {
+          title: m.coach_lee_title(),
+          evidence: m.coach_lee_evidence({
+            time: formatAirtime(a.seconds * 1000),
+            wind: formatSpeed(STRONG_WIND, u)
+          }),
+          practise: m.coach_lee_practise()
+        };
+      case 'low':
+        return {
+          title: m.coach_low_title(),
+          evidence: m.coach_low_evidence({ low: a.low, circles: a.circles }),
+          practise: m.coach_low_practise()
+        };
+      case 'break':
+        return {
+          title: m.coach_break_title(),
+          evidence: m.coach_break_evidence({ days: a.days }),
+          practise: m.coach_break_practise()
+        };
+      case 'steep':
+        return {
+          title: m.coach_steep_title(),
+          evidence: m.coach_steep_evidence({ count: a.steep, climb: climb(a.climb), other: climb(a.other) }),
+          practise: m.coach_steep_practise()
+        };
+      case 'weak':
+        return {
+          title: m.coach_weak_title(),
+          evidence: m.coach_weak_evidence({ share: Math.round(a.share * 100), climb: climb(WEAK_CLIMB) }),
+          practise: m.coach_weak_practise()
+        };
+    }
+  }
 </script>
 
 {#snippet status()}
@@ -121,6 +177,40 @@
       {/if}
     {/if}
   </details>
+
+  <details bind:open={open.advice}>
+    <summary>{m.coach_advice()}</summary>
+    {@render status()}
+    <!-- The break rule needs no track, so it also shows without one. -->
+    {#if !total || result}
+      {#if tips.length}
+        <ol class="tips">
+          {#each tips as a (a.rule)}
+            {@const t = textOf(a)}
+            <li>
+              <strong>{t.title}</strong>
+              <p>{t.evidence}</p>
+              {#if a.flights.length}
+                <p class="muted">
+                  {m.coach_evidence()}:
+                  {#each a.flights as f (f.id)}<a href={studioHref([f.id])}>{formatDate(f.date)}</a>{/each}
+                </p>
+              {/if}
+              <p><span class="muted">{m.coach_practise()}:</span> {t.practise}</p>
+            </li>
+          {/each}
+        </ol>
+      {:else if total && prof.enough}
+        <p>{m.coach_nothing()}</p>
+      {/if}
+      {#if total}
+        {#if !prof.enough}<p class="muted">{m.coach_little()}</p>{/if}
+        {#if noGround && !reading}<p class="muted">{m.coach_no_ground({ count: noGround })}</p>{/if}
+        <p class="muted">{m.coach_recent({ count: recent.length })}</p>
+      {/if}
+      {#if tips.some((a) => a.rule === 'break')}<p class="muted">{m.coach_break_all()}</p>{/if}
+    {/if}
+  </details>
 </div>
 
 <style>
@@ -131,6 +221,19 @@
   p {
     margin: var(--space-2) 0 0;
     font-size: var(--text-md);
+  }
+  .tips {
+    margin: var(--space-2) 0 0;
+    padding-left: var(--space-5);
+  }
+  .tips li {
+    margin-bottom: var(--space-3);
+  }
+  .tips a {
+    display: inline-block;
+    min-width: 24px;
+    min-height: 24px;
+    margin-right: var(--space-2);
   }
   .muted {
     color: var(--muted);

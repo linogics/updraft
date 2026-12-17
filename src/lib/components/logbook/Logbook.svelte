@@ -436,7 +436,7 @@
   {#if noFlights}
     {@render emptyNotice()}
   {:else}
-    <Coach {shown} />
+    <Coach {flights} {shown} />
   {/if}
 {/snippet}
 
