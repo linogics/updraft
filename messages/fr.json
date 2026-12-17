@@ -1274,5 +1274,11 @@
   "coach_steep_practise": "En air calme et avec de la hauteur, travaillez un virage plus à plat et régulier, à inclinaison constante sur un tour complet.",
   "coach_weak_title": "Beaucoup de temps dans des ascendances faibles",
   "coach_weak_evidence": "{share} % de votre temps de montée s’est passé dans des ascendances de moins de {climb} en moyenne.",
-  "coach_weak_practise": "Laissez deux ou trois tours à une ascendance faible. Si elle ne s’améliore pas, continuez tant que l’atterrissage reste facile à rejoindre."
+  "coach_weak_practise": "Laissez deux ou trois tours à une ascendance faible. Si elle ne s’améliore pas, continuez tant que l’atterrissage reste facile à rejoindre.",
+  "coach_progress": "Progrès par mois",
+  "coach_progress_few": "Le suivi demande au moins {count} cercles dans chacun de deux mois.",
+  "coach_progress_hint": "Un mois avec moins de {count} cercles reste vide.",
+  "coach_col_month": "Mois",
+  "coach_col_centring": "Centrage",
+  "coach_values": "Valeurs en tableau"
 }

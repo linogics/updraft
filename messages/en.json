@@ -1274,5 +1274,11 @@
   "coach_steep_practise": "In smooth air with height to spare, practise a flatter, even turn and hold the same bank for a full circle.",
   "coach_weak_title": "A lot of time in weak climbs",
   "coach_weak_evidence": "{share} % of your climbing time was in climbs below {climb} on average.",
-  "coach_weak_practise": "Give a weak climb two or three circles. If it does not get better, move on while your landing field is still in easy reach."
+  "coach_weak_practise": "Give a weak climb two or three circles. If it does not get better, move on while your landing field is still in easy reach.",
+  "coach_progress": "Progress by month",
+  "coach_progress_few": "Progress needs at least {count} circles in each of two months.",
+  "coach_progress_hint": "A month with fewer than {count} circles stays empty.",
+  "coach_col_month": "Month",
+  "coach_col_centring": "Centring",
+  "coach_values": "Values as a table"
 }

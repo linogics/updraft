@@ -1274,5 +1274,11 @@
   "coach_steep_practise": "Übe in ruhiger Luft und mit genug Höhe eine flachere, gleichmäßige Kurve und halte die Schräglage einen ganzen Kreis.",
   "coach_weak_title": "Viel Zeit in schwachen Aufwinden",
   "coach_weak_evidence": "{share} % deiner Steigzeit waren in Aufwinden mit im Mittel weniger als {climb}.",
-  "coach_weak_practise": "Gib einem schwachen Aufwind zwei bis drei Kreise. Wird er nicht besser, flieg weiter, solange der Landeplatz gut erreichbar ist."
+  "coach_weak_practise": "Gib einem schwachen Aufwind zwei bis drei Kreise. Wird er nicht besser, flieg weiter, solange der Landeplatz gut erreichbar ist.",
+  "coach_progress": "Fortschritt pro Monat",
+  "coach_progress_few": "Für den Fortschritt braucht es mindestens {count} Kreise in je zwei Monaten.",
+  "coach_progress_hint": "Ein Monat mit weniger als {count} Kreisen bleibt leer.",
+  "coach_col_month": "Monat",
+  "coach_col_centring": "Zentrieren",
+  "coach_values": "Werte als Tabelle"
 }

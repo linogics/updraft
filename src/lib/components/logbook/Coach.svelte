@@ -1,13 +1,16 @@
 <script lang="ts">
   import { type Advice, advice, ADVICE_RECENT } from '#lib/coach/advice';
   import { STRONG_WIND, WEAK_CLIMB } from '#lib/coach/figures';
+  import { MIN_MONTH_CIRCLES, progress } from '#lib/coach/progress';
   import { countsForCoach, coachItems } from '#lib/coach/local';
   import type { CoachItem } from '#lib/coach/figures';
   import { profile } from '#lib/coach/profile';
   import { coachWorker } from '#lib/coach/worker';
+  import BarChart from '#lib/components/logbook/BarChart.svelte';
   import { isDemoFlight } from '#lib/demo/demoFlights';
   import { localDate } from '#lib/domain/formats/common';
   import { m } from '#lib/paraglide/messages';
+  import { getLocale } from '#lib/paraglide/runtime';
   import type { FlightSummary } from '#lib/plugins/api';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { flightRepository } from '#lib/storage';
@@ -18,8 +21,8 @@
   let { flights, shown }: { flights: FlightSummary[]; shown: FlightSummary[] } = $props();
 
   // Every part starts folded. Nothing is computed before the pilot opens one that needs the tracks.
-  const open = $state({ profile: false, advice: false });
-  const needsFigures = $derived(open.profile || open.advice);
+  const open = $state({ profile: false, advice: false, progress: false });
+  const needsFigures = $derived(open.profile || open.advice || open.progress);
 
   // Null until the first run is done.
   let result = $state.raw<{ items: CoachItem[]; missing: number } | null>(null);
@@ -29,6 +32,16 @@
   const total = $derived(shown.filter(countsForCoach).length);
   const items = $derived(result?.items ?? []);
   const prof = $derived(profile(items));
+
+  const months = $derived(progress(items));
+  const monthFmt = new Intl.DateTimeFormat(getLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const monthLabel = (month: string) => monthFmt.format(new Date(`${month}-01`));
+  const CHARTS = [
+    { key: 'centring', label: m.coach_centring, format: (v: number) => percent(v) },
+    { key: 'climb', label: m.coach_climb, format: (v: number) => formatVario(v, u) },
+    { key: 'bank', label: m.coach_bank, format: (v: number) => `${formatNumber(v, 0)}°` }
+  ] as const;
+  const trend = $derived(months.filter((x) => x.circles >= MIN_MONTH_CIRCLES).length >= 2);
 
   // The logbook lists the newest flight first.
   const recent = $derived(shown.filter(countsForCoach).slice(0, ADVICE_RECENT));
@@ -211,6 +224,51 @@
       {#if tips.some((a) => a.rule === 'break')}<p class="muted">{m.coach_break_all()}</p>{/if}
     {/if}
   </details>
+
+  <details bind:open={open.progress}>
+    <summary>{m.coach_progress()}</summary>
+    {@render status()}
+    {#if total && result}
+      {#if !trend}
+        <p class="muted">{m.coach_progress_few({ count: MIN_MONTH_CIRCLES })}</p>
+      {:else}
+        <div class="charts">
+          {#each CHARTS as c (c.key)}
+            <BarChart
+              bars={months.map((x) => ({ label: monthLabel(x.month), value: x[c.key] }))}
+              label={c.label()}
+              format={c.format}
+            />
+          {/each}
+        </div>
+        <p class="muted">{m.coach_progress_hint({ count: MIN_MONTH_CIRCLES })}</p>
+        <details>
+          <summary>{m.coach_values()}</summary>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{m.coach_col_month()}</th>
+                <th scope="col" class="num">{m.coach_col_centring()}</th>
+                <th scope="col" class="num">{m.coach_col_climb()}</th>
+                <th scope="col" class="num">{m.coach_col_bank()}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each months as x (x.month)}
+                <tr>
+                  <th scope="row">{monthLabel(x.month)}</th>
+                  {#each CHARTS as c (c.key)}
+                    {@const v = x[c.key]}
+                    <td class="num">{v === null ? '–' : c.format(v)}</td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </details>
+      {/if}
+    {/if}
+  </details>
 </div>
 
 <style>
@@ -221,6 +279,11 @@
   p {
     margin: var(--space-2) 0 0;
     font-size: var(--text-md);
+  }
+  .charts {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
   }
   .tips {
     margin: var(--space-2) 0 0;
