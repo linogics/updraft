@@ -245,6 +245,40 @@ The logbook is the start page.
   - Height above ground counts only for flights that you shared with the club.
 - Click "Add badge plugin" at the bottom of the panel to add more badges from a plugin URL. Click "Uninstall" to remove the plugin again.
 
+## Discover
+
+Discover shows public flights. It needs a server that offers them, otherwise the page and the link in the navigation do not show.
+
+### Make a flight public
+
+1. Sign in to the server.
+2. In the logbook, click **Edit** on a flight with a track.
+3. Set **Visibility** to **Public** and click **Save**. The app computes the figures of the flight, so this can take a few seconds.
+   - **Private** is the default. Only you see the flight.
+   - **My clubs** shares the flight with your clubs, see [Club](#club).
+   - **Public** lists the flight for everyone. A public flight can also stay shared with your clubs.
+4. To take a flight back, set **Visibility** to **Private**. This also unshares it from your clubs.
+
+You cannot make a flight public that you logged by hand.
+
+### Find flights
+
+1. Open **Discover** in the navigation.
+2. In **Area**, pick **Crossed**, **Takeoff** or **Landing**. Type the four edges, click **Draw on map** and drag a box, or click **Use map view**. The crossed box spans at most 5 degrees each way.
+3. Set months, years, glider class and a distance range if you want them.
+4. Click **Search flights**. The list shows the newest first. The map shows the tracks. Click a row or a track to select it.
+5. Click **Open in studio** to see the flight. Click **Use as route** to open its route in the planner. Click **Report** to tell the server about a flight. You must be signed in to report.
+
+**Stats** shows counts and distances per month for a takeoff area, years and glider class. **Latest scenes** lists scenes that pilots published as listed.
+
+### Publish a scene
+
+1. Make every flight of the scene public.
+2. In the studio, open the **Scene** panel and scroll to **Publish scene**.
+3. Type a title, pick **Link only** or **Listed on Discover** and click **Publish scene**.
+4. Click **Copy link**. Anyone with the link sees the scene in the studio without an account. They cannot change it, and a later change in your studio does not change it.
+5. To take the scene back, click **Unpublish**. The panel lists the scenes you published in this browser.
+
 ## Convert
 
 Open "Convert" in the navigation. Drop files and pick an output format (IGC, GPX, KML or GeoJSON). Then download one file or all files. The app does not sign the IGC files that it writes here. Competitions and XContest do not accept them.
