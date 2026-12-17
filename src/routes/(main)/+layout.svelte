@@ -17,9 +17,11 @@
       ? m.home_club_title()
       : current('/discover')
         ? m.discover_title()
-        : current('/convert')
-          ? m.home_convert_title()
-          : m.home_logbook_title()
+        : current('/live')
+          ? m.livetrack_title()
+          : current('/convert')
+            ? m.home_convert_title()
+            : m.home_logbook_title()
   );
 </script>
 

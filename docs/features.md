@@ -170,6 +170,18 @@ For servers that offer public flights. The app shows nothing of it on other serv
 - Publish a scene from the Scene panel in the studio: the flights, alignment, camera keys and colours. The panel shows the link and an **Unpublish** button. Every flight in the scene must be public. The link opens the scene read-only without an account.
 - Report a public flight or a scene when you are signed in.
 
+## Live tracking
+
+For servers that offer live tracking. The app shows nothing of it on other servers.
+
+- Tracker settings in the account area of the logbook: add a tracker of type Garmin inReach, SPOT or OGN (FLARM), with an identifier, an optional feed password for inReach, a name and the clubs that may see it. Edit the name and clubs, remove a tracker, and read the last poll error of the server. The app never shows the password again after it sent it.
+- Live page, linked from the navigation. The map shows your trackers and the trackers shared with your clubs, each with a short trail. The list shows the time of the last fix, altitude, ground speed and climb rate. Pilots without a fix for 30 minutes are faded. A pilot with an active SOS is red and listed first.
+- With your location, the list shows distance and bearing to each pilot. A **Navigate here** link opens the map app of the phone.
+- A club filter limits the page to the trackers shared with one club.
+- The page refreshes every 30 seconds while the tab is visible.
+- **Save trail as flight** turns the trail of one of your trackers into a logbook flight. The source of the flight reads "Live tracker" and the name of the tracker.
+- Follow up: a live layer in the studio is not part of this.
+
 ## Settings and app
 
 - Units: metric, imperial or aviation preset, or each unit on its own (distance, altitude, vario, speed).

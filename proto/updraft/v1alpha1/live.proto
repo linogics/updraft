@@ -1,0 +1,132 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+// FEATURE_LIVE. Live tracking. The server polls the tracker feeds, so the app needs no vendor access. A pilot adds
+// trackers, and the pilot and the pilots of the clubs the tracker is shared with see the last positions.
+service LiveService {
+  // Adds a tracker. INVALID_ARGUMENT for a bad identifier, ALREADY_EXISTS for a second tracker with the same source
+  // and identifier. A pilot has at most 5 trackers.
+  rpc AddTracker(AddTrackerRequest) returns (AddTrackerResponse);
+  rpc UpdateTracker(UpdateTrackerRequest) returns (UpdateTrackerResponse);
+  // Idempotent. Stored positions of the tracker are deleted.
+  rpc RemoveTracker(RemoveTrackerRequest) returns (RemoveTrackerResponse);
+  // The trackers of the signed in pilot.
+  rpc ListTrackers(ListTrackersRequest) returns (ListTrackersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The last positions of the trackers of the signed in pilot and of the trackers shared with the clubs of the pilot,
+  // with a short trail each. A tracker without a fix in the last 30 minutes is stale and still listed.
+  rpc ListLive(ListLiveRequest) returns (ListLiveResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The fixes of one tracker since `since_ms`, oldest first, at most 5000. Only for the owner. A client turns them
+  // into a flight after landing.
+  rpc GetTrail(GetTrailRequest) returns (GetTrailResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum TrackerSource {
+  TRACKER_SOURCE_UNSPECIFIED = 0;
+  // Garmin inReach. The identifier is the MapShare name, the password is the optional feed password.
+  TRACKER_SOURCE_INREACH = 1;
+  // SPOT. The identifier is the shared page feed id.
+  TRACKER_SOURCE_SPOT = 2;
+  // Open Glider Network. The identifier is the FLARM or OGN device id, 6 hex digits.
+  TRACKER_SOURCE_OGN = 3;
+}
+
+message Tracker {
+  string id = 1;
+  TrackerSource source = 2;
+  string identifier = 3;
+  // Shown on the map. At most 40 characters.
+  string label = 4;
+  // Ids of the clubs that may see the tracker. Empty means only the owner.
+  repeated string club_ids = 5;
+  // True when the server holds a password. The password is never returned.
+  bool has_password = 6;
+  // Last poll error of the server, empty when fine.
+  string error = 7;
+}
+
+message AddTrackerRequest {
+  TrackerSource source = 1;
+  string identifier = 2;
+  string label = 3;
+  repeated string club_ids = 4;
+  // Optional, inReach only. Stored encrypted.
+  string password = 5;
+}
+
+message AddTrackerResponse {
+  Tracker tracker = 1;
+}
+
+message UpdateTrackerRequest {
+  string id = 1;
+  string label = 2;
+  repeated string club_ids = 3;
+}
+
+message UpdateTrackerResponse {
+  Tracker tracker = 1;
+}
+
+message RemoveTrackerRequest {
+  string id = 1;
+}
+
+message RemoveTrackerResponse {}
+
+message ListTrackersRequest {}
+
+message ListTrackersResponse {
+  repeated Tracker trackers = 1;
+}
+
+message LivePoint {
+  int64 time_ms = 1;
+  double lat = 2;
+  double lon = 3;
+  // Meters above sea level, 0 when unknown.
+  double alt = 4;
+  // Meters per second, negative when unknown.
+  double speed = 5;
+  // Meters per second, 0 when unknown.
+  double vario = 6;
+}
+
+message LivePilot {
+  // Opaque tracker id, not the account id.
+  string tracker_id = 1;
+  string label = 2;
+  TrackerSource source = 3;
+  bool mine = 4;
+  // Newest first, at most 20 points of the last 30 minutes. Empty when stale.
+  repeated LivePoint trail = 5;
+  // The newest point even when stale.
+  LivePoint last = 6;
+  bool stale = 7;
+  // inReach SOS is active.
+  bool sos = 8;
+}
+
+message ListLiveRequest {
+  // Only the trackers shared with this club. Empty returns all.
+  string club_id = 1;
+}
+
+message ListLiveResponse {
+  repeated LivePilot pilots = 1;
+}
+
+message GetTrailRequest {
+  string tracker_id = 1;
+  int64 since_ms = 2;
+}
+
+message GetTrailResponse {
+  repeated LivePoint points = 1;
+}

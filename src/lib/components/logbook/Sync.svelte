@@ -3,6 +3,7 @@
 
   import { PENDING_JOIN } from '#lib/club';
   import { ownerFirst } from '#lib/club/errors';
+  import TrackerSettings from '#lib/components/live/TrackerSettings.svelte';
   import NotificationSettings from '#lib/components/social/NotificationSettings.svelte';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
@@ -198,6 +199,7 @@
       {#each usageLines as line (line)}<p class="muted" data-usage>{line}</p>{/each}
       <p class="muted">{m.sync_settings_note()}</p>
       {#if client.hasNotifications}<NotificationSettings />{/if}
+      {#if client.hasLive}<TrackerSettings />{/if}
       <div class="row">
         <button onclick={askSignOut}>{m.sync_sign_out()}</button>
         <button onclick={() => client.disconnect()}>{m.sync_disconnect()}</button>

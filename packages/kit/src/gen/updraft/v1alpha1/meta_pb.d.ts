@@ -302,6 +302,13 @@ export enum Feature {
    * @generated from enum value: FEATURE_DISCOVER = 13;
    */
   DISCOVER = 13,
+
+  /**
+   * LiveService. Needs FEATURE_CLUBS.
+   *
+   * @generated from enum value: FEATURE_LIVE = 14;
+   */
+  LIVE = 14,
 }
 
 /**
