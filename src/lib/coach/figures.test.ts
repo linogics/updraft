@@ -24,6 +24,16 @@ describe('coachFigures', () => {
     expect(all).toBeGreaterThan(0.95 * analysis.stats.duration);
   });
 
+  it('leaves out spiral descents, they are no climbs', () => {
+    const spiral = structuredClone(analysis);
+    for (const c of spiral.circling.thermals.flatMap((t) => t.circles)) c.climb = -8;
+    for (const t of spiral.thermals) t.avgClimb = -8;
+    const s = coachFigures(flight.fixes, spiral);
+    expect([s.circles, s.circleS, s.thermalS, s.weakS]).toEqual([0, 0, 0, 0]);
+    const ground = Float32Array.from(flight.fixes, () => flight.fixes[0].alt + 2000);
+    expect(terrainFigures(flight.fixes, spiral, ground)).toMatchObject({ circles: 0, lowCircles: 0 });
+  });
+
   it('counts circles low above the ground', () => {
     const flat = (h: number) => Float32Array.from(flight.fixes, () => h);
     const takeoff = flight.fixes[0].alt;

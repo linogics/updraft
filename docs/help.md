@@ -235,7 +235,7 @@ The logbook is the start page.
 - "Add flight without a track" logs a flight for which you have no file.
 - Tick flights and click "Open selected in Studio" to open them together.
 - The XC panel picks the league and lists the XC type, distance and points of each flight. The app scores them in the background.
-- The Coach panel looks at your own track flights. It uses GPS only and does not replace an instructor. Open the panel, then open a part: **Thermalling profile**, **Advice**, **Progress by month**, **Time budget** or **Flying calendar**. The logbook filters apply, so you can compare gliders or periods. Demo flights do not count.
+- The Coach panel looks at your own track flights. It uses GPS only and does not replace an instructor. Open the panel, then open a part: **Thermalling profile**, **Advice**, **Progress by month**, **Time budget** or **Flying calendar**. The logbook filters apply, so you can compare gliders or periods. Demo flights do not count. Circles that sink faster than 3 m/s, such as a spiral dive, do not count as climbing.
   - **Advice** needs a connection for the rules about height above ground and the lee side. It loads the ground for the 20 newest flights of the selection. No advice does not mean that your flying was safe.
   - In the **Flying calendar**, pick a day to show only its flights. Pick it again to show all.
 - The Achievements panel shows tiered badges from Bronze to Legend, for example for distance, speed, airtime and altitude.

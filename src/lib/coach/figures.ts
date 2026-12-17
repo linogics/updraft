@@ -58,6 +58,12 @@ export interface CoachItem {
   terrain?: TerrainFigures;
 }
 
+/** A circle sinking this fast (m/s) is a spiral or another wanted descent, not an attempt to climb. */
+const DESCENT_CLIMB = -3;
+
+const climbCircles = (a: Pick<FlightAnalysis, 'circling'>) =>
+  a.circling.thermals.flatMap((t) => t.circles).filter((c) => c.climb > DESCENT_CLIMB);
+
 export function coachFigures(fixes: Fix[], a: Pick<FlightAnalysis, 'phases' | 'thermals' | 'circling'>): CoachFigures {
   const out: CoachFigures = {
     seconds: computeEfficiency(fixes, a.phases, a.thermals, null).phaseTime,
@@ -80,7 +86,7 @@ export function coachFigures(fixes: Fix[], a: Pick<FlightAnalysis, 'phases' | 't
     t.n++;
   };
 
-  for (const c of a.circling.thermals.flatMap((t) => t.circles)) {
+  for (const c of climbCircles(a)) {
     out.circles++;
     add(out.bank, c.bank);
     add(out.radius, c.radius);
@@ -98,7 +104,7 @@ export function coachFigures(fixes: Fix[], a: Pick<FlightAnalysis, 'phases' | 't
     band.climbM += c.climb * c.duration;
   }
 
-  for (const t of a.thermals) {
+  for (const t of a.thermals.filter((t) => t.avgClimb > DESCENT_CLIMB)) {
     out.thermalS += t.duration;
     if (t.avgClimb < WEAK_CLIMB) out.weakS += t.duration;
   }
@@ -119,7 +125,7 @@ export function terrainFigures(
   slope?: Map<number, Slope>
 ): TerrainFigures {
   const agl = heightsAboveGround(fixes, ground);
-  const circles = a.circling.thermals.flatMap((t) => t.circles);
+  const circles = climbCircles(a);
   const slopeAt = slope && ((i: number) => slope.get(i - (i % SLOPE_EVERY)));
   return {
     circles: circles.length,

@@ -248,7 +248,7 @@
             </li>
           {/each}
         </ol>
-      {:else if total && prof.enough}
+      {:else if total && prof.enough && !reading}
         <p>{m.coach_nothing()}</p>
       {/if}
       {#if total}
