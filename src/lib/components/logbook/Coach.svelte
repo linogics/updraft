@@ -7,6 +7,7 @@
   import { profile } from '#lib/coach/profile';
   import { coachWorker } from '#lib/coach/worker';
   import BarChart from '#lib/components/logbook/BarChart.svelte';
+  import CoachCalendar from '#lib/components/logbook/CoachCalendar.svelte';
   import { isDemoFlight } from '#lib/demo/demoFlights';
   import { localDate } from '#lib/domain/formats/common';
   import { m } from '#lib/paraglide/messages';
@@ -18,10 +19,24 @@
   import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
   import { formatAlt, formatSpeed, formatVario } from '#lib/ui/units';
 
-  let { flights, shown }: { flights: FlightSummary[]; shown: FlightSummary[] } = $props();
+  let {
+    flights,
+    shown,
+    calendar,
+    day,
+    onday
+  }: {
+    flights: FlightSummary[];
+    shown: FlightSummary[];
+    /** The selection without its date filter, so picking a day keeps the whole year. */
+    calendar: FlightSummary[];
+    /** The one day the logbook is filtered to, or empty. */
+    day: string;
+    onday: (date: string) => void;
+  } = $props();
 
   // Every part starts folded. Nothing is computed before the pilot opens one that needs the tracks.
-  const open = $state({ profile: false, advice: false, progress: false });
+  const open = $state({ profile: false, advice: false, progress: false, calendar: false });
   const needsFigures = $derived(open.profile || open.advice || open.progress);
 
   // Null until the first run is done.
@@ -267,6 +282,13 @@
           </table>
         </details>
       {/if}
+    {/if}
+  </details>
+
+  <details bind:open={open.calendar}>
+    <summary>{m.coach_calendar()}</summary>
+    {#if open.calendar}
+      <CoachCalendar flights={calendar.filter((f) => !isDemoFlight(f))} {day} {onday} />
     {/if}
   </details>
 </div>

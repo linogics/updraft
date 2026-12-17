@@ -1280,5 +1280,12 @@
   "coach_progress_hint": "Ein Monat mit weniger als {count} Kreisen bleibt leer.",
   "coach_col_month": "Monat",
   "coach_col_centring": "Zentrieren",
-  "coach_values": "Werte als Tabelle"
+  "coach_values": "Werte als Tabelle",
+  "coach_calendar": "Flugkalender",
+  "coach_calendar_none": "Keine Flüge in dieser Auswahl.",
+  "coach_calendar_hint": "Wähle einen Flugtag, um nur seine Flüge zu zeigen. Erneut wählen zeigt wieder alle.",
+  "coach_year": "Jahr",
+  "coach_day": "{date}: {time}, Flüge: {count}",
+  "coach_less": "Weniger Flugzeit",
+  "coach_more": "Mehr"
 }

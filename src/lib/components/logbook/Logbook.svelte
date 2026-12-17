@@ -376,6 +376,12 @@
     await refresh();
   }
 
+  /** Filters to one day, the same day again shows all dates. */
+  function showDay(date: string) {
+    const next = filter.from === date && filter.to === date ? '' : date;
+    filter = { ...filter, from: next, to: next };
+  }
+
   function clearChip(key: (typeof chips)[number][0]) {
     filter = { ...filter, [key]: NO_FILTER[key] };
   }
@@ -436,7 +442,13 @@
   {#if noFlights}
     {@render emptyNotice()}
   {:else}
-    <Coach {flights} {shown} />
+    <Coach
+      {flights}
+      {shown}
+      calendar={filterFlights(flights, { ...filter, from: '', to: '' })}
+      day={filter.from === filter.to ? filter.from : ''}
+      onday={showDay}
+    />
   {/if}
 {/snippet}
 

@@ -1280,5 +1280,12 @@
   "coach_progress_hint": "Un mois avec moins de {count} cercles reste vide.",
   "coach_col_month": "Mois",
   "coach_col_centring": "Centrage",
-  "coach_values": "Valeurs en tableau"
+  "coach_values": "Valeurs en tableau",
+  "coach_calendar": "Calendrier de vol",
+  "coach_calendar_none": "Aucun vol dans cette sélection.",
+  "coach_calendar_hint": "Choisissez un jour de vol pour n’afficher que ses vols. Choisissez-le à nouveau pour tout afficher.",
+  "coach_year": "Année",
+  "coach_day": "{date} : {time}, vols : {count}",
+  "coach_less": "Moins de temps de vol",
+  "coach_more": "Plus"
 }
