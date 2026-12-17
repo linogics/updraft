@@ -39,7 +39,8 @@ export function safetyMargins(
   agl: ArrayLike<number>,
   thermals: Thermal[],
   wind: FlightWind,
-  slopeAt?: (i: number) => Slope | undefined
+  slopeAt?: (i: number) => Slope | undefined,
+  minLeeWind = MIN_LEE_WIND
 ): SafetyMargins {
   const first = fixes[0]?.t ?? 0;
   const last = fixes[fixes.length - 1]?.t ?? 0;
@@ -61,7 +62,7 @@ export function safetyMargins(
       if (!(agl[i] < LOW_AGL)) continue;
       const g = slopeAt(i);
       const w = nearestSample(wind.samples, fixes[i].t);
-      if (!g || !w || g.slope < MIN_SLOPE || w.speed < MIN_LEE_WIND) continue;
+      if (!g || !w || g.slope < MIN_SLOPE || w.speed < minLeeWind) continue;
 
       // Lee: the slope faces the way the wind blows, toward direction + 180.
       if (Math.abs(headingDelta(g.aspect, w.direction + 180)) <= LEE_SECTOR) {

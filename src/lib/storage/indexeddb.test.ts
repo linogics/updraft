@@ -5,6 +5,7 @@ import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 import { openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 
+import { noFigures } from '../coach/testData';
 import { type CameraTracks, DEFAULT_TRACKS } from '../domain/cameraPath';
 import { DEFAULT_TASK } from '../domain/task';
 import type { Glider } from '../gliders/glider';
@@ -82,6 +83,19 @@ describe('IndexedDbFlightRepository', () => {
     expect(list.map((s) => s.id)).toEqual(['new', 'old']);
     expect(list[0]).not.toHaveProperty('fixes');
     expect(list[0]).toMatchObject({ pilot: 'Pilot new', fixCount: 1 });
+  });
+
+  it('drops the coach figures with the flight and keeps none for an unknown one', async () => {
+    const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
+    const record = { id: 'a', v: 1, sig: 's', figures: noFigures() };
+    await repo.save(flight('a'));
+    await repo.putCoachStats(record);
+    await repo.putCoachStats({ ...record, id: 'gone' });
+    expect(await repo.getCoachStats('a')).toEqual(record);
+    expect(await repo.getCoachStats('gone')).toBeUndefined();
+
+    await repo.delete('a');
+    expect(await repo.getCoachStats('a')).toBeUndefined();
   });
 
   it('deletes a flight', async () => {

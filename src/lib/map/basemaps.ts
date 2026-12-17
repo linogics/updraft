@@ -1,5 +1,6 @@
 import type { BasemapId } from '#lib/domain/scene';
 
+import { TERRARIUM_URL } from '../domain/terrarium';
 import { m } from '../paraglide/messages';
 
 // Free, keyless map sources shared by the 3D (Cesium) and 2D (MapLibre) views.
@@ -52,6 +53,6 @@ export const BASEMAPS: Record<BasemapId, Basemap> = {
 };
 
 /** AWS Terrain Tiles (Mapzen) in Terrarium encoding: global elevation, metres MSL, z0–15. */
-export const TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+export { TERRARIUM_URL };
 export const TERRARIUM_MAX_ZOOM = 15;
 export const TERRARIUM_ATTRIBUTION = 'Terrain: Mapzen, AWS Terrain Tiles';

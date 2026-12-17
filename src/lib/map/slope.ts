@@ -17,6 +17,24 @@ export function slopeOf(n: number, s: number, e: number, w: number): Slope {
   };
 }
 
+/** Slope changes slowly, so it is sampled at every SLOPE_EVERY-th fix. */
+export const SLOPE_EVERY = 5;
+
+/** Start indices of the SLOPE_EVERY blocks that hold a low fix. */
+export function slopePicks(count: number, isLow: (i: number) => boolean): number[] {
+  const picks: number[] = [];
+  for (let i = 0; i < count; i += SLOPE_EVERY) {
+    for (let k = i; k < Math.min(i + SLOPE_EVERY, count); k++) {
+      if (isLow(k)) {
+        picks.push(i);
+        break;
+      }
+    }
+  }
+
+  return picks;
+}
+
 /** Slope below the fixes at `indices`. Rejects when tiles cannot load. */
 export async function slopeSeries(fixes: LatLon[], indices: number[]): Promise<Map<number, Slope>> {
   const points = indices.flatMap((i) => [0, 180, 90, 270].map((b) => destination(fixes[i], b, STEP)));

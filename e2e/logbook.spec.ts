@@ -282,3 +282,30 @@ test('a glider profile keeps its wing pattern and shows the preview', async ({ p
   await page.getByRole('button', { name: 'Edit Striped' }).click();
   await expect(page.locator('form').getByLabel('Pattern')).toHaveValue('stripes');
 });
+
+test('the coach panel stays folded, reads a track and filters by day', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles('e2e/data/task-flight.igc');
+  await page.waitForURL(/\/studio\?/);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  const coach = page.getByRole('region', { name: 'Coach' });
+
+  await expect(coach.getByText('does not replace a flight instructor')).toBeVisible();
+  await expect(coach.locator('details[open]')).toHaveCount(0);
+
+  await coach.getByText('Thermalling profile').click();
+  await expect(coach.getByText(/Circles: \d+, flights: 1|No full circles/)).toBeVisible();
+
+  // Terrain tiles are blocked here, so the ground rules say that they are missing.
+  await coach.getByText('Advice', { exact: true }).click();
+  await expect(coach.getByText('Flights without ground heights: 1')).toBeVisible();
+
+  await coach.getByText('Time budget').click();
+  await expect(coach.getByText('Gliding', { exact: true })).toBeVisible();
+
+  await coach.getByText('Flying calendar').click();
+  await coach.locator('button[data-date]').first().click();
+  await expect(page.getByRole('button', { name: /^Remove filter From/ })).toBeVisible();
+  await expect(coach.locator('button[data-date][aria-pressed=true]')).toHaveCount(1);
+});

@@ -5,9 +5,19 @@
     bars,
     label,
     format
-  }: { bars: { label: string; value: number }[]; label: string; format: (v: number) => string } = $props();
-  const max = $derived(Math.max(0, ...bars.map((b) => b.value)));
-  const peak = $derived(max || 1);
+  }: {
+    /** A null value is a gap, not a zero. */
+    bars: { label: string; value: number | null }[];
+    label: string;
+    format: (v: number) => string;
+  } = $props();
+  const values = $derived(bars.flatMap((b) => (b.value === null ? [] : [b.value])));
+  const max = $derived(values.length ? Math.max(...values) : 0);
+  const peak = $derived(Math.max(0, ...values.map(Math.abs)) || 1);
+  // Bars grow up from the bottom. With a negative value the zero line moves to the middle.
+  const signed = $derived(values.some((v) => v < 0));
+  const zero = $derived(signed ? 20 : 40);
+  const room = $derived(signed ? 18 : 36);
   // Cap the slot width so a single bar stays slim, bars are left aligned.
   const step = $derived(Math.min(120 / bars.length, 12));
 </script>
@@ -19,14 +29,24 @@
   </figcaption>
   <svg viewBox="0 0 120 40" preserveAspectRatio="none" role="img" aria-label={label}>
     {#each bars as b, i (b.label)}
-      {@const h = (b.value / peak) * 36 + 1}
-      <rect x={i * step + step * 0.12} width={step * 0.76} y={40 - h} height={h} class:now={i === bars.length - 1}>
-        <title>{b.label}: {format(b.value)}</title>
-      </rect>
+      {#if b.value !== null}
+        {@const h = (Math.abs(b.value) / peak) * room + 1}
+        <rect
+          x={i * step + step * 0.12}
+          width={step * 0.76}
+          y={b.value < 0 ? zero : zero - h}
+          height={h}
+          class:now={i === bars.length - 1}
+        >
+          <title>{b.label}: {format(b.value)}</title>
+        </rect>
+      {/if}
     {/each}
+    {#if signed}<line x1="0" x2="120" y1={zero} y2={zero} />{/if}
   </svg>
   {#if bars.length}
-    <div class="axis" aria-hidden="true">
+    <!-- Only as wide as the bars, so the last label stays under the last bar. -->
+    <div class="axis" aria-hidden="true" style:width="{(step * bars.length) / 1.2}%">
       <span>{bars[0].label}</span>
       {#if bars.length > 1}<span>{bars[bars.length - 1].label}</span>{/if}
     </div>
@@ -48,6 +68,10 @@
   }
   rect {
     fill: var(--border-hi);
+  }
+  line {
+    stroke: var(--border-hi);
+    vector-effect: non-scaling-stroke;
   }
   rect.now {
     fill: var(--primary);
@@ -74,6 +98,7 @@
     font-variant-numeric: tabular-nums;
   }
   .axis {
+    min-width: max-content;
     margin-top: var(--space-1);
   }
 </style>

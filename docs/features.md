@@ -112,16 +112,23 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - You can edit date, pilot, site, glider and notes. The **Edit track** dialog trims a track to takeoff and landing, splits it at markers, removes GPS spikes and merges it with other flights. The app warns about another pilot, another date, an overlap or a gap over 1 hour. It saves the result as new flights and keeps the original. The studio pilot list opens the same dialog. You can enter flights by hand without a track.
 - XC panel: league, XC points in total, and the scored flights with type, distance and points. The app scores them in the background for the chosen league.
 - Pick flights and open them together in the studio.
+- Coach panel: feedback on your own track flights from GPS only. It does not replace an instructor. Five parts, each folded until you open it. The logbook filters apply.
+  - Thermalling profile: average bank angle, circle radius, centring score, left and right balance, climb by bank angle band.
+  - Advice, safety first: low on the lee side in wind of 5 m/s or more (at least 1 minute), 5 or more circles and 20 % of all circles below 300 m above ground, more than 42 days without a flight, circles with 40° bank or more that climb at least 0.2 m/s less, 40 % or more of climbing time in climbs below 0.5 m/s. Each item shows its numbers, the flights and one thing to practise.
+  - Progress by month: centring, climb and bank, with the values as a table. A month needs 10 circles.
+  - Time budget: thermalling, gliding and searching.
+  - Flying calendar: one cell per day, shaded by airtime. Pick a day to filter the logbook to it.
+  - Manual flights count for the flight break and the calendar. Demo flights count for nothing. Figures are computed in a worker and cached per flight. The advice loads ground heights from the terrain tiles for the 20 newest flights of the selection.
 - Achievements panel: 15 tiered badges (Bronze to Legend), for example free distance, XC speed, longest flight, total airtime, max altitude and gain, sites and triangles.
   - One card for each badge shows the value in your units, the progress to the next tier, the date of the tier and a link to the flight that set it.
   - Every track flight counts. Manual entries and the demo flights do not count.
   - The app computes badges on the fly. The browser caches only the figures of each flight.
-  - Height above ground counts only for flights that you shared with the club, because the app does not fetch terrain for the whole logbook.
+  - Height above ground counts only for flights that you shared with the club, because badges do not fetch terrain for the whole logbook.
   - You add and remove badge plugins in the panel.
 - Glider profiles: name, brand, model, size, class (EN A to D, CCC, hang glider), main, accent and detail colour, a wing pattern (plain, chevron or stripes) with a small rotating preview, and a polar (speed at minimum sink, minimum sink, speed at best glide, best glide ratio, top speed). The app draws the polar as a parabola with its vertex at minimum sink through the best glide point, up to the top speed. An optional stall speed extends the curve down to the stall, where the sink rises steeply. **Fill from my flights** reuses the straight glides of the planner Glide panel. Flights link to a profile by glider name, and a rename can update the linked flights. Each profile shows flights, airtime, longest flight, best XC score and first and last flight. Profiles sync and are part of a backup. The planner Glide panel offers the profiles, and a polar sets the Legs panel and the reach area to the best speed for the wind of each leg or direction.
-- Panels like in the studio: Upload, Flights and Breakdown in the main column. Gliders, Sync, Backup, Airtime and Achievements in the side column.
+- Panels like in the studio: Upload, Flights, Breakdown and Coach in the main column. Gliders, Sync, Backup, Airtime and Achievements in the side column.
   - Drag a panel by its grip or use its actions menu to move it between columns. Click its title to fold it. You can reset the layout.
-  - Gliders, Sync and Backup start folded. Airtime, Breakdown and Achievements stay folded until there are flights to show.
+  - Coach, Gliders, Sync and Backup start folded. Airtime, Breakdown and Achievements stay folded until there are flights to show.
   - The browser keeps the layout.
 
 ## Export

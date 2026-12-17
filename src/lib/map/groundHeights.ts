@@ -1,7 +1,6 @@
 import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
 
-import { resampleTerrarium } from '../domain/terrarium';
-import { TERRARIUM_URL } from './basemaps';
+import { resampleTerrarium, TERRARIUM_URL } from '../domain/terrarium';
 
 /** Zoom of the ground lookup: 256 px tiles of ~10 m in the Alps. Same level as takeoff alignment. */
 export const GROUND_ZOOM = 13;

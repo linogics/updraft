@@ -10,6 +10,7 @@
   import Achievements from '#lib/components/logbook/Achievements.svelte';
   import Backup from '#lib/components/logbook/Backup.svelte';
   import BarChart from '#lib/components/logbook/BarChart.svelte';
+  import Coach from '#lib/components/logbook/Coach.svelte';
   import EditTrackDialog from '#lib/components/logbook/EditTrackDialog.svelte';
   import GlidersPanel from '#lib/components/logbook/GlidersPanel.svelte';
   import Sync from '#lib/components/logbook/Sync.svelte';
@@ -186,6 +187,7 @@
     { id: 'upload', title: () => m.logbook_upload(), body: uploadBody },
     { id: 'flights', title: () => m.logbook_col_flights(), body: flightsBody },
     { id: 'breakdown', title: () => m.logbook_breakdown(), body: breakdownBody, empty: noFlights },
+    { id: 'coach', title: () => m.coach_title(), body: coachBody, empty: noFlights },
     { id: 'gliders', title: () => m.gliders_title(), body: glidersBody },
     { id: 'sync', title: () => m.sync_heading(), body: syncBody },
     { id: 'backup', title: () => m.backup_heading(), body: backupBody },
@@ -374,6 +376,12 @@
     await refresh();
   }
 
+  /** Filters to one day, the same day again shows all dates. */
+  function showDay(date: string) {
+    const next = filter.from === date && filter.to === date ? '' : date;
+    filter = { ...filter, from: next, to: next };
+  }
+
   function clearChip(key: (typeof chips)[number][0]) {
     filter = { ...filter, [key]: NO_FILTER[key] };
   }
@@ -427,6 +435,20 @@
       <BarChart bars={months} label={m.logbook_trend_months({ metric: cfg.label() })} format={cfg.format} />
       <BarChart bars={years} label={m.logbook_trend_years({ metric: cfg.label() })} format={cfg.format} />
     </div>
+  {/if}
+{/snippet}
+
+{#snippet coachBody()}
+  {#if noFlights}
+    {@render emptyNotice()}
+  {:else}
+    <Coach
+      {flights}
+      {shown}
+      calendar={filterFlights(flights, { ...filter, from: '', to: '' })}
+      day={filter.from === filter.to ? filter.from : ''}
+      onday={showDay}
+    />
   {/if}
 {/snippet}
 
