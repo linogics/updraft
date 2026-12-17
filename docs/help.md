@@ -288,7 +288,7 @@ Live tracking shows where pilots are now. It needs a server that offers it and a
 1. Sign in to the server.
 2. In the logbook, open the account settings and find **Live trackers**.
 3. Click **Add tracker** and pick the tracker type:
-   - **Garmin inReach**: type the MapShare name. If the feed has a password, type it too. The server stores it encrypted and the app never shows it again.
+   - **Garmin inReach**: type the MapShare name. If the feed has a password, type it too. The server stores it encrypted and the app never shows it again. If the server address starts with `http://` and not `https://`, the password crosses the network in clear text, so use an `https://` server.
    - **SPOT**: type the feed id of the shared page.
    - **OGN (FLARM)**: type the device id, 6 hex digits.
 4. Type a name for the map. Tick the clubs that may see the tracker. If you tick none, only you see it.
@@ -308,9 +308,9 @@ The page refreshes every 30 seconds while the tab is visible. A pilot without a 
 ### Save a trail as a flight
 
 1. On the Live page, find one of your trackers. Only your own trackers have the button.
-2. Click **Save trail as flight**. The app reads the last 8 hours before the last fix and adds a flight to your logbook. If the same trail is already there, the app does not add it again.
+2. Click **Save trail as flight**. The app reads the last 24 hours before the last fix. A gap of more than 30 minutes ends a flight, so the app keeps only the last flight and adds it to your logbook. If a flight with the same start time is already there, the app does not add it again, also when the tracker sent more fixes since.
 
-The altitude is the one the tracker reported. Some trackers send no altitude, so check the flight before you use it.
+The altitude is the one the tracker reported. A fix without an altitude takes the last known altitude. If the tracker sent no altitude at all, the app does not save the flight.
 
 ## Convert
 

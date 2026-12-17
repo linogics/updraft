@@ -50,10 +50,10 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
   - The kit does not implement `DiscoverService`. The contract suite checks the group only when the server announces the feature, and the app tests use a fake in front of the kit.
 - Live tracking (`FEATURE_LIVE`, `LiveService`) works like this:
   - Every call needs a session. The server polls the tracker feeds, so the app needs no vendor access.
-  - The password of an inReach feed goes in `AddTracker` only. The server stores it encrypted and returns only `has_password`. The app clears it from its state after the call and never logs it.
+  - The password of an inReach feed goes in `AddTracker` only. The server stores it encrypted and returns only `has_password`. Over plain `http` the password crosses the network in clear text, so a server for inReach feeds with a password should use `https`. The app clears it from its state after the call and never logs it.
   - `ListLive` returns the trackers of the pilot and the trackers shared with the clubs of the pilot. `LivePilot.trail` is newest first, the app reverses it to draw a line. The app also fades a pilot whose last fix is older than 30 minutes, so it stays correct between two refreshes.
   - The app calls `ListLive` every 30 seconds while the tab is visible.
-  - `GetTrail` serves only the owner. The app asks for the 8 hours before the last fix and builds a logbook flight from the points. It drops points that are not finite, sorts them and keeps one point per time.
+  - `GetTrail` serves only the owner. The app asks for the 24 hours before the last fix and builds a logbook flight from the last part of the points. It drops points that are not finite, sorts them, keeps one point per time and cuts the trail at a gap of more than 30 minutes. A point with `alt` 0 takes the last known altitude, and a trail with no altitude is not saved. A stored flight with the same first fix time counts as saved already.
   - A `LivePoint` with `alt` 0 or `vario` 0 has no value for it. A negative `speed` has none either.
   - The kit does not implement `LiveService`. The contract suite checks the group only when the server announces the feature, and the app tests use a fake in front of the kit.
 
