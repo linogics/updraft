@@ -77,8 +77,9 @@ export async function setVisibility(id: string, level: Visibility, clubIds: stri
   if (level === 'private') {
     await repo.updateMeta(id, { clubs: [], club: null, visibility: 'private' });
   } else if (level === 'club') {
-    await repo.updateMeta(id, { visibility: 'private' });
+    // The step that can fail goes first, so a failure leaves a public flight public instead of private.
     if (!summary.clubs?.length) await shareFlight(id, clubIds, deps);
+    await repo.updateMeta(id, { visibility: 'private' });
   } else {
     await repo.updateMeta(id, { visibility: 'public', club: summary.club ?? (await clubSummary(id, deps)) });
   }

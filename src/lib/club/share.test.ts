@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
 import { chain, straight } from '@linogics/updraft-analysis/domain/testing/tracks';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { isFlight } from '../storage/validate';
@@ -88,5 +88,44 @@ describe('setVisibility', () => {
     const off = await repo.summary('f');
     expect(await level()).toBe('private');
     expect(off && 'club' in off).toBe(false);
+  });
+
+  it('keeps a public flight public when sharing with the clubs fails', async () => {
+    const repo = await setup();
+    const deps = { repo, ground: async () => undefined };
+    await setVisibility('f', 'public', [], deps);
+
+    const update = repo.updateMeta.bind(repo);
+    vi.spyOn(repo, 'updateMeta').mockImplementation((id, patch) =>
+      patch.clubs ? Promise.reject(new Error('offline')) : update(id, patch)
+    );
+    await expect(setVisibility('f', 'club', ['c1'], deps)).rejects.toThrow('offline');
+    expect(visibilityOf((await repo.summary('f'))!)).toBe('public');
+  });
+
+  it('does not change a flight that has no track to summarize', async () => {
+    const repo = await setup();
+    await expect(setVisibility('missing', 'public', [], { repo })).rejects.toThrow('not found');
+    await expect(
+      setVisibility('f', 'public', [], {
+        repo,
+        ground: async () => {
+          throw new Error('no ground');
+        }
+      })
+    ).rejects.toThrow('no ground');
+    expect(visibilityOf((await repo.summary('f'))!)).toBe('private');
+  });
+
+  it('drops public and clubs together when going private', async () => {
+    const repo = await setup();
+    const deps = { repo, ground: async () => undefined };
+    await setVisibility('f', 'club', ['c1'], deps);
+    await setVisibility('f', 'public', ['c1'], deps);
+    expect(visibilityOf((await repo.summary('f'))!)).toBe('public');
+    await setVisibility('f', 'private', [], deps);
+    const s = await repo.summary('f');
+    expect(visibilityOf(s!)).toBe('private');
+    expect(s?.clubs).toEqual([]);
   });
 });
