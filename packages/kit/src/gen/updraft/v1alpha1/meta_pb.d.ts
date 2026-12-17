@@ -295,6 +295,13 @@ export enum Feature {
    * @generated from enum value: FEATURE_GLIDER_DESIGN = 12;
    */
   GLIDER_DESIGN = 12,
+
+  /**
+   * DiscoverService.
+   *
+   * @generated from enum value: FEATURE_DISCOVER = 13;
+   */
+  DISCOVER = 13,
 }
 
 /**
