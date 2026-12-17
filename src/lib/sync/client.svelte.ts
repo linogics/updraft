@@ -175,6 +175,16 @@ export class SyncClient {
     return this.capabilities?.features.includes(Feature.DISCOVER) === true;
   }
 
+  /** True when the server offers prepared XC zones and valley winds. Reading needs no session. */
+  get hasPlannerData(): boolean {
+    return this.capabilities?.features.includes(Feature.PLANNER_DATA) === true;
+  }
+
+  /** The client for the planner data calls, null while no server answered or when it has no such feature. */
+  plannerApi(): SyncApi | null {
+    return this.hasPlannerData ? this.api : null;
+  }
+
   /** True when signed in to a server with live tracking. Every call needs a session. */
   get hasLive(): boolean {
     return !!this.session && this.capabilities?.features.includes(Feature.LIVE) === true;
