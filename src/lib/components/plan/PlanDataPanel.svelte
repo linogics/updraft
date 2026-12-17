@@ -5,6 +5,7 @@
   import type { TaskPoint } from '#lib/domain/task';
   import { siteEntries } from '#lib/map/placeSearch';
   import { m } from '#lib/paraglide/messages';
+  import { latest } from '#lib/planner/latest';
   import type { MapLayers } from '#lib/plan/mapService.svelte';
   import { BREEZE_COLORS, BREEZE_STEPS, breezeArrow, breezeStep, valleyBreeze } from '#lib/planner/valleyWind';
   import {
@@ -52,7 +53,7 @@
   let segments = $state.raw<ValleySegment[]>([]);
   let ridgeWind = $state<number | null>(null);
   let error = $state('');
-  let loading = $state(false);
+  let loading = $state(0);
   let picked = $state<string | null>(null);
   let picking = $state(false);
   let launched = $state(false);
@@ -132,31 +133,35 @@
     return () => clearTimeout(timer);
   });
 
+  const gates = { xc: latest(), valley: latest() };
+
   async function load(what: 'xc' | 'valley', c: { lat: number; lon: number }) {
     const area = box(c, HALF[what]);
-    loading = true;
+    loading++;
     error = '';
     // Set first, so the same box is not asked twice while the answer is on its way.
     if (what === 'xc') xcArea = area;
     else valleyArea = area;
 
-    try {
-      if (what === 'xc') {
-        const res = await api.getXcZones(area);
-        zones = res.zones;
-        modelRun = res.modelRun;
-      } else {
-        segments = await api.getValleyWinds(area);
-      }
-    } catch (e) {
-      if (what === 'xc') xcArea = undefined;
-      else valleyArea = undefined;
+    // Only the newest request of a kind writes, so a slow old answer or error cannot replace a newer one.
+    await gates[what].run(
+      () => (what === 'xc' ? api.getXcZones(area) : api.getValleyWinds(area)),
+      (res) => {
+        if ('zones' in res) {
+          zones = res.zones;
+          modelRun = res.modelRun;
+        } else {
+          segments = res;
+        }
+      },
+      (e) => {
+        if (what === 'xc') xcArea = undefined;
+        else valleyArea = undefined;
 
-      const message = e instanceof Error ? e.message : String(e);
-      error = m.plandata_failed({ message });
-    } finally {
-      loading = false;
-    }
+        error = m.plandata_failed({ message: e instanceof Error ? e.message : String(e) });
+      }
+    );
+    loading--;
   }
 
   // The ridge wind comes from the forecast of the map center, at 700 hPa.
@@ -321,7 +326,7 @@
         <button type="button" aria-pressed={d === day} onclick={() => (day = d)}>{weekday(d)}</button>
       {/each}
     </div>
-    {#if error}<p class="muted" role="alert">{error}</p>{:else if loading}<p class="muted" aria-live="polite">
+    {#if error}<p class="muted" role="alert">{error}</p>{:else if loading > 0}<p class="muted" aria-live="polite">
         {m.plandata_loading()}
       </p>{/if}
   {/if}
@@ -374,7 +379,7 @@
             </li>
           {/each}
         </ol>
-      {:else if !loading}
+      {:else if loading === 0}
         <p class="muted">{m.plandata_none()}</p>
       {/if}
 
