@@ -248,13 +248,21 @@
       return;
     }
 
+    const unknown = ridgeWind === null;
     const steps: unknown[][] = BREEZE_COLORS.map(() => []);
     for (const { seg, breeze } of breezes) {
       const arrow = breezeArrow(seg, breeze);
-      if (arrow) for (const part of arrow) steps[breezeStep(breeze.speed)].push(line(part));
+      // Without a ridge wind the speed is a guess, so strong colors stay out.
+      if (arrow) for (const part of arrow) steps[Math.min(breezeStep(breeze.speed), unknown ? 2 : 4)].push(line(part));
     }
 
-    BREEZE_COLORS.forEach((color, i) => layers.setLayer(`plandata-valley-${i}`, fc(steps[i]), { color, width: 3 }));
+    BREEZE_COLORS.forEach((color, i) =>
+      layers.setLayer(
+        `plandata-valley-${i}`,
+        fc(steps[i]),
+        unknown ? { color, width: 3, opacity: 0.5, dash: [2, 2] } : { color, width: 3 }
+      )
+    );
   });
 
   function stopPicking() {
@@ -469,7 +477,7 @@
         {/each}
       </ul>
       <p aria-live="polite">
-        {#if hovered}{m.plandata_hover({
+        {#if hovered}{(ridgeWind === null ? m.plandata_hover_unknown : m.plandata_hover)({
             speed: formatSpeed(hovered.speed, unitPrefs.units),
             regime: hovered.regime === 'up' ? m.plandata_up() : m.plandata_down()
           })}{:else}&nbsp;{/if}

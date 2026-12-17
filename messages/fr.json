@@ -1454,10 +1454,11 @@
   "plandata_launched": "Point de départ défini",
   "plandata_hour": "Heure du jour {hour}:00",
   "plandata_ridge": "Vent de crête {speed} à 700 hPa",
-  "plandata_ridge_none": "Vent de crête inconnu, calme supposé.",
+  "plandata_ridge_none": "Vent de crête inconnu. Les flèches en pointillés montrent la brise sans atténuation par le vent de crête, elles peuvent être trop fortes.",
   "plandata_hover": "Vent de vallée {speed} {regime}",
   "plandata_up": "montant",
   "plandata_down": "descendant",
   "plandata_valley_note": "Le modèle de vent de vallée est une approximation simple et n'a pas encore été validé avec des modèles à haute résolution.",
-  "plandata_solar_unknown": "Le fuseau horaire de ce lieu n'est pas encore connu, l'heure est donc prise pour l'heure solaire. La brise peut être décalée de deux heures."
+  "plandata_solar_unknown": "Le fuseau horaire de ce lieu n'est pas encore connu, l'heure est donc prise pour l'heure solaire. La brise peut être décalée de deux heures.",
+  "plandata_hover_unknown": "Vent de vallée {speed} {regime}, vent de crête inconnu"
 }

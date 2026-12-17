@@ -1454,10 +1454,11 @@
   "plandata_launched": "Start point set",
   "plandata_hour": "Hour of day {hour}:00",
   "plandata_ridge": "Ridge wind {speed} at 700 hPa",
-  "plandata_ridge_none": "No ridge wind known, calm assumed.",
+  "plandata_ridge_none": "Ridge wind unknown. The dashed arrows show the breeze without any fade by ridge wind, so they can be too strong.",
   "plandata_hover": "Valley wind {speed} {regime}",
   "plandata_up": "up valley",
   "plandata_down": "down valley",
   "plandata_valley_note": "The valley wind model is a simple approximation and has not been validated against high resolution models yet.",
-  "plandata_solar_unknown": "The clock zone of this place is not known yet, so the hour is used as solar time. The breeze can be off by up to two hours."
+  "plandata_solar_unknown": "The clock zone of this place is not known yet, so the hour is used as solar time. The breeze can be off by up to two hours.",
+  "plandata_hover_unknown": "Valley wind {speed} {regime}, ridge wind unknown"
 }

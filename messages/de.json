@@ -1454,10 +1454,11 @@
   "plandata_launched": "Startpunkt gesetzt",
   "plandata_hour": "Uhrzeit {hour}:00",
   "plandata_ridge": "Gratwind {speed} auf 700 hPa",
-  "plandata_ridge_none": "Kein Gratwind bekannt, Windstille angenommen.",
+  "plandata_ridge_none": "Gratwind unbekannt. Die gestrichelten Pfeile zeigen die Brise ohne Abschwächung durch Gratwind und können zu stark sein.",
   "plandata_hover": "Talwind {speed} {regime}",
   "plandata_up": "talaufwärts",
   "plandata_down": "talabwärts",
   "plandata_valley_note": "Das Talwind-Modell ist eine einfache Näherung und wurde noch nicht mit hochauflösenden Modellen überprüft.",
-  "plandata_solar_unknown": "Die Zeitzone dieses Orts ist noch nicht bekannt, deshalb gilt die Uhrzeit als Sonnenzeit. Die Brise kann bis zu zwei Stunden abweichen."
+  "plandata_solar_unknown": "Die Zeitzone dieses Orts ist noch nicht bekannt, deshalb gilt die Uhrzeit als Sonnenzeit. Die Brise kann bis zu zwei Stunden abweichen.",
+  "plandata_hover_unknown": "Talwind {speed} {regime}, Gratwind unbekannt"
 }

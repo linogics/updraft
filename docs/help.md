@@ -291,7 +291,7 @@ The **XC zones and valley winds** panel in the planner shows prepared forecast d
 
 A high distance does not mean a safe day. The numbers do not know your site, the airspace or the local weather. Check them before you fly.
 
-Switch on **Valley winds** to see arrows along the valleys. Move the hour slider and hover a line to read the speed. The arrows point up valley in the afternoon and down valley at night. A strong ridge wind makes them fade. The model is a simple approximation and has not been validated against high resolution models yet.
+Switch on **Valley winds** to see arrows along the valleys. Move the hour slider and hover a line to read the speed. The arrows point up valley in the afternoon and down valley at night. A strong ridge wind makes them fade. When the app has no ridge wind for the hour, the arrows are dashed and pale, and the panel says that the ridge wind is unknown. The hour is the clock of the place at the map center. The model is a simple approximation and has not been validated against high resolution models yet.
 
 ## Live tracking
 
