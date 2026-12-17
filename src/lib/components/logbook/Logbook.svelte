@@ -79,7 +79,7 @@
     glider: '',
     notes: '',
     tags: [] as string[],
-    visibility: 'private' as ReturnType<typeof visibilityOf>
+    visibility: visibilityOf({})
   });
   // Tags the clubs of the pilot offer, read when an edit starts.
   let clubTags = $state.raw<string[]>([]);

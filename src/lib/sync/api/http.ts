@@ -442,6 +442,7 @@ const toPublicFlight = (f: PublicFlightPb): PublicFlight => ({
   gliderClass: f.gliderClass,
   hasTrack: f.hasTrack
 });
+
 const toScene = (s: Scene | undefined): PublicScene => {
   if (!s) throw new ApiError('The server sent no scene.', Code.Internal);
   return {
@@ -453,6 +454,7 @@ const toScene = (s: Scene | undefined): PublicScene => {
     createdAt: Number(s.createdAt)
   };
 };
+
 const toFixes = (fixes: { time: number; lat: number; lon: number; alt: number }[]): TrackFix[] =>
   fixes.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }));
 

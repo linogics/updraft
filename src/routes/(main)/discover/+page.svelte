@@ -2,8 +2,8 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
 
-  import BarChart from '#lib/components/logbook/BarChart.svelte';
   import DiscoverMap from '#lib/components/discover/DiscoverMap.svelte';
+  import BarChart from '#lib/components/logbook/BarChart.svelte';
   import {
     type BoxKind,
     EMPTY_FORM,
@@ -42,7 +42,7 @@
   const CONCURRENT_TRACKS = 4;
 
   let view = $state<'flights' | 'stats' | 'scenes'>('flights');
-  let edges = $state<Record<BoxKind, Edges>>({
+  const edges = $state<Record<BoxKind, Edges>>({
     crossed: { south: null, west: null, north: null, east: null },
     takeoff: { south: null, west: null, north: null, east: null },
     landing: { south: null, west: null, north: null, east: null }

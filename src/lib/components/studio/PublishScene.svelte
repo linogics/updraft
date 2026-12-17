@@ -2,8 +2,8 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
 
-  import { type PublishedScene, readPublished, writePublished } from '#lib/discover/published';
   import { NotPublic, publishBlocked, resolvePublicIds } from '#lib/discover/publish';
+  import { type PublishedScene, readPublished, writePublished } from '#lib/discover/published';
   import { AmbiguousPublicFlight, buildSceneFile, type PilotInfo, sceneHref } from '#lib/discover/scene';
   import { m } from '#lib/paraglide/messages';
   import type { StudioState } from '#lib/state/studio.svelte';

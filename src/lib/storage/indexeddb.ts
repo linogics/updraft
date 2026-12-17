@@ -578,6 +578,7 @@ export class IndexedDbFlightRepository {
     if (fields.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fields.date)) delete fields.date;
     const next = { ...prev, ...fields } as StoredSummary;
     if (fields.visibility === 'private') delete next.visibility;
+
     if (fields.tags) {
       const tags = cleanTags(fields.tags);
       if (tags.length) next.tags = tags;
