@@ -4,6 +4,8 @@ import type { XcZone, ZoneHour } from '#lib/sync/api/http';
 
 import {
   bandFactor,
+  clockOf,
+  dayOf,
   DEFAULT_POLAR,
   distanceStep,
   hourState,
@@ -110,5 +112,22 @@ describe('colors and launch', () => {
     ];
     expect(launchPoint(z, sites)).toEqual({ lat: 46.2, lon: 7.2 });
     expect(launchPoint(z, [])).toEqual(z);
+  });
+});
+
+describe('days in the zone of the weather place', () => {
+  it('uses the offset from UTC and not the browser zone', () => {
+    const t = Date.UTC(2026, 6, 1, 22, 30);
+    expect(dayOf(t, 0)).toBe('2026-07-01');
+    expect(dayOf(t, 7200)).toBe('2026-07-02');
+    expect(clockOf(t, 7200)).toBe('00:30');
+    expect(dayOf(t, -3 * 3600)).toBe('2026-07-01');
+  });
+
+  it('scores the hours of the day of that zone', () => {
+    const t = Date.UTC(2026, 6, 1, 22);
+    const z = zone('a', [hour(0, { t })]);
+    expect(scoreDay(z, '2026-07-02', DEFAULT_POLAR, 'skilled', 7200).open).toBeGreaterThan(0);
+    expect(scoreDay(z, '2026-07-01', DEFAULT_POLAR, 'skilled', 7200).open).toBe(0);
   });
 });

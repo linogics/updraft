@@ -33,6 +33,8 @@ export interface Hour {
 export interface Forecast {
   /** Ground height of the model cell in m MSL. */
   elevation: number;
+  /** Seconds the local time of the place is ahead of UTC, as the weather service gives it. Absent when it did not. */
+  utcOffset?: number;
   hours: Hour[];
 }
 
@@ -68,12 +70,18 @@ export const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) 
 
 /** Reads an Open-Meteo answer. Missing values become NaN. Throws when the answer has no hourly times. */
 export function parseForecast(body: unknown): Forecast {
-  const { hourly, elevation } = (body ?? {}) as { hourly?: Hourly; elevation?: unknown };
+  const { hourly, elevation, utc_offset_seconds } = (body ?? {}) as {
+    hourly?: Hourly;
+    elevation?: unknown;
+    utc_offset_seconds?: unknown;
+  };
   const times = hourly?.time;
   if (!hourly || !Array.isArray(times)) throw new Error('The weather service sent no forecast.');
   const at = (key: string, i: number) => num(hourly[key]?.[i]);
   return {
     elevation: num(elevation),
+    ...(typeof utc_offset_seconds === 'number' &&
+      Number.isFinite(utc_offset_seconds) && { utcOffset: utc_offset_seconds }),
     hours: times.map((t, i) => ({
       time: String(t),
       wind10: at('wind_speed_10m', i),

@@ -8,9 +8,18 @@
   import { covers, loadBox } from '#lib/planner/area';
   import { latest } from '#lib/planner/latest';
   import type { MapLayers } from '#lib/plan/mapService.svelte';
-  import { BREEZE_COLORS, BREEZE_STEPS, breezeArrow, breezeStep, valleyBreeze } from '#lib/planner/valleyWind';
+  import {
+    BREEZE_COLORS,
+    BREEZE_STEPS,
+    breezeArrow,
+    breezeStep,
+    solarHour,
+    valleyBreeze
+  } from '#lib/planner/valleyWind';
   import {
     cellRing,
+    clockOf,
+    dayOf,
     daysOf,
     DEFAULT_POLAR,
     DISTANCE_COLORS,
@@ -23,7 +32,7 @@
     type Warning
   } from '#lib/planner/xcZones';
   import type { MapData } from '#lib/plugins/api';
-  import { loadForecast } from '#lib/plugins/builtin/forecast/forecast';
+  import { type Hour, loadForecast } from '#lib/plugins/builtin/forecast/forecast';
   import { glide } from '#lib/state/glide.svelte';
   import type { PlanState } from '#lib/state/plan.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
@@ -52,7 +61,10 @@
   let zones = $state.raw<XcZone[]>([]);
   let modelRun = $state(0);
   let segments = $state.raw<ValleySegment[]>([]);
-  let ridgeWind = $state<number | null>(null);
+  /** The map center after the last move, the weather place of the panel. */
+  let center = $state.raw<{ lat: number; lon: number } | null>(null);
+  /** The forecast of the weather place, with the key of the place it belongs to. */
+  let forecast = $state.raw<{ key: string; offset: number | undefined; hours: Hour[] } | null>(null);
   let error = $state('');
   let loading = $state(0);
   let picked = $state<string | null>(null);
@@ -63,13 +75,35 @@
   let release: (() => void) | undefined;
   let armedClick: unknown;
 
+  /** The weather place is the map center rounded to 0.1 degrees, so small moves keep the same forecast. */
+  const placeKey = $derived(center && (xcOn || valleyOn) ? `${center.lat.toFixed(1)},${center.lon.toFixed(1)}` : '');
+  const current = $derived(forecast?.key === placeKey ? forecast : null);
+  /** Seconds the clock of the weather place is ahead of UTC, undefined while unknown. */
+  const offset = $derived(current?.offset);
   const polar = $derived(glide.polar ?? DEFAULT_POLAR);
-  const days = $derived(zones.length ? daysOf(zones) : upcoming());
+  const days = $derived(zones.length ? daysOf(zones, offset) : upcoming(offset));
   const month = $derived(Number(day.slice(5, 7)) || 1);
-  const ranked = $derived(xcOn && day ? rankZones(zones, day, polar, level) : []);
+  const ranked = $derived(xcOn && day ? rankZones(zones, day, polar, level, offset) : []);
   const detail = $derived(ranked.find((r) => r.zone.id === picked));
+  /** 700 hPa wind of the chosen day and hour. Null when unknown, which is not the same as calm. */
+  const ridgeWind = $derived.by(() => {
+    const h = current?.hours.find((x) => x.time.startsWith(day) && Number(x.time.slice(11, 13)) === hour);
+
+    return h && Number.isFinite(h.wind700) ? h.wind700 : null;
+  });
   const breezes = $derived(
-    valleyOn ? segments.map((seg) => ({ seg, breeze: valleyBreeze(seg, month, hour, ridgeWind ?? 0) })) : []
+    valleyOn
+      ? segments.map((seg) => ({
+          seg,
+          // The slider is the clock of the weather place, the model needs the solar hour of the segment.
+          breeze: valleyBreeze(
+            seg,
+            month,
+            offset === undefined ? hour : solarHour(hour, offset, seg.points[0]?.lon ?? 0),
+            ridgeWind ?? 0
+          )
+        }))
+      : []
   );
   const hovered = $derived.by(() => {
     const at = layers.pointer;
@@ -92,13 +126,13 @@
     return best;
   });
 
-  function upcoming(): string[] {
-    return Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86_400_000).toLocaleDateString('sv'));
+  function upcoming(zone?: number): string[] {
+    return Array.from({ length: 7 }, (_, i) => dayOf(Date.now() + i * 86_400_000, zone));
   }
 
   const weekday = (d: string) =>
     new Date(`${d}T12:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
-  const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const clock = (t: number) => clockOf(t, offset);
   const km = (v: number) => formatDistance(v * 1000, unitPrefs.units);
   $effect(() => {
     if (!days.includes(day)) day = days[0] ?? '';
@@ -115,6 +149,7 @@
         const c = layers.center();
         if (!c) return;
 
+        center = c;
         if (wantXc && !covers(xcArea, c, HALF.xc)) void load('xc', c);
         if (wantValley && !covers(valleyArea, c, HALF.valley)) void load('valley', c);
       },
@@ -155,22 +190,19 @@
     loading--;
   }
 
-  // The ridge wind comes from the forecast of the map center, at 700 hPa.
+  // One forecast per weather place. It gives the ridge wind and the clock of the place.
   $effect(() => {
-    if (!valleyOn || !day) return;
+    const key = placeKey;
+    if (!key) {
+      forecast = null;
+      return;
+    }
 
-    const c = untrack(() => layers.center());
-    if (!c) return;
-
+    const [lat, lon] = key.split(',').map(Number);
     let alive = true;
-    loadForecast(Math.round(c.lat * 10) / 10, Math.round(c.lon * 10) / 10)
-      .then((f) => {
-        if (!alive) return;
-
-        const h = f.hours.find((x) => x.time.startsWith(day) && Number(x.time.slice(11, 13)) === Math.round(hour));
-        ridgeWind = h && Number.isFinite(h.wind700) ? h.wind700 : null;
-      })
-      .catch(() => alive && (ridgeWind = null));
+    loadForecast(lat, lon)
+      .then((f) => alive && (forecast = { key, offset: f.utcOffset, hours: f.hours }))
+      .catch(() => alive && (forecast = null));
 
     return () => (alive = false);
   });
@@ -442,6 +474,7 @@
             regime: hovered.regime === 'up' ? m.plandata_up() : m.plandata_down()
           })}{:else}&nbsp;{/if}
       </p>
+      {#if offset === undefined}<p class="muted">{m.plandata_solar_unknown()}</p>{/if}
       <p class="muted">{m.plandata_valley_note()}</p>
     </fieldset>
   {/if}

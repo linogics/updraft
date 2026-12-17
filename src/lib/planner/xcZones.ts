@@ -103,15 +103,21 @@ export function hourKm(h: ZoneHour, polar: Polar, level: PilotLevel): number {
   return (v * windFactor(h.wind, v) * 3600) / 1000;
 }
 
-/** The local day of an hour, `YYYY-MM-DD`. */
-export const dayOf = (t: number) => new Date(t).toLocaleDateString('sv');
+/** The time shifted by an offset from UTC in seconds, read it with the UTC getters. Without an offset the browser zone applies. */
+const shifted = (t: number, offset?: number) => new Date(t + (offset ?? -new Date(t).getTimezoneOffset() * 60) * 1000);
+
+/** The day of an hour, `YYYY-MM-DD`, in the zone of an offset from UTC in seconds. */
+export const dayOf = (t: number, offset?: number) => shifted(t, offset).toISOString().slice(0, 10);
+
+/** The clock time of an hour, `HH:mm`, in the same zone as `dayOf`. */
+export const clockOf = (t: number, offset?: number) => shifted(t, offset).toISOString().slice(11, 16);
 
 /** The days of the zones in order. */
-export const daysOf = (zones: readonly XcZone[]) =>
-  [...new Set(zones.flatMap((z) => z.hours.map((h) => dayOf(h.t))))].sort();
+export const daysOf = (zones: readonly XcZone[], offset?: number) =>
+  [...new Set(zones.flatMap((z) => z.hours.map((h) => dayOf(h.t, offset))))].sort();
 
 /** The score of one zone for one day. */
-export function scoreDay(zone: XcZone, day: string, polar: Polar, level: PilotLevel): DayScore {
+export function scoreDay(zone: XcZone, day: string, polar: Polar, level: PilotLevel, offset?: number): DayScore {
   const hours: HourScore[] = [];
   const warnings = new Set<Warning>();
   let open = 0;
@@ -121,7 +127,7 @@ export function scoreDay(zone: XcZone, day: string, polar: Polar, level: PilotLe
   let to = 0;
 
   for (const h of zone.hours) {
-    if (dayOf(h.t) !== day) continue;
+    if (dayOf(h.t, offset) !== day) continue;
 
     const state = hourState(h, level);
     const km = state.flyable ? hourKm(h, polar, level) : 0;
@@ -157,9 +163,15 @@ export interface RankedZone {
 }
 
 /** All zones with their score for the day, best open distance first. Zones without distance are left out. */
-export function rankZones(zones: readonly XcZone[], day: string, polar: Polar, level: PilotLevel): RankedZone[] {
+export function rankZones(
+  zones: readonly XcZone[],
+  day: string,
+  polar: Polar,
+  level: PilotLevel,
+  offset?: number
+): RankedZone[] {
   return zones
-    .map((zone) => ({ zone, score: scoreDay(zone, day, polar, level) }))
+    .map((zone) => ({ zone, score: scoreDay(zone, day, polar, level, offset) }))
     .filter((r) => r.score.open > 0)
     .sort((a, b) => b.score.open - a.score.open);
 }

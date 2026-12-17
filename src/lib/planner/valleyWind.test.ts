@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { breezeArrow, breezeStep, ridgeFactor, sunHours, valleyBreeze } from './valleyWind';
+import { breezeArrow, breezeStep, ridgeFactor, solarHour, sunHours, valleyBreeze } from './valleyWind';
 
 const seg = {
   depth: 900,
@@ -69,5 +69,24 @@ describe('arrow and colors', () => {
 
   it('steps the speed', () => {
     expect([0, 1.5, 2, 4, 9].map(breezeStep)).toEqual([0, 1, 2, 3, 4]);
+  });
+});
+
+describe('solar hour', () => {
+  it('takes summer time off the clock', () => {
+    // Zurich in July is UTC+2 at 8.5 degrees east.
+    expect(solarHour(14, 7200, 8.5)).toBeCloseTo(12.567, 2);
+    // The same place in January is UTC+1.
+    expect(solarHour(14, 3600, 8.5)).toBeCloseTo(13.567, 2);
+  });
+
+  it('is far behind the clock in the west of Spain', () => {
+    // A Coruña in July is UTC+2 at 8.4 degrees west.
+    expect(solarHour(14, 7200, -8.4)).toBeCloseTo(11.44, 2);
+  });
+
+  it('stays within 0 up to 24', () => {
+    expect(solarHour(0.5, 7200, 0)).toBeCloseTo(22.5);
+    expect(solarHour(23.5, -3600, 15)).toBeCloseTo(1.5);
   });
 });

@@ -1458,5 +1458,6 @@
   "plandata_hover": "Valley wind {speed} {regime}",
   "plandata_up": "up valley",
   "plandata_down": "down valley",
-  "plandata_valley_note": "The valley wind model is a simple approximation and has not been validated against high resolution models yet."
+  "plandata_valley_note": "The valley wind model is a simple approximation and has not been validated against high resolution models yet.",
+  "plandata_solar_unknown": "The clock zone of this place is not known yet, so the hour is used as solar time. The breeze can be off by up to two hours."
 }

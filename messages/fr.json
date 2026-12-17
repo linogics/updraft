@@ -1458,5 +1458,6 @@
   "plandata_hover": "Vent de vallée {speed} {regime}",
   "plandata_up": "montant",
   "plandata_down": "descendant",
-  "plandata_valley_note": "Le modèle de vent de vallée est une approximation simple et n'a pas encore été validé avec des modèles à haute résolution."
+  "plandata_valley_note": "Le modèle de vent de vallée est une approximation simple et n'a pas encore été validé avec des modèles à haute résolution.",
+  "plandata_solar_unknown": "Le fuseau horaire de ce lieu n'est pas encore connu, l'heure est donc prise pour l'heure solaire. La brise peut être décalée de deux heures."
 }

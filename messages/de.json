@@ -1458,5 +1458,6 @@
   "plandata_hover": "Talwind {speed} {regime}",
   "plandata_up": "talaufwärts",
   "plandata_down": "talabwärts",
-  "plandata_valley_note": "Das Talwind-Modell ist eine einfache Näherung und wurde noch nicht mit hochauflösenden Modellen überprüft."
+  "plandata_valley_note": "Das Talwind-Modell ist eine einfache Näherung und wurde noch nicht mit hochauflösenden Modellen überprüft.",
+  "plandata_solar_unknown": "Die Zeitzone dieses Orts ist noch nicht bekannt, deshalb gilt die Uhrzeit als Sonnenzeit. Die Brise kann bis zu zwei Stunden abweichen."
 }

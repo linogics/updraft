@@ -28,6 +28,13 @@ export function sunHours(lat: number, month: number): { rise: number; set: numbe
   return { rise: 12 - half, set: 12 + half };
 }
 
+/**
+ * Local clock hour of a place as solar hour: the clock minus its offset from UTC gives UTC, and the longitude
+ * adds 1 hour per 15 degrees. The offset includes summer time.
+ */
+export const solarHour = (local: number, offsetSeconds: number, lon: number) =>
+  (((local - offsetSeconds / 3600 + lon / 15) % 24) + 24) % 24;
+
 /** The ridge wind in m/s at which the valley breeze starts to fade and where it is gone. */
 export const RIDGE_FADE_FROM = 4;
 export const RIDGE_FADE_TO = 12;
