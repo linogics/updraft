@@ -11,6 +11,7 @@ import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { DiscoverService, Visibility } from '../gen/updraft/v1alpha1/discover_pb';
+import { LiveService, TrackerSource } from '../gen/updraft/v1alpha1/live_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
@@ -133,6 +134,7 @@ export function contractSuite(env: ContractEnv) {
       sync: createClient(SyncService, transport),
       club: createClient(ClubService, transport),
       discover: createClient(DiscoverService, transport),
+      live: createClient(LiveService, transport),
       feed: createClient(FeedService, transport),
       league: createClient(LeagueService, transport),
       glider: createClient(GliderService, transport),
@@ -1487,6 +1489,59 @@ export function contractSuite(env: ContractEnv) {
         as(null).discover.report({ target: { case: 'sceneId', value: 'abcdefgh' }, reason: 'x' }),
         Code.Unauthenticated
       );
+    });
+  });
+
+  describe('live', () => {
+    const needLive = (ctx: TestContext) => {
+      if (!features.includes(Feature.LIVE)) ctx.skip();
+    };
+
+    it('needs a session', async (ctx) => {
+      needLive(ctx);
+
+      await fails(as(null).live.listLive({}), Code.Unauthenticated);
+      await fails(as(null).live.listTrackers({}), Code.Unauthenticated);
+      await fails(as(null).live.getTrail({ trackerId: 'x' }), Code.Unauthenticated);
+    });
+
+    it('refuses a bad identifier', async (ctx) => {
+      needLive(ctx);
+
+      await fails(
+        as().live.addTracker({ source: TrackerSource.OGN, identifier: 'not hex', label: 'x' }),
+        Code.InvalidArgument
+      );
+    });
+
+    it('adds, lists, updates and removes a tracker without returning the password', async (ctx) => {
+      needLive(ctx);
+
+      const identifier = prefix.replace(/\W/g, '').slice(-12);
+      const added = await as().live.addTracker({
+        source: TrackerSource.INREACH,
+        identifier,
+        label: 'contract',
+        password: 'secret'
+      });
+      const id = added.tracker?.id ?? '';
+      expect(id).not.toBe('');
+      expect(added.tracker?.hasPassword).toBe(true);
+
+      try {
+        await fails(
+          as().live.addTracker({ source: TrackerSource.INREACH, identifier, label: 'again' }),
+          Code.AlreadyExists
+        );
+        const listed = await as().live.listTrackers({});
+        expect(JSON.stringify(listed.trackers)).not.toContain('secret');
+        expect(listed.trackers.some((t) => t.id === id)).toBe(true);
+        expect((await as().live.updateTracker({ id, label: 'renamed' })).tracker?.label).toBe('renamed');
+        expect((await as().live.listLive({})).pilots.some((p) => p.trackerId === id)).toBe(true);
+      } finally {
+        await as().live.removeTracker({ id });
+        await as().live.removeTracker({ id });
+      }
     });
   });
 }

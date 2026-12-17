@@ -15,6 +15,13 @@ import {
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
+import {
+  type LivePilot as LivePilotPb,
+  type LivePoint as LivePointPb,
+  LiveService,
+  type Tracker as TrackerPb,
+  TrackerSource
+} from '../gen/updraft/v1alpha1/live_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
 import { type Comment, NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
@@ -270,6 +277,42 @@ export interface TrackFix {
   alt: number;
 }
 
+export type TrackerSourceName = 'inreach' | 'spot' | 'ogn';
+
+/** A tracker of the pilot. The password is never returned, only whether the server holds one. */
+export interface Tracker {
+  id: string;
+  source: TrackerSourceName;
+  identifier: string;
+  label: string;
+  clubIds: string[];
+  hasPassword: boolean;
+  /** Last poll error of the server, empty when fine. */
+  error: string;
+}
+
+/** One live fix. `speed` is m/s and negative when unknown, `alt` and `vario` are 0 when unknown. */
+export interface LiveFix {
+  t: number;
+  lat: number;
+  lon: number;
+  alt: number;
+  speed: number;
+  vario: number;
+}
+
+export interface LivePilot {
+  trackerId: string;
+  label: string;
+  source: TrackerSourceName;
+  mine: boolean;
+  /** Oldest first, so it draws as a line. */
+  trail: LiveFix[];
+  last: LiveFix | null;
+  stale: boolean;
+  sos: boolean;
+}
+
 const MAX_TRIES = 4;
 const MAX_WAIT_MS = 30_000;
 
@@ -458,6 +501,49 @@ const toScene = (s: Scene | undefined): PublicScene => {
 const toFixes = (fixes: { time: number; lat: number; lon: number; alt: number }[]): TrackFix[] =>
   fixes.map((f) => ({ t: f.time, lat: f.lat, lon: f.lon, alt: f.alt }));
 
+const SOURCES: Record<TrackerSourceName, TrackerSource> = {
+  inreach: TrackerSource.INREACH,
+  spot: TrackerSource.SPOT,
+  ogn: TrackerSource.OGN
+};
+
+const sourceName = (s: TrackerSource): TrackerSourceName =>
+  s === TrackerSource.SPOT ? 'spot' : s === TrackerSource.OGN ? 'ogn' : 'inreach';
+
+const toTracker = (t: TrackerPb | undefined): Tracker => {
+  if (!t) throw new ApiError('The server sent no tracker.', Code.Internal);
+  return {
+    id: t.id,
+    source: sourceName(t.source),
+    identifier: t.identifier,
+    label: t.label,
+    clubIds: t.clubIds,
+    hasPassword: t.hasPassword,
+    error: t.error
+  };
+};
+
+const toLiveFix = (p: LivePointPb): LiveFix => ({
+  t: Number(p.timeMs),
+  lat: p.lat,
+  lon: p.lon,
+  alt: p.alt,
+  speed: p.speed,
+  vario: p.vario
+});
+
+const toLivePilot = (p: LivePilotPb): LivePilot => ({
+  trackerId: p.trackerId,
+  label: p.label,
+  source: sourceName(p.source),
+  mine: p.mine,
+  // The server sends the newest first.
+  trail: p.trail.map(toLiveFix).reverse(),
+  last: p.last ? toLiveFix(p.last) : null,
+  stale: p.stale,
+  sos: p.sos
+});
+
 function session(s: { token: string; user?: { id: string; name: string } } | undefined): Session {
   if (!s?.token || !s.user?.id) throw new Error('The server sent an invalid sign in answer.');
   return { token: s.token, user: { id: s.user.id, name: s.user.name } };
@@ -477,6 +563,7 @@ export class SyncApi {
   private readonly feed;
   private readonly league;
   private readonly discover;
+  private readonly live;
   private readonly glider;
   private readonly social;
   private readonly account;
@@ -501,6 +588,7 @@ export class SyncApi {
     this.feed = createClient(FeedService, transport);
     this.league = createClient(LeagueService, transport);
     this.discover = createClient(DiscoverService, transport);
+    this.live = createClient(LiveService, transport);
     this.glider = createClient(GliderService, transport);
     this.social = createClient(SocialService, transport);
     this.account = createClient(AccountService, transport);
@@ -1006,6 +1094,55 @@ export class SyncApi {
             'flight' in target ? { case: 'flightId', value: target.flight } : { case: 'sceneId', value: target.scene },
           reason
         }))
+    );
+  }
+
+  /** FEATURE_LIVE. Needs a session. */
+  listTrackers(): Promise<Tracker[]> {
+    return this.run(async () => (await this.live.listTrackers({})).trackers.map(toTracker));
+  }
+
+  /** The password is only sent here and never returned. ALREADY_EXISTS for the same source and identifier. */
+  addTracker(t: {
+    source: TrackerSourceName;
+    identifier: string;
+    label: string;
+    clubIds: string[];
+    password?: string;
+  }): Promise<Tracker> {
+    return this.run(async () =>
+      toTracker(
+        (
+          await this.live.addTracker({
+            source: SOURCES[t.source],
+            identifier: t.identifier,
+            label: t.label,
+            clubIds: t.clubIds,
+            password: t.password ?? ''
+          })
+        ).tracker
+      )
+    );
+  }
+
+  updateTracker(id: string, change: { label: string; clubIds: string[] }): Promise<Tracker> {
+    return this.run(async () => toTracker((await this.live.updateTracker({ id, ...change })).tracker));
+  }
+
+  /** Idempotent. The server deletes the stored positions. */
+  removeTracker(id: string): Promise<void> {
+    return this.run(async () => void (await this.live.removeTracker({ id })));
+  }
+
+  /** Own trackers and trackers shared with the clubs of the pilot. An empty `clubId` returns all. */
+  listLive(clubId = ''): Promise<LivePilot[]> {
+    return this.run(async () => (await this.live.listLive({ clubId })).pilots.map(toLivePilot));
+  }
+
+  /** Fixes of an own tracker since `sinceMs`, oldest first. */
+  getTrail(trackerId: string, sinceMs: number): Promise<LiveFix[]> {
+    return this.run(async () =>
+      (await this.live.getTrail({ trackerId, sinceMs: BigInt(Math.max(0, Math.floor(sinceMs))) })).points.map(toLiveFix)
     );
   }
 

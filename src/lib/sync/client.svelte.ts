@@ -175,6 +175,16 @@ export class SyncClient {
     return this.capabilities?.features.includes(Feature.DISCOVER) === true;
   }
 
+  /** True when signed in to a server with live tracking. Every call needs a session. */
+  get hasLive(): boolean {
+    return !!this.session && this.capabilities?.features.includes(Feature.LIVE) === true;
+  }
+
+  /** The client for the live tracking calls. Throws when not signed in. */
+  liveApi(): SyncApi {
+    return this.signedInApi();
+  }
+
   /** True when signed in to a server with public flights, so the pilot can publish. */
   get canPublish(): boolean {
     return !!this.session && this.hasDiscover;
