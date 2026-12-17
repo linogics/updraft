@@ -1,29 +1,25 @@
 import { flightRepository } from '../storage';
 import type { LivePilot, SyncApi } from '../sync/api/http';
-import { TRAIL_WINDOW_MS, trailToFlight } from './live';
+import { TRAIL_WINDOW_MS, type TrailError, trailToFlight } from './live';
+
+export type SaveResult = { id: string; existing: boolean } | { error: TrailError };
 
 /**
- * Fetches the trail of an own tracker and stores it as a flight of the logbook. The same trail saved twice opens the
- * stored flight. Null when the tracker sent fewer than two usable fixes.
+ * Fetches the trail of an own tracker and stores its last flight in the logbook. A flight that starts at the same
+ * time as a stored one counts as saved already, so saving twice never adds a copy.
  */
 export async function saveTrailAsFlight(
   api: SyncApi,
   pilot: LivePilot,
-  pilotName: string,
+  texts: { pilot: string; sourceName: string; notes: string },
   now = Date.now()
-): Promise<{ id: string; existing: boolean } | null> {
+): Promise<SaveResult> {
   const since = (pilot.last?.t ?? now) - TRAIL_WINDOW_MS;
-  const flight = trailToFlight(await api.getTrail(pilot.trackerId, since), {
-    id: crypto.randomUUID(),
-    label: pilot.label,
-    pilot: pilotName
-  });
-  if (!flight) return null;
+  const made = trailToFlight(await api.getTrail(pilot.trackerId, since), { id: crypto.randomUUID(), ...texts });
+  if ('error' in made) return made;
 
-  const [first, last] = [flight.fixes[0].t, flight.fixes[flight.fixes.length - 1].t];
-  const same = (await flightRepository.list()).find(
-    (s) => s.startTime === first && s.endTime === last && s.fixCount === flight.fixes.length
-  );
+  const { flight } = made;
+  const same = (await flightRepository.list()).find((s) => s.startTime === flight.fixes[0].t);
   if (same) return { id: same.id, existing: true };
 
   await flightRepository.save(flight);

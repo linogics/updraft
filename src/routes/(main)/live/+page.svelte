@@ -74,8 +74,16 @@
     error = '';
     notice = '';
     try {
-      const r = await saveTrailAsFlight(syncClient.liveApi(), p, syncClient.session?.user ?? '');
-      notice = r === null ? m.livetrack_save_empty() : r.existing ? m.livetrack_saved_existing() : m.livetrack_saved();
+      const r = await saveTrailAsFlight(syncClient.liveApi(), p, {
+        pilot: syncClient.session?.user ?? '',
+        sourceName: m.livetrack_flight_source({ label: p.label }),
+        notes: m.livetrack_flight_notes()
+      });
+      if ('error' in r) {
+        error = r.error === 'no_altitude' ? m.livetrack_save_no_altitude() : m.livetrack_save_empty();
+      } else {
+        notice = r.existing ? m.livetrack_saved_existing() : m.livetrack_saved();
+      }
     } catch (e) {
       error = failure(e);
     } finally {

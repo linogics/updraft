@@ -2,15 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LiveFix, LivePilot, SyncApi } from '../sync/api/http';
 
-const saved: unknown[] = [];
-let stored: { id: string; startTime: number; endTime: number; fixCount: number }[] = [];
+const saved: { id: string; fixes: { t: number }[] }[] = [];
 vi.mock('../storage', () => ({
-  flightRepository: { list: async () => stored, save: async (f: unknown) => void saved.push(f) }
+  flightRepository: {
+    list: async () => saved.map((f) => ({ id: f.id, startTime: f.fixes[0].t })),
+    save: async (f: (typeof saved)[number]) => void saved.push(f)
+  }
 }));
 
 const { saveTrailAsFlight } = await import('./save');
 
-const fix = (t: number): LiveFix => ({ t, lat: 46, lon: 8, alt: 1000, speed: 0, vario: 0 });
+const fix = (t: number, alt = 1000): LiveFix => ({ t, lat: 46, lon: 8, alt, speed: 0, vario: 0 });
 const pilot: LivePilot = {
   trackerId: 't1',
   label: 'Pia',
@@ -21,7 +23,7 @@ const pilot: LivePilot = {
   stale: false,
   sos: false
 };
-
+const texts = { pilot: 'Pia', sourceName: 'Live tracker Pia', notes: 'n' };
 const apiOf = (points: LiveFix[]) => {
   const getTrail = vi.fn(async () => points);
   return { api: { getTrail } as unknown as SyncApi, getTrail };
@@ -29,27 +31,27 @@ const apiOf = (points: LiveFix[]) => {
 
 beforeEach(() => {
   saved.length = 0;
-  stored = [];
 });
 
 describe('saveTrailAsFlight', () => {
   it('asks for the window before the last fix and stores the flight', async () => {
     const { api, getTrail } = apiOf([fix(1000), fix(2000)]);
-    const r = await saveTrailAsFlight(api, pilot, 'Pia');
-    expect(getTrail).toHaveBeenCalledWith('t1', 10_000_000 - 8 * 3_600_000);
+    const r = await saveTrailAsFlight(api, pilot, texts);
+    expect(getTrail).toHaveBeenCalledWith('t1', 10_000_000 - 24 * 3_600_000);
     expect(r).toMatchObject({ existing: false });
     expect(saved).toHaveLength(1);
   });
 
-  it('opens the stored flight when the same trail was saved before', async () => {
-    stored = [{ id: 'old', startTime: 1000, endTime: 2000, fixCount: 2 }];
-    const r = await saveTrailAsFlight(apiOf([fix(1000), fix(2000)]).api, pilot, 'Pia');
-    expect(r).toEqual({ id: 'old', existing: true });
-    expect(saved).toHaveLength(0);
+  it('saving again after one more fix gives one flight', async () => {
+    const first = await saveTrailAsFlight(apiOf([fix(1000), fix(2000)]).api, pilot, texts);
+    const again = await saveTrailAsFlight(apiOf([fix(1000), fix(2000), fix(3000)]).api, pilot, texts);
+    expect(again).toEqual({ id: (first as { id: string }).id, existing: true });
+    expect(saved).toHaveLength(1);
   });
 
-  it('stores nothing for a trail without two fixes', async () => {
-    expect(await saveTrailAsFlight(apiOf([fix(1)]).api, pilot, 'Pia')).toBeNull();
+  it('stores nothing for a trail the converter refuses', async () => {
+    expect(await saveTrailAsFlight(apiOf([fix(1)]).api, pilot, texts)).toEqual({ error: 'too_few' });
+    expect(await saveTrailAsFlight(apiOf([fix(1, 0), fix(2, 0)]).api, pilot, texts)).toEqual({ error: 'no_altitude' });
     expect(saved).toHaveLength(0);
   });
 });

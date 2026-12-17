@@ -448,10 +448,10 @@
   "livetrack_refresh": "Actualiser",
   "livetrack_remove": "Retirer",
   "livetrack_save": "Enregistrer",
-  "livetrack_save_empty": "Le traceur a trop peu de points pour un vol.",
+  "livetrack_save_empty": "Le dernier vol du traceur a trop peu de points pour être enregistré.",
   "livetrack_save_trail": "Enregistrer la trace comme vol",
   "livetrack_saved": "La trace est enregistrée comme vol.",
-  "livetrack_saved_existing": "Cette trace est déjà dans le carnet.",
+  "livetrack_saved_existing": "Ce vol est déjà dans le carnet.",
   "livetrack_shared_with": "Partagé avec {clubs}",
   "livetrack_sos": "SOS",
   "livetrack_source_inreach": "Garmin inReach",
@@ -1417,5 +1417,8 @@
   "discover_error_years": "La première année est après la dernière.",
   "discover_error_km": "La distance minimale dépasse la maximale.",
   "scene_publish_ambiguous": "Plus d’un vol public correspond à un vol de cette scène. Retirez le doublon et réessayez.",
-  "scene_publish_foreign": "Une scène ouverte depuis un lien ou Découvrir ne peut pas être republiée."
+  "scene_publish_foreign": "Une scène ouverte depuis un lien ou Découvrir ne peut pas être republiée.",
+  "livetrack_flight_source": "Traceur en direct {label}",
+  "livetrack_flight_notes": "Enregistré depuis un traceur en direct. L’altitude est celle que le traceur a transmise.",
+  "livetrack_save_no_altitude": "Le traceur n’a envoyé aucune altitude, la trace ne peut pas être enregistrée comme vol."
 }

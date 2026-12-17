@@ -448,10 +448,10 @@
   "livetrack_refresh": "Refresh",
   "livetrack_remove": "Remove",
   "livetrack_save": "Save",
-  "livetrack_save_empty": "The tracker has too few fixes for a flight.",
+  "livetrack_save_empty": "The last flight of the tracker has too few fixes to save.",
   "livetrack_save_trail": "Save trail as flight",
   "livetrack_saved": "The trail is saved as a flight.",
-  "livetrack_saved_existing": "This trail is already in the logbook.",
+  "livetrack_saved_existing": "This flight is already in the logbook.",
   "livetrack_shared_with": "Shared with {clubs}",
   "livetrack_sos": "SOS",
   "livetrack_source_inreach": "Garmin inReach",
@@ -1417,5 +1417,8 @@
   "discover_error_years": "The first year is after the last year.",
   "discover_error_km": "The minimum distance is above the maximum.",
   "scene_publish_ambiguous": "More than one public flight fits a flight of this scene. Remove the duplicate and try again.",
-  "scene_publish_foreign": "A scene that was opened from a link or from Discover cannot be published again."
+  "scene_publish_foreign": "A scene that was opened from a link or from Discover cannot be published again.",
+  "livetrack_flight_source": "Live tracker {label}",
+  "livetrack_flight_notes": "Saved from a live tracker. The altitude is the one the tracker reported.",
+  "livetrack_save_no_altitude": "The tracker sent no altitude, so the trail cannot be saved as a flight."
 }

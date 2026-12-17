@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import type { LiveFix, LivePilot } from '../sync/api/http';
 import { UNIT_PRESETS } from '../ui/units';
-import { ageMinutes, direction, isStale, navigateLinks, rangeFrom, sortPilots, STALE_MS, trailToFlight } from './live';
+import {
+  ageMinutes,
+  direction,
+  isStale,
+  localDay,
+  navigateLinks,
+  rangeFrom,
+  sortPilots,
+  STALE_MS,
+  trailToFlight
+} from './live';
 
 const fix = (t: number, lat = 46, lon = 8, alt = 1000): LiveFix => ({ t, lat, lon, alt, speed: 0, vario: 0 });
 const pilot = (over: Partial<LivePilot>): LivePilot => ({
@@ -79,18 +89,44 @@ describe('sortPilots', () => {
 });
 
 describe('trailToFlight', () => {
-  const info = { id: 'f1', label: 'Pia', pilot: 'Pia' };
+  const info = { id: 'f1', pilot: 'Pia', sourceName: 'Live tracker Pia', notes: 'n' };
+  const ok = (r: ReturnType<typeof trailToFlight>) => ('flight' in r ? r.flight : null);
 
   it('builds a sorted flight and marks the source', () => {
-    const f = trailToFlight([fix(3000, 46.2), fix(1000, 46), fix(2000, 46.1), fix(2000, 50)], info);
+    const f = ok(trailToFlight([fix(3000, 46.2), fix(1000, 46), fix(2000, 46.1), fix(2000, 50)], info));
     expect(f?.fixes.map((x) => x.t)).toEqual([1000, 2000, 3000]);
     expect(f?.fixes[1].lat).toBe(46.1);
-    expect(f).toMatchObject({ id: 'f1', sourceName: 'Live tracker Pia', pilot: 'Pia', date: '1970-01-01' });
+    expect(f).toMatchObject({ id: 'f1', sourceName: 'Live tracker Pia', pilot: 'Pia', notes: 'n' });
   });
 
-  it('drops bad fixes and returns null below two fixes', () => {
-    expect(trailToFlight([fix(1), fix(2, 95)], info)).toBeNull();
-    expect(trailToFlight([fix(1), fix(Number.NaN)], info)).toBeNull();
-    expect(trailToFlight([], info)).toBeNull();
+  it('drops bad fixes and refuses below two fixes', () => {
+    expect(trailToFlight([fix(1), fix(2, 95)], info)).toEqual({ error: 'too_few' });
+    expect(trailToFlight([fix(1), fix(Number.NaN)], info)).toEqual({ error: 'too_few' });
+    expect(trailToFlight([], info)).toEqual({ error: 'too_few' });
+  });
+
+  it('carries the last known altitude through fixes with altitude 0', () => {
+    const f = ok(
+      trailToFlight([fix(1000, 46, 8, 0), fix(2000, 46, 8, 1200), fix(3000, 46, 8, 0), fix(4000, 46, 8, 1500)], info)
+    );
+    expect(f?.fixes.map((x) => x.alt)).toEqual([1200, 1200, 1200, 1500]);
+  });
+
+  it('refuses a trail without any altitude', () => {
+    expect(trailToFlight([fix(1000, 46, 8, 0), fix(2000, 46, 8, 0)], info)).toEqual({ error: 'no_altitude' });
+  });
+
+  it('keeps only the last part after a gap over 30 minutes', () => {
+    const gap = STALE_MS + 1;
+    const f = ok(trailToFlight([fix(1000), fix(2000), fix(2000 + gap), fix(3000 + gap)], info));
+    expect(f?.fixes.map((x) => x.t)).toEqual([2000 + gap, 3000 + gap]);
+    // The earlier part has one fix less than two when the last part is a single fix.
+    expect(trailToFlight([fix(1000), fix(2000), fix(2000 + gap)], info)).toEqual({ error: 'too_few' });
+  });
+
+  it('dates the flight by the local day', () => {
+    const t = new Date(2026, 6, 1, 23, 30).getTime();
+    expect(ok(trailToFlight([fix(t), fix(t + 60_000)], info))?.date).toBe('2026-07-01');
+    expect(localDay(new Date(2026, 0, 2, 0, 5).getTime())).toBe('2026-01-02');
   });
 });

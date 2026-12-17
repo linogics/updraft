@@ -448,10 +448,10 @@
   "livetrack_refresh": "Aktualisieren",
   "livetrack_remove": "Entfernen",
   "livetrack_save": "Speichern",
-  "livetrack_save_empty": "Der Tracker hat zu wenige Fixes für einen Flug.",
+  "livetrack_save_empty": "Der letzte Flug des Trackers hat zu wenige Fixes zum Speichern.",
   "livetrack_save_trail": "Spur als Flug speichern",
   "livetrack_saved": "Die Spur ist als Flug gespeichert.",
-  "livetrack_saved_existing": "Diese Spur ist schon im Flugbuch.",
+  "livetrack_saved_existing": "Dieser Flug ist schon im Flugbuch.",
   "livetrack_shared_with": "Geteilt mit {clubs}",
   "livetrack_sos": "SOS",
   "livetrack_source_inreach": "Garmin inReach",
@@ -1417,5 +1417,8 @@
   "discover_error_years": "Das erste Jahr liegt nach dem letzten Jahr.",
   "discover_error_km": "Die Mindestdistanz liegt über der Höchstdistanz.",
   "scene_publish_ambiguous": "Mehr als ein öffentlicher Flug passt zu einem Flug dieser Szene. Entferne das Duplikat und versuche es erneut.",
-  "scene_publish_foreign": "Eine Szene, die über einen Link oder Entdecken geöffnet wurde, lässt sich nicht erneut veröffentlichen."
+  "scene_publish_foreign": "Eine Szene, die über einen Link oder Entdecken geöffnet wurde, lässt sich nicht erneut veröffentlichen.",
+  "livetrack_flight_source": "Live-Tracker {label}",
+  "livetrack_flight_notes": "Von einem Live-Tracker gespeichert. Die Höhe ist die, die der Tracker gemeldet hat.",
+  "livetrack_save_no_altitude": "Der Tracker hat keine Höhe gesendet, die Spur kann nicht als Flug gespeichert werden."
 }
