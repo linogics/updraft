@@ -1287,5 +1287,9 @@
   "coach_year": "Année",
   "coach_day": "{date} : {time}, vols : {count}",
   "coach_less": "Moins de temps de vol",
-  "coach_more": "Plus"
+  "coach_more": "Plus",
+  "coach_time": "Répartition du temps",
+  "coach_thermalling": "En thermique",
+  "coach_gliding": "En transition",
+  "coach_searching": "En recherche"
 }

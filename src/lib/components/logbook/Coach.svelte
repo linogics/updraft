@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { timeBudget } from '#lib/coach/budget';
   import { type Advice, advice, ADVICE_RECENT } from '#lib/coach/advice';
   import { STRONG_WIND, WEAK_CLIMB } from '#lib/coach/figures';
   import { MIN_MONTH_CIRCLES, progress } from '#lib/coach/progress';
@@ -36,8 +37,8 @@
   } = $props();
 
   // Every part starts folded. Nothing is computed before the pilot opens one that needs the tracks.
-  const open = $state({ profile: false, advice: false, progress: false, calendar: false });
-  const needsFigures = $derived(open.profile || open.advice || open.progress);
+  const open = $state({ profile: false, advice: false, progress: false, time: false, calendar: false });
+  const needsFigures = $derived(open.profile || open.advice || open.progress || open.time);
 
   // Null until the first run is done.
   let result = $state.raw<{ items: CoachItem[]; missing: number } | null>(null);
@@ -57,6 +58,9 @@
     { key: 'bank', label: m.coach_bank, format: (v: number) => `${formatNumber(v, 0)}°` }
   ] as const;
   const trend = $derived(months.filter((x) => x.circles >= MIN_MONTH_CIRCLES).length >= 2);
+
+  const budget = $derived(timeBudget(items));
+  const PHASES = { thermalling: m.coach_thermalling, gliding: m.coach_gliding, searching: m.coach_searching };
 
   // The logbook lists the newest flight first.
   const recent = $derived(shown.filter(countsForCoach).slice(0, ADVICE_RECENT));
@@ -285,6 +289,23 @@
     {/if}
   </details>
 
+  <details bind:open={open.time}>
+    <summary>{m.coach_time()}</summary>
+    {@render status()}
+    {#if total && budget}
+      <!-- The list below says the same in text. -->
+      <div class="budget" aria-hidden="true">
+        {#each budget as b (b.kind)}<span class={b.kind} style:flex-grow={b.share}></span>{/each}
+      </div>
+      <dl>
+        {#each budget as b (b.kind)}
+          <dt><span class="swatch {b.kind}" aria-hidden="true"></span>{PHASES[b.kind]()}</dt>
+          <dd>{percent(b.share)} · {formatAirtime(b.seconds * 1000)}</dd>
+        {/each}
+      </dl>
+    {/if}
+  </details>
+
   <details bind:open={open.calendar}>
     <summary>{m.coach_calendar()}</summary>
     {#if open.calendar}
@@ -306,6 +327,33 @@
     display: grid;
     gap: var(--space-2);
     margin-top: var(--space-2);
+  }
+  .budget {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+    margin-top: var(--space-2);
+  }
+  .budget span {
+    flex-basis: 0;
+    border-radius: 2px;
+  }
+  .swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: var(--space-2);
+    border-radius: 2px;
+  }
+  /* Three hues that stay apart for colour blind pilots on the panel surface. */
+  .thermalling {
+    background: #d95926;
+  }
+  .gliding {
+    background: #3987e5;
+  }
+  .searching {
+    background: #199e70;
   }
   .tips {
     margin: var(--space-2) 0 0;

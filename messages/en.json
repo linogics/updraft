@@ -1287,5 +1287,9 @@
   "coach_year": "Year",
   "coach_day": "{date}: {time}, flights: {count}",
   "coach_less": "Less airtime",
-  "coach_more": "More"
+  "coach_more": "More",
+  "coach_time": "Time budget",
+  "coach_thermalling": "Thermalling",
+  "coach_gliding": "Gliding",
+  "coach_searching": "Searching"
 }
