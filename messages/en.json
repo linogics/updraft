@@ -1291,5 +1291,9 @@
   "coach_time": "Time budget",
   "coach_thermalling": "Thermalling",
   "coach_gliding": "Gliding",
-  "coach_searching": "Searching"
+  "coach_searching": "Searching",
+  "visibility_label": "Visibility",
+  "visibility_private": "Private",
+  "visibility_club": "My clubs",
+  "visibility_public": "Public"
 }

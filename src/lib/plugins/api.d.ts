@@ -1240,6 +1240,8 @@ export interface FlightSummary {
   clubs?: string[];
   /** Club members may download the original file. Off when missing. */
   allowOriginal?: boolean;
+  /** `public` lists the flight for everyone on a server with the discover feature. Private when missing. */
+  visibility?: 'public';
   /** Free labels of the entry, at most 32 characters each. */
   tags?: string[];
 }
@@ -1278,6 +1280,8 @@ export interface MetaPatch {
   clubs?: string[];
   /** Lets club members download the original file. */
   allowOriginal?: boolean;
+  /** `public` lists the entry for everyone on a server with the discover feature, `private` removes it again. */
+  visibility?: 'private' | 'public';
   /** Free labels, trimmed to 32 characters. Empty labels and case-insensitive duplicates are dropped. An empty list removes the labels. */
   tags?: string[];
 }

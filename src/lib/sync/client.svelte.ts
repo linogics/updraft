@@ -170,6 +170,21 @@ export class SyncClient {
     return this.capabilities?.features.includes(Feature.SSO_DISCOVERY) === true;
   }
 
+  /** True when the server offers public flights and scenes. Reading needs no session. */
+  get hasDiscover(): boolean {
+    return this.capabilities?.features.includes(Feature.DISCOVER) === true;
+  }
+
+  /** True when signed in to a server with public flights, so the pilot can publish. */
+  get canPublish(): boolean {
+    return !!this.session && this.hasDiscover;
+  }
+
+  /** The client for the public calls, null while no server answered or when it has no discover feature. */
+  discoverApi(): SyncApi | null {
+    return this.hasDiscover ? this.api : null;
+  }
+
   /** True when signed in to a server that offers clubs. The pilot may still belong to none. */
   get hasClub(): boolean {
     return !!this.session && this.capabilities?.features.includes(Feature.CLUBS) === true;

@@ -5,7 +5,7 @@
   import { goto, replaceState } from '$app/navigation';
 
   import { countsForBadges } from '#lib/badges/local';
-  import { shareFlight } from '#lib/club/share';
+  import { setVisibility, shareFlight, type Visibility, visibilityOf } from '#lib/club/share';
   import Dropzone from '#lib/components/Dropzone.svelte';
   import Achievements from '#lib/components/logbook/Achievements.svelte';
   import Backup from '#lib/components/logbook/Backup.svelte';
@@ -72,7 +72,15 @@
 
   let editTrack: EditTrackDialog;
   let editing = $state<string | null>(null);
-  let draft = $state({ date: '', pilot: '', site: '', glider: '', notes: '', tags: [] as string[] });
+  let draft = $state({
+    date: '',
+    pilot: '',
+    site: '',
+    glider: '',
+    notes: '',
+    tags: [] as string[],
+    visibility: 'private' as Visibility
+  });
   // Tags the clubs of the pilot offer, read when an edit starts.
   let clubTags = $state.raw<string[]>([]);
   let adding = $state(false);
@@ -343,7 +351,8 @@
       site: f.site ?? '',
       glider: f.glider ?? '',
       notes: f.notes ?? '',
-      tags: [...(f.tags ?? [])]
+      tags: [...(f.tags ?? [])],
+      visibility: visibilityOf(f)
     };
     void tick().then(() => editForm?.scrollIntoView({ block: 'nearest' }));
   }
@@ -358,6 +367,18 @@
       notes: draft.notes,
       tags: cleanTags(draft.tags)
     });
+    const f = flights.find((x) => x.id === editing);
+    if (f && draft.visibility !== visibilityOf(f)) {
+      const level = draft.visibility;
+      await changeShare(f, () =>
+        setVisibility(
+          f.id,
+          level,
+          syncClient.clubs.map((c) => c.id)
+        )
+      );
+    }
+
     editing = null;
     await refresh();
   }
@@ -773,6 +794,18 @@
         {m.logbook_tags()}
         <TagInput bind:tags={draft.tags} suggestions={tagChoices} />
       </div>
+      {#if f?.hasTrack && (syncClient.hasDiscover || syncClient.clubs.length > 0)}
+        <label>
+          {m.visibility_label()}
+          <select bind:value={draft.visibility} disabled={syncClient.readOnly}>
+            <option value="private">{m.visibility_private()}</option>
+            {#if syncClient.clubs.length}<option value="club">{m.visibility_club()}</option>{/if}
+            {#if syncClient.canPublish || visibilityOf(f) === 'public'}
+              <option value="public">{m.visibility_public()}</option>
+            {/if}
+          </select>
+        </label>
+      {/if}
       <div class="actions">
         <button type="submit">{m.common_save()}</button>
         <button type="button" onclick={() => (editing = null)}>{m.common_cancel()}</button>

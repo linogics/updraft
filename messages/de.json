@@ -1291,5 +1291,9 @@
   "coach_time": "Zeitbudget",
   "coach_thermalling": "Thermikkreisen",
   "coach_gliding": "Gleiten",
-  "coach_searching": "Suchen"
+  "coach_searching": "Suchen",
+  "visibility_label": "Sichtbarkeit",
+  "visibility_private": "Privat",
+  "visibility_club": "Meine Clubs",
+  "visibility_public": "Öffentlich"
 }

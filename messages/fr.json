@@ -1291,5 +1291,9 @@
   "coach_time": "Répartition du temps",
   "coach_thermalling": "En thermique",
   "coach_gliding": "En transition",
-  "coach_searching": "En recherche"
+  "coach_searching": "En recherche",
+  "visibility_label": "Visibilité",
+  "visibility_private": "Privé",
+  "visibility_club": "Mes clubs",
+  "visibility_public": "Public"
 }
