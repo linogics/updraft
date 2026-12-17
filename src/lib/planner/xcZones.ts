@@ -59,8 +59,9 @@ export function xcSpeed(polar: Polar, climb: number): number {
   if (!(climb > 0)) return 0;
 
   let best = 0;
-  for (let v = polar.vMinSink; v <= polar.vTop + 1e-9; v += 0.1)
+  for (let v = polar.vMinSink; v <= polar.vTop + 1e-9; v += 0.1) {
     best = Math.max(best, v / (1 + sinkAt(polar, v) / climb));
+  }
 
   return best;
 }

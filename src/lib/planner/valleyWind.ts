@@ -72,11 +72,8 @@ export function valleyBreeze(
   return speed > 0.05 ? { regime: 'down', speed } : CALM;
 }
 
-/** Up valley is toward the end of the line when the segment gains height along it, else toward the start. */
-export const upToEnd = (seg: Pick<ValleySegment, 'rise'>) => seg.rise > 0;
-
 /**
- * The arrow of a breeze as two lines: the shaft along the middle of the valley line and the head. Null when calm.
+ * The arrow of a breeze as two lines: the shaft along the middle of the valley line, up valley is toward its start and the head. Null when calm.
  * `scale` is meters of shaft per m/s.
  */
 export function breezeArrow(
@@ -88,7 +85,8 @@ export function breezeArrow(
 
   const i = Math.min(Math.floor((seg.points.length - 1) / 2), seg.points.length - 2);
   const [a, b] = [seg.points[i], seg.points[i + 1]];
-  const toEnd = (breeze.regime === 'up') === upToEnd(seg);
+  // The line runs down valley, so the day breeze goes toward the start and the night breeze toward the end.
+  const toEnd = breeze.regime === 'down';
   const dir = (bearing(a, b) + (toEnd ? 0 : 180)) % 360;
   const mid = { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 };
   const len = Math.max(300, breeze.speed * scale);

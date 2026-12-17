@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { breezeArrow, breezeStep, ridgeFactor, sunHours, upToEnd, valleyBreeze } from './valleyWind';
+import { breezeArrow, breezeStep, ridgeFactor, sunHours, valleyBreeze } from './valleyWind';
 
 const seg = {
   depth: 900,
   sunShare: Array.from({ length: 12 }, () => 0.6),
-  rise: 200,
+  rise: -200,
   points: [
     { lat: 46, lon: 8 },
     { lat: 46.01, lon: 8 },
@@ -56,14 +56,11 @@ describe('valley breeze', () => {
 });
 
 describe('arrow and colors', () => {
-  it('points up valley toward the end when the segment rises', () => {
-    expect(upToEnd(seg)).toBe(true);
+  it('points up valley toward the start of the line and down valley toward its end', () => {
     const [shaft] = breezeArrow(seg, { regime: 'up', speed: 3 })!;
-    expect(shaft[1].lat).toBeGreaterThan(shaft[0].lat);
+    expect(shaft[1].lat).toBeLessThan(shaft[0].lat);
     const [back] = breezeArrow(seg, { regime: 'down', speed: 1 })!;
-    expect(back[1].lat).toBeLessThan(back[0].lat);
-    const [flipped] = breezeArrow({ ...seg, rise: -5 }, { regime: 'up', speed: 3 })!;
-    expect(flipped[1].lat).toBeLessThan(flipped[0].lat);
+    expect(back[1].lat).toBeGreaterThan(back[0].lat);
   });
 
   it('draws nothing when calm', () => {

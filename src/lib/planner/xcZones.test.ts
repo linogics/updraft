@@ -8,6 +8,7 @@ import {
   distanceStep,
   hourState,
   launchPoint,
+  type PilotLevel,
   rankZones,
   scoreDay,
   TRIANGLE_FACTOR,
@@ -77,7 +78,7 @@ describe('hours and days', () => {
   });
 
   it('is lower for a relaxed pilot, a thin band and strong wind', () => {
-    const open = (h: Partial<ZoneHour>, level: 'relaxed' | 'expert' = 'skilled') =>
+    const open = (h: Partial<ZoneHour>, level: PilotLevel = 'skilled') =>
       scoreDay(zone('a', [hour(0, h)]), DAY, DEFAULT_POLAR, level).open;
     expect(open({}, 'relaxed')).toBeLessThan(open({}, 'expert'));
     expect(open({ ceiling: 1200 })).toBeLessThan(open({}));
