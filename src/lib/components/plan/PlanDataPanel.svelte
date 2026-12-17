@@ -5,6 +5,7 @@
   import type { TaskPoint } from '#lib/domain/task';
   import { siteEntries } from '#lib/map/placeSearch';
   import { m } from '#lib/paraglide/messages';
+  import { covers, loadBox } from '#lib/planner/area';
   import { latest } from '#lib/planner/latest';
   import type { MapLayers } from '#lib/plan/mapService.svelte';
   import { BREEZE_COLORS, BREEZE_STEPS, breezeArrow, breezeStep, valleyBreeze } from '#lib/planner/valleyWind';
@@ -99,16 +100,6 @@
     new Date(`${d}T12:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
   const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const km = (v: number) => formatDistance(v * 1000, unitPrefs.units);
-  const box = (c: { lat: number; lon: number }, half: number): BBox => ({
-    south: c.lat - half,
-    north: c.lat + half,
-    west: c.lon - half,
-    east: c.lon + half
-  });
-  /** The center stays well inside the loaded box, else the box is loaded again. */
-  const covers = (a: BBox | undefined, c: { lat: number; lon: number }, half: number) =>
-    !!a && Math.abs(c.lat - (a.south + a.north) / 2) < half / 2 && Math.abs(c.lon - (a.west + a.east) / 2) < half / 2;
-
   $effect(() => {
     if (!days.includes(day)) day = days[0] ?? '';
   });
@@ -136,7 +127,7 @@
   const gates = { xc: latest(), valley: latest() };
 
   async function load(what: 'xc' | 'valley', c: { lat: number; lon: number }) {
-    const area = box(c, HALF[what]);
+    const area = loadBox(c, HALF[what]);
     loading++;
     error = '';
     // Set first, so the same box is not asked twice while the answer is on its way.
