@@ -45,7 +45,8 @@
     {#if signed}<line x1="0" x2="120" y1={zero} y2={zero} />{/if}
   </svg>
   {#if bars.length}
-    <div class="axis" aria-hidden="true">
+    <!-- Only as wide as the bars, so the last label stays under the last bar. -->
+    <div class="axis" aria-hidden="true" style:width="{(step * bars.length) / 1.2}%">
       <span>{bars[0].label}</span>
       {#if bars.length > 1}<span>{bars[bars.length - 1].label}</span>{/if}
     </div>
@@ -97,6 +98,7 @@
     font-variant-numeric: tabular-nums;
   }
   .axis {
+    min-width: max-content;
     margin-top: var(--space-1);
   }
 </style>
