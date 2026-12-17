@@ -25,7 +25,10 @@
   import TrackLegend from '#lib/components/TrackLegend.svelte';
   import { loadRuntimeConfig } from '#lib/config';
   import { loadFlights } from '#lib/data/loadFlights';
-  import { decodeScene, encodeScene, resolveTerrain } from '#lib/domain/scene';
+  import { discoverSource, loadPublicFlights, loadPublicScene } from '#lib/discover/load';
+  import { publicQuery } from '#lib/discover/scene';
+  import { type CameraTracks, clampTracks } from '#lib/domain/cameraPath';
+  import { decodeScene, encodeScene, resolveTerrain, type SceneConfig } from '#lib/domain/scene';
   import { positionAt } from '#lib/domain/timeline';
   import { designs } from '#lib/gliders/designs.svelte';
   import { m } from '#lib/paraglide/messages';
@@ -152,20 +155,33 @@
   const clubKeys = page.url.searchParams.getAll('key');
   const capped = clubKeys.length > MAX_STUDIO_FLIGHTS;
   const clubQuery = clubId ? new URLSearchParams([['club', clubId], ...clubKeys.map((k) => ['key', k])]) : null;
+  // Set for public flights and scenes. They load without an account and are never saved.
+  const publicIds = page.url.searchParams.getAll('public');
+  const sceneId = page.url.searchParams.get('scene');
+  const server = page.url.searchParams.get('server');
+  const publicExtra = sceneId
+    ? publicQuery({ scene: sceneId }, server)
+    : publicIds.length
+      ? publicQuery({ flights: publicIds }, server)
+      : '';
   const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
 
   onMount(async () => {
-    const scene = decodeScene(page.url.searchParams);
-    studio.camera = scene.camera;
-    studio.colorBy = scene.colorBy;
-    studio.layout = scene.layout;
-    studio.trackStyle = scene.trackStyle;
-    studio.trackWidth = scene.trackWidth;
-    studio.smoothTrack = scene.smoothTrack;
-    studio.exaggeration = scene.exaggeration;
-    studio.lighting = scene.lighting;
-    studio.labels = scene.labels;
-    studio.basemap = scene.basemap;
+    let scene = decodeScene(page.url.searchParams);
+    const apply = (scene: SceneConfig) => {
+      studio.camera = scene.camera;
+      studio.colorBy = scene.colorBy;
+      studio.layout = scene.layout;
+      studio.trackStyle = scene.trackStyle;
+      studio.trackWidth = scene.trackWidth;
+      studio.smoothTrack = scene.smoothTrack;
+      studio.exaggeration = scene.exaggeration;
+      studio.lighting = scene.lighting;
+      studio.labels = scene.labels;
+      studio.basemap = scene.basemap;
+    };
+
+    apply(scene);
     const n = scene.flightIds.length;
     steps[0] = n === 1 ? m.studio_step_read_one() : m.studio_step_read_many({ count: n });
     const { cesiumIonToken } = await loadRuntimeConfig();
@@ -173,7 +189,8 @@
     studio.terrain = resolveTerrain(scene.terrain, studio.ionAvailable);
 
     let flights: Flight[];
-    if (!clubId && !scene.flightIds.length && !page.url.searchParams.has('track')) {
+    let publicCamera: CameraTracks | undefined;
+    if (!clubId && !publicIds.length && !sceneId && !scene.flightIds.length && !page.url.searchParams.has('track')) {
       empty = true;
       return;
     }
@@ -198,6 +215,25 @@
         error = m.club_studio_not_found();
         return;
       }
+    } else if (sceneId || publicIds.length) {
+      studio.readOnly = true;
+      try {
+        const api = await discoverSource(server);
+        if (sceneId) {
+          const found = await loadPublicScene(api, sceneId);
+          scene = found.config;
+          apply(scene);
+          studio.terrain = resolveTerrain(scene.terrain, studio.ionAvailable);
+          publicCamera = found.camera;
+          flights = found.flights;
+        } else {
+          flights = await loadPublicFlights(api, publicIds);
+        }
+      } catch (err) {
+        console.error('Could not load public flights', err);
+        error = m.discover_not_found();
+        return;
+      }
     } else {
       // Shared links carry ?track=<url>. The scene URL written below replaces them, so a reload does not fetch again.
       const fetched = await importFromUrls(page.url.searchParams.getAll('track'));
@@ -219,7 +255,8 @@
       colors: scene.colors
     });
     step = 2;
-    if (!clubId) await studio.loadCameraTracks();
+    if (publicCamera) studio.restoreCameraTracks(clampTracks(publicCamera, studio.start, studio.end));
+    else if (!clubId && !studio.readOnly) await studio.loadCameraTracks();
     // Flights from different days need aligning, so open the timeline first.
     if (studio.multiDay) studioLayout.setTab(pluginPanelId('updraft/timeline'), false);
     history.reset();
@@ -279,25 +316,9 @@
   // Keep the URL in sync so a reload (and later a share link) restores the view.
   $effect(() => {
     if (!loaded) return;
-    const query = encodeScene({
-      flightIds: studio.flights.map((f) => f.flight.id),
-      camera: studio.camera,
-      colorBy: studio.colorBy,
-      layout: studio.layout,
-      basemap: studio.basemap,
-      terrain: studio.terrain,
-      sync: studio.syncMode,
-      nudges: studio.nudges,
-      thermalFilter: studio.thermalFilter,
-      trackStyle: studio.trackStyle,
-      trackWidth: studio.trackWidth,
-      smoothTrack: studio.smoothTrack,
-      colors: studio.colorOverrides,
-      exaggeration: studio.exaggeration,
-      lighting: studio.lighting,
-      labels: studio.labels
-    });
-    void goto(`?${query}${clubQuery && clubKeys.length ? `&${clubQuery}` : ''}`, {
+    const query = encodeScene(studio.sceneConfig);
+    const extra = clubQuery && clubKeys.length ? clubQuery.toString() : publicExtra;
+    void goto(`?${query}${extra ? `&${extra}` : ''}`, {
       shallow: true,
       replace: true,
       reset: false

@@ -1295,5 +1295,21 @@
   "visibility_label": "Visibility",
   "visibility_private": "Private",
   "visibility_club": "My clubs",
-  "visibility_public": "Public"
+  "visibility_public": "Public",
+  "discover_unavailable": "This server has no public flights.",
+  "discover_bad_track": "The track is not valid.",
+  "discover_bad_scene": "The scene is not valid.",
+  "discover_not_found": "The public flight or scene was not found. It may be unpublished.",
+  "scene_opening": "Opening the scene…",
+  "scene_publish": "Publish scene",
+  "scene_publishing": "Publishing…",
+  "scene_title": "Title",
+  "scene_unlisted": "Link only",
+  "scene_listed": "Listed on Discover",
+  "scene_link": "Scene link",
+  "scene_copy": "Copy link",
+  "scene_unpublish": "Unpublish",
+  "scene_publish_signin": "Sign in to a server with public flights to publish this scene.",
+  "scene_publish_not_public": "The flight of {pilot} on {date} is not public. Make it public in the logbook first.",
+  "scene_publish_error": "Could not publish: {error}"
 }

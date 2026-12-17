@@ -1295,5 +1295,21 @@
   "visibility_label": "Sichtbarkeit",
   "visibility_private": "Privat",
   "visibility_club": "Meine Clubs",
-  "visibility_public": "Öffentlich"
+  "visibility_public": "Öffentlich",
+  "discover_unavailable": "Dieser Server hat keine öffentlichen Flüge.",
+  "discover_bad_track": "Der Track ist ungültig.",
+  "discover_bad_scene": "Die Szene ist ungültig.",
+  "discover_not_found": "Der öffentliche Flug oder die Szene wurde nicht gefunden. Vielleicht wurde sie zurückgezogen.",
+  "scene_opening": "Szene wird geöffnet…",
+  "scene_publish": "Szene veröffentlichen",
+  "scene_publishing": "Veröffentliche…",
+  "scene_title": "Titel",
+  "scene_unlisted": "Nur per Link",
+  "scene_listed": "In Entdecken gelistet",
+  "scene_link": "Link der Szene",
+  "scene_copy": "Link kopieren",
+  "scene_unpublish": "Zurückziehen",
+  "scene_publish_signin": "Melde dich an einem Server mit öffentlichen Flügen an, um diese Szene zu veröffentlichen.",
+  "scene_publish_not_public": "Der Flug von {pilot} am {date} ist nicht öffentlich. Mache ihn zuerst im Flugbuch öffentlich.",
+  "scene_publish_error": "Veröffentlichen fehlgeschlagen: {error}"
 }

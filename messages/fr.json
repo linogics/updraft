@@ -1295,5 +1295,21 @@
   "visibility_label": "Visibilité",
   "visibility_private": "Privé",
   "visibility_club": "Mes clubs",
-  "visibility_public": "Public"
+  "visibility_public": "Public",
+  "discover_unavailable": "Ce serveur n'a pas de vols publics.",
+  "discover_bad_track": "La trace n'est pas valide.",
+  "discover_bad_scene": "La scène n'est pas valide.",
+  "discover_not_found": "Le vol public ou la scène est introuvable. Elle a peut-être été retirée.",
+  "scene_opening": "Ouverture de la scène…",
+  "scene_publish": "Publier la scène",
+  "scene_publishing": "Publication…",
+  "scene_title": "Titre",
+  "scene_unlisted": "Par lien seulement",
+  "scene_listed": "Listée dans Découvrir",
+  "scene_link": "Lien de la scène",
+  "scene_copy": "Copier le lien",
+  "scene_unpublish": "Retirer",
+  "scene_publish_signin": "Connectez-vous à un serveur avec des vols publics pour publier cette scène.",
+  "scene_publish_not_public": "Le vol de {pilot} du {date} n'est pas public. Rendez-le d'abord public dans le carnet.",
+  "scene_publish_error": "Publication impossible : {error}"
 }

@@ -32,6 +32,7 @@ import {
   type ColorMode,
   DEFAULT_SCENE,
   type Layout,
+  type SceneConfig,
   type TerrainSource,
   type TrackStyle
 } from '#lib/domain/scene';
@@ -179,6 +180,28 @@ export class StudioState {
   readonly taskResults = new TaskResults(() => this.flights);
   /** True when flights start on different days, i.e. alignment matters. */
   multiDay = $derived(defaultSyncMode(this.flights.map((f) => f.source.fixes)) === 'timeOfDay');
+
+  /** The scene settings as the URL and a published scene carry them. */
+  get sceneConfig(): SceneConfig {
+    return {
+      flightIds: this.flights.map((f) => f.flight.id),
+      camera: this.camera,
+      colorBy: this.colorBy,
+      layout: this.layout,
+      basemap: this.basemap,
+      terrain: this.terrain,
+      sync: this.syncMode,
+      nudges: this.nudges,
+      thermalFilter: this.thermalFilter,
+      trackStyle: this.trackStyle,
+      trackWidth: this.trackWidth,
+      smoothTrack: this.smoothTrack,
+      colors: this.colorOverrides,
+      exaggeration: this.exaggeration,
+      lighting: this.lighting,
+      labels: this.labels
+    };
+  }
 
   private frame = 0;
   private lastTick = 0;
