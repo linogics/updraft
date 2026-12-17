@@ -83,6 +83,7 @@
         sourceName: m.livetrack_flight_source({ label: p.label }),
         notes: m.livetrack_flight_notes()
       });
+
       if ('error' in r) {
         error = r.error === 'no_altitude' ? m.livetrack_save_no_altitude() : m.livetrack_save_empty();
       } else {
