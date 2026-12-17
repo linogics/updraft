@@ -1,4 +1,3 @@
-import { noFigures } from '../coach/testData';
 import 'fake-indexeddb/auto';
 
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
@@ -6,6 +5,7 @@ import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 import { openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 
+import { noFigures } from '../coach/testData';
 import { type CameraTracks, DEFAULT_TRACKS } from '../domain/cameraPath';
 import { DEFAULT_TASK } from '../domain/task';
 import type { Glider } from '../gliders/glider';

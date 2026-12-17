@@ -73,6 +73,7 @@ export function coachFigures(fixes: Fix[], a: Pick<FlightAnalysis, 'phases' | 't
     thermalS: 0,
     weakS: 0
   };
+
   const add = (t: Tally, v: number | null) => {
     if (v === null) return;
     t.sum += v;

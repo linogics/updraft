@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { timeBudget } from '#lib/coach/budget';
+  import { LOW_AGL } from '@linogics/updraft-analysis/domain/analysis/safety';
+
   import { type Advice, advice, ADVICE_RECENT } from '#lib/coach/advice';
-  import { STRONG_WIND, WEAK_CLIMB } from '#lib/coach/figures';
-  import { MIN_MONTH_CIRCLES, progress } from '#lib/coach/progress';
-  import { countsForCoach, coachItems } from '#lib/coach/local';
+  import { timeBudget } from '#lib/coach/budget';
   import type { CoachItem } from '#lib/coach/figures';
+  import { STEEP_BANK, STRONG_WIND, WEAK_CLIMB } from '#lib/coach/figures';
+  import { coachItems, countsForCoach } from '#lib/coach/local';
   import { profile } from '#lib/coach/profile';
+  import { MIN_MONTH_CIRCLES, progress } from '#lib/coach/progress';
   import { coachWorker } from '#lib/coach/worker';
   import BarChart from '#lib/components/logbook/BarChart.svelte';
   import CoachCalendar from '#lib/components/logbook/CoachCalendar.svelte';
@@ -70,7 +72,15 @@
       .filter((f) => !isDemoFlight(f))
       .reduce<string | null>((last, f) => (last && last > f.date ? last : f.date), null)
   );
-  const tips = $derived(advice(items, lastFlight, localDate(Date.now())));
+  // Ground figures cached for older flights stay out, the advice is about the recent ones.
+  const recentIds = $derived(new Set(recent.map((f) => f.id)));
+  const tips = $derived(
+    advice(
+      items.map((i) => (recentIds.has(i.id) ? i : { ...i, terrain: undefined })),
+      lastFlight,
+      localDate(Date.now())
+    )
+  );
 
   // A newer run supersedes this one, so a changed filter never mixes two selections.
   $effect(() => {
@@ -78,7 +88,7 @@
     let current = true;
     const list = shown;
     // Ground heights load from the network, so only an open advice part asks for them.
-    const terrainIds = open.advice ? new Set(recent.map((f) => f.id)) : undefined;
+    const terrainIds = open.advice ? recentIds : undefined;
     const worker = coachWorker();
     reading = { done: 0, total };
 
@@ -112,6 +122,7 @@
           title: m.coach_lee_title(),
           evidence: m.coach_lee_evidence({
             time: formatAirtime(a.seconds * 1000),
+            height: formatAlt(LOW_AGL, u),
             wind: formatSpeed(STRONG_WIND, u)
           }),
           practise: m.coach_lee_practise()
@@ -119,7 +130,7 @@
       case 'low':
         return {
           title: m.coach_low_title(),
-          evidence: m.coach_low_evidence({ low: a.low, circles: a.circles }),
+          evidence: m.coach_low_evidence({ low: a.low, circles: a.circles, height: formatAlt(LOW_AGL, u) }),
           practise: m.coach_low_practise()
         };
       case 'break':
@@ -131,7 +142,12 @@
       case 'steep':
         return {
           title: m.coach_steep_title(),
-          evidence: m.coach_steep_evidence({ count: a.steep, climb: climb(a.climb), other: climb(a.other) }),
+          evidence: m.coach_steep_evidence({
+            count: a.steep,
+            bank: STEEP_BANK,
+            climb: climb(a.climb),
+            other: climb(a.other)
+          }),
           practise: m.coach_steep_practise()
         };
       case 'weak':

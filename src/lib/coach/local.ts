@@ -56,6 +56,7 @@ export async function coachItems(
       const terrain = terrainIds?.has(s.id) ?? false;
       let record = await repo.getCoachStats(s.id);
       if (record?.v !== COACH_VERSION || record.sig !== sig) record = undefined;
+
       if (!record || (terrain && !record.terrain)) {
         const flight = await repo.get(s.id);
         if (flight) {
