@@ -20,8 +20,13 @@ export async function discoverSource(server: string | null): Promise<SyncApi> {
   return api;
 }
 
-/** Fixes come from the network, so each one is checked. */
-function cleanFixes(raw: Fix[]): Fix[] {
+/** A public track longer than this is refused, so a server cannot hand the studio an endless one. */
+export const MAX_PUBLIC_FIXES = 200_000;
+
+/** Fixes come from the network, so their count and each one are checked. */
+export function cleanFixes(raw: Fix[]): Fix[] {
+  if (raw.length > MAX_PUBLIC_FIXES) throw new Error(m.discover_bad_track());
+
   const fixes = raw.filter((f) => [f.t, f.lat, f.lon, f.alt].every(Number.isFinite)).sort((a, b) => a.t - b.t);
   if (!fixes.length) throw new Error(m.discover_bad_track());
   return fixes;
