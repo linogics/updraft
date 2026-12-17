@@ -46,7 +46,7 @@ export function rangeFrom(me: { lat: number; lon: number }, to: { lat: number; l
 export function navigateLinks(p: { lat: number; lon: number }, label: string) {
   const at = `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
   return {
-    geo: `geo:${at}?q=${at}(${encodeURIComponent(label)})`,
+    geo: `geo:${at}?q=${at}(${encodeURIComponent(label).replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'))})`,
     web: `https://www.openstreetmap.org/?mlat=${p.lat.toFixed(5)}&mlon=${p.lon.toFixed(5)}#map=14/${p.lat.toFixed(5)}/${p.lon.toFixed(5)}`
   };
 }

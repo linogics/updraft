@@ -68,6 +68,7 @@ describe('navigateLinks', () => {
   it('builds a geo uri with an encoded label', () => {
     const l = navigateLinks({ lat: 46.5, lon: 8.25 }, 'Pia & Co');
     expect(l.geo).toBe('geo:46.50000,8.25000?q=46.50000,8.25000(Pia%20%26%20Co)');
+    expect(navigateLinks({ lat: 1, lon: 2 }, 'A (b)').geo).toBe('geo:1.00000,2.00000?q=1.00000,2.00000(A%20%28b%29)');
     expect(l.web).toContain('mlat=46.50000&mlon=8.25000');
   });
 });
