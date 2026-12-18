@@ -9,6 +9,7 @@
   import NavRail from '#lib/components/NavRail.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
   import LegsPanel from '#lib/components/plan/LegsPanel.svelte';
+  import PlanDataPanel from '#lib/components/plan/PlanDataPanel.svelte';
   import PlanPanelsMenu from '#lib/components/plan/PlanPanelsMenu.svelte';
   import PlanMap from '#lib/components/PlanMap.svelte';
   import SideDrawer from '#lib/components/SideDrawer.svelte';
@@ -46,13 +47,14 @@
   import { History, historyKey } from '#lib/state/history.svelte';
   import { measure } from '#lib/state/measure.svelte';
   import { PlanState } from '#lib/state/plan.svelte';
-  import { LEGS_PANEL, planLayout } from '#lib/state/planLayout.svelte';
+  import { LEGS_PANEL, PLANDATA_PANEL, planLayout } from '#lib/state/planLayout.svelte';
   import { PLAN_SIDEBAR, planSidebar } from '#lib/state/planSidebar.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { walkPrefs } from '#lib/state/walkPrefs.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
   import type { PluginHostEnv } from '#lib/studio/pluginContext.svelte';
   import { pluginEntry, pluginPanelId } from '#lib/studio/registry.svelte';
+  import { syncClient } from '#lib/sync/client.svelte';
   import { flash, scrollToPanel } from '#lib/ui/attention';
   import { formatDuration } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
@@ -123,6 +125,7 @@
 
   // The map reads its initial view once on mount, so the URL must be parsed before it renders.
   onMount(async () => {
+    void syncClient.init();
     const q = new URL(location.href).searchParams;
     await savedPlans.load();
     const saved = savedPlans.list.find((p) => p.id === q.get('plan'));
@@ -233,7 +236,8 @@
 
   const panels = $derived([
     ...planRegistry.list.map((p) => ({ id: p.id, title: p.title, removable: !!pluginEntry(p.id), body })),
-    ...(plan.legs.length ? [{ id: LEGS_PANEL, title: () => m.plan_legs(), body }] : [])
+    ...(plan.legs.length ? [{ id: LEGS_PANEL, title: () => m.plan_legs(), body }] : []),
+    ...(syncClient.plannerApi() ? [{ id: PLANDATA_PANEL, title: () => m.plandata_title(), body }] : [])
   ]);
 
   let run = 0;
@@ -453,6 +457,9 @@
 {#snippet body(id: string)}
   {#if id === LEGS_PANEL}
     <LegsPanel {plan} {climbs} times={walkTimes} failed={walkFailed} />
+  {:else if id === PLANDATA_PANEL}
+    {@const api = syncClient.plannerApi()}
+    {#if api}<PlanDataPanel {plan} {commit} layers={mapLayers} {api} />{/if}
   {:else}
     {@const panel = planRegistry.byId.get(id)}
     {#if panel}<PanelHost {panel} {host} />{/if}

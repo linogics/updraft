@@ -23,6 +23,7 @@ import {
   TrackerSource
 } from '../gen/updraft/v1alpha1/live_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
+import { PlannerDataService, type Zone as ZonePb } from '../gen/updraft/v1alpha1/planner_pb';
 import { type Comment, NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import type { SyncCollection } from '../types';
@@ -313,6 +314,40 @@ export interface LivePilot {
   sos: boolean;
 }
 
+/** One hour of a forecast zone. Speeds in m/s, heights in meters, wind direction is where the wind blows from. */
+export interface ZoneHour {
+  t: number;
+  thermal: number;
+  ceiling: number;
+  wind: number;
+  windDir: number;
+  cloudLow: number;
+  cloudMid: number;
+  cloudHigh: number;
+  rain: number;
+  storm: number;
+}
+
+/** A 0.25 degree cell with its hours in time order. */
+export interface XcZone {
+  id: string;
+  lat: number;
+  lon: number;
+  elevation: number;
+  hours: ZoneHour[];
+}
+
+/** A stretch of a valley. `points` run down valley, `sunShare` has one value per month. */
+export interface ValleySegment {
+  id: string;
+  points: { lat: number; lon: number }[];
+  depth: number;
+  width: number;
+  sunShare: number[];
+  aspect: number;
+  rise: number;
+}
+
 const MAX_TRIES = 4;
 const MAX_WAIT_MS = 30_000;
 
@@ -523,6 +558,25 @@ const toTracker = (t: TrackerPb | undefined): Tracker => {
   };
 };
 
+const toZone = (z: ZonePb): XcZone => ({
+  id: z.id,
+  lat: z.lat,
+  lon: z.lon,
+  elevation: z.elevationM,
+  hours: z.hours.map((h) => ({
+    t: Number(h.timeMs),
+    thermal: h.thermalMs,
+    ceiling: h.ceilingAglM,
+    wind: h.windMs,
+    windDir: h.windDir,
+    cloudLow: h.cloudLow,
+    cloudMid: h.cloudMid,
+    cloudHigh: h.cloudHigh,
+    rain: h.rainMm,
+    storm: h.stormRisk
+  }))
+});
+
 const toLiveFix = (p: LivePointPb): LiveFix => ({
   t: Number(p.timeMs),
   lat: p.lat,
@@ -564,6 +618,7 @@ export class SyncApi {
   private readonly league;
   private readonly discover;
   private readonly live;
+  private readonly planner;
   private readonly glider;
   private readonly social;
   private readonly account;
@@ -589,6 +644,7 @@ export class SyncApi {
     this.league = createClient(LeagueService, transport);
     this.discover = createClient(DiscoverService, transport);
     this.live = createClient(LiveService, transport);
+    this.planner = createClient(PlannerDataService, transport);
     this.glider = createClient(GliderService, transport);
     this.social = createClient(SocialService, transport);
     this.account = createClient(AccountService, transport);
@@ -1143,6 +1199,29 @@ export class SyncApi {
   getTrail(trackerId: string, sinceMs: number): Promise<LiveFix[]> {
     return this.run(async () =>
       (await this.live.getTrail({ trackerId, sinceMs: BigInt(Math.max(0, Math.floor(sinceMs))) })).points.map(toLiveFix)
+    );
+  }
+
+  /** FEATURE_PLANNER_DATA. Zones with their centers in the box, at most 400, else INVALID_ARGUMENT. No session needed. */
+  getXcZones(area: BBox): Promise<{ zones: XcZone[]; modelRun: number }> {
+    return this.run(async () => {
+      const res = await this.planner.getXcZones({ area: toBBox(area) });
+      return { zones: res.zones.map(toZone), modelRun: Number(res.modelRunMs) };
+    });
+  }
+
+  /** FEATURE_PLANNER_DATA. Valley segments with their midpoints in the box, at most 2000. No session needed. */
+  getValleyWinds(area: BBox): Promise<ValleySegment[]> {
+    return this.run(async () =>
+      (await this.planner.getValleyWinds({ area: toBBox(area) })).segments.map((s) => ({
+        id: s.id,
+        points: s.lat.map((lat, i) => ({ lat, lon: s.lon[i] })),
+        depth: s.depthM,
+        width: s.widthM,
+        sunShare: s.sunShare,
+        aspect: s.slopeAspect,
+        rise: s.riseM
+      }))
     );
   }
 

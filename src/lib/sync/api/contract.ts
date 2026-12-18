@@ -16,6 +16,7 @@ import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import { LiveService, TrackerSource } from '../gen/updraft/v1alpha1/live_pb';
 import { Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
+import { PlannerDataService } from '../gen/updraft/v1alpha1/planner_pb';
 import { NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import {
   Collection,
@@ -135,6 +136,7 @@ export function contractSuite(env: ContractEnv) {
       club: createClient(ClubService, transport),
       discover: createClient(DiscoverService, transport),
       live: createClient(LiveService, transport),
+      planner: createClient(PlannerDataService, transport),
       feed: createClient(FeedService, transport),
       league: createClient(LeagueService, transport),
       glider: createClient(GliderService, transport),
@@ -1541,6 +1543,37 @@ export function contractSuite(env: ContractEnv) {
       } finally {
         await as().live.removeTracker({ id });
         await as().live.removeTracker({ id });
+      }
+    });
+  });
+
+  describe('planner data', () => {
+    const needPlanner = (ctx: TestContext) => {
+      if (!features.includes(Feature.PLANNER_DATA)) ctx.skip();
+    };
+
+    it('refuses an area with too many zones', async (ctx) => {
+      needPlanner(ctx);
+
+      await fails(
+        as(null).planner.getXcZones({ area: { south: 0, west: 0, north: 40, east: 40 } }),
+        Code.InvalidArgument
+      );
+    });
+
+    it('answers without a session and keeps the limits', async (ctx) => {
+      needPlanner(ctx);
+
+      const area = { south: 46, west: 7, north: 47, east: 8 };
+      const zones = await as(null).planner.getXcZones({ area });
+      expect(zones.zones.length).toBeLessThanOrEqual(400);
+      for (const z of zones.zones) expect(z.hours.length).toBeLessThanOrEqual(168);
+
+      const winds = await as(null).planner.getValleyWinds({ area });
+      expect(winds.segments.length).toBeLessThanOrEqual(2000);
+      for (const s of winds.segments) {
+        expect(s.lat.length).toBeGreaterThanOrEqual(2);
+        expect(s.lat.length).toBe(s.lon.length);
       }
     });
   });

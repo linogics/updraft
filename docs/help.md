@@ -279,6 +279,20 @@ You cannot make a flight public that you logged by hand.
 4. Click **Copy link**. Anyone with the link sees the scene in the studio without an account. They cannot change it, and a later change in your studio does not change it.
 5. To take the scene back, click **Unpublish**. The panel lists the scenes you published in this browser.
 
+## XC zones and valley winds
+
+The **XC zones and valley winds** panel in the planner shows prepared forecast data. It needs a server that offers it. You do not need to sign in. Other servers do not show the panel.
+
+1. Open the planner and find the panel in the side bar.
+2. Switch on **XC zones**. The map shows 25 km cells coloured by the possible distance. Pick a day. The data loads for the map view and again when you move the map far.
+3. Pick your level. A glider with a polar changes the result.
+4. Click a zone in the list, or click **Pick a zone on the map** and then a zone. The panel shows the open distance, the triangle (0.7 times the open distance), the flyable window, climbs, ceiling and the hourly bars with the three cloud layers.
+5. Click **Launch here** to set the route start. The app uses the highest takeoff from your logbook in the zone, else the zone center.
+
+A high distance does not mean a safe day. The numbers do not know your site, the airspace or the local weather. Check them before you fly.
+
+Switch on **Valley winds** to see arrows along the valleys. Move the hour slider and hover a line to read the speed. The arrows point up valley in the afternoon and down valley at night. A strong ridge wind makes them fade. When the app has no ridge wind for the hour, the arrows are dashed and pale, and the panel says that the ridge wind is unknown. The hour is the clock of the place at the map center. The model is a simple approximation and has not been validated against high resolution models yet.
+
 ## Live tracking
 
 Live tracking shows where pilots are now. It needs a server that offers it and a signed in account, otherwise the page and the link in the navigation do not show.

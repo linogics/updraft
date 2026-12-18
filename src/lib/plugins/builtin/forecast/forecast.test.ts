@@ -57,6 +57,15 @@ describe('parseForecast', () => {
   });
 });
 
+describe('parseForecast offset from UTC', () => {
+  it('reads the offset and leaves it out when missing', () => {
+    const hourly = { time: ['2026-07-01T00:00'] };
+    expect(parseForecast({ hourly, utc_offset_seconds: 7200 }).utcOffset).toBe(7200);
+    expect(parseForecast({ hourly }).utcOffset).toBeUndefined();
+    expect(parseForecast({ hourly, utc_offset_seconds: 'x' }).utcOffset).toBeUndefined();
+  });
+});
+
 describe('loadForecast', () => {
   const body = { elevation: 0, hourly: { time: ['2026-12-14T00:00'] } };
   const fetcher = vi.fn(async () => new Response(JSON.stringify(body)));
