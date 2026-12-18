@@ -90,7 +90,10 @@ describe('SyncApi discover', () => {
       landing: { lat: 46.5, lon: 8.5 },
       distanceKm: 61.5,
       gliderClass: 'EN-B',
-      hasTrack: true
+      hasTrack: true,
+      pilotId: '',
+      pilotName: '',
+      site: ''
     });
     expect(page.flights[1].summary).toBeNull();
     expect(seen.search).toMatchObject({ crossed: { north: 3 }, months: [6, 7], minKm: 50, pageSize: 50 });
