@@ -72,6 +72,25 @@ export declare type PublicFlight = Message<"updraft.v1alpha1.PublicFlight"> & {
    * @generated from field: bool has_track = 10;
    */
   hasTrack: boolean;
+
+  /**
+   * FEATURE_COMMUNITY. The public pilot, empty when the pilot has no public profile.
+   *
+   * @generated from field: string pilot_id = 11;
+   */
+  pilotId: string;
+
+  /**
+   * @generated from field: string pilot_name = 12;
+   */
+  pilotName: string;
+
+  /**
+   * The `site` of the flight summary, empty when absent.
+   *
+   * @generated from field: string site = 13;
+   */
+  site: string;
 };
 
 /**

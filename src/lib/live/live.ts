@@ -16,6 +16,34 @@ export const TRAIL_WINDOW_MS = 24 * 3_600_000;
 export const isStale = (p: Pick<LivePilot, 'stale' | 'last'>, now: number): boolean =>
   p.stale || !p.last || now - p.last.t > STALE_MS;
 
+/** How a pilot is drawn in the 3D studio: label text, opacity and the SOS flag. */
+export function markerStyle(p: LivePilot, now: number): { text: string; alpha: number; sos: boolean } {
+  return { text: p.sos ? `SOS ${p.label}` : p.label, alpha: isStale(p, now) ? 0.35 : 1, sos: p.sos };
+}
+
+/**
+ * Calls `tick` now and then every `ms` while the tab is visible. A hidden tab stops and ticks again when it returns.
+ * Returns the stop function.
+ */
+export function pollWhileVisible(tick: () => void, ms: number): () => void {
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const stop = () => clearInterval(timer);
+  const onVisibility = () => {
+    stop();
+    if (document.visibilityState !== 'visible') return;
+
+    tick();
+    timer = setInterval(tick, ms);
+  };
+
+  onVisibility();
+  document.addEventListener('visibilitychange', onVisibility);
+  return () => {
+    stop();
+    document.removeEventListener('visibilitychange', onVisibility);
+  };
+}
+
 /** Minutes since the fix as a short text, "now" below a minute. */
 export function ageMinutes(t: number, now: number): number {
   return Math.max(0, Math.floor((now - t) / 60_000));

@@ -61,6 +61,14 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
   - `GetXcZones` returns the zones of a 0.25 degree grid whose center lies in the box, at most 400 and 168 hours each, else `INVALID_ARGUMENT`. The app asks for a box of 4.8 degrees and loads again when the map center leaves the middle half of it.
   - `GetValleyWinds` returns the valley segments with their midpoint in the box, at most 2000, else `INVALID_ARGUMENT`. The app asks for a box of 1.6 degrees. A segment has at least 2 points and 12 `sun_share` values. The line runs down valley, so `rise_m` is 0 or below and up valley is toward the start of the line.
   - The app computes distances and breezes itself, see [features](../features.md#planner-data). The kit does not implement `PlannerDataService`. The contract suite checks the group only when the server announces the feature.
+- Community (`FEATURE_COMMUNITY`, `CommunityService`) works like this:
+  - It needs `FEATURE_DISCOVER`. Reactions to a public flight in `SocialService` need `FEATURE_SOCIAL` as well. They use `flight_id` in place of `club_id` and `key`.
+  - A pilot is known on public flights only after the pilot turned on a profile. `PublicFlight` then has `pilot_id`, `pilot_name` and `site`. Without a profile the flight stays anonymous, it is in search and stats and in no feed and no highlight.
+  - `GetProfile`, `UpdateProfile`, the follow calls, `GetFeed` and the block calls need a session. `GetPilot` and `ListHighlights` need none. The app calls them without a token when it is not signed in.
+  - The name is trimmed and has 1 to 40 characters, else `INVALID_ARGUMENT`. A pilot follows at most 200 targets, more answers `RESOURCE_EXHAUSTED`. Follow and unfollow are idempotent.
+  - `GetFeed` lists the public flights of followed pilots, of members of followed clubs and of followed sites, newest takeoff first. A site matches without case. `ListHighlights` takes an optional takeoff box of at most 2 degrees each way. A bad page token answers `INVALID_ARGUMENT`.
+  - The app shows only the highlight kinds it knows and drops the others. It drops a follow without a target.
+  - The kit does not implement `CommunityService`. The contract suite checks the group only when the server announces the feature, and the app tests use a fake in front of the kit.
 
 ## Generate stubs
 

@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vit
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
+import { CommunityService, HighlightKind } from '../gen/updraft/v1alpha1/community_pb';
 import { DiscoverService, Visibility } from '../gen/updraft/v1alpha1/discover_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
@@ -136,6 +137,7 @@ export function contractSuite(env: ContractEnv) {
       club: createClient(ClubService, transport),
       discover: createClient(DiscoverService, transport),
       live: createClient(LiveService, transport),
+      community: createClient(CommunityService, transport),
       planner: createClient(PlannerDataService, transport),
       feed: createClient(FeedService, transport),
       league: createClient(LeagueService, transport),
@@ -1576,5 +1578,157 @@ export function contractSuite(env: ContractEnv) {
         expect(s.lat.length).toBe(s.lon.length);
       }
     });
+  });
+
+  describe('community', () => {
+    const needCommunity = (ctx: TestContext) => {
+      if (!features.includes(Feature.COMMUNITY)) ctx.skip();
+    };
+
+    const bbox = { south: 42, west: 6, north: 43, east: 7 };
+    const site = `${prefix}-site`;
+
+    /** Turns the profile on and publishes a flight with a track. Returns the public flight id once it is listed. */
+    async function publish(token = env.token) {
+      await as(token).community.updateProfile({ enabled: true, name: `${prefix} pilot` });
+      const fixes = Array.from({ length: 10 }, (_, i) => ({
+        time: 1_784_000_000_000 + i * 1000,
+        lat: 42.5,
+        lon: 6.5 + i / 1000,
+        alt: 1000
+      }));
+      const id = newId();
+      await put(
+        id,
+        { date: '2026-07-15', pilot: 'Contract', sourceName: 'c.igc', hasTrack: true, visibility: 'public', site },
+        {},
+        undefined,
+        token
+      );
+      await as(token).sync.putFixes({ flightId: id, fixes });
+      return eventually(async () => {
+        const r = await as(null).discover.searchFlights({ takeoff: bbox, pageSize: 100 });
+        const hit = r.flights.find((f) => f.site === site && f.pilotName === `${prefix} pilot`);
+        expect(hit).toBeDefined();
+        return hit?.id ?? '';
+      });
+    }
+
+    it('turns the profile on and off', async (ctx) => {
+      needCommunity(ctx);
+
+      await fails(as(null).community.getProfile({}), Code.Unauthenticated);
+      await fails(as().community.updateProfile({ enabled: true, name: '  ' }), Code.InvalidArgument);
+      await fails(as().community.updateProfile({ enabled: true, name: 'x'.repeat(41) }), Code.InvalidArgument);
+
+      const on = await as().community.updateProfile({ enabled: true, name: `  ${prefix}  ` });
+      expect(on).toMatchObject({ enabled: true, name: prefix });
+      expect(on.pilotId).not.toBe('');
+      expect((await as(null).community.getPilot({ pilotId: on.pilotId })).pilot?.name).toBe(prefix);
+
+      const off = await as().community.updateProfile({ enabled: false, name: prefix });
+      expect(off.enabled).toBe(false);
+      expect(off.pilotId).toBe(on.pilotId);
+      await fails(as(null).community.getPilot({ pilotId: on.pilotId }), Code.NotFound);
+    });
+
+    it('follows and unfollows a site and refuses unknown targets', async (ctx) => {
+      needCommunity(ctx);
+
+      const target = { target: { case: 'site' as const, value: `${prefix}-follow` } };
+      await as().community.follow({ target });
+      await as().community.follow({ target });
+      const listed = await as().community.listFollows({});
+      expect(listed.follows.filter((f) => f.name.toLowerCase() === `${prefix}-follow`)).toHaveLength(1);
+
+      await as().community.unfollow({ target });
+      await as().community.unfollow({ target });
+      expect((await as().community.listFollows({})).follows.some((f) => f.name === `${prefix}-follow`)).toBe(false);
+
+      await fails(
+        as().community.follow({ target: { target: { case: 'pilotId', value: `${prefix}-nobody` } } }),
+        Code.NotFound
+      );
+      await fails(as(null).community.listFollows({}), Code.Unauthenticated);
+    });
+
+    it('reads a feed of followed sites and refuses a bad page token', async (ctx) => {
+      needCommunity(ctx);
+
+      await fails(as().community.getFeed({ pageToken: 'not-a-token' }), Code.InvalidArgument);
+      await fails(as(null).community.getFeed({}), Code.Unauthenticated);
+
+      const target = { target: { case: 'site' as const, value: site.toUpperCase() } };
+      await as().community.follow({ target });
+      try {
+        const id = await publish();
+        const feed = await eventually(async () => {
+          const r = await as().community.getFeed({ pageSize: 50 });
+          expect(r.items.some((i) => i.flight?.id === id)).toBe(true);
+          return r;
+        });
+        const mine = feed.items.find((i) => i.flight?.id === id);
+        expect(mine?.pilot?.name).toBe(`${prefix} pilot`);
+        expect(mine?.kudosGiven).toBe(false);
+      } finally {
+        await as().community.unfollow({ target });
+      }
+    }, 120_000);
+
+    it('lists highlights without a session and checks the box and kinds', async (ctx) => {
+      needCommunity(ctx);
+
+      await fails(
+        as(null).community.listHighlights({ takeoff: { south: 0, west: 0, north: 3, east: 1 } }),
+        Code.InvalidArgument
+      );
+      await fails(as(null).community.listHighlights({ pageToken: 'not-a-token' }), Code.InvalidArgument);
+
+      const all = await as(null).community.listHighlights({ pageSize: 5 });
+      expect(all.items.length).toBeLessThanOrEqual(5);
+      for (const i of all.items) expect(i.highlights.length).toBeGreaterThan(0);
+
+      const only = await as(null).community.listHighlights({ kinds: [HighlightKind.FIRST_100_KM], pageSize: 5 });
+      for (const i of only.items) expect(i.highlights).toContain(HighlightKind.FIRST_100_KM);
+    });
+
+    it('blocks a pilot and lists the block', async (ctx) => {
+      needCommunity(ctx);
+      if (!env.token2) ctx.skip();
+
+      const other = await as(env.token2).community.updateProfile({ enabled: true, name: `${prefix} other` });
+      await as().community.blockPilot({ pilotId: other.pilotId });
+      await as().community.blockPilot({ pilotId: other.pilotId });
+      try {
+        expect((await as().community.listBlocks({})).pilots.some((p) => p.id === other.pilotId)).toBe(true);
+      } finally {
+        await as().community.unblockPilot({ pilotId: other.pilotId });
+        await as().community.unblockPilot({ pilotId: other.pilotId });
+      }
+
+      expect((await as().community.listBlocks({})).pilots.some((p) => p.id === other.pilotId)).toBe(false);
+      await fails(as().community.blockPilot({ pilotId: `${prefix}-nobody` }), Code.NotFound);
+    });
+
+    it('gives kudos and comments on a public flight', async (ctx) => {
+      needCommunity(ctx);
+      if (!features.includes(Feature.SOCIAL) || !env.token2) ctx.skip();
+
+      const flightId = await publish();
+      const guest = as(env.token2).social;
+      await guest.addKudos({ flightId });
+      await guest.addKudos({ flightId });
+      const added = await guest.addComment({ flightId, text: `${prefix} hello` });
+      const id = added.comment?.id ?? '';
+      expect(id).not.toBe('');
+
+      const listed = await guest.listComments({ flightId });
+      expect(listed.comments.some((c) => c.id === id)).toBe(true);
+
+      // Only the author and the flight owner delete.
+      await guest.deleteComment({ commentId: id });
+      await guest.removeKudos({ flightId });
+      await fails(guest.addKudos({ flightId: `${prefix}-nothing` }), Code.NotFound);
+    }, 120_000);
   });
 }

@@ -182,6 +182,17 @@ For servers that offer live tracking. The app shows nothing of it on other serve
 - **Save trail as flight** turns the trail of one of your trackers into a logbook flight. The source of the flight reads "Live tracker" and the name of the tracker.
 - Follow up: a live layer in the studio is not part of this.
 
+## Community
+
+For servers that announce `FEATURE_COMMUNITY`, which needs `FEATURE_DISCOVER`. The link in the navigation shows only there.
+
+- Public profile: turn it on in the **Profile** tab and pick a public name of 1 to 40 characters. Without a profile your public flights stay anonymous. They show in search and stats, but they are in no feed and no highlight. Turning the profile off takes you from every feed and highlight again.
+- Feed tab: the public flights of the pilots, clubs and sites you follow, newest takeoff first. Each item shows the pilot, date, site, distance, glider class and highlight chips, with a kudos button, the comment count and a link to the track. Comments open below the item. You delete your own comments, and the owner of a flight deletes any comment on it. The list loads more on request.
+- Highlights tab: public flights with at least one highlight, newest first. It needs no sign in. Filter chips pick the kinds: longest of the day, personal best, first at this site and first 100 km.
+- Following tab: unfollow a pilot, a club or a site, and follow a site by its name. A **+** button next to a pilot name in the feed follows that pilot.
+- Report a flight, or block its pilot. A blocked pilot disappears from your feed, highlights and comments, cannot react to your flights and is not told. The Following tab lists the blocked pilots and unblocks them.
+- Kudos and comments on a public flight need a signed in account and `FEATURE_SOCIAL`.
+
 ## Planner data
 
 For servers that announce `FEATURE_PLANNER_DATA`. The data is public, so the panel needs no sign in. The planner shows nothing of it on other servers.

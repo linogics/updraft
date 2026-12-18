@@ -175,6 +175,16 @@ export class SyncClient {
     return this.capabilities?.features.includes(Feature.DISCOVER) === true;
   }
 
+  /** True when the server offers pilot profiles, follows, a feed and highlights. Highlights need no session. */
+  get hasCommunity(): boolean {
+    return this.hasDiscover && this.capabilities?.features.includes(Feature.COMMUNITY) === true;
+  }
+
+  /** The client for the community calls, null while no server answered or when it has no such feature. */
+  communityApi(): SyncApi | null {
+    return this.hasCommunity ? this.api : null;
+  }
+
   /** True when the server offers prepared XC zones and valley winds. Reading needs no session. */
   get hasPlannerData(): boolean {
     return this.capabilities?.features.includes(Feature.PLANNER_DATA) === true;

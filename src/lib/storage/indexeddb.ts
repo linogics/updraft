@@ -122,16 +122,23 @@ const xcKey = (flightId: string, league: string) => `${flightId}|${leagueCacheId
 
 const pathKey = (flightIds: string[]) => [...flightIds].sort().join('|');
 
-async function removeFlightRecords(tx: Tx, id: string) {
+/** Drops the figures computed from the track of a flight, so they are computed again. */
+async function removeDerived(tx: Tx, id: string) {
   const scores = tx.objectStore('xcScores');
   const stats = tx.objectStore('badgeStats');
+  await Promise.all([
+    tx.objectStore('coachStats').delete(id),
+    ...(await scores.index('flightId').getAllKeys(id)).map((k) => scores.delete(k)),
+    ...(await stats.index('flightId').getAllKeys(id)).map((k) => stats.delete(k))
+  ]);
+}
+
+async function removeFlightRecords(tx: Tx, id: string) {
   await Promise.all([
     tx.objectStore('summaries').delete(id),
     tx.objectStore('tracks').delete(id),
     tx.objectStore('originals').delete(id),
-    tx.objectStore('coachStats').delete(id),
-    ...(await scores.index('flightId').getAllKeys(id)).map((k) => scores.delete(k)),
-    ...(await stats.index('flightId').getAllKeys(id)).map((k) => stats.delete(k))
+    removeDerived(tx, id)
   ]);
 }
 
@@ -391,7 +398,9 @@ export class IndexedDbFlightRepository {
         Promise.all([
           tx.objectStore('summaries').put(summary),
           tx.objectStore('tracks').put({ id: flight.id, fixes: flight.fixes }),
-          original ? tx.objectStore('originals').put(original) : tx.objectStore('originals').delete(flight.id)
+          original ? tx.objectStore('originals').put(original) : tx.objectStore('originals').delete(flight.id),
+          // A longer track, such as a live flight saved again, makes the stored figures stale.
+          prev && prev.fixCount !== summary.fixCount ? removeDerived(tx, flight.id) : undefined
         ]).then(() => {})
     );
   }

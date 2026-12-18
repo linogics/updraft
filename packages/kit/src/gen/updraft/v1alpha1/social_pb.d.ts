@@ -25,6 +25,13 @@ export declare type AddKudosRequest = Message<"updraft.v1alpha1.AddKudosRequest"
    * @generated from field: string key = 2;
    */
   key: string;
+
+  /**
+   * FEATURE_COMMUNITY. A public flight in place of `club_id` and `key`, which stay empty then.
+   *
+   * @generated from field: string flight_id = 10;
+   */
+  flightId: string;
 };
 
 /**
@@ -58,6 +65,13 @@ export declare type RemoveKudosRequest = Message<"updraft.v1alpha1.RemoveKudosRe
    * @generated from field: string key = 2;
    */
   key: string;
+
+  /**
+   * FEATURE_COMMUNITY. A public flight in place of `club_id` and `key`, which stay empty then.
+   *
+   * @generated from field: string flight_id = 10;
+   */
+  flightId: string;
 };
 
 /**
@@ -232,6 +246,13 @@ export declare type ListCommentsRequest = Message<"updraft.v1alpha1.ListComments
    * @generated from field: int32 page_size = 4;
    */
   pageSize: number;
+
+  /**
+   * FEATURE_COMMUNITY. A public flight in place of `club_id` and `key`, which stay empty then.
+   *
+   * @generated from field: string flight_id = 10;
+   */
+  flightId: string;
 };
 
 /**
@@ -296,6 +317,13 @@ export declare type AddCommentRequest = Message<"updraft.v1alpha1.AddCommentRequ
    * @generated from field: repeated string mention_ids = 4;
    */
   mentionIds: string[];
+
+  /**
+   * FEATURE_COMMUNITY. A public flight in place of `club_id` and `key`, which stay empty then.
+   *
+   * @generated from field: string flight_id = 10;
+   */
+  flightId: string;
 };
 
 /**
@@ -458,6 +486,13 @@ export declare type Notification = Message<"updraft.v1alpha1.Notification"> & {
    * @generated from field: bool has_track = 9;
    */
   hasTrack: boolean;
+
+  /**
+   * FEATURE_COMMUNITY. The public flight, for COMMENT and KUDOS on a public flight. `club_id` and `key` are empty then.
+   *
+   * @generated from field: string flight_id = 10;
+   */
+  flightId: string;
 };
 
 /**
@@ -791,6 +826,11 @@ export declare const NotificationChannelSchema: GenEnum<NotificationChannel>;
  * Comment text is plain text. The server trims it. Empty text or text over 2000 characters answers INVALID_ARGUMENT.
  * A kudos or a comment changes the version of the club flight, so it shows up in the club feed and its counts.
  * A kudos on a comment does not change the version of the club flight.
+ *
+ * FEATURE_COMMUNITY. Any signed in pilot reads and reacts to a public flight with `flight_id`. An unknown or private
+ * flight, and a flight of a pilot who blocked the caller, answer NOT_FOUND. Comments of blocked pilots are left out for
+ * the pilot who blocked them. A comment id works for EditComment, DeleteComment and the comment kudos with an empty
+ * `club_id`. Only the author and the flight owner delete a comment on a public flight. Mentions work on club flights only.
  *
  * Notifications never go to the member who caused them:
  * - FLIGHT_SHARED: every other member of the club.

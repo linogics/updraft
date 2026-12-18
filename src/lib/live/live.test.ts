@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { LiveFix, LivePilot } from '../sync/api/http';
 import { UNIT_PRESETS } from '../ui/units';
@@ -7,7 +7,9 @@ import {
   direction,
   isStale,
   localDay,
+  markerStyle,
   navigateLinks,
+  pollWhileVisible,
   rangeFrom,
   sortPilots,
   STALE_MS,
@@ -129,5 +131,45 @@ describe('trailToFlight', () => {
     const t = new Date(2026, 6, 1, 23, 30).getTime();
     expect(ok(trailToFlight([fix(t), fix(t + 60_000)], info))?.date).toBe('2026-07-01');
     expect(localDay(new Date(2026, 0, 2, 0, 5).getTime())).toBe('2026-01-02');
+  });
+});
+
+describe('markerStyle', () => {
+  it('fades a stale pilot and marks SOS', () => {
+    expect(markerStyle(pilot({ label: 'Pia' }), 1_000_000)).toEqual({ text: 'Pia', alpha: 1, sos: false });
+    expect(markerStyle(pilot({ label: 'Pia', stale: true }), 1_000_000).alpha).toBeLessThan(1);
+    expect(markerStyle(pilot({ label: 'Pia', sos: true }), 1_000_000)).toMatchObject({ text: 'SOS Pia', sos: true });
+  });
+});
+
+describe('pollWhileVisible', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('ticks at once, then every interval, and stops while the tab is hidden', () => {
+    vi.useFakeTimers();
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', doc);
+    const tick = vi.fn();
+    const stop = pollWhileVisible(tick, 1000);
+    expect(tick).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(2000);
+    expect(tick).toHaveBeenCalledTimes(3);
+
+    doc.visibilityState = 'hidden';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(5000);
+    expect(tick).toHaveBeenCalledTimes(3);
+
+    doc.visibilityState = 'visible';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(tick).toHaveBeenCalledTimes(4);
+
+    stop();
+    vi.advanceTimersByTime(5000);
+    expect(tick).toHaveBeenCalledTimes(4);
   });
 });

@@ -316,6 +316,13 @@ export enum Feature {
    * @generated from enum value: FEATURE_PLANNER_DATA = 15;
    */
   PLANNER_DATA = 15,
+
+  /**
+   * CommunityService. Needs FEATURE_DISCOVER. Reactions to public flights in SocialService need FEATURE_SOCIAL as well.
+   *
+   * @generated from enum value: FEATURE_COMMUNITY = 16;
+   */
+  COMMUNITY = 16,
 }
 
 /**

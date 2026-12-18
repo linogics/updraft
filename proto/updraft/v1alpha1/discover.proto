@@ -51,6 +51,11 @@ message PublicFlight {
   double distance_km = 8;
   string glider_class = 9;
   bool has_track = 10;
+  // FEATURE_COMMUNITY. The public pilot, empty when the pilot has no public profile.
+  string pilot_id = 11;
+  string pilot_name = 12;
+  // The `site` of the flight summary, empty when absent.
+  string site = 13;
 }
 
 message BBox {
