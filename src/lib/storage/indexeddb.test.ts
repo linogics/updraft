@@ -98,6 +98,22 @@ describe('IndexedDbFlightRepository', () => {
     expect(await repo.getCoachStats('a')).toBeUndefined();
   });
 
+  it('drops the figures of a flight when a longer track is saved, and keeps them for an edit', async () => {
+    const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
+    const base = flight('a');
+    await repo.save(base);
+    await repo.putCoachStats({ id: 'a', v: 1, sig: 's', figures: noFigures() });
+    await repo.putXcScore('a', 'xc', null);
+
+    await repo.save({ ...base, pilot: 'Other' });
+    expect(await repo.getCoachStats('a')).toBeDefined();
+    expect(await repo.getXcScore('a', 'xc')).toBeNull();
+
+    await repo.save({ ...base, fixes: [...base.fixes, { t: 1000, lat: 47.1, lon: 11, alt: 1100 }] });
+    expect(await repo.getCoachStats('a')).toBeUndefined();
+    expect(await repo.getXcScore('a', 'xc')).toBeUndefined();
+  });
+
   it('deletes a flight', async () => {
     const repo = new IndexedDbFlightRepository(`db-${crypto.randomUUID()}`);
     await repo.save(flight('a'));

@@ -204,16 +204,21 @@
     }
 
     let run = 0;
-    return pollWhileVisible(() => {
+    let closed = false;
+    const stop = pollWhileVisible(() => {
       const mine = ++run;
       syncClient
         .liveApi()
         .listLive('')
         .then((list) => {
-          if (mine === run) livePilots = list;
+          if (!closed && mine === run) livePilots = list;
         })
         .catch((err) => console.error(err));
     }, REFRESH_MS);
+    return () => {
+      closed = true;
+      stop();
+    };
   });
 
   $effect(() => {
