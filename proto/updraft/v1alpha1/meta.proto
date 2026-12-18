@@ -68,6 +68,8 @@ enum Feature {
   FEATURE_LIVE = 14;
   // PlannerDataService.
   FEATURE_PLANNER_DATA = 15;
+  // CommunityService. Needs FEATURE_DISCOVER. Reactions to public flights in SocialService need FEATURE_SOCIAL as well.
+  FEATURE_COMMUNITY = 16;
 }
 
 message GetCapabilitiesRequest {}

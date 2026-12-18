@@ -1,0 +1,208 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+import "updraft/v1alpha1/discover.proto";
+
+// FEATURE_COMMUNITY. Needs FEATURE_DISCOVER. Pilot profiles, follows, a feed of public flights and highlights.
+//
+// A pilot is known on public flights only after the pilot turned on a public profile. Without one the flights stay
+// anonymous, they show in search and stats, but nobody can follow the pilot and they are in no feed and no highlight.
+// Reactions to a public flight are in SocialService, with `flight_id` in place of `club_id` and `key`.
+service CommunityService {
+  // The profile of the signed in pilot. A pilot who never set one gets `enabled` false and an empty name.
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Sets the public name and turns the profile on or off. The name is trimmed, 1 to 40 characters, else
+  // INVALID_ARGUMENT. The pilot id stays the same after an off and an on. Turning the profile off takes the pilot
+  // from every feed and highlight, and the flights show without a pilot again.
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Needs no session. NOT_FOUND for an unknown pilot or a profile that is off.
+  rpc GetPilot(GetPilotRequest) returns (GetPilotResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // At most 200 follows per pilot, more answers RESOURCE_EXHAUSTED with a QuotaFailure. A second call changes
+  // nothing. NOT_FOUND for an unknown pilot, a pilot with the profile off or a club the caller cannot see.
+  rpc Follow(FollowRequest) returns (FollowResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc Unfollow(UnfollowRequest) returns (UnfollowResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc ListFollows(ListFollowsRequest) returns (ListFollowsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Public flights of the followed pilots, clubs and sites, newest takeoff first. A flight matches when its pilot is
+  // followed, when its pilot is a member of a followed club, or when its `site` is a followed site. A site matches
+  // without case. Blocked pilots are left out. The page token is opaque, a bad one answers INVALID_ARGUMENT.
+  rpc GetFeed(GetFeedRequest) returns (GetFeedResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Public flights that carry at least one highlight, newest first. Needs no session. A session hides blocked pilots.
+  rpc ListHighlights(ListHighlightsRequest) returns (ListHighlightsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The pilot no longer sees the blocked pilot in feeds, highlights and comments. The blocked pilot cannot react to
+  // the flights of the caller, and gets NOT_FOUND there. The blocked pilot is not told. A second call changes nothing.
+  rpc BlockPilot(BlockPilotRequest) returns (BlockPilotResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc UnblockPilot(UnblockPilotRequest) returns (UnblockPilotResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc ListBlocks(ListBlocksRequest) returns (ListBlocksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// A public pilot.
+message Pilot {
+  // Opaque and stable, not the account id.
+  string id = 1;
+  string name = 2;
+  // Public flights of the pilot.
+  int32 flights = 3;
+  // True when the caller follows the pilot. False without a session.
+  bool followed = 4;
+}
+
+message GetProfileRequest {}
+
+message GetProfileResponse {
+  bool enabled = 1;
+  string name = 2;
+  // Empty until the profile was turned on once.
+  string pilot_id = 3;
+}
+
+message UpdateProfileRequest {
+  bool enabled = 1;
+  string name = 2;
+}
+
+message UpdateProfileResponse {
+  bool enabled = 1;
+  string name = 2;
+  string pilot_id = 3;
+}
+
+message GetPilotRequest {
+  string pilot_id = 1;
+}
+
+message GetPilotResponse {
+  Pilot pilot = 1;
+}
+
+// What a pilot follows.
+message FollowTarget {
+  oneof target {
+    string pilot_id = 1;
+    // A club the caller can see: a member, or one whose id the caller holds.
+    string club_id = 2;
+    // A site name as in the `site` of the flight summary. 1 to 80 characters.
+    string site = 3;
+  }
+}
+
+message FollowRequest {
+  FollowTarget target = 1;
+}
+
+message FollowResponse {}
+
+message UnfollowRequest {
+  FollowTarget target = 1;
+}
+
+message UnfollowResponse {}
+
+// A follow with a name to show.
+message Follow {
+  FollowTarget target = 1;
+  // The pilot name, the club name or the site name.
+  string name = 2;
+}
+
+message ListFollowsRequest {}
+
+message ListFollowsResponse {
+  repeated Follow follows = 1;
+}
+
+enum HighlightKind {
+  HIGHLIGHT_KIND_UNSPECIFIED = 0;
+  // The longest public flight of its UTC day among the flights that take off in the same 1 degree cell. The earlier
+  // flight wins a tie.
+  HIGHLIGHT_KIND_DAY_LONGEST = 1;
+  // The longest public flight of the pilot up to its takeoff time, and longer than 10 km.
+  HIGHLIGHT_KIND_PERSONAL_BEST = 2;
+  // The first public flight of the pilot that takes off in a 0.02 degree cell (about 2 km), and not the first
+  // public flight of the pilot.
+  HIGHLIGHT_KIND_FIRST_AT_SITE = 3;
+  // The first public flight of the pilot of at least 100 km.
+  HIGHLIGHT_KIND_FIRST_100_KM = 4;
+}
+
+// A public flight with its pilot, its reactions and its highlights.
+message FeedItem {
+  PublicFlight flight = 1;
+  // Absent for a pilot whose profile is off. A feed has pilots only.
+  Pilot pilot = 2;
+  repeated HighlightKind highlights = 3;
+  int32 kudos_count = 4;
+  int32 comment_count = 5;
+  // False without a session.
+  bool kudos_given = 6;
+}
+
+message GetFeedRequest {
+  string page_token = 1;
+  // 1 to 50, 20 when 0.
+  int32 page_size = 2;
+}
+
+message GetFeedResponse {
+  repeated FeedItem items = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message ListHighlightsRequest {
+  // Empty means all kinds.
+  repeated HighlightKind kinds = 1;
+  // Takeoff in this box. The box spans at most 2 degrees each way, else INVALID_ARGUMENT. Absent means anywhere.
+  BBox takeoff = 2;
+  string page_token = 3;
+  // 1 to 50, 20 when 0.
+  int32 page_size = 4;
+}
+
+message ListHighlightsResponse {
+  repeated FeedItem items = 1;
+  string next_page_token = 2;
+}
+
+message BlockPilotRequest {
+  string pilot_id = 1;
+}
+
+message BlockPilotResponse {}
+
+message UnblockPilotRequest {
+  string pilot_id = 1;
+}
+
+message UnblockPilotResponse {}
+
+message ListBlocksRequest {}
+
+message ListBlocksResponse {
+  repeated Pilot pilots = 1;
+}

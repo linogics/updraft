@@ -11,6 +11,11 @@ import "updraft/v1alpha1/auth.proto";
 // A kudos or a comment changes the version of the club flight, so it shows up in the club feed and its counts.
 // A kudos on a comment does not change the version of the club flight.
 //
+// FEATURE_COMMUNITY. Any signed in pilot reads and reacts to a public flight with `flight_id`. An unknown or private
+// flight, and a flight of a pilot who blocked the caller, answer NOT_FOUND. Comments of blocked pilots are left out for
+// the pilot who blocked them. A comment id works for EditComment, DeleteComment and the comment kudos with an empty
+// `club_id`. Only the author and the flight owner delete a comment on a public flight. Mentions work on club flights only.
+//
 // Notifications never go to the member who caused them:
 // - FLIGHT_SHARED: every other member of the club.
 // - COMMENT: the flight owner and every member who commented on that flight before.
@@ -76,6 +81,8 @@ service SocialService {
 message AddKudosRequest {
   string club_id = 1;
   string key = 2;
+  // FEATURE_COMMUNITY. A public flight in place of `club_id` and `key`, which stay empty then.
+  string flight_id = 10;
 }
 
 message AddKudosResponse {}
@@ -83,6 +90,8 @@ message AddKudosResponse {}
 message RemoveKudosRequest {
   string club_id = 1;
   string key = 2;
+  // FEATURE_COMMUNITY. A public flight in place of `club_id` and `key`, which stay empty then.
+  string flight_id = 10;
 }
 
 message RemoveKudosResponse {}
@@ -124,6 +133,8 @@ message ListCommentsRequest {
   string page_token = 3;
   // 0 means the server maximum, Limits.max_page.
   int32 page_size = 4;
+  // FEATURE_COMMUNITY. A public flight in place of `club_id` and `key`, which stay empty then.
+  string flight_id = 10;
 }
 
 message ListCommentsResponse {
@@ -141,6 +152,8 @@ message AddCommentRequest {
   string text = 3;
   // Members to notify. Ids that are not members of the club are dropped.
   repeated string mention_ids = 4;
+  // FEATURE_COMMUNITY. A public flight in place of `club_id` and `key`, which stay empty then.
+  string flight_id = 10;
 }
 
 message AddCommentResponse {
@@ -200,6 +213,8 @@ message Notification {
   string comment_id = 8;
   // The flight of `key` has a track, so the app can open it in the studio. False without a key.
   bool has_track = 9;
+  // FEATURE_COMMUNITY. The public flight, for COMMENT and KUDOS on a public flight. `club_id` and `key` are empty then.
+  string flight_id = 10;
 }
 
 message ListNotificationsRequest {
