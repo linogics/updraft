@@ -326,6 +326,36 @@ The page refreshes every 30 seconds while the tab is visible. A pilot without a 
 
 The altitude is the one the tracker reported. A fix without an altitude takes the last known altitude. If the tracker sent no altitude at all, the app does not save the flight.
 
+## Community
+
+The community shows what other pilots fly. It needs a server that offers it, otherwise the link in the navigation does not show. Highlights need no account. The other tabs need you to sign in.
+
+### Get a public profile
+
+1. Open **Community** in the navigation and click **Profile**.
+2. Tick **Public profile** and type the name that others see, 1 to 40 characters.
+3. Click **Save profile**.
+
+Only flights you made public show your name. Without a public profile, your public flights stay anonymous and are in no feed. To leave, untick **Public profile** and save.
+
+### Follow pilots, clubs and sites
+
+1. In **Feed**, click **+** next to a pilot name to follow the pilot.
+2. In **Following**, type a site name and click **Follow site**. The name must match the site of the flights, without regard to case.
+3. Click **Unfollow** in **Following** to stop.
+
+You can follow at most 200 pilots, clubs and sites.
+
+### Read the feed and the highlights
+
+**Feed** lists the public flights of what you follow, newest first. Click **Load more** for older flights. A flight has highlight chips when it is special: the longest of its day in the area, a personal best of the pilot, the first flight of the pilot from a site, or the first flight of 100 km or more. **Highlights** lists such flights from all pilots, and the chips filter by kind.
+
+Click the star to give kudos. Click **Comments** to read and add comments. You delete your own comments. The owner of a flight deletes every comment on it.
+
+### Report and block
+
+Click **Report** on a flight and give a reason. Click **Block** to hide a pilot. You no longer see the flights and comments of a blocked pilot, and the pilot cannot react to your flights. The pilot is not told. To undo it, open **Following** and click **Unblock**.
+
 ## Convert
 
 Open "Convert" in the navigation. Drop files and pick an output format (IGC, GPX, KML or GeoJSON). Then download one file or all files. The app does not sign the IGC files that it writes here. Competitions and XContest do not accept them.
