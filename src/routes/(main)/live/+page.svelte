@@ -87,7 +87,7 @@
       if ('error' in r) {
         error = r.error === 'no_altitude' ? m.livetrack_save_no_altitude() : m.livetrack_save_empty();
       } else {
-        notice = r.existing ? m.livetrack_saved_existing() : m.livetrack_saved();
+        notice = r.updated ? m.livetrack_saved_updated() : r.existing ? m.livetrack_saved_existing() : m.livetrack_saved();
       }
     } catch (e) {
       error = failure(e);

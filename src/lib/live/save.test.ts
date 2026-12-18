@@ -2,11 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LiveFix, LivePilot, SyncApi } from '../sync/api/http';
 
-const saved: { id: string; fixes: { t: number }[] }[] = [];
+const saved: { id: string; notes: string; tags?: string[]; fixes: { t: number }[] }[] = [];
 vi.mock('../storage', () => ({
   flightRepository: {
-    list: async () => saved.map((f) => ({ id: f.id, startTime: f.fixes[0].t })),
-    save: async (f: (typeof saved)[number]) => void saved.push(f)
+    list: async () =>
+      saved.map(({ fixes, ...meta }) => ({ ...meta, startTime: fixes[0].t, fixCount: fixes.length, maxAlt: 1, club: {} })),
+    save: async (f: (typeof saved)[number]) => {
+      const i = saved.findIndex((s) => s.id === f.id);
+      if (i < 0) saved.push(f);
+      else saved[i] = f;
+    }
   }
 }));
 
@@ -42,11 +47,25 @@ describe('saveTrailAsFlight', () => {
     expect(saved).toHaveLength(1);
   });
 
-  it('saving again after one more fix gives one flight', async () => {
-    const first = await saveTrailAsFlight(apiOf([fix(1000), fix(2000)]).api, pilot, texts);
+  it('saving again with more fixes updates the stored flight in place and keeps the edits', async () => {
+    const first = (await saveTrailAsFlight(apiOf([fix(1000), fix(2000)]).api, pilot, texts)) as { id: string };
+    saved[0].notes = 'mine';
+    saved[0].tags = ['x'];
     const again = await saveTrailAsFlight(apiOf([fix(1000), fix(2000), fix(3000)]).api, pilot, texts);
-    expect(again).toEqual({ id: (first as { id: string }).id, existing: true });
+    expect(again).toEqual({ id: first.id, existing: true, updated: true });
     expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ id: first.id, notes: 'mine', tags: ['x'] });
+    expect(saved[0].fixes).toHaveLength(3);
+    expect(saved[0]).not.toHaveProperty('club');
+  });
+
+  it('changes nothing when the trail is not longer than the stored flight', async () => {
+    await saveTrailAsFlight(apiOf([fix(1000), fix(2000)]).api, pilot, texts);
+    const before = saved[0];
+    const again = await saveTrailAsFlight(apiOf([fix(1000), fix(2000)]).api, pilot, texts);
+    expect(again).toMatchObject({ existing: true });
+    expect(again).not.toHaveProperty('updated', true);
+    expect(saved[0]).toBe(before);
   });
 
   it('stores nothing for a trail the converter refuses', async () => {

@@ -452,6 +452,7 @@
   "livetrack_save_trail": "Enregistrer la trace comme vol",
   "livetrack_saved": "La trace est enregistrée comme vol.",
   "livetrack_saved_existing": "Ce vol est déjà dans le carnet.",
+  "livetrack_saved_updated": "Le vol enregistré est mis à jour avec les nouveaux points.",
   "livetrack_shared_with": "Partagé avec {clubs}",
   "livetrack_sos": "SOS",
   "livetrack_source_inreach": "Garmin inReach",

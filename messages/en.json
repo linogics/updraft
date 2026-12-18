@@ -452,6 +452,7 @@
   "livetrack_save_trail": "Save trail as flight",
   "livetrack_saved": "The trail is saved as a flight.",
   "livetrack_saved_existing": "This flight is already in the logbook.",
+  "livetrack_saved_updated": "The saved flight is updated with the new fixes.",
   "livetrack_shared_with": "Shared with {clubs}",
   "livetrack_sos": "SOS",
   "livetrack_source_inreach": "Garmin inReach",
