@@ -215,6 +215,7 @@
         })
         .catch((err) => console.error(err));
     }, REFRESH_MS);
+
     return () => {
       closed = true;
       stop();
