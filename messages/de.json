@@ -453,6 +453,8 @@
   "livetrack_saved": "Die Spur ist als Flug gespeichert.",
   "livetrack_saved_existing": "Dieser Flug ist schon im Flugbuch.",
   "livetrack_saved_updated": "Der gespeicherte Flug ist mit den neuen Punkten aktualisiert.",
+  "livetrack_layer_show": "Live-Piloten anzeigen",
+  "livetrack_layer_unavailable": "Der Server hat kein Live-Tracking, oder du bist nicht angemeldet.",
   "livetrack_shared_with": "Geteilt mit {clubs}",
   "livetrack_sos": "SOS",
   "livetrack_source_inreach": "Garmin inReach",

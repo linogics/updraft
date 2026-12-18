@@ -453,6 +453,8 @@
   "livetrack_saved": "La trace est enregistrée comme vol.",
   "livetrack_saved_existing": "Ce vol est déjà dans le carnet.",
   "livetrack_saved_updated": "Le vol enregistré est mis à jour avec les nouveaux points.",
+  "livetrack_layer_show": "Afficher les pilotes en direct",
+  "livetrack_layer_unavailable": "Le serveur n'a pas de suivi en direct, ou vous n'êtes pas connecté.",
   "livetrack_shared_with": "Partagé avec {clubs}",
   "livetrack_sos": "SOS",
   "livetrack_source_inreach": "Garmin inReach",

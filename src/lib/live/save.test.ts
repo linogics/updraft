@@ -6,7 +6,13 @@ const saved: { id: string; notes: string; tags?: string[]; fixes: { t: number }[
 vi.mock('../storage', () => ({
   flightRepository: {
     list: async () =>
-      saved.map(({ fixes, ...meta }) => ({ ...meta, startTime: fixes[0].t, fixCount: fixes.length, maxAlt: 1, club: {} })),
+      saved.map(({ fixes, ...meta }) => ({
+        ...meta,
+        startTime: fixes[0].t,
+        fixCount: fixes.length,
+        maxAlt: 1,
+        club: {}
+      })),
     save: async (f: (typeof saved)[number]) => {
       const i = saved.findIndex((s) => s.id === f.id);
       if (i < 0) saved.push(f);

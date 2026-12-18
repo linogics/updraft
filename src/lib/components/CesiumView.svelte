@@ -11,6 +11,7 @@
   import { CameraController, viewFromCamera } from '#lib/cesium/cameraModes';
   import { beginCapture, captureFrame } from '#lib/cesium/capture';
   import { FlightLayer } from '#lib/cesium/flightLayer';
+  import { LiveLayer } from '#lib/cesium/liveLayer';
   import { attachMeasure3d } from '#lib/cesium/measureLayer.svelte';
   import { TagLayer } from '#lib/cesium/tagLayer';
   import { TaskLayer } from '#lib/cesium/taskLayer';
@@ -23,6 +24,8 @@
   import type { BasemapId, TerrainSource } from '#lib/domain/scene';
   import { designs } from '#lib/gliders/designs.svelte';
   import { gliders } from '#lib/gliders/gliders.svelte';
+  import { pollWhileVisible, REFRESH_MS } from '#lib/live/live';
+  import { liveLayerPrefs } from '#lib/live/prefs.svelte';
   import { m } from '#lib/paraglide/messages';
   import { colorPrefs } from '#lib/state/colorPrefs.svelte';
   import { measure } from '#lib/state/measure.svelte';
@@ -30,6 +33,7 @@
   import { thermalPrefs } from '#lib/state/thermalPrefs.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { xcPrefs } from '#lib/state/xcPrefs.svelte';
+  import type { LivePilot } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
   import { studioTask } from '#lib/task/studioTask.svelte';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
@@ -48,6 +52,8 @@
   let tagLayer: TagLayer | undefined = $state.raw();
   let airspaceLayer: AirspaceLayer | undefined = $state.raw();
   let thermalLayer: ThermalLayer | undefined = $state.raw();
+  let liveLayer: LiveLayer | undefined = $state.raw();
+  let livePilots = $state.raw<LivePilot[]>([]);
   let detachMeasure: (() => void) | undefined;
 
   /** Loads a terrain source and re-aligns every track so takeoff sits on the ground. */
@@ -110,6 +116,7 @@
       tagLayer = new TagLayer(v);
       airspaceLayer = new AirspaceLayer(v);
       thermalLayer = new ThermalLayer(v);
+      liveLayer = new LiveLayer(v);
       detachMeasure = attachMeasure3d(v, measure, () => studio.exaggeration);
 
       v.scene.preRender.addEventListener(() => {
@@ -160,6 +167,7 @@
       tagLayer?.destroy();
       airspaceLayer?.destroy();
       thermalLayer?.destroy();
+      liveLayer?.destroy();
       detachMeasure?.();
       if (viewer && !viewer.isDestroyed()) viewer.destroy();
     };
@@ -186,6 +194,30 @@
   $effect(() => {
     if (!ready || !thermalLayer) return;
     thermalLayer.set(thermalOverlayPrefs.draw);
+  });
+
+  // Live pilots: asks the server every 30 s while the tab is visible, only when it announces the feature.
+  $effect(() => {
+    if (!ready || !liveLayerPrefs.enabled || !syncClient.hasLive) {
+      livePilots = [];
+      return;
+    }
+
+    let run = 0;
+    return pollWhileVisible(() => {
+      const mine = ++run;
+      syncClient
+        .liveApi()
+        .listLive('')
+        .then((list) => {
+          if (mine === run) livePilots = list;
+        })
+        .catch((err) => console.error(err));
+    }, REFRESH_MS);
+  });
+
+  $effect(() => {
+    liveLayer?.set(livePilots, Date.now(), studio.exaggeration);
   });
 
   // Terrain dropdown: switch source after the initial load.

@@ -75,6 +75,14 @@ export const BUILTIN_PLUGINS: readonly BuiltinPlugin[] = [
     load: () => import('./builtin/studio-task')
   },
   {
+    id: 'updraft/live',
+    title: () => m.livetrack_title(),
+    dock: 'right',
+    collapsed: true,
+    hosts: ['studio'],
+    load: () => import('./builtin/live')
+  },
+  {
     id: 'updraft/club-social',
     title: () => m.social_panel_title(),
     dock: 'right',
