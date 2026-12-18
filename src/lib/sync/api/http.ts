@@ -7,18 +7,18 @@ import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import {
-  DiscoverService,
-  type PublicFlight as PublicFlightPb,
-  type Scene,
-  Visibility
-} from '../gen/updraft/v1alpha1/discover_pb';
-import {
   CommunityService,
   type FeedItem as FeedItemPb,
   type FollowTarget as FollowTargetPb,
   HighlightKind,
   type Pilot as PilotPb
 } from '../gen/updraft/v1alpha1/community_pb';
+import {
+  DiscoverService,
+  type PublicFlight as PublicFlightPb,
+  type Scene,
+  Visibility
+} from '../gen/updraft/v1alpha1/discover_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';

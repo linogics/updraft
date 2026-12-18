@@ -8,6 +8,7 @@
   import Radio from '@lucide/svelte/icons/radio';
   import RouteIcon from '@lucide/svelte/icons/route';
   import Users from '@lucide/svelte/icons/users';
+  import UsersRound from '@lucide/svelte/icons/users-round';
   import type { Component } from 'svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -68,12 +69,16 @@
     { href: '/plan', label: () => m.home_planner_title(), icon: RouteIcon },
     { href: '/club', label: () => m.home_club_title(), icon: Users },
     { href: '/discover', label: () => m.discover_title(), icon: Compass },
+    { href: '/community', label: () => m.community_title(), icon: UsersRound },
     { href: '/live', label: () => m.livetrack_title(), icon: Radio },
     { href: '/convert', label: () => m.home_convert_title(), icon: ArrowLeftRight }
   ];
   const shown = $derived(
     links.filter(
-      (l) => (l.href !== '/discover' || syncClient.hasDiscover) && (l.href !== '/live' || syncClient.hasLive)
+      (l) =>
+        (l.href !== '/discover' || syncClient.hasDiscover) &&
+        (l.href !== '/community' || syncClient.hasCommunity) &&
+        (l.href !== '/live' || syncClient.hasLive)
     )
   );
 

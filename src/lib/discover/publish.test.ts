@@ -25,7 +25,10 @@ const hit: PublicFlight = {
   landing: { lat: 46.1, lon: 8 },
   distanceKm: trackKm(flight.fixes),
   gliderClass: '',
-  hasTrack: true
+  hasTrack: true,
+  pilotId: '',
+  pilotName: '',
+  site: ''
 };
 
 describe('publishBlocked', () => {

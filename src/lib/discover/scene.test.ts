@@ -23,7 +23,10 @@ const pub = (id: string, takeoffTime: number): PublicFlight => ({
   landing: { lat: 0, lon: 0 },
   distanceKm: 1,
   gliderClass: '',
-  hasTrack: true
+  hasTrack: true,
+  pilotId: '',
+  pilotName: '',
+  site: ''
 });
 
 describe('scene file', () => {
