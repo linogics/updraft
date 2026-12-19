@@ -708,6 +708,7 @@
   "sync_delete_title": "Delete account?",
   "sync_delete_text": "This deletes your account and all your data on the server, shared flights included. The data on this device stays. Type your email to confirm.",
   "sync_delete_email": "Your email",
+  "sync_delete_password": "Your password",
   "sync_delete_blocked": "Hand off or delete your clubs first.",
   "sync_signed_in_as": "Signed in as {user}",
   "sync_status_error": "Sync failed: {error}",

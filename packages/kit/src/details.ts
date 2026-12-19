@@ -90,6 +90,9 @@ export const CURSOR_EXPIRED = 'CURSOR_EXPIRED';
 /** The ErrorInfo reason of a call a club owner must not make before handing the club off: leave it or delete the account. */
 export const CLUB_OWNER = 'CLUB_OWNER';
 
+/** The ErrorInfo reason of a wrong password on a call that asks for the current password. */
+export const WRONG_PASSWORD = 'WRONG_PASSWORD';
+
 /** The ErrorInfo reason of a sign up without a valid proof of work. */
 export const PROOF_OF_WORK = 'PROOF_OF_WORK';
 

@@ -708,6 +708,7 @@
   "sync_delete_title": "Supprimer le compte ?",
   "sync_delete_text": "Cela supprime votre compte et toutes vos données sur le serveur, vols partagés compris. Les données de cet appareil restent. Saisissez votre e-mail pour confirmer.",
   "sync_delete_email": "Votre e-mail",
+  "sync_delete_password": "Votre mot de passe",
   "sync_delete_blocked": "Transférez ou supprimez d'abord vos clubs.",
   "sync_signed_in_as": "Connecté en tant que {user}",
   "sync_status_error": "Échec de la synchronisation : {error}",

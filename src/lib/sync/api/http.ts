@@ -1153,8 +1153,8 @@ export class SyncApi {
     });
   }
 
-  deleteAccount(confirmEmail: string): Promise<void> {
-    return this.run(async () => void (await this.account.deleteAccount({ confirmEmail })));
+  deleteAccount(confirmEmail: string, password: string): Promise<void> {
+    return this.run(async () => void (await this.account.deleteAccount({ confirmEmail, password })));
   }
 
   getUsage(): Promise<Usage> {

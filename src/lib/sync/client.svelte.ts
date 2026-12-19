@@ -305,9 +305,9 @@ export class SyncClient {
   }
 
   /** Deletes the account on the server, then signs out here. The records of this device stay as local records. */
-  async deleteAccount(confirmEmail: string): Promise<void> {
+  async deleteAccount(confirmEmail: string, password: string): Promise<void> {
     try {
-      await this.signedInApi().deleteAccount(confirmEmail);
+      await this.signedInApi().deleteAccount(confirmEmail, password);
     } catch (e) {
       throw e instanceof ApiError && e.code === Code.FailedPrecondition ? new Error(m.sync_delete_blocked()) : e;
     }

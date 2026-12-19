@@ -51,7 +51,7 @@ async function openClub(page: Page, unread = 0, seed: SeedComment[] = []) {
   await sync.getByLabel('Server address').fill(SERVER);
   await sync.getByRole('button', { name: 'Connect' }).click();
   await sync.getByLabel('Email or username').fill(EMAIL);
-  await sync.getByLabel('Password').fill(PASSWORD);
+  await sync.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
   await page.getByRole('link', { name: /^Club/ }).click();

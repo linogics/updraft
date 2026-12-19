@@ -708,6 +708,7 @@
   "sync_delete_title": "Konto löschen?",
   "sync_delete_text": "Das löscht dein Konto und alle deine Daten auf dem Server, auch geteilte Flüge. Die Daten auf diesem Gerät bleiben. Gib zur Bestätigung deine E-Mail ein.",
   "sync_delete_email": "Deine E-Mail",
+  "sync_delete_password": "Dein Passwort",
   "sync_delete_blocked": "Übergib oder lösche zuerst deine Clubs.",
   "sync_signed_in_as": "Angemeldet als {user}",
   "sync_status_error": "Synchronisation fehlgeschlagen: {error}",

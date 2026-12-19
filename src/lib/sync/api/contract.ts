@@ -211,7 +211,7 @@ export function contractSuite(env: ContractEnv) {
   /** Deletes a throwaway account after its test, best effort. */
   const drop = (a: { email: string; token: string }) =>
     as(a.token)
-      .account.deleteAccount({ confirmEmail: a.email })
+      .account.deleteAccount({ confirmEmail: a.email, password: 'contract-pass-1' })
       .catch(() => {});
 
   const hasClubs = () => features.includes(Feature.CLUBS);
@@ -713,7 +713,18 @@ export function contractSuite(env: ContractEnv) {
 
     it('refuses a wrong confirmation and ends the session after a delete', async (ctx) => {
       const a = await fresh(ctx);
-      await fails(as(a.token).account.deleteAccount({ confirmEmail: 'wrong@example.invalid' }), Code.InvalidArgument);
+      await fails(
+        as(a.token).account.deleteAccount({ confirmEmail: 'wrong@example.invalid', password: 'contract-pass-1' }),
+        Code.InvalidArgument
+      );
+
+      for (const password of ['', 'wrong-pass-1']) {
+        const e = await fails(
+          as(a.token).account.deleteAccount({ confirmEmail: a.email, password }),
+          Code.PermissionDenied
+        );
+        expect(e.findDetails(ErrorInfoSchema)[0]).toMatchObject({ reason: 'WRONG_PASSWORD', domain: 'updraft' });
+      }
 
       await as(a.token).sync.putItem({
         collection: Collection.FLIGHTS,
@@ -721,7 +732,7 @@ export function contractSuite(env: ContractEnv) {
         data: json({}),
         precondition: { kind: { case: 'create', value: true } }
       });
-      await as(a.token).account.deleteAccount({ confirmEmail: a.email });
+      await as(a.token).account.deleteAccount({ confirmEmail: a.email, password: 'contract-pass-1' });
       await fails(as(a.token).sync.getItem({ collection: Collection.FLIGHTS, id: 'x' }), Code.Unauthenticated);
     });
 
