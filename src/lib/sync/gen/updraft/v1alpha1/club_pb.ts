@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file updraft/v1alpha1/club.proto.
  */
 export const file_updraft_v1alpha1_club: GenFile = /*@__PURE__*/
-  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2NsdWIucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEibgoEQ2x1YhIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEiQKBHJvbGUYBCABKA4yFi51cGRyYWZ0LnYxYWxwaGExLlJvbGUSEQoJcXVlc3Rpb25zGAUgAygJIhIKEExpc3RDbHVic1JlcXVlc3QiOgoRTGlzdENsdWJzUmVzcG9uc2USJQoFY2x1YnMYASADKAsyFi51cGRyYWZ0LnYxYWxwaGExLkNsdWIiIQoQR2V0SW52aXRlUmVxdWVzdBINCgV0b2tlbhgBIAEoCSJkChFHZXRJbnZpdGVSZXNwb25zZRIRCgljbHViX25hbWUYASABKAkSGAoQY2x1Yl9kZXNjcmlwdGlvbhgCIAEoCRIRCglxdWVzdGlvbnMYAyADKAkSDwoHY2x1Yl9pZBgEIAEoCSIxCg9Kb2luQ2x1YlJlcXVlc3QSDQoFdG9rZW4YASABKAkSDwoHYW5zd2VycxgCIAMoCSJeChBKb2luQ2x1YlJlc3BvbnNlEiYKBGNsdWIYASABKAsyFi51cGRyYWZ0LnYxYWxwaGExLkNsdWJIABIYCg5hcHBsaWNhdGlvbl9pZBgCIAEoCUgAQggKBnJlc3VsdCKEAQoGTWVtYmVyEiUKBXBpbG90GAEgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyEiQKBHJvbGUYAiABKA4yFi51cGRyYWZ0LnYxYWxwaGExLlJvbGUSLQoJam9pbl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIlChJMaXN0TWVtYmVyc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCSJAChNMaXN0TWVtYmVyc1Jlc3BvbnNlEikKB21lbWJlcnMYASADKAsyGC51cGRyYWZ0LnYxYWxwaGExLk1lbWJlciIjChBMZWF2ZUNsdWJSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkiEwoRTGVhdmVDbHViUmVzcG9uc2UiFwoHQ2x1YlRhZxIMCgRuYW1lGAEgASgJIiYKE0xpc3RDbHViVGFnc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCSI/ChRMaXN0Q2x1YlRhZ3NSZXNwb25zZRInCgR0YWdzGAEgAygLMhkudXBkcmFmdC52MWFscGhhMS5DbHViVGFnKk0KBFJvbGUSFAoQUk9MRV9VTlNQRUNJRklFRBAAEg8KC1JPTEVfTUVNQkVSEAESDgoKUk9MRV9BRE1JThACEg4KClJPTEVfT1dORVIQAzKxBAoLQ2x1YlNlcnZpY2USWQoJTGlzdENsdWJzEiIudXBkcmFmdC52MWFscGhhMS5MaXN0Q2x1YnNSZXF1ZXN0GiMudXBkcmFmdC52MWFscGhhMS5MaXN0Q2x1YnNSZXNwb25zZSIDkAIBElkKCUdldEludml0ZRIiLnVwZHJhZnQudjFhbHBoYTEuR2V0SW52aXRlUmVxdWVzdBojLnVwZHJhZnQudjFhbHBoYTEuR2V0SW52aXRlUmVzcG9uc2UiA5ACARJRCghKb2luQ2x1YhIhLnVwZHJhZnQudjFhbHBoYTEuSm9pbkNsdWJSZXF1ZXN0GiIudXBkcmFmdC52MWFscGhhMS5Kb2luQ2x1YlJlc3BvbnNlEl8KC0xpc3RNZW1iZXJzEiQudXBkcmFmdC52MWFscGhhMS5MaXN0TWVtYmVyc1JlcXVlc3QaJS51cGRyYWZ0LnYxYWxwaGExLkxpc3RNZW1iZXJzUmVzcG9uc2UiA5ACARJUCglMZWF2ZUNsdWISIi51cGRyYWZ0LnYxYWxwaGExLkxlYXZlQ2x1YlJlcXVlc3QaIy51cGRyYWZ0LnYxYWxwaGExLkxlYXZlQ2x1YlJlc3BvbnNlEmIKDExpc3RDbHViVGFncxIlLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJUYWdzUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJUYWdzUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]);
+  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2NsdWIucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEipgEKBENsdWISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIkCgRyb2xlGAQgASgOMhYudXBkcmFmdC52MWFscGhhMS5Sb2xlEhEKCXF1ZXN0aW9ucxgFIAMoCRI2CghzZXR0aW5ncxgGIAEoCzIkLnVwZHJhZnQudjFhbHBoYTEuTWVtYmVyc2hpcFNldHRpbmdzImYKEk1lbWJlcnNoaXBTZXR0aW5ncxI2Cgp2aXNpYmlsaXR5GAEgASgOMiIudXBkcmFmdC52MWFscGhhMS5NZW1iZXJWaXNpYmlsaXR5EhgKEHNoYXJlX2J5X2RlZmF1bHQYAiABKAgiagofVXBkYXRlTWVtYmVyc2hpcFNldHRpbmdzUmVxdWVzdBIPCgdjbHViX2lkGAEgASgJEjYKCHNldHRpbmdzGAIgASgLMiQudXBkcmFmdC52MWFscGhhMS5NZW1iZXJzaGlwU2V0dGluZ3MiWgogVXBkYXRlTWVtYmVyc2hpcFNldHRpbmdzUmVzcG9uc2USNgoIc2V0dGluZ3MYASABKAsyJC51cGRyYWZ0LnYxYWxwaGExLk1lbWJlcnNoaXBTZXR0aW5ncyISChBMaXN0Q2x1YnNSZXF1ZXN0IjoKEUxpc3RDbHVic1Jlc3BvbnNlEiUKBWNsdWJzGAEgAygLMhYudXBkcmFmdC52MWFscGhhMS5DbHViIiEKEEdldEludml0ZVJlcXVlc3QSDQoFdG9rZW4YASABKAkiZAoRR2V0SW52aXRlUmVzcG9uc2USEQoJY2x1Yl9uYW1lGAEgASgJEhgKEGNsdWJfZGVzY3JpcHRpb24YAiABKAkSEQoJcXVlc3Rpb25zGAMgAygJEg8KB2NsdWJfaWQYBCABKAkiMQoPSm9pbkNsdWJSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEg8KB2Fuc3dlcnMYAiADKAkiXgoQSm9pbkNsdWJSZXNwb25zZRImCgRjbHViGAEgASgLMhYudXBkcmFmdC52MWFscGhhMS5DbHViSAASGAoOYXBwbGljYXRpb25faWQYAiABKAlIAEIICgZyZXN1bHQihAEKBk1lbWJlchIlCgVwaWxvdBgBIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuVXNlchIkCgRyb2xlGAIgASgOMhYudXBkcmFmdC52MWFscGhhMS5Sb2xlEi0KCWpvaW5fdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiJQoSTGlzdE1lbWJlcnNSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkiQAoTTGlzdE1lbWJlcnNSZXNwb25zZRIpCgdtZW1iZXJzGAEgAygLMhgudXBkcmFmdC52MWFscGhhMS5NZW1iZXIiIwoQTGVhdmVDbHViUmVxdWVzdBIPCgdjbHViX2lkGAEgASgJIhMKEUxlYXZlQ2x1YlJlc3BvbnNlIhcKB0NsdWJUYWcSDAoEbmFtZRgBIAEoCSImChNMaXN0Q2x1YlRhZ3NSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkiPwoUTGlzdENsdWJUYWdzUmVzcG9uc2USJwoEdGFncxgBIAMoCzIZLnVwZHJhZnQudjFhbHBoYTEuQ2x1YlRhZypNCgRSb2xlEhQKEFJPTEVfVU5TUEVDSUZJRUQQABIPCgtST0xFX01FTUJFUhABEg4KClJPTEVfQURNSU4QAhIOCgpST0xFX09XTkVSEAMqcgoQTWVtYmVyVmlzaWJpbGl0eRIhCh1NRU1CRVJfVklTSUJJTElUWV9VTlNQRUNJRklFRBAAEh0KGU1FTUJFUl9WSVNJQklMSVRZX01FTUJFUlMQARIcChhNRU1CRVJfVklTSUJJTElUWV9BRE1JTlMQAjK6BQoLQ2x1YlNlcnZpY2USWQoJTGlzdENsdWJzEiIudXBkcmFmdC52MWFscGhhMS5MaXN0Q2x1YnNSZXF1ZXN0GiMudXBkcmFmdC52MWFscGhhMS5MaXN0Q2x1YnNSZXNwb25zZSIDkAIBElkKCUdldEludml0ZRIiLnVwZHJhZnQudjFhbHBoYTEuR2V0SW52aXRlUmVxdWVzdBojLnVwZHJhZnQudjFhbHBoYTEuR2V0SW52aXRlUmVzcG9uc2UiA5ACARJRCghKb2luQ2x1YhIhLnVwZHJhZnQudjFhbHBoYTEuSm9pbkNsdWJSZXF1ZXN0GiIudXBkcmFmdC52MWFscGhhMS5Kb2luQ2x1YlJlc3BvbnNlEl8KC0xpc3RNZW1iZXJzEiQudXBkcmFmdC52MWFscGhhMS5MaXN0TWVtYmVyc1JlcXVlc3QaJS51cGRyYWZ0LnYxYWxwaGExLkxpc3RNZW1iZXJzUmVzcG9uc2UiA5ACARJUCglMZWF2ZUNsdWISIi51cGRyYWZ0LnYxYWxwaGExLkxlYXZlQ2x1YlJlcXVlc3QaIy51cGRyYWZ0LnYxYWxwaGExLkxlYXZlQ2x1YlJlc3BvbnNlEmIKDExpc3RDbHViVGFncxIlLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJUYWdzUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJUYWdzUmVzcG9uc2UiA5ACARKGAQoYVXBkYXRlTWVtYmVyc2hpcFNldHRpbmdzEjEudXBkcmFmdC52MWFscGhhMS5VcGRhdGVNZW1iZXJzaGlwU2V0dGluZ3NSZXF1ZXN0GjIudXBkcmFmdC52MWFscGhhMS5VcGRhdGVNZW1iZXJzaGlwU2V0dGluZ3NSZXNwb25zZSIDkAICYgZwcm90bzM", [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]);
 
 /**
  * @generated from message updraft.v1alpha1.Club
@@ -48,6 +48,13 @@ export type Club = Message<"updraft.v1alpha1.Club"> & {
    * @generated from field: repeated string questions = 5;
    */
   questions: string[];
+
+  /**
+   * The settings of the signed in pilot for this club. A server without settings leaves it unset.
+   *
+   * @generated from field: updraft.v1alpha1.MembershipSettings settings = 6;
+   */
+  settings?: MembershipSettings | undefined;
 };
 
 /**
@@ -56,6 +63,74 @@ export type Club = Message<"updraft.v1alpha1.Club"> & {
  */
 export const ClubSchema: GenMessage<Club> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_club, 0);
+
+/**
+ * What a pilot decides for one membership. A pilot has one set for each club.
+ *
+ * @generated from message updraft.v1alpha1.MembershipSettings
+ */
+export type MembershipSettings = Message<"updraft.v1alpha1.MembershipSettings"> & {
+  /**
+   * Who sees the pilot in the club: the member list, the flights, comments, events, announcements, the league and
+   * live tracking. The pilot always sees themselves.
+   *
+   * @generated from field: updraft.v1alpha1.MemberVisibility visibility = 1;
+   */
+  visibility: MemberVisibility;
+
+  /**
+   * The app pre-selects this club when the pilot shares a flight. The pilot can still change it for each flight.
+   *
+   * @generated from field: bool share_by_default = 2;
+   */
+  shareByDefault: boolean;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.MembershipSettings.
+ * Use `create(MembershipSettingsSchema)` to create a new message.
+ */
+export const MembershipSettingsSchema: GenMessage<MembershipSettings> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_club, 1);
+
+/**
+ * @generated from message updraft.v1alpha1.UpdateMembershipSettingsRequest
+ */
+export type UpdateMembershipSettingsRequest = Message<"updraft.v1alpha1.UpdateMembershipSettingsRequest"> & {
+  /**
+   * @generated from field: string club_id = 1;
+   */
+  clubId: string;
+
+  /**
+   * @generated from field: updraft.v1alpha1.MembershipSettings settings = 2;
+   */
+  settings?: MembershipSettings | undefined;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateMembershipSettingsRequest.
+ * Use `create(UpdateMembershipSettingsRequestSchema)` to create a new message.
+ */
+export const UpdateMembershipSettingsRequestSchema: GenMessage<UpdateMembershipSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_club, 2);
+
+/**
+ * @generated from message updraft.v1alpha1.UpdateMembershipSettingsResponse
+ */
+export type UpdateMembershipSettingsResponse = Message<"updraft.v1alpha1.UpdateMembershipSettingsResponse"> & {
+  /**
+   * @generated from field: updraft.v1alpha1.MembershipSettings settings = 1;
+   */
+  settings?: MembershipSettings | undefined;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateMembershipSettingsResponse.
+ * Use `create(UpdateMembershipSettingsResponseSchema)` to create a new message.
+ */
+export const UpdateMembershipSettingsResponseSchema: GenMessage<UpdateMembershipSettingsResponse> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_club, 3);
 
 /**
  * @generated from message updraft.v1alpha1.ListClubsRequest
@@ -68,7 +143,7 @@ export type ListClubsRequest = Message<"updraft.v1alpha1.ListClubsRequest"> & {
  * Use `create(ListClubsRequestSchema)` to create a new message.
  */
 export const ListClubsRequestSchema: GenMessage<ListClubsRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 1);
+  messageDesc(file_updraft_v1alpha1_club, 4);
 
 /**
  * @generated from message updraft.v1alpha1.ListClubsResponse
@@ -85,7 +160,7 @@ export type ListClubsResponse = Message<"updraft.v1alpha1.ListClubsResponse"> & 
  * Use `create(ListClubsResponseSchema)` to create a new message.
  */
 export const ListClubsResponseSchema: GenMessage<ListClubsResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 2);
+  messageDesc(file_updraft_v1alpha1_club, 5);
 
 /**
  * @generated from message updraft.v1alpha1.GetInviteRequest
@@ -102,7 +177,7 @@ export type GetInviteRequest = Message<"updraft.v1alpha1.GetInviteRequest"> & {
  * Use `create(GetInviteRequestSchema)` to create a new message.
  */
 export const GetInviteRequestSchema: GenMessage<GetInviteRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 3);
+  messageDesc(file_updraft_v1alpha1_club, 6);
 
 /**
  * @generated from message updraft.v1alpha1.GetInviteResponse
@@ -136,7 +211,7 @@ export type GetInviteResponse = Message<"updraft.v1alpha1.GetInviteResponse"> & 
  * Use `create(GetInviteResponseSchema)` to create a new message.
  */
 export const GetInviteResponseSchema: GenMessage<GetInviteResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 4);
+  messageDesc(file_updraft_v1alpha1_club, 7);
 
 /**
  * @generated from message updraft.v1alpha1.JoinClubRequest
@@ -160,7 +235,7 @@ export type JoinClubRequest = Message<"updraft.v1alpha1.JoinClubRequest"> & {
  * Use `create(JoinClubRequestSchema)` to create a new message.
  */
 export const JoinClubRequestSchema: GenMessage<JoinClubRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 5);
+  messageDesc(file_updraft_v1alpha1_club, 8);
 
 /**
  * @generated from message updraft.v1alpha1.JoinClubResponse
@@ -193,7 +268,7 @@ export type JoinClubResponse = Message<"updraft.v1alpha1.JoinClubResponse"> & {
  * Use `create(JoinClubResponseSchema)` to create a new message.
  */
 export const JoinClubResponseSchema: GenMessage<JoinClubResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 6);
+  messageDesc(file_updraft_v1alpha1_club, 9);
 
 /**
  * @generated from message updraft.v1alpha1.Member
@@ -220,7 +295,7 @@ export type Member = Message<"updraft.v1alpha1.Member"> & {
  * Use `create(MemberSchema)` to create a new message.
  */
 export const MemberSchema: GenMessage<Member> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 7);
+  messageDesc(file_updraft_v1alpha1_club, 10);
 
 /**
  * @generated from message updraft.v1alpha1.ListMembersRequest
@@ -237,7 +312,7 @@ export type ListMembersRequest = Message<"updraft.v1alpha1.ListMembersRequest"> 
  * Use `create(ListMembersRequestSchema)` to create a new message.
  */
 export const ListMembersRequestSchema: GenMessage<ListMembersRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 8);
+  messageDesc(file_updraft_v1alpha1_club, 11);
 
 /**
  * @generated from message updraft.v1alpha1.ListMembersResponse
@@ -254,7 +329,7 @@ export type ListMembersResponse = Message<"updraft.v1alpha1.ListMembersResponse"
  * Use `create(ListMembersResponseSchema)` to create a new message.
  */
 export const ListMembersResponseSchema: GenMessage<ListMembersResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 9);
+  messageDesc(file_updraft_v1alpha1_club, 12);
 
 /**
  * @generated from message updraft.v1alpha1.LeaveClubRequest
@@ -271,7 +346,7 @@ export type LeaveClubRequest = Message<"updraft.v1alpha1.LeaveClubRequest"> & {
  * Use `create(LeaveClubRequestSchema)` to create a new message.
  */
 export const LeaveClubRequestSchema: GenMessage<LeaveClubRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 10);
+  messageDesc(file_updraft_v1alpha1_club, 13);
 
 /**
  * @generated from message updraft.v1alpha1.LeaveClubResponse
@@ -284,7 +359,7 @@ export type LeaveClubResponse = Message<"updraft.v1alpha1.LeaveClubResponse"> & 
  * Use `create(LeaveClubResponseSchema)` to create a new message.
  */
 export const LeaveClubResponseSchema: GenMessage<LeaveClubResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 11);
+  messageDesc(file_updraft_v1alpha1_club, 14);
 
 /**
  * @generated from message updraft.v1alpha1.ClubTag
@@ -301,7 +376,7 @@ export type ClubTag = Message<"updraft.v1alpha1.ClubTag"> & {
  * Use `create(ClubTagSchema)` to create a new message.
  */
 export const ClubTagSchema: GenMessage<ClubTag> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 12);
+  messageDesc(file_updraft_v1alpha1_club, 15);
 
 /**
  * @generated from message updraft.v1alpha1.ListClubTagsRequest
@@ -318,7 +393,7 @@ export type ListClubTagsRequest = Message<"updraft.v1alpha1.ListClubTagsRequest"
  * Use `create(ListClubTagsRequestSchema)` to create a new message.
  */
 export const ListClubTagsRequestSchema: GenMessage<ListClubTagsRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 13);
+  messageDesc(file_updraft_v1alpha1_club, 16);
 
 /**
  * @generated from message updraft.v1alpha1.ListClubTagsResponse
@@ -335,7 +410,7 @@ export type ListClubTagsResponse = Message<"updraft.v1alpha1.ListClubTagsRespons
  * Use `create(ListClubTagsResponseSchema)` to create a new message.
  */
 export const ListClubTagsResponseSchema: GenMessage<ListClubTagsResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 14);
+  messageDesc(file_updraft_v1alpha1_club, 17);
 
 /**
  * @generated from enum updraft.v1alpha1.Role
@@ -367,6 +442,37 @@ export enum Role {
  */
 export const RoleSchema: GenEnum<Role> = /*@__PURE__*/
   enumDesc(file_updraft_v1alpha1_club, 0);
+
+/**
+ * @generated from enum updraft.v1alpha1.MemberVisibility
+ */
+export enum MemberVisibility {
+  /**
+   * @generated from enum value: MEMBER_VISIBILITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Every member of the club. This is the setting of a new member.
+   *
+   * @generated from enum value: MEMBER_VISIBILITY_MEMBERS = 1;
+   */
+  MEMBERS = 1,
+
+  /**
+   * Only the admins and the owner of the club. Other members do not get the pilot or the flights of the pilot. A
+   * flight of such a pilot reaches them as a removed flight without an owner.
+   *
+   * @generated from enum value: MEMBER_VISIBILITY_ADMINS = 2;
+   */
+  ADMINS = 2,
+}
+
+/**
+ * Describes the enum updraft.v1alpha1.MemberVisibility.
+ */
+export const MemberVisibilitySchema: GenEnum<MemberVisibility> = /*@__PURE__*/
+  enumDesc(file_updraft_v1alpha1_club, 1);
 
 /**
  * FEATURE_CLUBS. Clubs and their members. A pilot shares a flight by listing the club in the `clubs` field of
@@ -440,6 +546,17 @@ export const ClubService: GenService<{
     methodKind: "unary";
     input: typeof ListClubTagsRequestSchema;
     output: typeof ListClubTagsResponseSchema;
+  },
+  /**
+   * Replaces the settings of the signed in pilot for this club. Every field is set, an unspecified visibility
+   * answers INVALID_ARGUMENT. Answers the stored settings. Other members never see or change them.
+   *
+   * @generated from rpc updraft.v1alpha1.ClubService.UpdateMembershipSettings
+   */
+  updateMembershipSettings: {
+    methodKind: "unary";
+    input: typeof UpdateMembershipSettingsRequestSchema;
+    output: typeof UpdateMembershipSettingsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_updraft_v1alpha1_club, 0);
