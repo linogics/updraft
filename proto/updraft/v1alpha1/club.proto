@@ -66,7 +66,8 @@ message Club {
 
 // What a pilot decides for one membership. A pilot has one set for each club.
 message MembershipSettings {
-  // Who finds the pilot in ListMembers.
+  // Who sees the pilot in the club: the member list, the flights, comments, events, announcements, the league and
+  // live tracking. The pilot always sees themselves.
   MemberVisibility visibility = 1;
   // The app pre-selects this club when the pilot shares a flight. The pilot can still change it for each flight.
   bool share_by_default = 2;
@@ -76,7 +77,8 @@ enum MemberVisibility {
   MEMBER_VISIBILITY_UNSPECIFIED = 0;
   // Every member of the club. This is the setting of a new member.
   MEMBER_VISIBILITY_MEMBERS = 1;
-  // Only the admins and the owner of the club. Other members do not get the pilot in ListMembers.
+  // Only the admins and the owner of the club. Other members do not get the pilot or the flights of the pilot. A
+  // flight of such a pilot reaches them as a removed flight without an owner.
   MEMBER_VISIBILITY_ADMINS = 2;
 }
 

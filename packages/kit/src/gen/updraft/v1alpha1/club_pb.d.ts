@@ -66,7 +66,8 @@ export declare const ClubSchema: GenMessage<Club>;
  */
 export declare type MembershipSettings = Message<"updraft.v1alpha1.MembershipSettings"> & {
   /**
-   * Who finds the pilot in ListMembers.
+   * Who sees the pilot in the club: the member list, the flights, comments, events, announcements, the league and
+   * live tracking. The pilot always sees themselves.
    *
    * @generated from field: updraft.v1alpha1.MemberVisibility visibility = 1;
    */
@@ -436,7 +437,8 @@ export enum MemberVisibility {
   MEMBERS = 1,
 
   /**
-   * Only the admins and the owner of the club. Other members do not get the pilot in ListMembers.
+   * Only the admins and the owner of the club. Other members do not get the pilot or the flights of the pilot. A
+   * flight of such a pilot reaches them as a removed flight without an owner.
    *
    * @generated from enum value: MEMBER_VISIBILITY_ADMINS = 2;
    */
