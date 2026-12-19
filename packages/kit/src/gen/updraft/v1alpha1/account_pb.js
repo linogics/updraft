@@ -3,12 +3,13 @@
 /* eslint-disable */
 
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 
 /**
  * Describes the file updraft/v1alpha1/account.proto.
  */
 export const file_updraft_v1alpha1_account = /*@__PURE__*/
-  fileDesc("Ch51cGRyYWZ0L3YxYWxwaGExL2FjY291bnQucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiFgoURXhwb3J0QWNjb3VudFJlcXVlc3QiJgoVRXhwb3J0QWNjb3VudFJlc3BvbnNlEg0KBWNodW5rGAEgASgMIi0KFERlbGV0ZUFjY291bnRSZXF1ZXN0EhUKDWNvbmZpcm1fZW1haWwYASABKAkiFwoVRGVsZXRlQWNjb3VudFJlc3BvbnNlIhEKD0dldFVzYWdlUmVxdWVzdCJuChBHZXRVc2FnZVJlc3BvbnNlEhUKDXN0b3JhZ2VfYnl0ZXMYASABKAMSGwoTc3RvcmFnZV9saW1pdF9ieXRlcxgCIAEoAxIPCgdmbGlnaHRzGAMgASgDEhUKDWZsaWdodHNfbGltaXQYBCABKAMyswIKDkFjY291bnRTZXJ2aWNlEmcKDUV4cG9ydEFjY291bnQSJi51cGRyYWZ0LnYxYWxwaGExLkV4cG9ydEFjY291bnRSZXF1ZXN0GicudXBkcmFmdC52MWFscGhhMS5FeHBvcnRBY2NvdW50UmVzcG9uc2UiA5ACATABEmAKDURlbGV0ZUFjY291bnQSJi51cGRyYWZ0LnYxYWxwaGExLkRlbGV0ZUFjY291bnRSZXF1ZXN0GicudXBkcmFmdC52MWFscGhhMS5EZWxldGVBY2NvdW50UmVzcG9uc2USVgoIR2V0VXNhZ2USIS51cGRyYWZ0LnYxYWxwaGExLkdldFVzYWdlUmVxdWVzdBoiLnVwZHJhZnQudjFhbHBoYTEuR2V0VXNhZ2VSZXNwb25zZSIDkAIBYgZwcm90bzM");
+  fileDesc("Ch51cGRyYWZ0L3YxYWxwaGExL2FjY291bnQucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiFgoURXhwb3J0QWNjb3VudFJlcXVlc3QiJgoVRXhwb3J0QWNjb3VudFJlc3BvbnNlEg0KBWNodW5rGAEgASgMIj8KFERlbGV0ZUFjY291bnRSZXF1ZXN0EhUKDWNvbmZpcm1fZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkiFwoVRGVsZXRlQWNjb3VudFJlc3BvbnNlIkcKFUNoYW5nZVBhc3N3b3JkUmVxdWVzdBIYChBjdXJyZW50X3Bhc3N3b3JkGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSIYChZDaGFuZ2VQYXNzd29yZFJlc3BvbnNlIhUKE0xpc3RTZXNzaW9uc1JlcXVlc3QiRwoUTGlzdFNlc3Npb25zUmVzcG9uc2USLwoIc2Vzc2lvbnMYASADKAsyHS51cGRyYWZ0LnYxYWxwaGExLlNlc3Npb25JbmZvIooBCgtTZXNzaW9uSW5mbxIKCgJpZBgBIAEoCRIuCgpjcmVhdGVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdjdXJyZW50GAQgASgIIi4KEkVuZFNlc3Npb25zUmVxdWVzdBILCgNpZHMYASADKAkSCwoDYWxsGAIgASgIIhUKE0VuZFNlc3Npb25zUmVzcG9uc2UiEQoPR2V0VXNhZ2VSZXF1ZXN0Im4KEEdldFVzYWdlUmVzcG9uc2USFQoNc3RvcmFnZV9ieXRlcxgBIAEoAxIbChNzdG9yYWdlX2xpbWl0X2J5dGVzGAIgASgDEg8KB2ZsaWdodHMYAyABKAMSFQoNZmxpZ2h0c19saW1pdBgEIAEoAzLYBAoOQWNjb3VudFNlcnZpY2USZwoNRXhwb3J0QWNjb3VudBImLnVwZHJhZnQudjFhbHBoYTEuRXhwb3J0QWNjb3VudFJlcXVlc3QaJy51cGRyYWZ0LnYxYWxwaGExLkV4cG9ydEFjY291bnRSZXNwb25zZSIDkAIBMAESYAoNRGVsZXRlQWNjb3VudBImLnVwZHJhZnQudjFhbHBoYTEuRGVsZXRlQWNjb3VudFJlcXVlc3QaJy51cGRyYWZ0LnYxYWxwaGExLkRlbGV0ZUFjY291bnRSZXNwb25zZRJjCg5DaGFuZ2VQYXNzd29yZBInLnVwZHJhZnQudjFhbHBoYTEuQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0GigudXBkcmFmdC52MWFscGhhMS5DaGFuZ2VQYXNzd29yZFJlc3BvbnNlEmIKDExpc3RTZXNzaW9ucxIlLnVwZHJhZnQudjFhbHBoYTEuTGlzdFNlc3Npb25zUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuTGlzdFNlc3Npb25zUmVzcG9uc2UiA5ACARJaCgtFbmRTZXNzaW9ucxIkLnVwZHJhZnQudjFhbHBoYTEuRW5kU2Vzc2lvbnNSZXF1ZXN0GiUudXBkcmFmdC52MWFscGhhMS5FbmRTZXNzaW9uc1Jlc3BvbnNlElYKCEdldFVzYWdlEiEudXBkcmFmdC52MWFscGhhMS5HZXRVc2FnZVJlcXVlc3QaIi51cGRyYWZ0LnYxYWxwaGExLkdldFVzYWdlUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * Describes the message updraft.v1alpha1.ExportAccountRequest.
@@ -39,18 +40,67 @@ export const DeleteAccountResponseSchema = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_account, 3);
 
 /**
+ * Describes the message updraft.v1alpha1.ChangePasswordRequest.
+ * Use `create(ChangePasswordRequestSchema)` to create a new message.
+ */
+export const ChangePasswordRequestSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 4);
+
+/**
+ * Describes the message updraft.v1alpha1.ChangePasswordResponse.
+ * Use `create(ChangePasswordResponseSchema)` to create a new message.
+ */
+export const ChangePasswordResponseSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 5);
+
+/**
+ * Describes the message updraft.v1alpha1.ListSessionsRequest.
+ * Use `create(ListSessionsRequestSchema)` to create a new message.
+ */
+export const ListSessionsRequestSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 6);
+
+/**
+ * Describes the message updraft.v1alpha1.ListSessionsResponse.
+ * Use `create(ListSessionsResponseSchema)` to create a new message.
+ */
+export const ListSessionsResponseSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 7);
+
+/**
+ * Describes the message updraft.v1alpha1.SessionInfo.
+ * Use `create(SessionInfoSchema)` to create a new message.
+ */
+export const SessionInfoSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 8);
+
+/**
+ * Describes the message updraft.v1alpha1.EndSessionsRequest.
+ * Use `create(EndSessionsRequestSchema)` to create a new message.
+ */
+export const EndSessionsRequestSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 9);
+
+/**
+ * Describes the message updraft.v1alpha1.EndSessionsResponse.
+ * Use `create(EndSessionsResponseSchema)` to create a new message.
+ */
+export const EndSessionsResponseSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 10);
+
+/**
  * Describes the message updraft.v1alpha1.GetUsageRequest.
  * Use `create(GetUsageRequestSchema)` to create a new message.
  */
 export const GetUsageRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_account, 4);
+  messageDesc(file_updraft_v1alpha1_account, 11);
 
 /**
  * Describes the message updraft.v1alpha1.GetUsageResponse.
  * Use `create(GetUsageResponseSchema)` to create a new message.
  */
 export const GetUsageResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_account, 5);
+  messageDesc(file_updraft_v1alpha1_account, 12);
 
 /**
  * Self service of the signed in account.
