@@ -75,7 +75,7 @@ test('deletes the account only with the right email', async ({ page }) => {
   await sync.getByRole('button', { name: 'Delete account' }).click();
   const dialog = page.getByRole('dialog', { name: 'Delete account?' });
   await dialog.getByLabel('Your email').fill('someone-else@test.local');
-  await dialog.getByLabel('Password').fill(PASSWORD);
+  await dialog.getByLabel('Your password').fill(PASSWORD);
   await dialog.getByRole('button', { name: 'Delete account' }).click();
   await expect(dialog.getByRole('alert')).toBeVisible();
   await expect(dialog).toBeVisible();

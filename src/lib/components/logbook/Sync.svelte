@@ -329,7 +329,7 @@
         />
       </label>
       <label>
-        {m.sync_password()}
+        {m.sync_delete_password()}
         <input
           type="password"
           name="confirm-password"
