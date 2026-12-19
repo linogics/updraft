@@ -25,6 +25,7 @@
   let deleteDialog: HTMLDialogElement;
   let deleting = $state(false);
   let confirmEmail = $state('');
+  let confirmPassword = $state('');
   let accountNote = $state('');
   let accountError = $state(false);
 
@@ -86,13 +87,14 @@
     accountNote = '';
     accountError = false;
     confirmEmail = '';
+    confirmPassword = '';
     deleting = true;
     deleteDialog.showModal();
   }
 
   async function deleteAccount(e: SubmitEvent) {
     e.preventDefault();
-    await account(() => client.deleteAccount(confirmEmail.trim()));
+    await account(() => client.deleteAccount(confirmEmail.trim(), confirmPassword));
     // A failure stays in the dialog, a success has signed out.
     if (!accountError) deleteDialog.close();
   }
@@ -324,6 +326,16 @@
           spellcheck="false"
           required
           bind:value={confirmEmail}
+        />
+      </label>
+      <label>
+        {m.sync_password()}
+        <input
+          type="password"
+          name="confirm-password"
+          autocomplete="current-password"
+          required
+          bind:value={confirmPassword}
         />
       </label>
       {#if accountNote}<p class="error" role="alert">{accountNote}</p>{/if}
