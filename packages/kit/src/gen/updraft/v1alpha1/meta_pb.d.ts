@@ -76,7 +76,8 @@ export declare type GetCapabilitiesResponse = Message<"updraft.v1alpha1.GetCapab
 
   /**
    * The address of the web site of the server, without a trailing slash. Pilots create their account at
-   * {web_url}/signup. Empty when the server has no such site.
+   * {web_url}/signup. A signed in pilot manages the settings of each club at {web_url}/settings and opens one club at
+   * {web_url}/clubs/{club_id}. Empty when the server has no such site, the client then shows no link.
    *
    * @generated from field: string web_url = 5;
    */

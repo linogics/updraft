@@ -44,6 +44,13 @@ export declare type Club = Message<"updraft.v1alpha1.Club"> & {
    * @generated from field: repeated string questions = 5;
    */
   questions: string[];
+
+  /**
+   * The settings of the signed in pilot for this club. A server without settings leaves it unset.
+   *
+   * @generated from field: updraft.v1alpha1.MembershipSettings settings = 6;
+   */
+  settings?: MembershipSettings | undefined;
 };
 
 /**
@@ -51,6 +58,70 @@ export declare type Club = Message<"updraft.v1alpha1.Club"> & {
  * Use `create(ClubSchema)` to create a new message.
  */
 export declare const ClubSchema: GenMessage<Club>;
+
+/**
+ * What a pilot decides for one membership. A pilot has one set for each club.
+ *
+ * @generated from message updraft.v1alpha1.MembershipSettings
+ */
+export declare type MembershipSettings = Message<"updraft.v1alpha1.MembershipSettings"> & {
+  /**
+   * Who finds the pilot in ListMembers.
+   *
+   * @generated from field: updraft.v1alpha1.MemberVisibility visibility = 1;
+   */
+  visibility: MemberVisibility;
+
+  /**
+   * The app pre-selects this club when the pilot shares a flight. The pilot can still change it for each flight.
+   *
+   * @generated from field: bool share_by_default = 2;
+   */
+  shareByDefault: boolean;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.MembershipSettings.
+ * Use `create(MembershipSettingsSchema)` to create a new message.
+ */
+export declare const MembershipSettingsSchema: GenMessage<MembershipSettings>;
+
+/**
+ * @generated from message updraft.v1alpha1.UpdateMembershipSettingsRequest
+ */
+export declare type UpdateMembershipSettingsRequest = Message<"updraft.v1alpha1.UpdateMembershipSettingsRequest"> & {
+  /**
+   * @generated from field: string club_id = 1;
+   */
+  clubId: string;
+
+  /**
+   * @generated from field: updraft.v1alpha1.MembershipSettings settings = 2;
+   */
+  settings?: MembershipSettings | undefined;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateMembershipSettingsRequest.
+ * Use `create(UpdateMembershipSettingsRequestSchema)` to create a new message.
+ */
+export declare const UpdateMembershipSettingsRequestSchema: GenMessage<UpdateMembershipSettingsRequest>;
+
+/**
+ * @generated from message updraft.v1alpha1.UpdateMembershipSettingsResponse
+ */
+export declare type UpdateMembershipSettingsResponse = Message<"updraft.v1alpha1.UpdateMembershipSettingsResponse"> & {
+  /**
+   * @generated from field: updraft.v1alpha1.MembershipSettings settings = 1;
+   */
+  settings?: MembershipSettings | undefined;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateMembershipSettingsResponse.
+ * Use `create(UpdateMembershipSettingsResponseSchema)` to create a new message.
+ */
+export declare const UpdateMembershipSettingsResponseSchema: GenMessage<UpdateMembershipSettingsResponse>;
 
 /**
  * @generated from message updraft.v1alpha1.ListClubsRequest
@@ -349,6 +420,35 @@ export enum Role {
 export declare const RoleSchema: GenEnum<Role>;
 
 /**
+ * @generated from enum updraft.v1alpha1.MemberVisibility
+ */
+export enum MemberVisibility {
+  /**
+   * @generated from enum value: MEMBER_VISIBILITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Every member of the club. This is the setting of a new member.
+   *
+   * @generated from enum value: MEMBER_VISIBILITY_MEMBERS = 1;
+   */
+  MEMBERS = 1,
+
+  /**
+   * Only the admins and the owner of the club. Other members do not get the pilot in ListMembers.
+   *
+   * @generated from enum value: MEMBER_VISIBILITY_ADMINS = 2;
+   */
+  ADMINS = 2,
+}
+
+/**
+ * Describes the enum updraft.v1alpha1.MemberVisibility.
+ */
+export declare const MemberVisibilitySchema: GenEnum<MemberVisibility>;
+
+/**
  * FEATURE_CLUBS. Clubs and their members. A pilot shares a flight by listing the club in the `clubs` field of
  * the flight data, see Item.
  *
@@ -420,6 +520,17 @@ export declare const ClubService: GenService<{
     methodKind: "unary";
     input: typeof ListClubTagsRequestSchema;
     output: typeof ListClubTagsResponseSchema;
+  },
+  /**
+   * Replaces the settings of the signed in pilot for this club. Every field is set, an unspecified visibility
+   * answers INVALID_ARGUMENT. Answers the stored settings. Other members never see or change them.
+   *
+   * @generated from rpc updraft.v1alpha1.ClubService.UpdateMembershipSettings
+   */
+  updateMembershipSettings: {
+    methodKind: "unary";
+    input: typeof UpdateMembershipSettingsRequestSchema;
+    output: typeof UpdateMembershipSettingsResponseSchema;
   },
 }>;
 

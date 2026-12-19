@@ -37,6 +37,12 @@ service ClubService {
   rpc ListClubTags(ListClubTagsRequest) returns (ListClubTagsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Replaces the settings of the signed in pilot for this club. Every field is set, an unspecified visibility
+  // answers INVALID_ARGUMENT. Answers the stored settings. Other members never see or change them.
+  rpc UpdateMembershipSettings(UpdateMembershipSettingsRequest) returns (UpdateMembershipSettingsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
 
 enum Role {
@@ -54,6 +60,33 @@ message Club {
   Role role = 4;
   // Questions a new member answers. Empty means an invite joins at once.
   repeated string questions = 5;
+  // The settings of the signed in pilot for this club. A server without settings leaves it unset.
+  MembershipSettings settings = 6;
+}
+
+// What a pilot decides for one membership. A pilot has one set for each club.
+message MembershipSettings {
+  // Who finds the pilot in ListMembers.
+  MemberVisibility visibility = 1;
+  // The app pre-selects this club when the pilot shares a flight. The pilot can still change it for each flight.
+  bool share_by_default = 2;
+}
+
+enum MemberVisibility {
+  MEMBER_VISIBILITY_UNSPECIFIED = 0;
+  // Every member of the club. This is the setting of a new member.
+  MEMBER_VISIBILITY_MEMBERS = 1;
+  // Only the admins and the owner of the club. Other members do not get the pilot in ListMembers.
+  MEMBER_VISIBILITY_ADMINS = 2;
+}
+
+message UpdateMembershipSettingsRequest {
+  string club_id = 1;
+  MembershipSettings settings = 2;
+}
+
+message UpdateMembershipSettingsResponse {
+  MembershipSettings settings = 1;
 }
 
 message ListClubsRequest {}

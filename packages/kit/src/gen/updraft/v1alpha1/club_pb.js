@@ -10,7 +10,7 @@ import { file_updraft_v1alpha1_auth } from "./auth_pb.js";
  * Describes the file updraft/v1alpha1/club.proto.
  */
 export const file_updraft_v1alpha1_club = /*@__PURE__*/
-  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2NsdWIucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEibgoEQ2x1YhIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEiQKBHJvbGUYBCABKA4yFi51cGRyYWZ0LnYxYWxwaGExLlJvbGUSEQoJcXVlc3Rpb25zGAUgAygJIhIKEExpc3RDbHVic1JlcXVlc3QiOgoRTGlzdENsdWJzUmVzcG9uc2USJQoFY2x1YnMYASADKAsyFi51cGRyYWZ0LnYxYWxwaGExLkNsdWIiIQoQR2V0SW52aXRlUmVxdWVzdBINCgV0b2tlbhgBIAEoCSJkChFHZXRJbnZpdGVSZXNwb25zZRIRCgljbHViX25hbWUYASABKAkSGAoQY2x1Yl9kZXNjcmlwdGlvbhgCIAEoCRIRCglxdWVzdGlvbnMYAyADKAkSDwoHY2x1Yl9pZBgEIAEoCSIxCg9Kb2luQ2x1YlJlcXVlc3QSDQoFdG9rZW4YASABKAkSDwoHYW5zd2VycxgCIAMoCSJeChBKb2luQ2x1YlJlc3BvbnNlEiYKBGNsdWIYASABKAsyFi51cGRyYWZ0LnYxYWxwaGExLkNsdWJIABIYCg5hcHBsaWNhdGlvbl9pZBgCIAEoCUgAQggKBnJlc3VsdCKEAQoGTWVtYmVyEiUKBXBpbG90GAEgASgLMhYudXBkcmFmdC52MWFscGhhMS5Vc2VyEiQKBHJvbGUYAiABKA4yFi51cGRyYWZ0LnYxYWxwaGExLlJvbGUSLQoJam9pbl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIlChJMaXN0TWVtYmVyc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCSJAChNMaXN0TWVtYmVyc1Jlc3BvbnNlEikKB21lbWJlcnMYASADKAsyGC51cGRyYWZ0LnYxYWxwaGExLk1lbWJlciIjChBMZWF2ZUNsdWJSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkiEwoRTGVhdmVDbHViUmVzcG9uc2UiFwoHQ2x1YlRhZxIMCgRuYW1lGAEgASgJIiYKE0xpc3RDbHViVGFnc1JlcXVlc3QSDwoHY2x1Yl9pZBgBIAEoCSI/ChRMaXN0Q2x1YlRhZ3NSZXNwb25zZRInCgR0YWdzGAEgAygLMhkudXBkcmFmdC52MWFscGhhMS5DbHViVGFnKk0KBFJvbGUSFAoQUk9MRV9VTlNQRUNJRklFRBAAEg8KC1JPTEVfTUVNQkVSEAESDgoKUk9MRV9BRE1JThACEg4KClJPTEVfT1dORVIQAzKxBAoLQ2x1YlNlcnZpY2USWQoJTGlzdENsdWJzEiIudXBkcmFmdC52MWFscGhhMS5MaXN0Q2x1YnNSZXF1ZXN0GiMudXBkcmFmdC52MWFscGhhMS5MaXN0Q2x1YnNSZXNwb25zZSIDkAIBElkKCUdldEludml0ZRIiLnVwZHJhZnQudjFhbHBoYTEuR2V0SW52aXRlUmVxdWVzdBojLnVwZHJhZnQudjFhbHBoYTEuR2V0SW52aXRlUmVzcG9uc2UiA5ACARJRCghKb2luQ2x1YhIhLnVwZHJhZnQudjFhbHBoYTEuSm9pbkNsdWJSZXF1ZXN0GiIudXBkcmFmdC52MWFscGhhMS5Kb2luQ2x1YlJlc3BvbnNlEl8KC0xpc3RNZW1iZXJzEiQudXBkcmFmdC52MWFscGhhMS5MaXN0TWVtYmVyc1JlcXVlc3QaJS51cGRyYWZ0LnYxYWxwaGExLkxpc3RNZW1iZXJzUmVzcG9uc2UiA5ACARJUCglMZWF2ZUNsdWISIi51cGRyYWZ0LnYxYWxwaGExLkxlYXZlQ2x1YlJlcXVlc3QaIy51cGRyYWZ0LnYxYWxwaGExLkxlYXZlQ2x1YlJlc3BvbnNlEmIKDExpc3RDbHViVGFncxIlLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJUYWdzUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJUYWdzUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]);
+  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL2NsdWIucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEipgEKBENsdWISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIkCgRyb2xlGAQgASgOMhYudXBkcmFmdC52MWFscGhhMS5Sb2xlEhEKCXF1ZXN0aW9ucxgFIAMoCRI2CghzZXR0aW5ncxgGIAEoCzIkLnVwZHJhZnQudjFhbHBoYTEuTWVtYmVyc2hpcFNldHRpbmdzImYKEk1lbWJlcnNoaXBTZXR0aW5ncxI2Cgp2aXNpYmlsaXR5GAEgASgOMiIudXBkcmFmdC52MWFscGhhMS5NZW1iZXJWaXNpYmlsaXR5EhgKEHNoYXJlX2J5X2RlZmF1bHQYAiABKAgiagofVXBkYXRlTWVtYmVyc2hpcFNldHRpbmdzUmVxdWVzdBIPCgdjbHViX2lkGAEgASgJEjYKCHNldHRpbmdzGAIgASgLMiQudXBkcmFmdC52MWFscGhhMS5NZW1iZXJzaGlwU2V0dGluZ3MiWgogVXBkYXRlTWVtYmVyc2hpcFNldHRpbmdzUmVzcG9uc2USNgoIc2V0dGluZ3MYASABKAsyJC51cGRyYWZ0LnYxYWxwaGExLk1lbWJlcnNoaXBTZXR0aW5ncyISChBMaXN0Q2x1YnNSZXF1ZXN0IjoKEUxpc3RDbHVic1Jlc3BvbnNlEiUKBWNsdWJzGAEgAygLMhYudXBkcmFmdC52MWFscGhhMS5DbHViIiEKEEdldEludml0ZVJlcXVlc3QSDQoFdG9rZW4YASABKAkiZAoRR2V0SW52aXRlUmVzcG9uc2USEQoJY2x1Yl9uYW1lGAEgASgJEhgKEGNsdWJfZGVzY3JpcHRpb24YAiABKAkSEQoJcXVlc3Rpb25zGAMgAygJEg8KB2NsdWJfaWQYBCABKAkiMQoPSm9pbkNsdWJSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEg8KB2Fuc3dlcnMYAiADKAkiXgoQSm9pbkNsdWJSZXNwb25zZRImCgRjbHViGAEgASgLMhYudXBkcmFmdC52MWFscGhhMS5DbHViSAASGAoOYXBwbGljYXRpb25faWQYAiABKAlIAEIICgZyZXN1bHQihAEKBk1lbWJlchIlCgVwaWxvdBgBIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuVXNlchIkCgRyb2xlGAIgASgOMhYudXBkcmFmdC52MWFscGhhMS5Sb2xlEi0KCWpvaW5fdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiJQoSTGlzdE1lbWJlcnNSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkiQAoTTGlzdE1lbWJlcnNSZXNwb25zZRIpCgdtZW1iZXJzGAEgAygLMhgudXBkcmFmdC52MWFscGhhMS5NZW1iZXIiIwoQTGVhdmVDbHViUmVxdWVzdBIPCgdjbHViX2lkGAEgASgJIhMKEUxlYXZlQ2x1YlJlc3BvbnNlIhcKB0NsdWJUYWcSDAoEbmFtZRgBIAEoCSImChNMaXN0Q2x1YlRhZ3NSZXF1ZXN0Eg8KB2NsdWJfaWQYASABKAkiPwoUTGlzdENsdWJUYWdzUmVzcG9uc2USJwoEdGFncxgBIAMoCzIZLnVwZHJhZnQudjFhbHBoYTEuQ2x1YlRhZypNCgRSb2xlEhQKEFJPTEVfVU5TUEVDSUZJRUQQABIPCgtST0xFX01FTUJFUhABEg4KClJPTEVfQURNSU4QAhIOCgpST0xFX09XTkVSEAMqcgoQTWVtYmVyVmlzaWJpbGl0eRIhCh1NRU1CRVJfVklTSUJJTElUWV9VTlNQRUNJRklFRBAAEh0KGU1FTUJFUl9WSVNJQklMSVRZX01FTUJFUlMQARIcChhNRU1CRVJfVklTSUJJTElUWV9BRE1JTlMQAjK6BQoLQ2x1YlNlcnZpY2USWQoJTGlzdENsdWJzEiIudXBkcmFmdC52MWFscGhhMS5MaXN0Q2x1YnNSZXF1ZXN0GiMudXBkcmFmdC52MWFscGhhMS5MaXN0Q2x1YnNSZXNwb25zZSIDkAIBElkKCUdldEludml0ZRIiLnVwZHJhZnQudjFhbHBoYTEuR2V0SW52aXRlUmVxdWVzdBojLnVwZHJhZnQudjFhbHBoYTEuR2V0SW52aXRlUmVzcG9uc2UiA5ACARJRCghKb2luQ2x1YhIhLnVwZHJhZnQudjFhbHBoYTEuSm9pbkNsdWJSZXF1ZXN0GiIudXBkcmFmdC52MWFscGhhMS5Kb2luQ2x1YlJlc3BvbnNlEl8KC0xpc3RNZW1iZXJzEiQudXBkcmFmdC52MWFscGhhMS5MaXN0TWVtYmVyc1JlcXVlc3QaJS51cGRyYWZ0LnYxYWxwaGExLkxpc3RNZW1iZXJzUmVzcG9uc2UiA5ACARJUCglMZWF2ZUNsdWISIi51cGRyYWZ0LnYxYWxwaGExLkxlYXZlQ2x1YlJlcXVlc3QaIy51cGRyYWZ0LnYxYWxwaGExLkxlYXZlQ2x1YlJlc3BvbnNlEmIKDExpc3RDbHViVGFncxIlLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJUYWdzUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuTGlzdENsdWJUYWdzUmVzcG9uc2UiA5ACARKGAQoYVXBkYXRlTWVtYmVyc2hpcFNldHRpbmdzEjEudXBkcmFmdC52MWFscGhhMS5VcGRhdGVNZW1iZXJzaGlwU2V0dGluZ3NSZXF1ZXN0GjIudXBkcmFmdC52MWFscGhhMS5VcGRhdGVNZW1iZXJzaGlwU2V0dGluZ3NSZXNwb25zZSIDkAICYgZwcm90bzM", [file_google_protobuf_timestamp, file_updraft_v1alpha1_auth]);
 
 /**
  * Describes the message updraft.v1alpha1.Club.
@@ -20,102 +20,123 @@ export const ClubSchema = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_club, 0);
 
 /**
+ * Describes the message updraft.v1alpha1.MembershipSettings.
+ * Use `create(MembershipSettingsSchema)` to create a new message.
+ */
+export const MembershipSettingsSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_club, 1);
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateMembershipSettingsRequest.
+ * Use `create(UpdateMembershipSettingsRequestSchema)` to create a new message.
+ */
+export const UpdateMembershipSettingsRequestSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_club, 2);
+
+/**
+ * Describes the message updraft.v1alpha1.UpdateMembershipSettingsResponse.
+ * Use `create(UpdateMembershipSettingsResponseSchema)` to create a new message.
+ */
+export const UpdateMembershipSettingsResponseSchema = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_club, 3);
+
+/**
  * Describes the message updraft.v1alpha1.ListClubsRequest.
  * Use `create(ListClubsRequestSchema)` to create a new message.
  */
 export const ListClubsRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 1);
+  messageDesc(file_updraft_v1alpha1_club, 4);
 
 /**
  * Describes the message updraft.v1alpha1.ListClubsResponse.
  * Use `create(ListClubsResponseSchema)` to create a new message.
  */
 export const ListClubsResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 2);
+  messageDesc(file_updraft_v1alpha1_club, 5);
 
 /**
  * Describes the message updraft.v1alpha1.GetInviteRequest.
  * Use `create(GetInviteRequestSchema)` to create a new message.
  */
 export const GetInviteRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 3);
+  messageDesc(file_updraft_v1alpha1_club, 6);
 
 /**
  * Describes the message updraft.v1alpha1.GetInviteResponse.
  * Use `create(GetInviteResponseSchema)` to create a new message.
  */
 export const GetInviteResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 4);
+  messageDesc(file_updraft_v1alpha1_club, 7);
 
 /**
  * Describes the message updraft.v1alpha1.JoinClubRequest.
  * Use `create(JoinClubRequestSchema)` to create a new message.
  */
 export const JoinClubRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 5);
+  messageDesc(file_updraft_v1alpha1_club, 8);
 
 /**
  * Describes the message updraft.v1alpha1.JoinClubResponse.
  * Use `create(JoinClubResponseSchema)` to create a new message.
  */
 export const JoinClubResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 6);
+  messageDesc(file_updraft_v1alpha1_club, 9);
 
 /**
  * Describes the message updraft.v1alpha1.Member.
  * Use `create(MemberSchema)` to create a new message.
  */
 export const MemberSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 7);
+  messageDesc(file_updraft_v1alpha1_club, 10);
 
 /**
  * Describes the message updraft.v1alpha1.ListMembersRequest.
  * Use `create(ListMembersRequestSchema)` to create a new message.
  */
 export const ListMembersRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 8);
+  messageDesc(file_updraft_v1alpha1_club, 11);
 
 /**
  * Describes the message updraft.v1alpha1.ListMembersResponse.
  * Use `create(ListMembersResponseSchema)` to create a new message.
  */
 export const ListMembersResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 9);
+  messageDesc(file_updraft_v1alpha1_club, 12);
 
 /**
  * Describes the message updraft.v1alpha1.LeaveClubRequest.
  * Use `create(LeaveClubRequestSchema)` to create a new message.
  */
 export const LeaveClubRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 10);
+  messageDesc(file_updraft_v1alpha1_club, 13);
 
 /**
  * Describes the message updraft.v1alpha1.LeaveClubResponse.
  * Use `create(LeaveClubResponseSchema)` to create a new message.
  */
 export const LeaveClubResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 11);
+  messageDesc(file_updraft_v1alpha1_club, 14);
 
 /**
  * Describes the message updraft.v1alpha1.ClubTag.
  * Use `create(ClubTagSchema)` to create a new message.
  */
 export const ClubTagSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 12);
+  messageDesc(file_updraft_v1alpha1_club, 15);
 
 /**
  * Describes the message updraft.v1alpha1.ListClubTagsRequest.
  * Use `create(ListClubTagsRequestSchema)` to create a new message.
  */
 export const ListClubTagsRequestSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 13);
+  messageDesc(file_updraft_v1alpha1_club, 16);
 
 /**
  * Describes the message updraft.v1alpha1.ListClubTagsResponse.
  * Use `create(ListClubTagsResponseSchema)` to create a new message.
  */
 export const ListClubTagsResponseSchema = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_club, 14);
+  messageDesc(file_updraft_v1alpha1_club, 17);
 
 /**
  * Describes the enum updraft.v1alpha1.Role.
@@ -128,6 +149,18 @@ export const RoleSchema = /*@__PURE__*/
  */
 export const Role = /*@__PURE__*/
   tsEnum(RoleSchema);
+
+/**
+ * Describes the enum updraft.v1alpha1.MemberVisibility.
+ */
+export const MemberVisibilitySchema = /*@__PURE__*/
+  enumDesc(file_updraft_v1alpha1_club, 1);
+
+/**
+ * @generated from enum updraft.v1alpha1.MemberVisibility
+ */
+export const MemberVisibility = /*@__PURE__*/
+  tsEnum(MemberVisibilitySchema);
 
 /**
  * FEATURE_CLUBS. Clubs and their members. A pilot shares a flight by listing the club in the `clubs` field of
