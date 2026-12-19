@@ -4,13 +4,15 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file updraft/v1alpha1/account.proto.
  */
 export const file_updraft_v1alpha1_account: GenFile = /*@__PURE__*/
-  fileDesc("Ch51cGRyYWZ0L3YxYWxwaGExL2FjY291bnQucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiFgoURXhwb3J0QWNjb3VudFJlcXVlc3QiJgoVRXhwb3J0QWNjb3VudFJlc3BvbnNlEg0KBWNodW5rGAEgASgMIi0KFERlbGV0ZUFjY291bnRSZXF1ZXN0EhUKDWNvbmZpcm1fZW1haWwYASABKAkiFwoVRGVsZXRlQWNjb3VudFJlc3BvbnNlIhEKD0dldFVzYWdlUmVxdWVzdCJuChBHZXRVc2FnZVJlc3BvbnNlEhUKDXN0b3JhZ2VfYnl0ZXMYASABKAMSGwoTc3RvcmFnZV9saW1pdF9ieXRlcxgCIAEoAxIPCgdmbGlnaHRzGAMgASgDEhUKDWZsaWdodHNfbGltaXQYBCABKAMyswIKDkFjY291bnRTZXJ2aWNlEmcKDUV4cG9ydEFjY291bnQSJi51cGRyYWZ0LnYxYWxwaGExLkV4cG9ydEFjY291bnRSZXF1ZXN0GicudXBkcmFmdC52MWFscGhhMS5FeHBvcnRBY2NvdW50UmVzcG9uc2UiA5ACATABEmAKDURlbGV0ZUFjY291bnQSJi51cGRyYWZ0LnYxYWxwaGExLkRlbGV0ZUFjY291bnRSZXF1ZXN0GicudXBkcmFmdC52MWFscGhhMS5EZWxldGVBY2NvdW50UmVzcG9uc2USVgoIR2V0VXNhZ2USIS51cGRyYWZ0LnYxYWxwaGExLkdldFVzYWdlUmVxdWVzdBoiLnVwZHJhZnQudjFhbHBoYTEuR2V0VXNhZ2VSZXNwb25zZSIDkAIBYgZwcm90bzM");
+  fileDesc("Ch51cGRyYWZ0L3YxYWxwaGExL2FjY291bnQucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiFgoURXhwb3J0QWNjb3VudFJlcXVlc3QiJgoVRXhwb3J0QWNjb3VudFJlc3BvbnNlEg0KBWNodW5rGAEgASgMIj8KFERlbGV0ZUFjY291bnRSZXF1ZXN0EhUKDWNvbmZpcm1fZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkiFwoVRGVsZXRlQWNjb3VudFJlc3BvbnNlIkcKFUNoYW5nZVBhc3N3b3JkUmVxdWVzdBIYChBjdXJyZW50X3Bhc3N3b3JkGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSIYChZDaGFuZ2VQYXNzd29yZFJlc3BvbnNlIhUKE0xpc3RTZXNzaW9uc1JlcXVlc3QiRwoUTGlzdFNlc3Npb25zUmVzcG9uc2USLwoIc2Vzc2lvbnMYASADKAsyHS51cGRyYWZ0LnYxYWxwaGExLlNlc3Npb25JbmZvIooBCgtTZXNzaW9uSW5mbxIKCgJpZBgBIAEoCRIuCgpjcmVhdGVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdjdXJyZW50GAQgASgIIi4KEkVuZFNlc3Npb25zUmVxdWVzdBILCgNpZHMYASADKAkSCwoDYWxsGAIgASgIIhUKE0VuZFNlc3Npb25zUmVzcG9uc2UiEQoPR2V0VXNhZ2VSZXF1ZXN0Im4KEEdldFVzYWdlUmVzcG9uc2USFQoNc3RvcmFnZV9ieXRlcxgBIAEoAxIbChNzdG9yYWdlX2xpbWl0X2J5dGVzGAIgASgDEg8KB2ZsaWdodHMYAyABKAMSFQoNZmxpZ2h0c19saW1pdBgEIAEoAzLYBAoOQWNjb3VudFNlcnZpY2USZwoNRXhwb3J0QWNjb3VudBImLnVwZHJhZnQudjFhbHBoYTEuRXhwb3J0QWNjb3VudFJlcXVlc3QaJy51cGRyYWZ0LnYxYWxwaGExLkV4cG9ydEFjY291bnRSZXNwb25zZSIDkAIBMAESYAoNRGVsZXRlQWNjb3VudBImLnVwZHJhZnQudjFhbHBoYTEuRGVsZXRlQWNjb3VudFJlcXVlc3QaJy51cGRyYWZ0LnYxYWxwaGExLkRlbGV0ZUFjY291bnRSZXNwb25zZRJjCg5DaGFuZ2VQYXNzd29yZBInLnVwZHJhZnQudjFhbHBoYTEuQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0GigudXBkcmFmdC52MWFscGhhMS5DaGFuZ2VQYXNzd29yZFJlc3BvbnNlEmIKDExpc3RTZXNzaW9ucxIlLnVwZHJhZnQudjFhbHBoYTEuTGlzdFNlc3Npb25zUmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuTGlzdFNlc3Npb25zUmVzcG9uc2UiA5ACARJaCgtFbmRTZXNzaW9ucxIkLnVwZHJhZnQudjFhbHBoYTEuRW5kU2Vzc2lvbnNSZXF1ZXN0GiUudXBkcmFmdC52MWFscGhhMS5FbmRTZXNzaW9uc1Jlc3BvbnNlElYKCEdldFVzYWdlEiEudXBkcmFmdC52MWFscGhhMS5HZXRVc2FnZVJlcXVlc3QaIi51cGRyYWZ0LnYxYWxwaGExLkdldFVzYWdlUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message updraft.v1alpha1.ExportAccountRequest
@@ -52,6 +54,13 @@ export type DeleteAccountRequest = Message<"updraft.v1alpha1.DeleteAccountReques
    * @generated from field: string confirm_email = 1;
    */
   confirmEmail: string;
+
+  /**
+   * The current password of the account. A wrong one deletes nothing.
+   *
+   * @generated from field: string password = 2;
+   */
+  password: string;
 };
 
 /**
@@ -75,6 +84,150 @@ export const DeleteAccountResponseSchema: GenMessage<DeleteAccountResponse> = /*
   messageDesc(file_updraft_v1alpha1_account, 3);
 
 /**
+ * @generated from message updraft.v1alpha1.ChangePasswordRequest
+ */
+export type ChangePasswordRequest = Message<"updraft.v1alpha1.ChangePasswordRequest"> & {
+  /**
+   * @generated from field: string current_password = 1;
+   */
+  currentPassword: string;
+
+  /**
+   * At least 8 characters.
+   *
+   * @generated from field: string new_password = 2;
+   */
+  newPassword: string;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ChangePasswordRequest.
+ * Use `create(ChangePasswordRequestSchema)` to create a new message.
+ */
+export const ChangePasswordRequestSchema: GenMessage<ChangePasswordRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 4);
+
+/**
+ * @generated from message updraft.v1alpha1.ChangePasswordResponse
+ */
+export type ChangePasswordResponse = Message<"updraft.v1alpha1.ChangePasswordResponse"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ChangePasswordResponse.
+ * Use `create(ChangePasswordResponseSchema)` to create a new message.
+ */
+export const ChangePasswordResponseSchema: GenMessage<ChangePasswordResponse> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 5);
+
+/**
+ * @generated from message updraft.v1alpha1.ListSessionsRequest
+ */
+export type ListSessionsRequest = Message<"updraft.v1alpha1.ListSessionsRequest"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ListSessionsRequest.
+ * Use `create(ListSessionsRequestSchema)` to create a new message.
+ */
+export const ListSessionsRequestSchema: GenMessage<ListSessionsRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 6);
+
+/**
+ * @generated from message updraft.v1alpha1.ListSessionsResponse
+ */
+export type ListSessionsResponse = Message<"updraft.v1alpha1.ListSessionsResponse"> & {
+  /**
+   * @generated from field: repeated updraft.v1alpha1.SessionInfo sessions = 1;
+   */
+  sessions: SessionInfo[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ListSessionsResponse.
+ * Use `create(ListSessionsResponseSchema)` to create a new message.
+ */
+export const ListSessionsResponseSchema: GenMessage<ListSessionsResponse> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 7);
+
+/**
+ * One open session. It never holds the token.
+ *
+ * @generated from message updraft.v1alpha1.SessionInfo
+ */
+export type SessionInfo = Message<"updraft.v1alpha1.SessionInfo"> & {
+  /**
+   * Opaque. Use it with EndSessions.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 2;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 3;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * True for the session of the call.
+   *
+   * @generated from field: bool current = 4;
+   */
+  current: boolean;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.SessionInfo.
+ * Use `create(SessionInfoSchema)` to create a new message.
+ */
+export const SessionInfoSchema: GenMessage<SessionInfo> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 8);
+
+/**
+ * @generated from message updraft.v1alpha1.EndSessionsRequest
+ */
+export type EndSessionsRequest = Message<"updraft.v1alpha1.EndSessionsRequest"> & {
+  /**
+   * The sessions to end.
+   *
+   * @generated from field: repeated string ids = 1;
+   */
+  ids: string[];
+
+  /**
+   * Ends every session of the account, also the one of the call. `ids` is then ignored.
+   *
+   * @generated from field: bool all = 2;
+   */
+  all: boolean;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.EndSessionsRequest.
+ * Use `create(EndSessionsRequestSchema)` to create a new message.
+ */
+export const EndSessionsRequestSchema: GenMessage<EndSessionsRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 9);
+
+/**
+ * @generated from message updraft.v1alpha1.EndSessionsResponse
+ */
+export type EndSessionsResponse = Message<"updraft.v1alpha1.EndSessionsResponse"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.EndSessionsResponse.
+ * Use `create(EndSessionsResponseSchema)` to create a new message.
+ */
+export const EndSessionsResponseSchema: GenMessage<EndSessionsResponse> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_account, 10);
+
+/**
  * @generated from message updraft.v1alpha1.GetUsageRequest
  */
 export type GetUsageRequest = Message<"updraft.v1alpha1.GetUsageRequest"> & {
@@ -85,7 +238,7 @@ export type GetUsageRequest = Message<"updraft.v1alpha1.GetUsageRequest"> & {
  * Use `create(GetUsageRequestSchema)` to create a new message.
  */
 export const GetUsageRequestSchema: GenMessage<GetUsageRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_account, 4);
+  messageDesc(file_updraft_v1alpha1_account, 11);
 
 /**
  * Used and allowed amounts. A limit of 0 means no limit. Over a limit, writes answer RESOURCE_EXHAUSTED.
@@ -120,7 +273,7 @@ export type GetUsageResponse = Message<"updraft.v1alpha1.GetUsageResponse"> & {
  * Use `create(GetUsageResponseSchema)` to create a new message.
  */
 export const GetUsageResponseSchema: GenMessage<GetUsageResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_account, 5);
+  messageDesc(file_updraft_v1alpha1_account, 12);
 
 /**
  * Self service of the signed in account.
@@ -151,7 +304,8 @@ export const AccountService: GenService<{
   },
   /**
    * Deletes the account and all its data at once, including comments, kudos and shared flights.
-   * A pilot who owns a club answers FAILED_PRECONDITION.
+   * A wrong password answers PERMISSION_DENIED with a google.rpc.ErrorInfo of reason WRONG_PASSWORD and domain
+   * updraft. A pilot who owns a club answers FAILED_PRECONDITION.
    *
    * @generated from rpc updraft.v1alpha1.AccountService.DeleteAccount
    */
@@ -159,6 +313,39 @@ export const AccountService: GenService<{
     methodKind: "unary";
     input: typeof DeleteAccountRequestSchema;
     output: typeof DeleteAccountResponseSchema;
+  },
+  /**
+   * Sets a new password and ends all other sessions of the account. The session of the call stays.
+   * A wrong current password answers PERMISSION_DENIED with a google.rpc.ErrorInfo of reason WRONG_PASSWORD and
+   * domain updraft. A server may limit the wrong tries and then answers RESOURCE_EXHAUSTED.
+   * A new password that is shorter than 8 characters answers INVALID_ARGUMENT.
+   *
+   * @generated from rpc updraft.v1alpha1.AccountService.ChangePassword
+   */
+  changePassword: {
+    methodKind: "unary";
+    input: typeof ChangePasswordRequestSchema;
+    output: typeof ChangePasswordResponseSchema;
+  },
+  /**
+   * The open sessions of the account, the newest first.
+   *
+   * @generated from rpc updraft.v1alpha1.AccountService.ListSessions
+   */
+  listSessions: {
+    methodKind: "unary";
+    input: typeof ListSessionsRequestSchema;
+    output: typeof ListSessionsResponseSchema;
+  },
+  /**
+   * Ends sessions of the account. An id of another account or an unknown id is ignored.
+   *
+   * @generated from rpc updraft.v1alpha1.AccountService.EndSessions
+   */
+  endSessions: {
+    methodKind: "unary";
+    input: typeof EndSessionsRequestSchema;
+    output: typeof EndSessionsResponseSchema;
   },
   /**
    * FEATURE_USAGE.

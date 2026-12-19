@@ -4,6 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
 
 /**
  * Describes the file updraft/v1alpha1/account.proto.
@@ -48,6 +49,13 @@ export declare type DeleteAccountRequest = Message<"updraft.v1alpha1.DeleteAccou
    * @generated from field: string confirm_email = 1;
    */
   confirmEmail: string;
+
+  /**
+   * The current password of the account. A wrong one deletes nothing.
+   *
+   * @generated from field: string password = 2;
+   */
+  password: string;
 };
 
 /**
@@ -67,6 +75,143 @@ export declare type DeleteAccountResponse = Message<"updraft.v1alpha1.DeleteAcco
  * Use `create(DeleteAccountResponseSchema)` to create a new message.
  */
 export declare const DeleteAccountResponseSchema: GenMessage<DeleteAccountResponse>;
+
+/**
+ * @generated from message updraft.v1alpha1.ChangePasswordRequest
+ */
+export declare type ChangePasswordRequest = Message<"updraft.v1alpha1.ChangePasswordRequest"> & {
+  /**
+   * @generated from field: string current_password = 1;
+   */
+  currentPassword: string;
+
+  /**
+   * At least 8 characters.
+   *
+   * @generated from field: string new_password = 2;
+   */
+  newPassword: string;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ChangePasswordRequest.
+ * Use `create(ChangePasswordRequestSchema)` to create a new message.
+ */
+export declare const ChangePasswordRequestSchema: GenMessage<ChangePasswordRequest>;
+
+/**
+ * @generated from message updraft.v1alpha1.ChangePasswordResponse
+ */
+export declare type ChangePasswordResponse = Message<"updraft.v1alpha1.ChangePasswordResponse"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ChangePasswordResponse.
+ * Use `create(ChangePasswordResponseSchema)` to create a new message.
+ */
+export declare const ChangePasswordResponseSchema: GenMessage<ChangePasswordResponse>;
+
+/**
+ * @generated from message updraft.v1alpha1.ListSessionsRequest
+ */
+export declare type ListSessionsRequest = Message<"updraft.v1alpha1.ListSessionsRequest"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ListSessionsRequest.
+ * Use `create(ListSessionsRequestSchema)` to create a new message.
+ */
+export declare const ListSessionsRequestSchema: GenMessage<ListSessionsRequest>;
+
+/**
+ * @generated from message updraft.v1alpha1.ListSessionsResponse
+ */
+export declare type ListSessionsResponse = Message<"updraft.v1alpha1.ListSessionsResponse"> & {
+  /**
+   * @generated from field: repeated updraft.v1alpha1.SessionInfo sessions = 1;
+   */
+  sessions: SessionInfo[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.ListSessionsResponse.
+ * Use `create(ListSessionsResponseSchema)` to create a new message.
+ */
+export declare const ListSessionsResponseSchema: GenMessage<ListSessionsResponse>;
+
+/**
+ * One open session. It never holds the token.
+ *
+ * @generated from message updraft.v1alpha1.SessionInfo
+ */
+export declare type SessionInfo = Message<"updraft.v1alpha1.SessionInfo"> & {
+  /**
+   * Opaque. Use it with EndSessions.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 2;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 3;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * True for the session of the call.
+   *
+   * @generated from field: bool current = 4;
+   */
+  current: boolean;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.SessionInfo.
+ * Use `create(SessionInfoSchema)` to create a new message.
+ */
+export declare const SessionInfoSchema: GenMessage<SessionInfo>;
+
+/**
+ * @generated from message updraft.v1alpha1.EndSessionsRequest
+ */
+export declare type EndSessionsRequest = Message<"updraft.v1alpha1.EndSessionsRequest"> & {
+  /**
+   * The sessions to end.
+   *
+   * @generated from field: repeated string ids = 1;
+   */
+  ids: string[];
+
+  /**
+   * Ends every session of the account, also the one of the call. `ids` is then ignored.
+   *
+   * @generated from field: bool all = 2;
+   */
+  all: boolean;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.EndSessionsRequest.
+ * Use `create(EndSessionsRequestSchema)` to create a new message.
+ */
+export declare const EndSessionsRequestSchema: GenMessage<EndSessionsRequest>;
+
+/**
+ * @generated from message updraft.v1alpha1.EndSessionsResponse
+ */
+export declare type EndSessionsResponse = Message<"updraft.v1alpha1.EndSessionsResponse"> & {
+};
+
+/**
+ * Describes the message updraft.v1alpha1.EndSessionsResponse.
+ * Use `create(EndSessionsResponseSchema)` to create a new message.
+ */
+export declare const EndSessionsResponseSchema: GenMessage<EndSessionsResponse>;
 
 /**
  * @generated from message updraft.v1alpha1.GetUsageRequest
@@ -143,7 +288,8 @@ export declare const AccountService: GenService<{
   },
   /**
    * Deletes the account and all its data at once, including comments, kudos and shared flights.
-   * A pilot who owns a club answers FAILED_PRECONDITION.
+   * A wrong password answers PERMISSION_DENIED with a google.rpc.ErrorInfo of reason WRONG_PASSWORD and domain
+   * updraft. A pilot who owns a club answers FAILED_PRECONDITION.
    *
    * @generated from rpc updraft.v1alpha1.AccountService.DeleteAccount
    */
@@ -151,6 +297,39 @@ export declare const AccountService: GenService<{
     methodKind: "unary";
     input: typeof DeleteAccountRequestSchema;
     output: typeof DeleteAccountResponseSchema;
+  },
+  /**
+   * Sets a new password and ends all other sessions of the account. The session of the call stays.
+   * A wrong current password answers PERMISSION_DENIED with a google.rpc.ErrorInfo of reason WRONG_PASSWORD and
+   * domain updraft. A server may limit the wrong tries and then answers RESOURCE_EXHAUSTED.
+   * A new password that is shorter than 8 characters answers INVALID_ARGUMENT.
+   *
+   * @generated from rpc updraft.v1alpha1.AccountService.ChangePassword
+   */
+  changePassword: {
+    methodKind: "unary";
+    input: typeof ChangePasswordRequestSchema;
+    output: typeof ChangePasswordResponseSchema;
+  },
+  /**
+   * The open sessions of the account, the newest first.
+   *
+   * @generated from rpc updraft.v1alpha1.AccountService.ListSessions
+   */
+  listSessions: {
+    methodKind: "unary";
+    input: typeof ListSessionsRequestSchema;
+    output: typeof ListSessionsResponseSchema;
+  },
+  /**
+   * Ends sessions of the account. An id of another account or an unknown id is ignored.
+   *
+   * @generated from rpc updraft.v1alpha1.AccountService.EndSessions
+   */
+  endSessions: {
+    methodKind: "unary";
+    input: typeof EndSessionsRequestSchema;
+    output: typeof EndSessionsResponseSchema;
   },
   /**
    * FEATURE_USAGE.
