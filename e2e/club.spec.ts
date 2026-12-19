@@ -63,7 +63,7 @@ async function sendSignIn(page: Page) {
   await sync.getByLabel('Server address').fill(SERVER);
   await sync.getByRole('button', { name: 'Connect' }).click();
   await sync.getByLabel('Email or username').fill(EMAIL);
-  await sync.getByLabel('Password').fill(PASSWORD);
+  await sync.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
   return sync;
 }

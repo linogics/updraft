@@ -16,7 +16,7 @@ test('connect, sign in and sync a record to a server', async ({ page }) => {
   await sync.getByRole('button', { name: 'Connect' }).click();
 
   await sync.getByLabel('Email or username').fill(EMAIL);
-  await sync.getByLabel('Password').fill(PASSWORD);
+  await sync.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
 
   await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
@@ -113,7 +113,7 @@ test('is read-only while the server cannot be reached', async ({ page }) => {
   await sync.getByLabel('Server address').fill(SERVER);
   await sync.getByRole('button', { name: 'Connect' }).click();
   await sync.getByLabel('Email or username').fill(EMAIL);
-  await sync.getByLabel('Password').fill(PASSWORD);
+  await sync.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
 
@@ -157,7 +157,7 @@ test('asks which copy stays when both sides hold data, and wipes on sign out', a
   await sync.getByLabel('Server address').fill(SERVER);
   await sync.getByRole('button', { name: 'Connect' }).click();
   await sync.getByLabel('Email or username').fill(EMAIL);
-  await sync.getByLabel('Password').fill(PASSWORD);
+  await sync.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
 
   const choose = page.getByRole('dialog', { name: 'Data on both sides' });
