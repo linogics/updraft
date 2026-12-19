@@ -717,6 +717,7 @@ export function contractSuite(env: ContractEnv) {
         as(a.token).account.deleteAccount({ confirmEmail: 'wrong@example.invalid', password: 'contract-pass-1' }),
         Code.InvalidArgument
       );
+
       for (const password of ['', 'wrong-pass-1']) {
         const e = await fails(
           as(a.token).account.deleteAccount({ confirmEmail: a.email, password }),

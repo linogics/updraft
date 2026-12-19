@@ -21,7 +21,7 @@ import {
   verifyPassword
 } from './accounts.ts';
 import { dropEntries, type MemoryClub } from './clubs.ts';
-import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema, PROOF_OF_WORK } from './details.ts';
+import { CLUB_OWNER, CURSOR_EXPIRED, ErrorInfoSchema, PROOF_OF_WORK, WRONG_PASSWORD } from './details.ts';
 import { AccountService } from './gen/updraft/v1alpha1/account_pb.js';
 import { AuthService } from './gen/updraft/v1alpha1/auth_pb.js';
 import { ClubService, Role } from './gen/updraft/v1alpha1/club_pb.js';
@@ -83,6 +83,11 @@ const ownerFirst = (message: string) =>
     { desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: CLUB_OWNER, domain: 'updraft' }) }
   ]);
 
+const wrongPassword = () =>
+  new ConnectError('Wrong password', Code.PermissionDenied, undefined, [
+    { desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: WRONG_PASSWORD, domain: 'updraft' }) }
+  ]);
+
 const expired = () =>
   new ConnectError('Unknown cursor', Code.InvalidArgument, undefined, [
     { desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: CURSOR_EXPIRED, domain: 'updraft' }) }
@@ -124,6 +129,8 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
 
   const users = store.map<UserRow>('users');
   const sessions = store.map<string>('sessions');
+  // The passwords of the accounts without a user row, kept in clear text because this is a test server.
+  const passwords = store.map<string>('passwords');
   // Spec rule for a number that must never repeat: max(last + 1, now in microseconds).
   // Checked against a missing user, so a wrong email costs one scrypt like a wrong password.
   const dummyHash = options.accounts ? hashPassword('') : '';
@@ -329,6 +336,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         const account = options.tokens[p.token];
         if (p.name) names.set(account, p.name);
         accountEmails.set(account, p.identity);
+        passwords.set(account, p.password);
         revoked.delete(p.token);
         return sessionOf(account, nameOf(account));
       },
@@ -356,6 +364,7 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         const account = options.tokens[options.signup.token];
         names.delete(account);
         accountEmails.set(account, req.email);
+        passwords.set(account, req.password);
         revoked.delete(options.signup.token);
         return sessionOf(account, '');
       },
@@ -572,6 +581,11 @@ export function memoryRoutes(options: MemoryServerOptions): (router: ConnectRout
         const account = who(ctx);
         if (emailKey(req.confirmEmail) !== emailKey(accountEmails.get(account) ?? '')) {
           throw fail(Code.InvalidArgument, 'Wrong email');
+        }
+
+        const user = [...users.values()].find((u) => u.id === account);
+        if (!(user ? verifyPassword(req.password, user.hash) : passwords.get(account) === req.password)) {
+          throw wrongPassword();
         }
 
         if ([...clubs.values()].some((c) => c.members.get(account) === Role.OWNER)) {
