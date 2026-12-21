@@ -21,7 +21,8 @@
     application: () => m.social_kind_application(),
     kudos: () => '',
     announcement: () => m.social_kind_announcement(),
-    event: () => m.social_kind_event()
+    event: () => m.social_kind_event(),
+    glider_check: () => m.social_kind_glider_check()
   };
   const CHANNELS: Record<ChannelName, () => string> = {
     push: () => m.social_channel_push(),

@@ -79,7 +79,7 @@
         {#each items as n (n.id)}
           <li class:unread={!n.read}>
             <a href={notificationHref(n, n.hasTrack)} onclick={() => (open = false)}>
-              {notificationText(n.kind, n.actor, n.commentId)}
+              {notificationText(n.kind, n.actor, n.commentId, undefined, n)}
             </a>
             <span class="muted">{formatDateTime(n.time.getTime())}</span>
           </li>

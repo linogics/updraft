@@ -145,7 +145,9 @@ describe('SyncApi social', () => {
           actor: 'Ben',
           time: at,
           read: false,
-          hasTrack: false
+          hasTrack: false,
+          gliderName: '',
+          checkDate: ''
         },
         {
           id: 'n3',
@@ -156,7 +158,9 @@ describe('SyncApi social', () => {
           actor: '',
           time: new Date(0),
           read: true,
-          hasTrack: true
+          hasTrack: true,
+          gliderName: '',
+          checkDate: ''
         }
       ],
       next: 'p2',

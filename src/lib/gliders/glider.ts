@@ -20,6 +20,8 @@ export interface Glider {
   /** How the 3D wing uses the colours. Missing means plain. */
   pattern?: GliderPattern;
   polar: Polar | null;
+  /** The day the next check is due, YYYY-MM-DD. Missing when not set. */
+  checkDue?: string;
   /** Epoch ms. */
   createdAt: number;
   updatedAt: number;
@@ -30,6 +32,12 @@ export const DEFAULT_COLORS: Glider['colors'] = { main: '#e63946', accent: '#f1f
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+
+const isDay = (v: unknown): v is string => {
+  if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v)) return false;
+  const t = Date.parse(v);
+  return Number.isFinite(t) && new Date(t).toISOString().startsWith(v);
+};
 
 export function parsePolar(raw: unknown): Polar | null {
   if (!isObj(raw)) return null;
@@ -49,6 +57,7 @@ export function parseGlider(raw: unknown): Glider | null {
   if (!(GLIDER_CLASSES as readonly unknown[]).includes(raw.class) && raw.class !== '') return null;
   if (!isHex(colors.main) || !isHex(colors.accent) || !isHex(colors.detail)) return null;
   if (raw.pattern !== undefined && !(GLIDER_PATTERNS as readonly unknown[]).includes(raw.pattern)) return null;
+  if (raw.checkDue !== undefined && !isDay(raw.checkDue)) return null;
   if (!isNum(createdAt) || !isNum(updatedAt)) return null;
 
   // A polar that is stored but not valid is an error, a missing one is not.
@@ -64,9 +73,20 @@ export function parseGlider(raw: unknown): Glider | null {
     colors: { main: colors.main, accent: colors.accent, detail: colors.detail },
     ...(raw.pattern !== undefined && { pattern: raw.pattern as GliderPattern }),
     polar,
+    ...(raw.checkDue !== undefined && { checkDue: raw.checkDue }),
     createdAt,
     updatedAt
   };
+}
+
+/** Days before the check from which the app and the server remind the pilot. */
+const CHECK_NOTICE_DAYS = 30;
+
+/** What to tell about a check on the day `today`, both YYYY-MM-DD. Null while the check is far away or not set. */
+export function checkNotice(checkDue: string | undefined, today: string): 'soon' | 'overdue' | null {
+  if (!checkDue) return null;
+  const days = (Date.parse(checkDue) - Date.parse(today)) / 86_400_000;
+  return days < 0 ? 'overdue' : days <= CHECK_NOTICE_DAYS ? 'soon' : null;
 }
 
 /** Whether a flight's glider text names this profile. Case and outer spaces do not count. */

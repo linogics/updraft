@@ -39,13 +39,17 @@ export declare type Item = Message<"updraft.v1alpha1.Item"> & {
 
   /**
    * The record as UTF-8 JSON. The server stores it as is.
-   * For `flights`, a server reads these fields. Every other field is opaque. The server does not enforce them.
+   * The fields named here are the ones a server reads. Every other field is opaque. The server does not enforce them.
+   * For `flights`:
    * - `clubs`: ids of the clubs the flight is shared with. Writing it shares and unshares.
    * - `club`: an opaque summary that club feeds show, for example {"km": 42.1}.
    * - `hasTrack`: false for a manual flight without a track.
    * - `allowOriginal`: true lets club members download the original file.
    * - `tags`: club tags, with FEATURE_CLUB_TAGS.
    * - `visibility`: "public" lists the flight in DiscoverService, anything else keeps it private.
+   * For `gliders`, a server with FEATURE_NOTIFICATIONS may read these fields for the GLIDER_CHECK notification.
+   * - `name`: the name of the glider profile.
+   * - `checkDue`: the day the next check is due as YYYY-MM-DD. Missing when not set. Only the owner sees it.
    *
    * @generated from field: bytes data = 4;
    */

@@ -172,6 +172,20 @@ describe('notifications', () => {
     expect(de?.body).toBe(notificationText('comment', 'Ben', '', 'de'));
     expect(de?.body).not.toBe(notificationText('comment', 'Ben', '', 'en'));
   });
+
+  it('names the glider and the date of a check and opens the logbook', () => {
+    const json = {
+      id: 'n2',
+      kind: 'NOTIFICATION_KIND_GLIDER_CHECK',
+      gliderName: 'Aspen',
+      checkDate: '2027-03-31'
+    };
+    expect(pushNotification(json, 'en')).toMatchObject({
+      body: 'The check of Aspen is due on Mar 31, 2027',
+      url: '/'
+    });
+    expect(pushNotification(json, 'de')?.body).toBe('Der Check von Aspen ist am 31.03.2027 fällig');
+  });
 });
 
 describe('notification link', () => {
