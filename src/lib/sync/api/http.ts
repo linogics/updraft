@@ -143,7 +143,7 @@ export interface Usage {
   flightsLimit: number;
 }
 export type NotificationKindName =
-  'flight_shared' | 'comment' | 'application' | 'mention' | 'kudos' | 'announcement' | 'event';
+  'flight_shared' | 'comment' | 'application' | 'mention' | 'kudos' | 'announcement' | 'event' | 'glider_check';
 export type ChannelName = 'push' | 'email';
 export interface ClubComment {
   id: string;
@@ -170,6 +170,9 @@ export interface SocialNotification {
   read: boolean;
   /** The flight of `key` has a track. */
   hasTrack: boolean;
+  /** The glider and the day (YYYY-MM-DD) of a glider check, else empty. */
+  gliderName: string;
+  checkDate: string;
 }
 export interface CommentPage {
   items: ClubComment[];
@@ -508,7 +511,8 @@ const KIND_OF: Partial<Record<NotificationKind, NotificationKindName>> = {
   [NotificationKind.MENTION]: 'mention',
   [NotificationKind.KUDOS]: 'kudos',
   [NotificationKind.ANNOUNCEMENT]: 'announcement',
-  [NotificationKind.EVENT]: 'event'
+  [NotificationKind.EVENT]: 'event',
+  [NotificationKind.GLIDER_CHECK]: 'glider_check'
 };
 const KIND_PB = Object.fromEntries(Object.entries(KIND_OF).map(([k, v]) => [v, Number(k)])) as Record<
   NotificationKindName,
@@ -1061,7 +1065,9 @@ export class SyncApi {
                   actor: n.actor?.name ?? '',
                   time: n.createTime ? timestampDate(n.createTime) : new Date(0),
                   read: n.read,
-                  hasTrack: n.hasTrack
+                  hasTrack: n.hasTrack,
+                  gliderName: n.gliderName,
+                  checkDate: n.checkDate
                 }
               ]
             : [];

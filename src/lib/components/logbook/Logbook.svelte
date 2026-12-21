@@ -36,6 +36,8 @@
     totalXcPoints,
     yearly
   } from '#lib/domain/logbook';
+  import { checkNotice } from '#lib/gliders/glider';
+  import { gliders as profiles } from '#lib/gliders/gliders.svelte';
   import { m } from '#lib/paraglide/messages';
   import { getLocale } from '#lib/paraglide/runtime';
   import type { FlightsService, FlightSummary } from '#lib/plugins/api';
@@ -205,6 +207,16 @@
   ]);
 
   const store = services.use<FlightsService>('updraft/flights@1');
+
+  const checks = $derived(
+    profiles.list.flatMap((g) => {
+      const notice = checkNotice(g.checkDue, localDate(Date.now()));
+      if (!notice) return [];
+
+      const p = { glider: g.name, date: formatDate(g.checkDue!) };
+      return [{ id: g.id, notice, text: notice === 'overdue' ? m.gliders_check_overdue(p) : m.gliders_check_soon(p) }];
+    })
+  );
 
   const hours = (seconds: number) => formatNumber(seconds / 3600, seconds < 36_000 ? 1 : 0);
   const mins = (min: number) => formatAirtime(min * 60_000);
@@ -420,11 +432,15 @@
       void Promise.all(params.files.map((handle) => handle.getFile())).then(importFiles);
     });
     void refresh();
+    void profiles.load();
     // A page that closes in the undo time still deletes. The write may not finish, so the flight can return.
     const unload = () => pendingDeletes.flushAll();
     window.addEventListener('pagehide', unload);
     // Records pulled from the server show up without a reload.
-    const off = syncClient.onApplied(() => void refresh());
+    const off = syncClient.onApplied(() => {
+      void refresh();
+      void profiles.load();
+    });
 
     return () => {
       window.removeEventListener('pagehide', unload);
@@ -971,6 +987,14 @@
     </p>
   </search>
 
+  {#if checks.length}
+    <ul class="checks" aria-label={m.gliders_check_title()}>
+      {#each checks as c (c.id)}
+        <li class:overdue={c.notice === 'overdue'}>{c.text}</li>
+      {/each}
+    </ul>
+  {/if}
+
   <div class="columns">
     <PanelColumn layout={logbookLayout} column="main" label={COLUMN_LABELS.main} labels={COLUMN_LABELS} {panels} />
     <PanelColumn layout={logbookLayout} column="side" label={COLUMN_LABELS.side} labels={COLUMN_LABELS} {panels} />
@@ -1208,6 +1232,14 @@
   }
   .errors {
     margin: 0;
+    color: var(--danger);
+  }
+  .checks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .overdue {
     color: var(--danger);
   }
   .sr {

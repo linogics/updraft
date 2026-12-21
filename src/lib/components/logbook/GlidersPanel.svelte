@@ -45,6 +45,8 @@
     bestGlide: string | number | null;
     vTop: string | number | null;
     vStall: string | number | null;
+    /** Empty when not set. */
+    checkDue: string;
     createdAt: number;
   }
 
@@ -75,6 +77,7 @@
       bestGlide: p ? String(Math.round(p.bestGlide * 10) / 10) : '',
       vTop: p ? show(p.vTop, (v) => toSpeed(v, u.speed)) : '',
       vStall: p?.vStall ? show(p.vStall, (v) => toSpeed(v, u.speed)) : '',
+      checkDue: g?.checkDue ?? '',
       createdAt: g?.createdAt ?? Date.now()
     };
   }
@@ -148,6 +151,7 @@
         colors: $state.snapshot(d.colors),
         pattern: d.pattern,
         polar,
+        ...(d.checkDue && { checkDue: d.checkDue }),
         createdAt: d.createdAt,
         updatedAt: Date.now()
       });
@@ -225,6 +229,7 @@
             {/each}
           </select>
         </label>
+        <label>{m.gliders_check_due()}<input type="date" bind:value={draft.checkDue} /></label>
       </div>
       <div class="two">
         <label>{m.gliders_color_main()}<input type="color" bind:value={draft.colors.main} /></label>
@@ -321,6 +326,7 @@
             <span class="meta">
               {g.polar ? `${g.polar.bestGlide} · ${formatVario(g.polar.minSink, u)}` : m.gliders_no_polar()}
             </span>
+            {#if g.checkDue}<span class="meta">{m.gliders_check_due()}: {formatDate(g.checkDue)}</span>{/if}
           </div>
           <button
             class="icon"

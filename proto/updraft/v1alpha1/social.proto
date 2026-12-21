@@ -24,6 +24,8 @@ import "updraft/v1alpha1/auth.proto";
 // - APPLICATION: the admins and the owner of the club.
 // - KUDOS: the flight owner for a kudos on the flight, the comment author for a kudos on a comment.
 //   In the list only, never sent on a channel.
+// - GLIDER_CHECK: the pilot who owns the glider profile, 30 days before its `checkDue` and on that date. Once each.
+//   Nobody else gets the date. It has no club and no actor.
 //
 // A Web Push message carries one Notification as proto JSON.
 service SocialService {
@@ -190,6 +192,8 @@ enum NotificationKind {
   NOTIFICATION_KIND_ANNOUNCEMENT = 6;
   // A member created a club event. Without a key.
   NOTIFICATION_KIND_EVENT = 7;
+  // The check of a glider of the pilot is due. Without a club, a key and an actor.
+  NOTIFICATION_KIND_GLIDER_CHECK = 8;
 }
 
 // A way to reach the pilot outside the app.
@@ -215,6 +219,10 @@ message Notification {
   bool has_track = 9;
   // FEATURE_COMMUNITY. The public flight, for COMMENT and KUDOS on a public flight. `club_id` and `key` are empty then.
   string flight_id = 10;
+  // The name of the glider profile, for GLIDER_CHECK.
+  string glider_name = 11;
+  // The day the check is due as YYYY-MM-DD, for GLIDER_CHECK.
+  string check_date = 12;
 }
 
 message ListNotificationsRequest {

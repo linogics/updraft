@@ -11,6 +11,7 @@ import type {
   SettingsData
 } from '../sync/api/http';
 import { NotificationKind, NotificationSchema } from '../sync/gen/updraft/v1alpha1/social_pb';
+import { formatDate } from '../ui/format';
 
 export const MAX_COMMENT = 2000;
 
@@ -95,25 +96,34 @@ export function applyMention(
   return { text: text.slice(0, at.start) + inserted + rest, caret: at.start + 1 + name.length + 1 };
 }
 
-const TEXT: Record<NotificationKindName, (p: { actor: string }, o?: { locale?: Locale }) => string> = {
+const TEXT: Record<
+  NotificationKindName,
+  (p: { actor: string; glider: string; date: string }, o?: { locale?: Locale }) => string
+> = {
   flight_shared: (p, o) => m.social_notif_flight_shared(p, o),
   comment: (p, o) => m.social_notif_comment(p, o),
   mention: (p, o) => m.social_notif_mention(p, o),
   application: (p, o) => m.social_notif_application(p, o),
   kudos: (p, o) => m.social_notif_kudos(p, o),
   announcement: (p, o) => m.social_notif_announcement(p, o),
-  event: (p, o) => m.social_notif_event(p, o)
+  event: (p, o) => m.social_notif_event(p, o),
+  glider_check: (p, o) => m.social_notif_glider_check(p, o)
 };
 
-/** `commentId` is set for a kudos on a comment. Without a `locale` the active one applies. */
+/** `commentId` is set for a kudos on a comment, `check` for a glider check. Without a `locale` the active one applies. */
 export const notificationText = (
   kind: NotificationKindName,
   actor: string,
   commentId = '',
-  locale?: Locale
+  locale?: Locale,
+  check = { gliderName: '', checkDate: '' }
 ): string => {
   const o = { locale };
-  const p = { actor: actor || m.social_someone(o) };
+  const p = {
+    actor: actor || m.social_someone(o),
+    glider: check.gliderName,
+    date: formatDate(check.checkDate, locale)
+  };
   return kind === 'kudos' && commentId ? m.social_notif_comment_kudos(p, o) : TEXT[kind](p, o);
 };
 
@@ -124,17 +134,20 @@ const KIND_OF_PB: Partial<Record<NotificationKind, NotificationKindName>> = {
   [NotificationKind.MENTION]: 'mention',
   [NotificationKind.KUDOS]: 'kudos',
   [NotificationKind.ANNOUNCEMENT]: 'announcement',
-  [NotificationKind.EVENT]: 'event'
+  [NotificationKind.EVENT]: 'event',
+  [NotificationKind.GLIDER_CHECK]: 'glider_check'
 };
 
 /**
- * The app link of a notification. An application opens the club management. The others open the flight in the
- * studio when it has a track, else in the club page.
+ * The app link of a notification. A glider check opens the logbook. An application opens the club management. The
+ * others open the flight in the studio when it has a track, else in the club page.
  */
 export function notificationHref(
   n: { kind: NotificationKindName; clubId: string; key: string },
   hasTrack = false
 ): string {
+  if (n.kind === 'glider_check') return '/';
+
   const q = new URLSearchParams({ club: n.clubId });
   if (n.kind === 'application') q.set('view', 'manage');
   else if (n.key && hasTrack) return `/studio?${new URLSearchParams({ club: n.clubId, key: n.key })}`;
@@ -155,7 +168,7 @@ export function pushNotification(
 
     return {
       title: 'updraft',
-      body: notificationText(kind, n.actor?.name ?? '', '', locale),
+      body: notificationText(kind, n.actor?.name ?? '', '', locale, n),
       tag: n.id,
       url: notificationHref({ kind, clubId: n.clubId, key: n.key }, n.hasTrack)
     };
@@ -171,11 +184,12 @@ const SETTING_KINDS = [
   'mention',
   'application',
   'announcement',
-  'event'
+  'event',
+  'glider_check'
 ] as const satisfies NotificationKindName[];
 
 /** Not every server has these, so their switches only show when it lists them. */
-const OPTIONAL_KINDS: NotificationKindName[] = ['announcement', 'event'];
+const OPTIONAL_KINDS: NotificationKindName[] = ['announcement', 'event', 'glider_check'];
 
 export interface SettingsRow {
   kind: (typeof SETTING_KINDS)[number];

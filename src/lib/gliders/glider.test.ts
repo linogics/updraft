@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Glider, parseGlider, sameGlider } from './glider';
+import { checkNotice, type Glider, parseGlider, sameGlider } from './glider';
 import { gliderStats } from './stats';
 
 const glider: Glider = {
@@ -35,6 +35,14 @@ describe('parseGlider', () => {
     for (const vStall of [10, 0, '7', null]) expect(parseGlider({ ...glider, polar: { ...polar, vStall } })).toBeNull();
   });
 
+  it('keeps an optional check date and rejects a broken one', () => {
+    expect(parseGlider({ ...glider, checkDue: '2028-02-29' })?.checkDue).toBe('2028-02-29');
+    expect(parseGlider(glider)).not.toHaveProperty('checkDue');
+    for (const checkDue of ['2027-02-29', '2027-2-1', '', 1, null]) {
+      expect(parseGlider({ ...glider, checkDue })).toBeNull();
+    }
+  });
+
   it('rejects invalid records', () => {
     expect(parseGlider({ ...glider, name: ' ' })).toBeNull();
     expect(parseGlider({ ...glider, class: 'E' })).toBeNull();
@@ -42,6 +50,17 @@ describe('parseGlider', () => {
     expect(parseGlider({ ...glider, polar: { ...glider.polar, vTop: 1 } })).toBeNull();
     expect(parseGlider({ ...glider, polar: undefined })).toBeNull();
     expect(parseGlider(null)).toBeNull();
+  });
+});
+
+describe('checkNotice', () => {
+  it('starts 30 days before the date and turns overdue the day after', () => {
+    const at = (today: string) => checkNotice('2027-03-31', today);
+    expect(at('2027-02-28')).toBeNull();
+    expect(at('2027-03-01')).toBe('soon');
+    expect(at('2027-03-31')).toBe('soon');
+    expect(at('2027-04-01')).toBe('overdue');
+    expect(checkNotice(undefined, '2027-03-31')).toBeNull();
   });
 });
 

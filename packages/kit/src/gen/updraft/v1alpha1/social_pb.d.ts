@@ -493,6 +493,20 @@ export declare type Notification = Message<"updraft.v1alpha1.Notification"> & {
    * @generated from field: string flight_id = 10;
    */
   flightId: string;
+
+  /**
+   * The name of the glider profile, for GLIDER_CHECK.
+   *
+   * @generated from field: string glider_name = 11;
+   */
+  gliderName: string;
+
+  /**
+   * The day the check is due as YYYY-MM-DD, for GLIDER_CHECK.
+   *
+   * @generated from field: string check_date = 12;
+   */
+  checkDate: string;
 };
 
 /**
@@ -786,6 +800,13 @@ export enum NotificationKind {
    * @generated from enum value: NOTIFICATION_KIND_EVENT = 7;
    */
   EVENT = 7,
+
+  /**
+   * The check of a glider of the pilot is due. Without a club, a key and an actor.
+   *
+   * @generated from enum value: NOTIFICATION_KIND_GLIDER_CHECK = 8;
+   */
+  GLIDER_CHECK = 8,
 }
 
 /**
@@ -840,6 +861,8 @@ export declare const NotificationChannelSchema: GenEnum<NotificationChannel>;
  * - APPLICATION: the admins and the owner of the club.
  * - KUDOS: the flight owner for a kudos on the flight, the comment author for a kudos on a comment.
  *   In the list only, never sent on a channel.
+ * - GLIDER_CHECK: the pilot who owns the glider profile, 30 days before its `checkDue` and on that date. Once each.
+ *   Nobody else gets the date. It has no club and no actor.
  *
  * A Web Push message carries one Notification as proto JSON.
  *

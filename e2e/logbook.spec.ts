@@ -309,3 +309,24 @@ test('the coach panel stays folded, reads a track and filters by day', async ({ 
   await expect(page.getByRole('button', { name: /^Remove filter From/ })).toBeVisible();
   await expect(coach.locator('button[data-date][aria-pressed=true]')).toHaveCount(1);
 });
+
+test('a glider check that is due shows on the logbook with the panel closed', async ({ page }) => {
+  await page.goto('/');
+  const panel = page.getByRole('button', { name: 'Gliders', exact: true });
+  await panel.click();
+  await page.getByRole('button', { name: 'Add glider' }).click();
+  const form = page.locator('form').filter({ hasText: 'Best glide ratio' });
+  await form.getByRole('combobox', { name: /Name/ }).fill('Checked');
+  await form.getByLabel('Next check due').fill('2020-01-31');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await panel.click();
+  await page.reload();
+  await expect(page.getByText('The check of Checked was due on Jan 31, 2020.')).toBeVisible();
+
+  // An empty date takes the notice away.
+  await panel.click();
+  await page.getByRole('button', { name: 'Edit Checked' }).click();
+  await form.getByLabel('Next check due').fill('');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('The check of Checked was due')).toBeHidden();
+});
