@@ -1,5 +1,7 @@
+import { Code } from '@connectrpc/connect';
+
 import { m } from '#lib/paraglide/messages';
-import { QuotaError } from '#lib/sync/api/http';
+import { ApiError, QuotaError } from '#lib/sync/api/http';
 
 import { clubError } from './errors';
 
@@ -13,10 +15,20 @@ export const shareError = (e: unknown): string => (e instanceof QuotaError ? m.c
 export function routeSharer(api: () => ShareApi) {
   let attempt = { content: '', id: '' };
 
+  const send = (clubId: string, name: string, data: object) => api().shareClubRoute(clubId, attempt.id, name, data);
+
   return async (clubId: string, name: string, data: object) => {
     const content = JSON.stringify([clubId, name, data]);
+    // Kept after a success too, so a second click repeats the share.
     if (attempt.content !== content) attempt = { content, id: crypto.randomUUID() };
-    await api().shareClubRoute(clubId, attempt.id, name, data);
-    attempt = { content: '', id: '' };
+
+    try {
+      await send(clubId, name, data);
+    } catch (e) {
+      // Another route has the id, for example of the account signed in before.
+      if (!(e instanceof ApiError && e.code === Code.AlreadyExists)) throw e;
+      attempt.id = crypto.randomUUID();
+      await send(clubId, name, data);
+    }
   };
 }

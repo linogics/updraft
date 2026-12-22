@@ -1,7 +1,8 @@
+import { Code } from '@connectrpc/connect';
 import { describe, expect, it, vi } from 'vitest';
 
 import { m } from '#lib/paraglide/messages';
-import { QuotaError } from '#lib/sync/api/http';
+import { ApiError, QuotaError } from '#lib/sync/api/http';
 
 import { routeSharer, shareError } from './shareRoute';
 
@@ -29,6 +30,24 @@ describe('routeSharer', () => {
 
     expect(s.ids[1]).toBe(s.ids[0]);
     expect(new Set(s.ids).size).toBe(3);
+  });
+
+  it('repeats the id when the same content is shared again', async () => {
+    const s = server();
+    await s.share('club', 'Ridge', data);
+    await s.share('club', 'Ridge', data);
+
+    expect(s.ids[1]).toBe(s.ids[0]);
+  });
+
+  it('takes a new id once when the server says the id is taken', async () => {
+    const taken = new ApiError('taken', Code.AlreadyExists);
+    const s = server(taken, undefined, taken, taken);
+
+    await s.share('club', 'Ridge', data);
+    expect(s.ids[1]).not.toBe(s.ids[0]);
+    await expect(s.share('club', 'Ridge', data)).rejects.toBe(taken);
+    expect(s.ids).toHaveLength(4);
   });
 });
 
