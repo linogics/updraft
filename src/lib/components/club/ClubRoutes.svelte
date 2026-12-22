@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
 
   import { RouteList, type RouteRow } from '#lib/club/routeList.svelte';
@@ -9,6 +9,7 @@
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { syncClient } from '#lib/sync/client.svelte';
+  import { focusRow } from '#lib/ui/focusRow';
   import { formatDate } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
 
@@ -34,8 +35,22 @@
     void goto('/plan');
   }
 
-  function remove(r: RouteRow) {
-    if (confirm(m.club_route_confirm_delete({ name: r.name }))) void list.remove(r.id);
+  let ul: HTMLUListElement;
+
+  // Delete and "Load more" can take their button away, so the focus moves to a row.
+  async function loadMore() {
+    const at = list.rows.length;
+    await list.more(list.next);
+    await tick();
+    if (list.rows.length > at) focusRow(ul, at);
+  }
+
+  async function remove(r: RouteRow, at: number) {
+    if (!confirm(m.club_route_confirm_delete({ name: r.name }))) return;
+
+    await list.remove(r.id);
+    await tick();
+    focusRow(ul, at);
   }
 
   $effect(() => {
@@ -45,11 +60,12 @@
 </script>
 
 <div role="alert">{list.error}</div>
+<div role="status" class="muted">{list.busy && !list.loaded ? m.plandata_loading() : ''}</div>
 {#if list.loaded && !list.rows.length && !list.next}
   <p class="muted">{m.club_routes_empty()}</p>
 {/if}
-<ul>
-  {#each list.rows as r (r.id)}
+<ul bind:this={ul} tabindex="-1" aria-label={m.club_tab_routes()}>
+  {#each list.rows as r, i (r.id)}
     <li>
       <span class="what">
         <strong><bdi>{r.name}</bdi></strong>
@@ -71,7 +87,7 @@
             disabled={syncClient.readOnly}
             title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
             aria-label={m.plans_delete_aria({ name: r.name })}
-            onclick={() => remove(r)}
+            onclick={() => remove(r, i)}
           >
             {m.common_delete()}
           </button>
@@ -81,7 +97,7 @@
   {/each}
 </ul>
 {#if list.next}
-  <button onclick={() => list.more(list.next)} disabled={list.busy}>{m.club_fly_days_more()}</button>
+  <button onclick={loadMore} disabled={list.busy}>{m.club_fly_days_more()}</button>
 {/if}
 
 <style>

@@ -117,3 +117,69 @@ test('offers no sharing without the feature', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Rankings' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Routes', exact: true })).toHaveCount(0);
 });
+
+/** A route of two points, as another member shared it. */
+const stored = (id: string, more: { canDelete?: false } = {}) => ({
+  clubId: 'club1',
+  id,
+  name: id,
+  data: new TextEncoder().encode(
+    JSON.stringify({
+      points: [
+        { lat: 46, lon: 8 },
+        { lat: 46.1, lon: 8.1 }
+      ],
+      task: { sss: null, goal: { type: 'cylinder', deadline: null } },
+      speed: 30,
+      league: 'XContest'
+    })
+  ),
+  ...more
+});
+
+const rowOf = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
+const openButton = (page: Page, name: string) =>
+  page.getByRole('button', { name: `Open ${name} in planner`, exact: true });
+
+test('shows that the routes load, and Delete only where the pilot may', async ({ page }) => {
+  const { fake, routes } = routeFake();
+  routes.push(stored('Ridge', { canDelete: false }));
+  await mockServer(page, { clubs: ONE, fake });
+  let answer = () => {};
+
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(/ListClubRoutes/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await signIn(page);
+  await openRoutes(page);
+
+  const loading = page.getByRole('status').filter({ hasText: 'Loading…' });
+  await expect(loading).toBeVisible();
+  answer();
+  await expect(openButton(page, 'Ridge')).toBeVisible();
+  await expect(loading).toHaveCount(0);
+  await expect(rowOf(page, 'Ridge').getByRole('button', { name: /^Delete/ })).toHaveCount(0);
+});
+
+test('keeps the focus in the list after the last page and after a delete', async ({ page }) => {
+  const { fake, routes } = routeFake({ pageSize: 2 });
+  // Listed newest first, so One is on the second page.
+  routes.push(stored('One'), stored('Two'), stored('Three'));
+  await mockServer(page, { clubs: ONE, fake });
+  await signIn(page);
+  await openRoutes(page);
+  await expect(rowOf(page, 'One')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Load more' }).click();
+  await expect(openButton(page, 'One')).toBeFocused();
+
+  page.on('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: 'Delete Two' }).click();
+  await expect(openButton(page, 'One')).toBeFocused();
+  await page.getByRole('button', { name: 'Delete One' }).click();
+  await expect(openButton(page, 'Three')).toBeFocused();
+  await page.getByRole('button', { name: 'Delete Three' }).click();
+  await expect(page.getByRole('list', { name: 'Routes' })).toBeFocused();
+});

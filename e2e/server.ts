@@ -203,24 +203,28 @@ export function socialFake({ unread = 0, seed = [] }: { unread?: number; seed?: 
   return { fake, kudos, commentKudos, comments };
 }
 
-/** A fake `ClubRouteService` the kit does not offer. `routes` is what the server holds, a test may seed it. */
-export function routeFake() {
-  const routes: { clubId: string; id: string; name: string; data: Uint8Array; author?: typeof SELF }[] = [];
+/** A fake `ClubRouteService` the kit does not offer. `routes` is what the server holds, a test may seed it.
+ * A page holds `pageSize` routes. */
+export function routeFake({ pageSize = 50 } = {}) {
+  type Stored = { clubId: string; id: string; name: string; data: Uint8Array; author?: typeof SELF; canDelete?: false };
+  const routes: Stored[] = [];
   const fake: Fake = {
     features: [Feature.CLUB_ROUTES],
     routes: (router) =>
       router
-        .rpc(ClubRouteService.method.listClubRoutes, (req) => ({
-          routes: routes
-            .filter((r) => r.clubId === req.clubId)
-            .toReversed()
-            .map((r) => ({
+        .rpc(ClubRouteService.method.listClubRoutes, (req) => {
+          const all = routes.filter((r) => r.clubId === req.clubId).toReversed();
+          const end = Number(req.pageToken || 0) + pageSize;
+          return {
+            routes: all.slice(end - pageSize, end).map((r) => ({
               ...r,
               createTime: timestampFromDate(new Date('2026-07-15T10:00:00Z')),
               mine: r.author?.id === SELF.id,
-              canDelete: true
-            }))
-        }))
+              canDelete: r.canDelete ?? true
+            })),
+            nextPageToken: end < all.length ? String(end) : ''
+          };
+        })
         .rpc(ClubRouteService.method.shareRoute, (req) => {
           routes.push({ clubId: req.clubId, id: req.id, name: req.name, data: req.data, author: SELF });
           return { route: { id: req.id } };
