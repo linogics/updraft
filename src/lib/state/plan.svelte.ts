@@ -3,6 +3,7 @@ import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 
 import { DEFAULT_SPEED } from '#lib/domain/route';
 import { DEFAULT_TASK, type TaskMeta, type TaskPoint } from '#lib/domain/task';
+import type { WalkLeg } from '#lib/planner/paths';
 
 import { glide } from './glide.svelte';
 import { xcPrefs } from './xcPrefs.svelte';
@@ -50,6 +51,18 @@ export class PlanState {
 
   legs = $derived(this.points.slice(1).map((p, i) => distance(this.points[i], p)));
   total = $derived(this.legs.reduce((a, b) => a + b, 0));
+
+  /** The walked legs of `points`, null for a flown one. Null legs mean that the terrain did not load. Never saved. */
+  walkData = $state.raw<{ points: TaskPoint[]; legs: (WalkLeg | null)[] | null }>();
+  /** Undefined while the walked legs load or when they cannot. */
+  walks = $derived(this.walkData?.points === this.points ? (this.walkData.legs ?? undefined) : undefined);
+  /** The route with the path of each walked leg, for the map and the exports. */
+  pathPoints = $derived(
+    this.points.map((p, i) => {
+      const line = i ? this.walks?.[i - 1]?.line : null;
+      return line ? { ...p, via: line.slice(1, -1) } : p;
+    })
+  );
 
   /** Replaces the route. The page history makes it undoable. */
   commit(next: TaskPoint[], task?: TaskMeta) {

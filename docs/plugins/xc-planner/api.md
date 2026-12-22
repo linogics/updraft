@@ -106,6 +106,7 @@ One turnpoint of a planned route. The last point of a route is always the goal.
 | `radius?` | `number` | Radius of the cylinder in metres. Absent means the default of 400 m. |
 | `type?` | `'takeoff' \| 'sss' \| 'ess'` | `takeoff`, `sss` (start of speed section) or `ess` (end of speed section). Absent for a plain turnpoint. |
 | `walk?` | `boolean` | True when the leg that ends at this point is walked. Absent on a flown leg. |
+| `via?` | `{ lat: number; lon: number }[]` | The points of the path between the point before and this one. Absent when the walked leg is a straight line. |
 
 ### PlanTask
 

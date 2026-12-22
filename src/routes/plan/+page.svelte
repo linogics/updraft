@@ -32,10 +32,9 @@
   } from '#lib/domain/route';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
   import type { TaskPoint } from '#lib/domain/task';
-  import { type Climb, climbOf, insertPoint, keepWalk, removePoint, walkSeconds, withWalk } from '#lib/domain/walk';
+  import { insertPoint, keepWalk, removePoint, walkSeconds, withWalk } from '#lib/domain/walk';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { computeReach } from '#lib/map/reach';
-  import { groundProfile } from '#lib/map/terrainService';
   import { m } from '#lib/paraglide/messages';
   import { provideGlideService } from '#lib/plan/glideService.svelte';
   import { MapLayers, provideMapService } from '#lib/plan/mapService.svelte';
@@ -44,6 +43,7 @@
   import { planRegistry } from '#lib/plan/registry.svelte';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import { importXctsk } from '#lib/plan/taskImport';
+  import { walkLeg } from '#lib/planner/paths';
   import type { PluginEntry } from '#lib/plugins/entries';
   import { glide } from '#lib/state/glide.svelte';
   import { History, historyKey } from '#lib/state/history.svelte';
@@ -271,30 +271,28 @@
     return () => clearTimeout(timer);
   });
 
-  // Ascent and descent of the walk legs. Null climbs mean that the terrain did not load.
-  let walkData = $state.raw<{ points: TaskPoint[]; climbs: (Climb | null)[] | null }>();
   let walkRun = 0;
   $effect(() => {
     const points = plan.points;
+    const api = syncClient.pathsApi();
+    const speeds = walkPrefs.speeds;
     const id = ++walkRun;
     if (!points.slice(1).some((p) => p.walk)) return;
     const timer = setTimeout(() => {
       void Promise.all(
-        points.slice(1).map(async (p, i) => (p.walk ? climbOf(await groundProfile(points[i], p, 100)) : null))
+        points.slice(1).map((p, i) => (p.walk ? walkLeg(api, points[i], p, speeds) : Promise.resolve(null)))
       )
         .catch(() => null)
-        .then((climbs) => {
-          if (id === walkRun) walkData = { points, climbs };
+        .then((legs) => {
+          if (id === walkRun) plan.walkData = { points, legs };
         });
     }, 300);
     return () => clearTimeout(timer);
   });
 
-  const climbs = $derived(walkData?.points === plan.points ? (walkData.climbs ?? undefined) : undefined);
-  const walkFailed = $derived(walkData?.points === plan.points && !walkData.climbs);
-  const walkTimes = $derived(
-    climbs && plan.legs.map((d, i) => (climbs[i] ? walkSeconds(d, climbs[i], walkPrefs.speeds) : 0))
-  );
+  const walkFailed = $derived(plan.walkData?.points === plan.points && !plan.walkData.legs);
+  const walkTimes = $derived(plan.walks?.map((w) => (w ? walkSeconds(w.distance, w.climb, walkPrefs.speeds) : 0)));
+  const total = $derived(plan.legs.reduce((sum, d, i) => sum + (plan.walks?.[i]?.distance ?? d), 0));
   /** Flown legs at the planned speed plus walk legs at the walking speeds. Null when one of them is unknown. */
   const duration = $derived.by(() => {
     const walked = plan.points.slice(1).map((p) => !!p.walk);
@@ -370,7 +368,7 @@
         </label>
 
         <div class="readout">
-          <span class="big">{formatDistance(plan.total, unitPrefs.units)}</span>
+          <span class="big">{formatDistance(total, unitPrefs.units)}</span>
           <span class="unit">{m.plan_total_distance()}</span>
         </div>
 
@@ -411,6 +409,7 @@
     {#if mounted}
       <PlanMap
         points={plan.points}
+        paths={plan.pathPoints}
         selected={plan.selected}
         {basemap}
         layers={mapLayers}
@@ -464,7 +463,7 @@
 
 {#snippet body(id: string)}
   {#if id === LEGS_PANEL}
-    <LegsPanel {plan} {climbs} times={walkTimes} failed={walkFailed} />
+    <LegsPanel {plan} times={walkTimes} failed={walkFailed} paths={!!syncClient.pathsApi()} />
   {:else if id === PLANDATA_PANEL}
     {@const api = syncClient.plannerApi()}
     {#if api}<PlanDataPanel {plan} {commit} layers={mapLayers} {api} />{/if}

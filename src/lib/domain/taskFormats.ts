@@ -1,3 +1,4 @@
+import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
 import { destination } from '@linogics/updraft-analysis/domain/geo';
 
 import { xmlEscape } from './formats/common';
@@ -116,7 +117,7 @@ ${body.join('\n')}
 }
 
 /** KML for Google Earth: the route line, walk legs in their own color, a placemark per point and a cylinder outline per point. */
-export function writeKmlTask(points: TaskPoint[], title: string): string {
+export function writeKmlTask(points: (TaskPoint & { via?: LatLon[] })[], title: string): string {
   const ll = (p: { lat: number; lon: number }) => `${p.lon},${p.lat},0`;
   const marks = points.map(
     (p, i) =>
@@ -130,7 +131,10 @@ export function writeKmlTask(points: TaskPoint[], title: string): string {
   });
   const lines = walkRuns(points).map(
     (r) =>
-      `<Placemark><name>${xmlEscape(title)}</name><styleUrl>#${r.walk ? 'walk' : 'route'}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${r.points.map(ll).join(' ')}</coordinates></LineString></Placemark>`
+      `<Placemark><name>${xmlEscape(title)}</name><styleUrl>#${r.walk ? 'walk' : 'route'}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${r.points
+        .flatMap((p, i) => [...(i ? (p.via ?? []) : []), p])
+        .map(ll)
+        .join(' ')}</coordinates></LineString></Placemark>`
   );
   return `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">

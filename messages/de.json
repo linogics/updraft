@@ -1293,6 +1293,7 @@
   "walk_climb": "Aufstieg {up}, Abstieg {down}",
   "walk_down": "Bergab (Höhenmeter pro Stunde)",
   "walk_flat": "Eben (km/h)",
+  "walk_no_path": "Luftlinie, keine Wegdaten für diesen Abschnitt.",
   "walk_speeds": "Gehtempo",
   "walk_terrain_failed": "Das Gelände konnte nicht geladen werden, daher gibt es keine Gehzeit.",
   "walk_time": "Gehzeit",

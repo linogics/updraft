@@ -1293,6 +1293,7 @@
   "walk_climb": "Montée {up}, descente {down}",
   "walk_down": "Descente (m de dénivelé par heure)",
   "walk_flat": "Plat (km/h)",
+  "walk_no_path": "Ligne droite, pas de données de sentier pour ce tronçon.",
   "walk_speeds": "Vitesses de marche",
   "walk_terrain_failed": "Le relief n'a pas pu être chargé, il n'y a donc pas de temps de marche.",
   "walk_time": "Temps de marche",

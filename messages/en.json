@@ -1293,6 +1293,7 @@
   "walk_climb": "Ascent {up}, descent {down}",
   "walk_down": "Downhill (m of descent per hour)",
   "walk_flat": "Flat (km/h)",
+  "walk_no_path": "Straight line, no path data for this leg.",
   "walk_speeds": "Walking speeds",
   "walk_terrain_failed": "Terrain could not load, so there is no walking time.",
   "walk_time": "Walking time",

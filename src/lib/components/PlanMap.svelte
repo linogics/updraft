@@ -26,6 +26,7 @@
 
   let {
     points,
+    paths,
     selected,
     basemap,
     layers,
@@ -40,6 +41,8 @@
     onstart
   }: {
     points: TaskPoint[];
+    /** The points with the path of each walked leg, `via` is missing on a straight one. */
+    paths: (TaskPoint & { via?: LatLon[] })[];
     selected: number | null;
     basemap: BasemapId;
     /** Plugin layers, drawn under the route. */
@@ -97,12 +100,15 @@
   let detachMeasure: (() => void) | undefined;
 
   /** The route as one line per run of flown or walked legs, so the walked ones can be dashed. */
-  const lines = (pts: TaskPoint[]) => ({
+  const lines = (pts: (TaskPoint & { via?: LatLon[] })[]) => ({
     type: 'FeatureCollection' as const,
     features: walkRuns(pts).map((r) => ({
       type: 'Feature' as const,
       properties: { walk: r.walk },
-      geometry: { type: 'LineString' as const, coordinates: r.points.map((p) => [p.lon, p.lat]) }
+      geometry: {
+        type: 'LineString' as const,
+        coordinates: r.points.flatMap((p, i) => [...(i ? (p.via ?? []) : []), p]).map((p) => [p.lon, p.lat])
+      }
     }))
   });
 
@@ -219,7 +225,7 @@
       }
     });
     m.on('load', () => {
-      m.addSource('route', { type: 'geojson', data: lines(points) });
+      m.addSource('route', { type: 'geojson', data: lines(paths) });
       m.addSource('reach', { type: 'geojson', data: polygon(reach) });
       m.addLayer({
         id: 'reach-fill',
@@ -269,6 +275,9 @@
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#ffd400', 'line-width': 3, 'line-dasharray': [2, 1.5] }
       });
+      // An empty layer that only carries the credit of the paths while the route follows one.
+      m.addSource('paths', { type: 'geojson', data: lines([]), attribution: BASEMAPS.osm.attribution });
+      m.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { visibility: 'none' } });
       layers.attach(m, 'route-casing');
       detachMeasure = attachMeasure(m, measure);
       ready = true;
@@ -292,12 +301,17 @@
 
   $effect(() => {
     if (!ready || !map) return;
-    void (map.getSource('route') as GeoJSONSource).setData(lines(points));
     void (map.getSource('rings') as GeoJSONSource).setData(rings(points));
     void selected;
     void measure.active;
     void layers.claimed;
     rebuild();
+  });
+
+  $effect(() => {
+    if (!ready || !map) return;
+    void (map.getSource('route') as GeoJSONSource).setData(lines(paths));
+    map.setLayoutProperty('paths', 'visibility', paths.some((p) => p.via) ? 'visible' : 'none');
   });
 
   $effect(() => {

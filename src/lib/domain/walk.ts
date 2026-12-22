@@ -84,8 +84,8 @@ export function keepWalk(next: readonly TaskPoint[], prev: readonly TaskPoint[])
 }
 
 /** The route as lines of consecutive legs of the same kind, for the map. */
-export function walkRuns(points: readonly TaskPoint[]): { walk: boolean; points: TaskPoint[] }[] {
-  const runs: { walk: boolean; points: TaskPoint[] }[] = [];
+export function walkRuns<T extends TaskPoint>(points: readonly T[]): { walk: boolean; points: T[] }[] {
+  const runs: { walk: boolean; points: T[] }[] = [];
   for (let i = 1; i < points.length; i++) {
     const walk = !!points[i].walk;
     const run = runs.at(-1);

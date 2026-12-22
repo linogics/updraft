@@ -265,6 +265,8 @@ export interface PlanTurnpoint {
   type?: 'takeoff' | 'sss' | 'ess';
   /** True when the leg that ends at this point is walked. Absent on a flown leg. */
   walk?: boolean;
+  /** The points of the path between the point before and this one. Absent when the walked leg is a straight line. */
+  via?: { lat: number; lon: number }[];
 }
 
 /** The task settings of a planned route. Times are UTC as `HH:MM:SS`. */
