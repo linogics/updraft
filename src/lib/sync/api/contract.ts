@@ -1637,8 +1637,10 @@ export function contractSuite(env: ContractEnv) {
     /** Turns the profile on and publishes a flight with a track. Returns the public flight id once it is listed. */
     async function publish(token = env.token, at = site) {
       await as(token).community.updateProfile({ enabled: true, name: `${prefix} pilot` });
+      // It takes off now, so it leads a feed also when the accounts hold older flights.
+      const start = Date.now();
       const fixes = Array.from({ length: 10 }, (_, i) => ({
-        time: 1_784_000_000_000 + i * 1000,
+        time: start + i * 1000,
         lat: 42.5,
         lon: 6.5 + i / 1000,
         alt: 1000
@@ -1646,7 +1648,15 @@ export function contractSuite(env: ContractEnv) {
       const id = newId();
       await put(
         id,
-        { date: '2026-07-15', pilot: 'Contract', sourceName: 'c.igc', hasTrack: true, visibility: 'public', site: at },
+        {
+          date: new Date(start).toISOString().slice(0, 10),
+          pilot: 'Contract',
+          sourceName: 'c.igc',
+          hasTrack: true,
+          visibility: 'public',
+          // A server reads the site from the flight summary.
+          club: { site: at }
+        },
         {},
         undefined,
         token
@@ -1851,7 +1861,10 @@ export function contractSuite(env: ContractEnv) {
         (await as(token).community.getFeed({ pageSize: 50, includeClubFlights })).items;
 
       /** Shares a flight with a track with the club. It takes off now, so it leads the feed. Its `tag` finds it again. */
-      async function share(data: Record<string, unknown> = {}, { owner = env.token2, time = Date.now() } = {}) {
+      async function share(
+        data: Record<string, unknown> = {},
+        { owner = env.token2, time = Date.now(), site = '' } = {}
+      ) {
         const id = newId();
         const flight = {
           date: new Date(time).toISOString().slice(0, 10),
@@ -1859,7 +1872,7 @@ export function contractSuite(env: ContractEnv) {
           sourceName: 'c.igc',
           hasTrack: true,
           clubs: [env.club],
-          club: { tag: id },
+          club: { tag: id, ...(site && { site }) },
           ...data
         };
         const item = await put(id, flight, {}, undefined, owner);
@@ -2126,7 +2139,7 @@ export function contractSuite(env: ContractEnv) {
           needClubFlights(ctx);
 
           await followed(async () => {
-            const { id } = await share({ visibility: 'public', site: `${prefix}-both` });
+            const { id } = await share({ visibility: 'public' }, { site: `${prefix}-both` });
             await eventually(async () => {
               const items = await read();
               expect(items.filter((i) => i.flight?.site === `${prefix}-both`)).toHaveLength(1);
