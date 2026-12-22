@@ -1,7 +1,7 @@
 <script lang="ts">
   import { clubError } from '#lib/club/errors';
   import { communityClient } from '#lib/community/api';
-  import { dropPilot, EMPTY_FEED, type FeedState, mergePage, patchItem } from '#lib/community/feed';
+  import { dropPilot, EMPTY_FEED, type FeedState, itemKey, mergePage, patchItem } from '#lib/community/feed';
   import { m } from '#lib/paraglide/messages';
   import type { FeedItem, FeedPage } from '#lib/sync/api/http';
 
@@ -65,7 +65,7 @@
     await onblock(pilot);
   }
 
-  const patch = (item: FeedItem, p: Partial<FeedItem>) => (feed = patchItem(feed, item.flight.id, p));
+  const patch = (item: FeedItem, p: Parameters<typeof patchItem>[2]) => (feed = patchItem(feed, itemKey(item), p));
 </script>
 
 <div class="list">
@@ -74,7 +74,7 @@
 
   {#if loaded && !feed.items.length}<p class="muted">{empty}</p>{/if}
 
-  {#each feed.items as item (item.flight.id)}
+  {#each feed.items as item (itemKey(item))}
     <FeedCard
       {item}
       {ownPilotId}

@@ -18,16 +18,31 @@ const item = {
   commentCount: 1,
   kudosGiven: true
 };
+const clubItem = {
+  pilot: { id: 'p1', name: 'Pia' },
+  kudosCount: 3,
+  commentCount: 4,
+  clubFlight: {
+    clubId: 'c1',
+    clubName: 'Annecy club',
+    flight: { key: 'k1', ownerId: 'acc-p', hasTrack: true, summary: new TextEncoder().encode('{"v":1}') }
+  }
+};
 const kit = createMemoryServer({ tokens: { a: 'acc-a' } });
 const handle = withFake(kit, {
   features: [Feature.DISCOVER, Feature.COMMUNITY],
   routes: (router) =>
     router
-      .rpc(CommunityService.method.getProfile, () => ({ enabled: true, name: 'Pia', pilotId: 'p1' }))
+      .rpc(CommunityService.method.getProfile, () => ({
+        enabled: true,
+        name: 'Pia',
+        pilotId: 'p1',
+        showClubFlights: true
+      }))
       .rpc(CommunityService.method.updateProfile, (req) => {
         seen.profile = req;
         if (!req.name) throw new ConnectError('name', Code.InvalidArgument);
-        return { enabled: req.enabled, name: req.name, pilotId: 'p1' };
+        return { enabled: req.enabled, name: req.name, pilotId: 'p1', showClubFlights: req.showClubFlights };
       })
       .rpc(CommunityService.method.getPilot, () => ({ pilot: { id: 'p1', name: 'Pia', flights: 3 } }))
       .rpc(CommunityService.method.follow, (req) => {
@@ -48,7 +63,7 @@ const handle = withFake(kit, {
       }))
       .rpc(CommunityService.method.getFeed, (req) => {
         seen.feed = req;
-        return { items: [item], nextPageToken: 'n2' };
+        return { items: req.includeClubFlights ? [item, clubItem] : [item], nextPageToken: 'n2' };
       })
       .rpc(CommunityService.method.listHighlights, (req) => {
         seen.highlights = req;
@@ -86,11 +101,32 @@ describe('SyncApi community', () => {
   });
 
   it('reads and sets the profile', async () => {
-    expect(await api.getProfile()).toEqual({ enabled: true, name: 'Pia', pilotId: 'p1' });
+    expect(await api.getProfile()).toEqual({ enabled: true, name: 'Pia', pilotId: 'p1', showClubFlights: true });
     expect(await api.updateProfile(false, 'Pia')).toMatchObject({ enabled: false });
     expect(seen.profile).toMatchObject({ enabled: false, name: 'Pia' });
     await expect(api.updateProfile(true, '')).rejects.toMatchObject({ code: Code.InvalidArgument });
     expect(await api.getPilot('p1')).toMatchObject({ name: 'Pia', flights: 3, followed: false });
+  });
+
+  it('sends the club flight setting only when given', async () => {
+    await api.updateProfile(true, 'Pia');
+    expect((seen.profile as { showClubFlights?: boolean }).showClubFlights).toBeUndefined();
+    expect(await api.updateProfile(true, 'Pia', true)).toMatchObject({ showClubFlights: true });
+    expect(await api.updateProfile(true, 'Pia', false)).toMatchObject({ showClubFlights: false });
+    expect(seen.profile).toMatchObject({ showClubFlights: false });
+  });
+
+  it('asks for club flights and maps them', async () => {
+    expect((await api.getFeed()).items).toHaveLength(1);
+    const [, club] = (await api.getFeed('', 20, true)).items;
+    expect(seen.feed).toMatchObject({ includeClubFlights: true });
+    expect(club.flight).toBeUndefined();
+    expect(club).toMatchObject({
+      kudos: 3,
+      comments: 4,
+      highlights: [],
+      club: { id: 'c1', name: 'Annecy club', flight: { key: 'k1', hasTrack: true, kudosCount: 0, summary: { v: 1 } } }
+    });
   });
 
   it('follows each kind of target and drops an unreadable follow', async () => {

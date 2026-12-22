@@ -19,7 +19,7 @@ import {
   type Scene,
   Visibility
 } from '../gen/updraft/v1alpha1/discover_pb';
-import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
+import { type ClubFlight as ClubFlightPb, FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
 import { LeagueService } from '../gen/updraft/v1alpha1/league_pb';
 import {
@@ -304,6 +304,8 @@ export interface Profile {
   name: string;
   /** Empty until the profile was turned on once. */
   pilotId: string;
+  /** FEATURE_COMMUNITY_CLUB_FLIGHTS. Followers in the same club see the club flights in their feed. */
+  showClubFlights: boolean;
 }
 export interface Pilot {
   id: string;
@@ -317,8 +319,13 @@ export interface Follow {
   name: string;
 }
 export type HighlightName = 'day_longest' | 'personal_best' | 'first_at_site' | 'first_100km';
-export interface FeedItem {
-  flight: PublicFlight;
+export type FeedItem = FeedReactions &
+  (
+    | { flight: PublicFlight; club?: undefined }
+    /** FEATURE_COMMUNITY_CLUB_FLIGHTS. A flight shared with a club of the pilot and the caller. */
+    | { flight?: undefined; club: { id: string; name: string; flight: ClubFlight } }
+  );
+interface FeedReactions {
   /** Null for a pilot whose profile is off. */
   pilot: { id: string; name: string } | null;
   highlights: HighlightName[];
@@ -657,17 +664,37 @@ const HIGHLIGHT_PB = Object.fromEntries(Object.entries(HIGHLIGHT_OF).map(([k, v]
 
 const toPilot = (p: PilotPb): Pilot => ({ id: p.id, name: p.name, flights: p.flights, followed: p.followed });
 
-const toFeedItem = (i: FeedItemPb): FeedItem => {
-  if (!i.flight) throw new ApiError('The server sent a feed item without a flight.', Code.Internal);
-  return {
-    flight: toPublicFlight(i.flight),
-    pilot: i.pilot ? { id: i.pilot.id, name: i.pilot.name } : null,
-    highlights: i.highlights.flatMap((h) => HIGHLIGHT_OF[h] ?? []),
-    kudos: i.kudosCount,
-    comments: i.commentCount,
-    given: i.kudosGiven
-  };
-};
+const toClubFlight = (f: ClubFlightPb): ClubFlight => ({
+  key: f.key,
+  owner: f.ownerId,
+  mine: f.mine,
+  version: f.version,
+  deleted: f.deleted,
+  hasTrack: f.hasTrack,
+  allowOriginal: f.allowOriginal,
+  tags: f.tags,
+  kudosCount: f.kudosCount,
+  commentCount: f.commentCount,
+  kudosGiven: f.kudosGiven,
+  ...(f.deleted ? {} : { summary: jsonObject(f.summary) })
+});
+
+function feedFlight(i: FeedItemPb) {
+  if (i.flight) return { flight: toPublicFlight(i.flight) };
+
+  const club = i.clubFlight;
+  if (!club?.flight) throw new ApiError('The server sent a feed item without a flight.', Code.Internal);
+  return { club: { id: club.clubId, name: club.clubName, flight: toClubFlight(club.flight) } };
+}
+
+const toFeedItem = (i: FeedItemPb): FeedItem => ({
+  ...feedFlight(i),
+  pilot: i.pilot ? { id: i.pilot.id, name: i.pilot.name } : null,
+  highlights: i.highlights.flatMap((h) => HIGHLIGHT_OF[h] ?? []),
+  kudos: i.kudosCount,
+  comments: i.commentCount,
+  given: i.kudosGiven
+});
 
 const toTargetPb = (t: FollowTarget): { target: FollowTargetPb['target'] } =>
   'pilot' in t
@@ -1199,20 +1226,7 @@ export class SyncApi {
     return this.run(async () => {
       let cursor = since;
       for await (const page of this.feed.listClubFlights({ clubId, cursor: since ?? '', pageSize: limit })) {
-        const items = page.flights.map((f) => ({
-          key: f.key,
-          owner: f.ownerId,
-          mine: f.mine,
-          version: f.version,
-          deleted: f.deleted,
-          hasTrack: f.hasTrack,
-          allowOriginal: f.allowOriginal,
-          tags: f.tags,
-          kudosCount: f.kudosCount,
-          commentCount: f.commentCount,
-          kudosGiven: f.kudosGiven,
-          ...(f.deleted ? {} : { summary: jsonObject(f.summary) })
-        }));
+        const items = page.flights.map(toClubFlight);
         cursor = page.cursor || cursor;
         await onPage({ items, cursor });
       }
@@ -1349,16 +1363,16 @@ export class SyncApi {
   /** FEATURE_COMMUNITY. Needs a session. A pilot who never set a profile gets `enabled` false. */
   getProfile(): Promise<Profile> {
     return this.run(async () => {
-      const { enabled, name, pilotId } = await this.community.getProfile({});
-      return { enabled, name, pilotId };
+      const { enabled, name, pilotId, showClubFlights } = await this.community.getProfile({});
+      return { enabled, name, pilotId, showClubFlights };
     });
   }
 
   /** The name is 1 to 40 characters, else INVALID_ARGUMENT. */
-  updateProfile(enabled: boolean, name: string): Promise<Profile> {
+  updateProfile(enabled: boolean, name: string, showClubFlights?: boolean): Promise<Profile> {
     return this.run(async () => {
-      const res = await this.community.updateProfile({ enabled, name });
-      return { enabled: res.enabled, name: res.name, pilotId: res.pilotId };
+      const res = await this.community.updateProfile({ enabled, name, showClubFlights });
+      return { enabled: res.enabled, name: res.name, pilotId: res.pilotId, showClubFlights: res.showClubFlights };
     });
   }
 
@@ -1388,10 +1402,10 @@ export class SyncApi {
     );
   }
 
-  /** Public flights of what the pilot follows, newest takeoff first. */
-  getFeed(pageToken = '', pageSize = 20): Promise<FeedPage> {
+  /** Flights of what the pilot follows, newest takeoff first. Club flights only with `includeClubFlights`. */
+  getFeed(pageToken = '', pageSize = 20, includeClubFlights = false): Promise<FeedPage> {
     return this.run(async () => {
-      const res = await this.community.getFeed({ pageToken, pageSize });
+      const res = await this.community.getFeed({ pageToken, pageSize, includeClubFlights });
       return { items: res.items.map(toFeedItem), next: res.nextPageToken };
     });
   }

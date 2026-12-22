@@ -20,8 +20,13 @@
 //   the server that the full pull does not list and that it did not change meanwhile.
 // - A call a club owner must not make before handing the club off (LeaveClub, DeleteAccount) answers
 //   FAILED_PRECONDITION with a google.rpc.ErrorInfo of reason CLUB_OWNER and domain updraft.
-// - A server may limit the members of a club. JoinClub then answer FAILED_PRECONDITION
+// - A server may limit the members of a club. JoinClub then answers FAILED_PRECONDITION
 //   with a google.rpc.ErrorInfo of reason CLUB_FULL and domain updraft.
+// - A server may make a club read-only. JoinClub, a new comment, an edit of a comment and a new kudos then answer
+//   FAILED_PRECONDITION with a google.rpc.ErrorInfo of reason CLUB_READ_ONLY and domain updraft. PutItem is never
+//   refused for it: the server keeps the item, does not add a new share with that club while it is read-only, and
+//   still updates and removes the shares that exist. Removing a kudos, deleting a comment, leaving and
+//   UpdateMembershipSettings work.
 // - Rate limits answer RESOURCE_EXHAUSTED with a google.rpc.RetryInfo detail. Account limits answer
 //   RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure detail.
 // - OAuth sign in uses two plain HTTP routes, because a browser redirect cannot be an RPC:
@@ -331,6 +336,13 @@ export enum Feature {
    * @generated from enum value: FEATURE_PATH_NETWORK = 17;
    */
   PATH_NETWORK = 17,
+
+  /**
+   * Club flights in the community feed, and the profile setting for them. Needs FEATURE_COMMUNITY and FEATURE_CLUBS.
+   *
+   * @generated from enum value: FEATURE_COMMUNITY_CLUB_FLIGHTS = 18;
+   */
+  COMMUNITY_CLUB_FLIGHTS = 18,
 }
 
 /**

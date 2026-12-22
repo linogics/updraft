@@ -23,7 +23,7 @@
     role: ClubRole;
     flightOwner: boolean;
     members: Mention[];
-    onchange?: () => void;
+    onchange?: (delta: 1 | -1) => void;
   } = $props();
 
   let comments = $state.raw<ClubComment[]>([]);
@@ -78,7 +78,7 @@
   async function add(text: string, ids: string[]) {
     const c = await run(() => syncClient.clubsApi().addComment(clubId, flightKey, text, ids));
     comments = [...comments, c];
-    onchange?.();
+    onchange?.(1);
   }
 
   async function edit(c: ClubComment, text: string, ids: string[]) {
@@ -110,7 +110,7 @@
     await run(() => syncClient.clubsApi().deleteComment(clubId, c.id));
     comments = comments.filter((x) => x.id !== c.id);
     topPage = topPage.filter((x) => x.id !== c.id);
-    onchange?.();
+    onchange?.(-1);
   }
 
   $effect(() => {

@@ -6,13 +6,15 @@ import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobu
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { BBox, PublicFlight } from "./discover_pb";
 import { file_updraft_v1alpha1_discover } from "./discover_pb";
+import type { ClubFlight } from "./feed_pb";
+import { file_updraft_v1alpha1_feed } from "./feed_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file updraft/v1alpha1/community.proto.
  */
 export const file_updraft_v1alpha1_community: GenFile = /*@__PURE__*/
-  fileDesc("CiB1cGRyYWZ0L3YxYWxwaGExL2NvbW11bml0eS5wcm90bxIQdXBkcmFmdC52MWFscGhhMSJECgVQaWxvdBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB2ZsaWdodHMYAyABKAUSEAoIZm9sbG93ZWQYBCABKAgiEwoRR2V0UHJvZmlsZVJlcXVlc3QiRQoSR2V0UHJvZmlsZVJlc3BvbnNlEg8KB2VuYWJsZWQYASABKAgSDAoEbmFtZRgCIAEoCRIQCghwaWxvdF9pZBgDIAEoCSI1ChRVcGRhdGVQcm9maWxlUmVxdWVzdBIPCgdlbmFibGVkGAEgASgIEgwKBG5hbWUYAiABKAkiSAoVVXBkYXRlUHJvZmlsZVJlc3BvbnNlEg8KB2VuYWJsZWQYASABKAgSDAoEbmFtZRgCIAEoCRIQCghwaWxvdF9pZBgDIAEoCSIjCg9HZXRQaWxvdFJlcXVlc3QSEAoIcGlsb3RfaWQYASABKAkiOgoQR2V0UGlsb3RSZXNwb25zZRImCgVwaWxvdBgBIAEoCzIXLnVwZHJhZnQudjFhbHBoYTEuUGlsb3QiTwoMRm9sbG93VGFyZ2V0EhIKCHBpbG90X2lkGAEgASgJSAASEQoHY2x1Yl9pZBgCIAEoCUgAEg4KBHNpdGUYAyABKAlIAEIICgZ0YXJnZXQiPwoNRm9sbG93UmVxdWVzdBIuCgZ0YXJnZXQYASABKAsyHi51cGRyYWZ0LnYxYWxwaGExLkZvbGxvd1RhcmdldCIQCg5Gb2xsb3dSZXNwb25zZSJBCg9VbmZvbGxvd1JlcXVlc3QSLgoGdGFyZ2V0GAEgASgLMh4udXBkcmFmdC52MWFscGhhMS5Gb2xsb3dUYXJnZXQiEgoQVW5mb2xsb3dSZXNwb25zZSJGCgZGb2xsb3cSLgoGdGFyZ2V0GAEgASgLMh4udXBkcmFmdC52MWFscGhhMS5Gb2xsb3dUYXJnZXQSDAoEbmFtZRgCIAEoCSIUChJMaXN0Rm9sbG93c1JlcXVlc3QiQAoTTGlzdEZvbGxvd3NSZXNwb25zZRIpCgdmb2xsb3dzGAEgAygLMhgudXBkcmFmdC52MWFscGhhMS5Gb2xsb3ci2AEKCEZlZWRJdGVtEi4KBmZsaWdodBgBIAEoCzIeLnVwZHJhZnQudjFhbHBoYTEuUHVibGljRmxpZ2h0EiYKBXBpbG90GAIgASgLMhcudXBkcmFmdC52MWFscGhhMS5QaWxvdBIzCgpoaWdobGlnaHRzGAMgAygOMh8udXBkcmFmdC52MWFscGhhMS5IaWdobGlnaHRLaW5kEhMKC2t1ZG9zX2NvdW50GAQgASgFEhUKDWNvbW1lbnRfY291bnQYBSABKAUSEwoLa3Vkb3NfZ2l2ZW4YBiABKAgiNwoOR2V0RmVlZFJlcXVlc3QSEgoKcGFnZV90b2tlbhgBIAEoCRIRCglwYWdlX3NpemUYAiABKAUiVQoPR2V0RmVlZFJlc3BvbnNlEikKBWl0ZW1zGAEgAygLMhoudXBkcmFmdC52MWFscGhhMS5GZWVkSXRlbRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkilwEKFUxpc3RIaWdobGlnaHRzUmVxdWVzdBIuCgVraW5kcxgBIAMoDjIfLnVwZHJhZnQudjFhbHBoYTEuSGlnaGxpZ2h0S2luZBInCgd0YWtlb2ZmGAIgASgLMhYudXBkcmFmdC52MWFscGhhMS5CQm94EhIKCnBhZ2VfdG9rZW4YAyABKAkSEQoJcGFnZV9zaXplGAQgASgFIlwKFkxpc3RIaWdobGlnaHRzUmVzcG9uc2USKQoFaXRlbXMYASADKAsyGi51cGRyYWZ0LnYxYWxwaGExLkZlZWRJdGVtEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSIlChFCbG9ja1BpbG90UmVxdWVzdBIQCghwaWxvdF9pZBgBIAEoCSIUChJCbG9ja1BpbG90UmVzcG9uc2UiJwoTVW5ibG9ja1BpbG90UmVxdWVzdBIQCghwaWxvdF9pZBgBIAEoCSIWChRVbmJsb2NrUGlsb3RSZXNwb25zZSITChFMaXN0QmxvY2tzUmVxdWVzdCI9ChJMaXN0QmxvY2tzUmVzcG9uc2USJwoGcGlsb3RzGAEgAygLMhcudXBkcmFmdC52MWFscGhhMS5QaWxvdCq0AQoNSGlnaGxpZ2h0S2luZBIeChpISUdITElHSFRfS0lORF9VTlNQRUNJRklFRBAAEh4KGkhJR0hMSUdIVF9LSU5EX0RBWV9MT05HRVNUEAESIAocSElHSExJR0hUX0tJTkRfUEVSU09OQUxfQkVTVBACEiAKHEhJR0hMSUdIVF9LSU5EX0ZJUlNUX0FUX1NJVEUQAxIfChtISUdITElHSFRfS0lORF9GSVJTVF8xMDBfS00QBDKZCAoQQ29tbXVuaXR5U2VydmljZRJcCgpHZXRQcm9maWxlEiMudXBkcmFmdC52MWFscGhhMS5HZXRQcm9maWxlUmVxdWVzdBokLnVwZHJhZnQudjFhbHBoYTEuR2V0UHJvZmlsZVJlc3BvbnNlIgOQAgESZQoNVXBkYXRlUHJvZmlsZRImLnVwZHJhZnQudjFhbHBoYTEuVXBkYXRlUHJvZmlsZVJlcXVlc3QaJy51cGRyYWZ0LnYxYWxwaGExLlVwZGF0ZVByb2ZpbGVSZXNwb25zZSIDkAICElYKCEdldFBpbG90EiEudXBkcmFmdC52MWFscGhhMS5HZXRQaWxvdFJlcXVlc3QaIi51cGRyYWZ0LnYxYWxwaGExLkdldFBpbG90UmVzcG9uc2UiA5ACARJQCgZGb2xsb3cSHy51cGRyYWZ0LnYxYWxwaGExLkZvbGxvd1JlcXVlc3QaIC51cGRyYWZ0LnYxYWxwaGExLkZvbGxvd1Jlc3BvbnNlIgOQAgISVgoIVW5mb2xsb3cSIS51cGRyYWZ0LnYxYWxwaGExLlVuZm9sbG93UmVxdWVzdBoiLnVwZHJhZnQudjFhbHBoYTEuVW5mb2xsb3dSZXNwb25zZSIDkAICEl8KC0xpc3RGb2xsb3dzEiQudXBkcmFmdC52MWFscGhhMS5MaXN0Rm9sbG93c1JlcXVlc3QaJS51cGRyYWZ0LnYxYWxwaGExLkxpc3RGb2xsb3dzUmVzcG9uc2UiA5ACARJTCgdHZXRGZWVkEiAudXBkcmFmdC52MWFscGhhMS5HZXRGZWVkUmVxdWVzdBohLnVwZHJhZnQudjFhbHBoYTEuR2V0RmVlZFJlc3BvbnNlIgOQAgESaAoOTGlzdEhpZ2hsaWdodHMSJy51cGRyYWZ0LnYxYWxwaGExLkxpc3RIaWdobGlnaHRzUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuTGlzdEhpZ2hsaWdodHNSZXNwb25zZSIDkAIBElwKCkJsb2NrUGlsb3QSIy51cGRyYWZ0LnYxYWxwaGExLkJsb2NrUGlsb3RSZXF1ZXN0GiQudXBkcmFmdC52MWFscGhhMS5CbG9ja1BpbG90UmVzcG9uc2UiA5ACAhJiCgxVbmJsb2NrUGlsb3QSJS51cGRyYWZ0LnYxYWxwaGExLlVuYmxvY2tQaWxvdFJlcXVlc3QaJi51cGRyYWZ0LnYxYWxwaGExLlVuYmxvY2tQaWxvdFJlc3BvbnNlIgOQAgISXAoKTGlzdEJsb2NrcxIjLnVwZHJhZnQudjFhbHBoYTEuTGlzdEJsb2Nrc1JlcXVlc3QaJC51cGRyYWZ0LnYxYWxwaGExLkxpc3RCbG9ja3NSZXNwb25zZSIDkAIBYgZwcm90bzM", [file_updraft_v1alpha1_discover]);
+  fileDesc("CiB1cGRyYWZ0L3YxYWxwaGExL2NvbW11bml0eS5wcm90bxIQdXBkcmFmdC52MWFscGhhMSJECgVQaWxvdBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB2ZsaWdodHMYAyABKAUSEAoIZm9sbG93ZWQYBCABKAgiEwoRR2V0UHJvZmlsZVJlcXVlc3QiYAoSR2V0UHJvZmlsZVJlc3BvbnNlEg8KB2VuYWJsZWQYASABKAgSDAoEbmFtZRgCIAEoCRIQCghwaWxvdF9pZBgDIAEoCRIZChFzaG93X2NsdWJfZmxpZ2h0cxgEIAEoCCJrChRVcGRhdGVQcm9maWxlUmVxdWVzdBIPCgdlbmFibGVkGAEgASgIEgwKBG5hbWUYAiABKAkSHgoRc2hvd19jbHViX2ZsaWdodHMYAyABKAhIAIgBAUIUChJfc2hvd19jbHViX2ZsaWdodHMiYwoVVXBkYXRlUHJvZmlsZVJlc3BvbnNlEg8KB2VuYWJsZWQYASABKAgSDAoEbmFtZRgCIAEoCRIQCghwaWxvdF9pZBgDIAEoCRIZChFzaG93X2NsdWJfZmxpZ2h0cxgEIAEoCCIjCg9HZXRQaWxvdFJlcXVlc3QSEAoIcGlsb3RfaWQYASABKAkiOgoQR2V0UGlsb3RSZXNwb25zZRImCgVwaWxvdBgBIAEoCzIXLnVwZHJhZnQudjFhbHBoYTEuUGlsb3QiTwoMRm9sbG93VGFyZ2V0EhIKCHBpbG90X2lkGAEgASgJSAASEQoHY2x1Yl9pZBgCIAEoCUgAEg4KBHNpdGUYAyABKAlIAEIICgZ0YXJnZXQiPwoNRm9sbG93UmVxdWVzdBIuCgZ0YXJnZXQYASABKAsyHi51cGRyYWZ0LnYxYWxwaGExLkZvbGxvd1RhcmdldCIQCg5Gb2xsb3dSZXNwb25zZSJBCg9VbmZvbGxvd1JlcXVlc3QSLgoGdGFyZ2V0GAEgASgLMh4udXBkcmFmdC52MWFscGhhMS5Gb2xsb3dUYXJnZXQiEgoQVW5mb2xsb3dSZXNwb25zZSJGCgZGb2xsb3cSLgoGdGFyZ2V0GAEgASgLMh4udXBkcmFmdC52MWFscGhhMS5Gb2xsb3dUYXJnZXQSDAoEbmFtZRgCIAEoCSIUChJMaXN0Rm9sbG93c1JlcXVlc3QiQAoTTGlzdEZvbGxvd3NSZXNwb25zZRIpCgdmb2xsb3dzGAEgAygLMhgudXBkcmFmdC52MWFscGhhMS5Gb2xsb3cijwIKCEZlZWRJdGVtEi4KBmZsaWdodBgBIAEoCzIeLnVwZHJhZnQudjFhbHBoYTEuUHVibGljRmxpZ2h0EiYKBXBpbG90GAIgASgLMhcudXBkcmFmdC52MWFscGhhMS5QaWxvdBIzCgpoaWdobGlnaHRzGAMgAygOMh8udXBkcmFmdC52MWFscGhhMS5IaWdobGlnaHRLaW5kEhMKC2t1ZG9zX2NvdW50GAQgASgFEhUKDWNvbW1lbnRfY291bnQYBSABKAUSEwoLa3Vkb3NfZ2l2ZW4YBiABKAgSNQoLY2x1Yl9mbGlnaHQYByABKAsyIC51cGRyYWZ0LnYxYWxwaGExLkZlZWRDbHViRmxpZ2h0ImIKDkZlZWRDbHViRmxpZ2h0Eg8KB2NsdWJfaWQYASABKAkSEQoJY2x1Yl9uYW1lGAIgASgJEiwKBmZsaWdodBgDIAEoCzIcLnVwZHJhZnQudjFhbHBoYTEuQ2x1YkZsaWdodCJVCg5HZXRGZWVkUmVxdWVzdBISCgpwYWdlX3Rva2VuGAEgASgJEhEKCXBhZ2Vfc2l6ZRgCIAEoBRIcChRpbmNsdWRlX2NsdWJfZmxpZ2h0cxgDIAEoCCJVCg9HZXRGZWVkUmVzcG9uc2USKQoFaXRlbXMYASADKAsyGi51cGRyYWZ0LnYxYWxwaGExLkZlZWRJdGVtEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSKXAQoVTGlzdEhpZ2hsaWdodHNSZXF1ZXN0Ei4KBWtpbmRzGAEgAygOMh8udXBkcmFmdC52MWFscGhhMS5IaWdobGlnaHRLaW5kEicKB3Rha2VvZmYYAiABKAsyFi51cGRyYWZ0LnYxYWxwaGExLkJCb3gSEgoKcGFnZV90b2tlbhgDIAEoCRIRCglwYWdlX3NpemUYBCABKAUiXAoWTGlzdEhpZ2hsaWdodHNSZXNwb25zZRIpCgVpdGVtcxgBIAMoCzIaLnVwZHJhZnQudjFhbHBoYTEuRmVlZEl0ZW0SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIiUKEUJsb2NrUGlsb3RSZXF1ZXN0EhAKCHBpbG90X2lkGAEgASgJIhQKEkJsb2NrUGlsb3RSZXNwb25zZSInChNVbmJsb2NrUGlsb3RSZXF1ZXN0EhAKCHBpbG90X2lkGAEgASgJIhYKFFVuYmxvY2tQaWxvdFJlc3BvbnNlIhMKEUxpc3RCbG9ja3NSZXF1ZXN0Ij0KEkxpc3RCbG9ja3NSZXNwb25zZRInCgZwaWxvdHMYASADKAsyFy51cGRyYWZ0LnYxYWxwaGExLlBpbG90KrQBCg1IaWdobGlnaHRLaW5kEh4KGkhJR0hMSUdIVF9LSU5EX1VOU1BFQ0lGSUVEEAASHgoaSElHSExJR0hUX0tJTkRfREFZX0xPTkdFU1QQARIgChxISUdITElHSFRfS0lORF9QRVJTT05BTF9CRVNUEAISIAocSElHSExJR0hUX0tJTkRfRklSU1RfQVRfU0lURRADEh8KG0hJR0hMSUdIVF9LSU5EX0ZJUlNUXzEwMF9LTRAEMpkIChBDb21tdW5pdHlTZXJ2aWNlElwKCkdldFByb2ZpbGUSIy51cGRyYWZ0LnYxYWxwaGExLkdldFByb2ZpbGVSZXF1ZXN0GiQudXBkcmFmdC52MWFscGhhMS5HZXRQcm9maWxlUmVzcG9uc2UiA5ACARJlCg1VcGRhdGVQcm9maWxlEiYudXBkcmFmdC52MWFscGhhMS5VcGRhdGVQcm9maWxlUmVxdWVzdBonLnVwZHJhZnQudjFhbHBoYTEuVXBkYXRlUHJvZmlsZVJlc3BvbnNlIgOQAgISVgoIR2V0UGlsb3QSIS51cGRyYWZ0LnYxYWxwaGExLkdldFBpbG90UmVxdWVzdBoiLnVwZHJhZnQudjFhbHBoYTEuR2V0UGlsb3RSZXNwb25zZSIDkAIBElAKBkZvbGxvdxIfLnVwZHJhZnQudjFhbHBoYTEuRm9sbG93UmVxdWVzdBogLnVwZHJhZnQudjFhbHBoYTEuRm9sbG93UmVzcG9uc2UiA5ACAhJWCghVbmZvbGxvdxIhLnVwZHJhZnQudjFhbHBoYTEuVW5mb2xsb3dSZXF1ZXN0GiIudXBkcmFmdC52MWFscGhhMS5VbmZvbGxvd1Jlc3BvbnNlIgOQAgISXwoLTGlzdEZvbGxvd3MSJC51cGRyYWZ0LnYxYWxwaGExLkxpc3RGb2xsb3dzUmVxdWVzdBolLnVwZHJhZnQudjFhbHBoYTEuTGlzdEZvbGxvd3NSZXNwb25zZSIDkAIBElMKB0dldEZlZWQSIC51cGRyYWZ0LnYxYWxwaGExLkdldEZlZWRSZXF1ZXN0GiEudXBkcmFmdC52MWFscGhhMS5HZXRGZWVkUmVzcG9uc2UiA5ACARJoCg5MaXN0SGlnaGxpZ2h0cxInLnVwZHJhZnQudjFhbHBoYTEuTGlzdEhpZ2hsaWdodHNSZXF1ZXN0GigudXBkcmFmdC52MWFscGhhMS5MaXN0SGlnaGxpZ2h0c1Jlc3BvbnNlIgOQAgESXAoKQmxvY2tQaWxvdBIjLnVwZHJhZnQudjFhbHBoYTEuQmxvY2tQaWxvdFJlcXVlc3QaJC51cGRyYWZ0LnYxYWxwaGExLkJsb2NrUGlsb3RSZXNwb25zZSIDkAICEmIKDFVuYmxvY2tQaWxvdBIlLnVwZHJhZnQudjFhbHBoYTEuVW5ibG9ja1BpbG90UmVxdWVzdBomLnVwZHJhZnQudjFhbHBoYTEuVW5ibG9ja1BpbG90UmVzcG9uc2UiA5ACAhJcCgpMaXN0QmxvY2tzEiMudXBkcmFmdC52MWFscGhhMS5MaXN0QmxvY2tzUmVxdWVzdBokLnVwZHJhZnQudjFhbHBoYTEuTGlzdEJsb2Nrc1Jlc3BvbnNlIgOQAgFiBnByb3RvMw", [file_updraft_v1alpha1_discover, file_updraft_v1alpha1_feed]);
 
 /**
  * A public pilot.
@@ -87,6 +89,15 @@ export type GetProfileResponse = Message<"updraft.v1alpha1.GetProfileResponse"> 
    * @generated from field: string pilot_id = 3;
    */
   pilotId: string;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. The club flights of the pilot show in the feed of followers in the same club.
+   * Such a follower sees that the public name and the club member are the same person. Off until the pilot turns
+   * it on.
+   *
+   * @generated from field: bool show_club_flights = 4;
+   */
+  showClubFlights: boolean;
 };
 
 /**
@@ -109,6 +120,14 @@ export type UpdateProfileRequest = Message<"updraft.v1alpha1.UpdateProfileReques
    * @generated from field: string name = 2;
    */
   name: string;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. Absent leaves the setting as it is, so a client that does not know it never
+   * switches it off.
+   *
+   * @generated from field: optional bool show_club_flights = 3;
+   */
+  showClubFlights?: boolean | undefined;
 };
 
 /**
@@ -136,6 +155,13 @@ export type UpdateProfileResponse = Message<"updraft.v1alpha1.UpdateProfileRespo
    * @generated from field: string pilot_id = 3;
    */
   pilotId: string;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. See GetProfileResponse.
+   *
+   * @generated from field: bool show_club_flights = 4;
+   */
+  showClubFlights: boolean;
 };
 
 /**
@@ -337,12 +363,14 @@ export const ListFollowsResponseSchema: GenMessage<ListFollowsResponse> = /*@__P
   messageDesc(file_updraft_v1alpha1_community, 14);
 
 /**
- * A public flight with its pilot, its reactions and its highlights.
+ * A flight with its pilot, its reactions and its highlights. Exactly one of `flight` and `club_flight` is present.
  *
  * @generated from message updraft.v1alpha1.FeedItem
  */
 export type FeedItem = Message<"updraft.v1alpha1.FeedItem"> & {
   /**
+   * The public flight. Absent on a club flight.
+   *
    * @generated from field: updraft.v1alpha1.PublicFlight flight = 1;
    */
   flight?: PublicFlight | undefined;
@@ -375,6 +403,15 @@ export type FeedItem = Message<"updraft.v1alpha1.FeedItem"> & {
    * @generated from field: bool kudos_given = 6;
    */
   kudosGiven: boolean;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. A flight shared with a club, only with `include_club_flights`. `pilot` is
+   * always present then and `highlights` is empty. `kudos_count`, `comment_count` and `kudos_given` above are those
+   * of the club flight. Reactions go to SocialService with `club_id` and the `key` of the flight.
+   *
+   * @generated from field: updraft.v1alpha1.FeedClubFlight club_flight = 7;
+   */
+  clubFlight?: FeedClubFlight | undefined;
 };
 
 /**
@@ -383,6 +420,38 @@ export type FeedItem = Message<"updraft.v1alpha1.FeedItem"> & {
  */
 export const FeedItemSchema: GenMessage<FeedItem> = /*@__PURE__*/
   messageDesc(file_updraft_v1alpha1_community, 15);
+
+/**
+ * A club flight in the feed.
+ *
+ * @generated from message updraft.v1alpha1.FeedClubFlight
+ */
+export type FeedClubFlight = Message<"updraft.v1alpha1.FeedClubFlight"> & {
+  /**
+   * @generated from field: string club_id = 1;
+   */
+  clubId: string;
+
+  /**
+   * @generated from field: string club_name = 2;
+   */
+  clubName: string;
+
+  /**
+   * As FeedService.ListClubFlights answers it, never deleted. Its `kudos_count`, `comment_count` and `kudos_given`
+   * stay unset, the FeedItem carries them.
+   *
+   * @generated from field: updraft.v1alpha1.ClubFlight flight = 3;
+   */
+  flight?: ClubFlight | undefined;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.FeedClubFlight.
+ * Use `create(FeedClubFlightSchema)` to create a new message.
+ */
+export const FeedClubFlightSchema: GenMessage<FeedClubFlight> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_community, 16);
 
 /**
  * @generated from message updraft.v1alpha1.GetFeedRequest
@@ -399,6 +468,13 @@ export type GetFeedRequest = Message<"updraft.v1alpha1.GetFeedRequest"> & {
    * @generated from field: int32 page_size = 2;
    */
   pageSize: number;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. Also lists club flights, see GetFeed.
+   *
+   * @generated from field: bool include_club_flights = 3;
+   */
+  includeClubFlights: boolean;
 };
 
 /**
@@ -406,7 +482,7 @@ export type GetFeedRequest = Message<"updraft.v1alpha1.GetFeedRequest"> & {
  * Use `create(GetFeedRequestSchema)` to create a new message.
  */
 export const GetFeedRequestSchema: GenMessage<GetFeedRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 16);
+  messageDesc(file_updraft_v1alpha1_community, 17);
 
 /**
  * @generated from message updraft.v1alpha1.GetFeedResponse
@@ -430,7 +506,7 @@ export type GetFeedResponse = Message<"updraft.v1alpha1.GetFeedResponse"> & {
  * Use `create(GetFeedResponseSchema)` to create a new message.
  */
 export const GetFeedResponseSchema: GenMessage<GetFeedResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 17);
+  messageDesc(file_updraft_v1alpha1_community, 18);
 
 /**
  * @generated from message updraft.v1alpha1.ListHighlightsRequest
@@ -468,7 +544,7 @@ export type ListHighlightsRequest = Message<"updraft.v1alpha1.ListHighlightsRequ
  * Use `create(ListHighlightsRequestSchema)` to create a new message.
  */
 export const ListHighlightsRequestSchema: GenMessage<ListHighlightsRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 18);
+  messageDesc(file_updraft_v1alpha1_community, 19);
 
 /**
  * @generated from message updraft.v1alpha1.ListHighlightsResponse
@@ -490,7 +566,7 @@ export type ListHighlightsResponse = Message<"updraft.v1alpha1.ListHighlightsRes
  * Use `create(ListHighlightsResponseSchema)` to create a new message.
  */
 export const ListHighlightsResponseSchema: GenMessage<ListHighlightsResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 19);
+  messageDesc(file_updraft_v1alpha1_community, 20);
 
 /**
  * @generated from message updraft.v1alpha1.BlockPilotRequest
@@ -507,7 +583,7 @@ export type BlockPilotRequest = Message<"updraft.v1alpha1.BlockPilotRequest"> & 
  * Use `create(BlockPilotRequestSchema)` to create a new message.
  */
 export const BlockPilotRequestSchema: GenMessage<BlockPilotRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 20);
+  messageDesc(file_updraft_v1alpha1_community, 21);
 
 /**
  * @generated from message updraft.v1alpha1.BlockPilotResponse
@@ -520,7 +596,7 @@ export type BlockPilotResponse = Message<"updraft.v1alpha1.BlockPilotResponse"> 
  * Use `create(BlockPilotResponseSchema)` to create a new message.
  */
 export const BlockPilotResponseSchema: GenMessage<BlockPilotResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 21);
+  messageDesc(file_updraft_v1alpha1_community, 22);
 
 /**
  * @generated from message updraft.v1alpha1.UnblockPilotRequest
@@ -537,7 +613,7 @@ export type UnblockPilotRequest = Message<"updraft.v1alpha1.UnblockPilotRequest"
  * Use `create(UnblockPilotRequestSchema)` to create a new message.
  */
 export const UnblockPilotRequestSchema: GenMessage<UnblockPilotRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 22);
+  messageDesc(file_updraft_v1alpha1_community, 23);
 
 /**
  * @generated from message updraft.v1alpha1.UnblockPilotResponse
@@ -550,7 +626,7 @@ export type UnblockPilotResponse = Message<"updraft.v1alpha1.UnblockPilotRespons
  * Use `create(UnblockPilotResponseSchema)` to create a new message.
  */
 export const UnblockPilotResponseSchema: GenMessage<UnblockPilotResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 23);
+  messageDesc(file_updraft_v1alpha1_community, 24);
 
 /**
  * @generated from message updraft.v1alpha1.ListBlocksRequest
@@ -563,7 +639,7 @@ export type ListBlocksRequest = Message<"updraft.v1alpha1.ListBlocksRequest"> & 
  * Use `create(ListBlocksRequestSchema)` to create a new message.
  */
 export const ListBlocksRequestSchema: GenMessage<ListBlocksRequest> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 24);
+  messageDesc(file_updraft_v1alpha1_community, 25);
 
 /**
  * @generated from message updraft.v1alpha1.ListBlocksResponse
@@ -580,7 +656,7 @@ export type ListBlocksResponse = Message<"updraft.v1alpha1.ListBlocksResponse"> 
  * Use `create(ListBlocksResponseSchema)` to create a new message.
  */
 export const ListBlocksResponseSchema: GenMessage<ListBlocksResponse> = /*@__PURE__*/
-  messageDesc(file_updraft_v1alpha1_community, 25);
+  messageDesc(file_updraft_v1alpha1_community, 26);
 
 /**
  * @generated from enum updraft.v1alpha1.HighlightKind
@@ -700,7 +776,28 @@ export const CommunityService: GenService<{
   /**
    * Public flights of the followed pilots, clubs and sites, newest takeoff first. A flight matches when its pilot is
    * followed, when its pilot is a member of a followed club, or when its `site` is a followed site. A site matches
-   * without case. Blocked pilots are left out. The page token is opaque, a bad one answers INVALID_ARGUMENT.
+   * without case. A member whose visibility in a followed club is admins only does not match by that club, unless the
+   * caller may see the member, else the feed would reveal the membership. Following that pilot or the site still
+   * matches. Blocked pilots are left out. The page token is opaque, a bad one answers INVALID_ARGUMENT.
+   *
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. With `include_club_flights` the feed also has club flights, as items with
+   * `club_flight`.
+   * Without it the answer has public flights only. A club flight matches when all of these hold:
+   * - its pilot is followed as a pilot. A followed club or site does not bring a club flight.
+   * - the pilot has a public profile that is on, with `show_club_flights` on.
+   * - the flight is shared with a club where the caller and the pilot are both members now.
+   * - the visibility of the pilot's membership of that club lets the caller see it. A pilot visible to admins only
+   *   stays hidden from plain members.
+   * A club flight is left out when either pilot blocked the other. A flight that is public and shared shows once, as
+   * the public flight. A flight shared with several clubs shows once: the server picks one of the clubs that match
+   * all rules above, and the same one on every page.
+   *
+   * Both kinds are in one list, newest takeoff first, with one page token. The takeoff time of a club flight is the
+   * time of the first fix of its track. A club flight without a track counts as taking off at 00:00 UTC of the
+   * `date` of its summary, and without a readable date it comes last. A page token belongs to the
+   * `include_club_flights` value it was made with, the other value answers INVALID_ARGUMENT. Equal takeoff times
+   * have a stable order the server picks, the same on every page. A flight with `has_track` whose fixes are not there
+   * yet counts as one without a track.
    *
    * @generated from rpc updraft.v1alpha1.CommunityService.GetFeed
    */
@@ -720,8 +817,16 @@ export const CommunityService: GenService<{
     output: typeof ListHighlightsResponseSchema;
   },
   /**
-   * The pilot no longer sees the blocked pilot in feeds, highlights and comments. The blocked pilot cannot react to
-   * the flights of the caller, and gets NOT_FOUND there. The blocked pilot is not told. A second call changes nothing.
+   * The pilot no longer sees the blocked pilot in the community feed, in highlights and in comments on public
+   * flights. The blocked pilot cannot react to the public flights of the caller, and gets NOT_FOUND there. The
+   * blocked pilot is not told. A second call changes nothing.
+   *
+   * A block changes nothing in FeedService, ClubService and in SocialService calls with `club_id`, and the counts of
+   * a club item are not filtered. Else a block would reveal who the pilot is in a club.
+   *
+   * A block also changes nothing about the notifications of a club, in the list and in the unread count. It hides only
+   * the notifications of public flights. Else the club notifications that vanish would tell who the public pilot is in
+   * the club.
    *
    * @generated from rpc updraft.v1alpha1.CommunityService.BlockPilot
    */

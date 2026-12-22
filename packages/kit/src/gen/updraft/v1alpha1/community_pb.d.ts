@@ -5,6 +5,7 @@
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { BBox, PublicFlight } from "./discover_pb.js";
+import type { ClubFlight } from "./feed_pb.js";
 
 /**
  * Describes the file updraft/v1alpha1/community.proto.
@@ -82,6 +83,15 @@ export declare type GetProfileResponse = Message<"updraft.v1alpha1.GetProfileRes
    * @generated from field: string pilot_id = 3;
    */
   pilotId: string;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. The club flights of the pilot show in the feed of followers in the same club.
+   * Such a follower sees that the public name and the club member are the same person. Off until the pilot turns
+   * it on.
+   *
+   * @generated from field: bool show_club_flights = 4;
+   */
+  showClubFlights: boolean;
 };
 
 /**
@@ -103,6 +113,14 @@ export declare type UpdateProfileRequest = Message<"updraft.v1alpha1.UpdateProfi
    * @generated from field: string name = 2;
    */
   name: string;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. Absent leaves the setting as it is, so a client that does not know it never
+   * switches it off.
+   *
+   * @generated from field: optional bool show_club_flights = 3;
+   */
+  showClubFlights?: boolean | undefined;
 };
 
 /**
@@ -129,6 +147,13 @@ export declare type UpdateProfileResponse = Message<"updraft.v1alpha1.UpdateProf
    * @generated from field: string pilot_id = 3;
    */
   pilotId: string;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. See GetProfileResponse.
+   *
+   * @generated from field: bool show_club_flights = 4;
+   */
+  showClubFlights: boolean;
 };
 
 /**
@@ -319,12 +344,14 @@ export declare type ListFollowsResponse = Message<"updraft.v1alpha1.ListFollowsR
 export declare const ListFollowsResponseSchema: GenMessage<ListFollowsResponse>;
 
 /**
- * A public flight with its pilot, its reactions and its highlights.
+ * A flight with its pilot, its reactions and its highlights. Exactly one of `flight` and `club_flight` is present.
  *
  * @generated from message updraft.v1alpha1.FeedItem
  */
 export declare type FeedItem = Message<"updraft.v1alpha1.FeedItem"> & {
   /**
+   * The public flight. Absent on a club flight.
+   *
    * @generated from field: updraft.v1alpha1.PublicFlight flight = 1;
    */
   flight?: PublicFlight | undefined;
@@ -357,6 +384,15 @@ export declare type FeedItem = Message<"updraft.v1alpha1.FeedItem"> & {
    * @generated from field: bool kudos_given = 6;
    */
   kudosGiven: boolean;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. A flight shared with a club, only with `include_club_flights`. `pilot` is
+   * always present then and `highlights` is empty. `kudos_count`, `comment_count` and `kudos_given` above are those
+   * of the club flight. Reactions go to SocialService with `club_id` and the `key` of the flight.
+   *
+   * @generated from field: updraft.v1alpha1.FeedClubFlight club_flight = 7;
+   */
+  clubFlight?: FeedClubFlight | undefined;
 };
 
 /**
@@ -364,6 +400,37 @@ export declare type FeedItem = Message<"updraft.v1alpha1.FeedItem"> & {
  * Use `create(FeedItemSchema)` to create a new message.
  */
 export declare const FeedItemSchema: GenMessage<FeedItem>;
+
+/**
+ * A club flight in the feed.
+ *
+ * @generated from message updraft.v1alpha1.FeedClubFlight
+ */
+export declare type FeedClubFlight = Message<"updraft.v1alpha1.FeedClubFlight"> & {
+  /**
+   * @generated from field: string club_id = 1;
+   */
+  clubId: string;
+
+  /**
+   * @generated from field: string club_name = 2;
+   */
+  clubName: string;
+
+  /**
+   * As FeedService.ListClubFlights answers it, never deleted. Its `kudos_count`, `comment_count` and `kudos_given`
+   * stay unset, the FeedItem carries them.
+   *
+   * @generated from field: updraft.v1alpha1.ClubFlight flight = 3;
+   */
+  flight?: ClubFlight | undefined;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.FeedClubFlight.
+ * Use `create(FeedClubFlightSchema)` to create a new message.
+ */
+export declare const FeedClubFlightSchema: GenMessage<FeedClubFlight>;
 
 /**
  * @generated from message updraft.v1alpha1.GetFeedRequest
@@ -380,6 +447,13 @@ export declare type GetFeedRequest = Message<"updraft.v1alpha1.GetFeedRequest"> 
    * @generated from field: int32 page_size = 2;
    */
   pageSize: number;
+
+  /**
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. Also lists club flights, see GetFeed.
+   *
+   * @generated from field: bool include_club_flights = 3;
+   */
+  includeClubFlights: boolean;
 };
 
 /**
@@ -670,7 +744,28 @@ export declare const CommunityService: GenService<{
   /**
    * Public flights of the followed pilots, clubs and sites, newest takeoff first. A flight matches when its pilot is
    * followed, when its pilot is a member of a followed club, or when its `site` is a followed site. A site matches
-   * without case. Blocked pilots are left out. The page token is opaque, a bad one answers INVALID_ARGUMENT.
+   * without case. A member whose visibility in a followed club is admins only does not match by that club, unless the
+   * caller may see the member, else the feed would reveal the membership. Following that pilot or the site still
+   * matches. Blocked pilots are left out. The page token is opaque, a bad one answers INVALID_ARGUMENT.
+   *
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. With `include_club_flights` the feed also has club flights, as items with
+   * `club_flight`.
+   * Without it the answer has public flights only. A club flight matches when all of these hold:
+   * - its pilot is followed as a pilot. A followed club or site does not bring a club flight.
+   * - the pilot has a public profile that is on, with `show_club_flights` on.
+   * - the flight is shared with a club where the caller and the pilot are both members now.
+   * - the visibility of the pilot's membership of that club lets the caller see it. A pilot visible to admins only
+   *   stays hidden from plain members.
+   * A club flight is left out when either pilot blocked the other. A flight that is public and shared shows once, as
+   * the public flight. A flight shared with several clubs shows once: the server picks one of the clubs that match
+   * all rules above, and the same one on every page.
+   *
+   * Both kinds are in one list, newest takeoff first, with one page token. The takeoff time of a club flight is the
+   * time of the first fix of its track. A club flight without a track counts as taking off at 00:00 UTC of the
+   * `date` of its summary, and without a readable date it comes last. A page token belongs to the
+   * `include_club_flights` value it was made with, the other value answers INVALID_ARGUMENT. Equal takeoff times
+   * have a stable order the server picks, the same on every page. A flight with `has_track` whose fixes are not there
+   * yet counts as one without a track.
    *
    * @generated from rpc updraft.v1alpha1.CommunityService.GetFeed
    */
@@ -690,8 +785,16 @@ export declare const CommunityService: GenService<{
     output: typeof ListHighlightsResponseSchema;
   },
   /**
-   * The pilot no longer sees the blocked pilot in feeds, highlights and comments. The blocked pilot cannot react to
-   * the flights of the caller, and gets NOT_FOUND there. The blocked pilot is not told. A second call changes nothing.
+   * The pilot no longer sees the blocked pilot in the community feed, in highlights and in comments on public
+   * flights. The blocked pilot cannot react to the public flights of the caller, and gets NOT_FOUND there. The
+   * blocked pilot is not told. A second call changes nothing.
+   *
+   * A block changes nothing in FeedService, ClubService and in SocialService calls with `club_id`, and the counts of
+   * a club item are not filtered. Else a block would reveal who the pilot is in a club.
+   *
+   * A block also changes nothing about the notifications of a club, in the list and in the unread count. It hides only
+   * the notifications of public flights. Else the club notifications that vanish would tell who the public pilot is in
+   * the club.
    *
    * @generated from rpc updraft.v1alpha1.CommunityService.BlockPilot
    */

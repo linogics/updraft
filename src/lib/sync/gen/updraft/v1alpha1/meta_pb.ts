@@ -20,8 +20,13 @@
 //   the server that the full pull does not list and that it did not change meanwhile.
 // - A call a club owner must not make before handing the club off (LeaveClub, DeleteAccount) answers
 //   FAILED_PRECONDITION with a google.rpc.ErrorInfo of reason CLUB_OWNER and domain updraft.
-// - A server may limit the members of a club. JoinClub then answer FAILED_PRECONDITION
+// - A server may limit the members of a club. JoinClub then answers FAILED_PRECONDITION
 //   with a google.rpc.ErrorInfo of reason CLUB_FULL and domain updraft.
+// - A server may make a club read-only. JoinClub, a new comment, an edit of a comment and a new kudos then answer
+//   FAILED_PRECONDITION with a google.rpc.ErrorInfo of reason CLUB_READ_ONLY and domain updraft. PutItem is never
+//   refused for it: the server keeps the item, does not add a new share with that club while it is read-only, and
+//   still updates and removes the shares that exist. Removing a kudos, deleting a comment, leaving and
+//   UpdateMembershipSettings work.
 // - Rate limits answer RESOURCE_EXHAUSTED with a google.rpc.RetryInfo detail. Account limits answer
 //   RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure detail.
 // - OAuth sign in uses two plain HTTP routes, because a browser redirect cannot be an RPC:
@@ -35,7 +40,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file updraft/v1alpha1/meta.proto.
  */
 export const file_updraft_v1alpha1_meta: GenFile = /*@__PURE__*/
-  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL21ldGEucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiGAoWR2V0Q2FwYWJpbGl0aWVzUmVxdWVzdCLLAQoXR2V0Q2FwYWJpbGl0aWVzUmVzcG9uc2USKwoEYXV0aBgBIAEoCzIdLnVwZHJhZnQudjFhbHBoYTEuQXV0aE1ldGhvZHMSKAoGbGltaXRzGAIgASgLMhgudXBkcmFmdC52MWFscGhhMS5MaW1pdHMSKwoIZmVhdHVyZXMYAyADKA4yGS51cGRyYWZ0LnYxYWxwaGExLkZlYXR1cmUSGwoTd2ViX3B1c2hfcHVibGljX2tleRgEIAEoCRIPCgd3ZWJfdXJsGAUgASgJIq4BCgtBdXRoTWV0aG9kcxIQCghwYXNzd29yZBgBIAEoCBIOCgZzaWdudXAYAiABKAgSLgoFb2F1dGgYAyADKAsyHy51cGRyYWZ0LnYxYWxwaGExLk9BdXRoUHJvdmlkZXISFQoNcHJvb2Zfb2Zfd29yaxgEIAEoCBIaChJlbWFpbF9jb25maXJtYXRpb24YBSABKAgSGgoScGFzc3dvcmRfcmVzZXRfdXJsGAYgASgJIioKDU9BdXRoUHJvdmlkZXISCgoCaWQYASABKAkSDQoFbGFiZWwYAiABKAkiSwoGTGltaXRzEhAKCG1heF9wYWdlGAEgASgFEhYKDm1heF9pdGVtX2J5dGVzGAIgASgDEhcKD21heF90cmFja19ieXRlcxgDIAEoAyqnAwoHRmVhdHVyZRIXChNGRUFUVVJFX1VOU1BFQ0lGSUVEEAASEQoNRkVBVFVSRV9DTFVCUxABEh0KGUZFQVRVUkVfQ0xVQl9BUFBMSUNBVElPTlMQAhIVChFGRUFUVVJFX0NMVUJfVEFHUxADEhIKDkZFQVRVUkVfU09DSUFMEAQSGQoVRkVBVFVSRV9OT1RJRklDQVRJT05TEAUSEQoNRkVBVFVSRV9VU0FHRRAGEhIKDkZFQVRVUkVfTEVBR1VFEAcSFAoQRkVBVFVSRV9GTFlfREFZUxAIEhIKDkZFQVRVUkVfQkFER0VTEAkSEQoNRkVBVFVSRV9XQVRDSBAKEhkKFUZFQVRVUkVfU1NPX0RJU0NPVkVSWRALEhkKFUZFQVRVUkVfR0xJREVSX0RFU0lHThAMEhQKEEZFQVRVUkVfRElTQ09WRVIQDRIQCgxGRUFUVVJFX0xJVkUQDhIYChRGRUFUVVJFX1BMQU5ORVJfREFUQRAPEhUKEUZFQVRVUkVfQ09NTVVOSVRZEBASGAoURkVBVFVSRV9QQVRIX05FVFdPUksQETJ6CgtNZXRhU2VydmljZRJrCg9HZXRDYXBhYmlsaXRpZXMSKC51cGRyYWZ0LnYxYWxwaGExLkdldENhcGFiaWxpdGllc1JlcXVlc3QaKS51cGRyYWZ0LnYxYWxwaGExLkdldENhcGFiaWxpdGllc1Jlc3BvbnNlIgOQAgFiBnByb3RvMw");
+  fileDesc("Cht1cGRyYWZ0L3YxYWxwaGExL21ldGEucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiGAoWR2V0Q2FwYWJpbGl0aWVzUmVxdWVzdCLLAQoXR2V0Q2FwYWJpbGl0aWVzUmVzcG9uc2USKwoEYXV0aBgBIAEoCzIdLnVwZHJhZnQudjFhbHBoYTEuQXV0aE1ldGhvZHMSKAoGbGltaXRzGAIgASgLMhgudXBkcmFmdC52MWFscGhhMS5MaW1pdHMSKwoIZmVhdHVyZXMYAyADKA4yGS51cGRyYWZ0LnYxYWxwaGExLkZlYXR1cmUSGwoTd2ViX3B1c2hfcHVibGljX2tleRgEIAEoCRIPCgd3ZWJfdXJsGAUgASgJIq4BCgtBdXRoTWV0aG9kcxIQCghwYXNzd29yZBgBIAEoCBIOCgZzaWdudXAYAiABKAgSLgoFb2F1dGgYAyADKAsyHy51cGRyYWZ0LnYxYWxwaGExLk9BdXRoUHJvdmlkZXISFQoNcHJvb2Zfb2Zfd29yaxgEIAEoCBIaChJlbWFpbF9jb25maXJtYXRpb24YBSABKAgSGgoScGFzc3dvcmRfcmVzZXRfdXJsGAYgASgJIioKDU9BdXRoUHJvdmlkZXISCgoCaWQYASABKAkSDQoFbGFiZWwYAiABKAkiSwoGTGltaXRzEhAKCG1heF9wYWdlGAEgASgFEhYKDm1heF9pdGVtX2J5dGVzGAIgASgDEhcKD21heF90cmFja19ieXRlcxgDIAEoAyrLAwoHRmVhdHVyZRIXChNGRUFUVVJFX1VOU1BFQ0lGSUVEEAASEQoNRkVBVFVSRV9DTFVCUxABEh0KGUZFQVRVUkVfQ0xVQl9BUFBMSUNBVElPTlMQAhIVChFGRUFUVVJFX0NMVUJfVEFHUxADEhIKDkZFQVRVUkVfU09DSUFMEAQSGQoVRkVBVFVSRV9OT1RJRklDQVRJT05TEAUSEQoNRkVBVFVSRV9VU0FHRRAGEhIKDkZFQVRVUkVfTEVBR1VFEAcSFAoQRkVBVFVSRV9GTFlfREFZUxAIEhIKDkZFQVRVUkVfQkFER0VTEAkSEQoNRkVBVFVSRV9XQVRDSBAKEhkKFUZFQVRVUkVfU1NPX0RJU0NPVkVSWRALEhkKFUZFQVRVUkVfR0xJREVSX0RFU0lHThAMEhQKEEZFQVRVUkVfRElTQ09WRVIQDRIQCgxGRUFUVVJFX0xJVkUQDhIYChRGRUFUVVJFX1BMQU5ORVJfREFUQRAPEhUKEUZFQVRVUkVfQ09NTVVOSVRZEBASGAoURkVBVFVSRV9QQVRIX05FVFdPUksQERIiCh5GRUFUVVJFX0NPTU1VTklUWV9DTFVCX0ZMSUdIVFMQEjJ6CgtNZXRhU2VydmljZRJrCg9HZXRDYXBhYmlsaXRpZXMSKC51cGRyYWZ0LnYxYWxwaGExLkdldENhcGFiaWxpdGllc1JlcXVlc3QaKS51cGRyYWZ0LnYxYWxwaGExLkdldENhcGFiaWxpdGllc1Jlc3BvbnNlIgOQAgFiBnByb3RvMw");
 
 /**
  * @generated from message updraft.v1alpha1.GetCapabilitiesRequest
@@ -338,6 +343,13 @@ export enum Feature {
    * @generated from enum value: FEATURE_PATH_NETWORK = 17;
    */
   PATH_NETWORK = 17,
+
+  /**
+   * Club flights in the community feed, and the profile setting for them. Needs FEATURE_COMMUNITY and FEATURE_CLUBS.
+   *
+   * @generated from enum value: FEATURE_COMMUNITY_CLUB_FLIGHTS = 18;
+   */
+  COMMUNITY_CLUB_FLIGHTS = 18,
 }
 
 /**

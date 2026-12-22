@@ -1,7 +1,13 @@
 <script lang="ts">
+  import type { ClubStats } from '@linogics/updraft-analysis/club/stats';
+
+  import { clubStudioHref } from '#lib/club';
   import { clubError } from '#lib/club/errors';
   import { communityClient as api } from '#lib/community/api';
+  import type { patchItem } from '#lib/community/feed';
   import { HIGHLIGHT_LABEL } from '#lib/community/labels';
+  import ClubComments from '#lib/components/social/ClubComments.svelte';
+  import KudosButton from '#lib/components/social/KudosButton.svelte';
   import { publicStudioHref } from '#lib/discover/scene';
   import { m } from '#lib/paraglide/messages';
   import { unitPrefs } from '#lib/state/units.svelte';
@@ -10,7 +16,10 @@
   import { formatDate, formatDateTime } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
 
-  /** One public flight with its pilot, highlights, kudos and comments. The parent owns the list, the card reports changes. */
+  /**
+   * One public or club flight with its pilot, highlights, kudos and comments. The parent owns the list, the card
+   * reports changes.
+   */
   let {
     item,
     followed,
@@ -24,16 +33,35 @@
     followed: boolean;
     /** The pilot id of the signed in pilot, empty without a public profile. */
     ownPilotId: string;
-    onpatch: (patch: Partial<FeedItem>) => void;
+    onpatch: (patch: Parameters<typeof patchItem>[2]) => void;
     onfollow: (pilot: { id: string; name: string }, on: boolean) => Promise<void>;
     onblock: (pilot: { id: string; name: string }) => Promise<void>;
     onnotice: (text: string) => void;
   } = $props();
 
   const f = $derived(item.flight);
+  const club = $derived(item.club);
+  // mergePage drops a club flight with a bad summary.
+  const stats = $derived(club?.flight.summary as ClubStats | undefined);
+  const shown = $derived(
+    f
+      ? {
+          date: new Date(f.takeoffTime).toISOString().slice(0, 10),
+          site: f.site || (typeof f.summary?.site === 'string' ? f.summary.site : ''),
+          km: f.distanceKm,
+          glider: f.gliderClass,
+          track: f.hasTrack ? publicStudioHref({ flights: [f.id] }, null) : ''
+        }
+      : {
+          date: stats!.date,
+          site: stats!.site ?? '',
+          km: stats!.freeDistanceKm,
+          glider: stats!.glider ?? '',
+          track: club!.flight.hasTrack ? clubStudioHref(club!.id, club!.flight.key) : ''
+        }
+  );
   const name = $derived(item.pilot?.name || m.community_anonymous());
   const signedIn = $derived(!!syncClient.session && !syncClient.readOnly);
-  const site = $derived(f.site || (typeof f.summary?.site === 'string' ? f.summary.site : ''));
   const self = $derived(syncClient.userId);
 
   let error = $state('');
@@ -44,6 +72,8 @@
   let draft = $state('');
   let reporting = $state(false);
   let reason = $state('');
+  let members = $state.raw<{ id: string; name: string }[]>([]);
+  const role = $derived(syncClient.clubs.find((c) => c.id === club?.id)?.role ?? 'member');
   const uid = $props.id();
 
   async function run(call: () => Promise<void>) {
@@ -61,13 +91,13 @@
   const kudos = () =>
     run(async () => {
       const on = !item.given;
-      await (on ? api().addFlightKudos(f.id) : api().removeFlightKudos(f.id));
+      await (on ? api().addFlightKudos(f!.id) : api().removeFlightKudos(f!.id));
       onpatch({ given: on, kudos: Math.max(0, item.kudos + (on ? 1 : -1)) });
     });
 
   async function loadComments(token = '') {
     await run(async () => {
-      const page = await api().listFlightComments(f.id, token);
+      const page = await api().listFlightComments(f!.id, token);
       comments = token ? [...comments, ...page.items] : page.items;
       next = page.next;
     });
@@ -75,7 +105,18 @@
 
   function toggleComments() {
     open = !open;
-    if (open && !comments.length) void loadComments();
+    if (!open) return;
+
+    // The mention list is optional, so a failed call only leaves it empty.
+    if (club) {
+      syncClient
+        .clubsApi()
+        .listMembers(club.id)
+        .then(
+          (list) => (members = list.map((x) => ({ id: x.id, name: x.name }))),
+          () => (members = [])
+        );
+    } else if (!comments.length) void loadComments();
   }
 
   const send = (e: SubmitEvent) => {
@@ -84,7 +125,7 @@
     if (!text) return Promise.resolve();
 
     return run(async () => {
-      const c = await api().addFlightComment(f.id, text);
+      const c = await api().addFlightComment(f!.id, text);
       comments = [c, ...comments];
       draft = '';
       onpatch({ comments: item.comments + 1 });
@@ -101,7 +142,7 @@
   const report = (e: SubmitEvent) => {
     e.preventDefault();
     return run(async () => {
-      await syncClient.discoverApi()?.report({ flight: f.id }, reason.trim());
+      await syncClient.discoverApi()?.report({ flight: f!.id }, reason.trim());
       reporting = false;
       reason = '';
       onnotice(m.discover_reported());
@@ -128,12 +169,18 @@
       {/if}
     </h3>
     <span class="muted">
-      {formatDate(new Date(f.takeoffTime).toISOString().slice(0, 10))}
-      {#if site}· {site}{/if}
-      · {formatDistance(f.distanceKm * 1000, unitPrefs.units)}
-      {#if f.gliderClass}· {f.gliderClass}{/if}
+      {formatDate(shown.date)}
+      {#if shown.site}· {shown.site}{/if}
+      · {formatDistance(shown.km * 1000, unitPrefs.units)}
+      {#if shown.glider}· {shown.glider}{/if}
     </span>
   </header>
+
+  {#if club}
+    <ul class="chips" aria-label={m.community_club_flight()}>
+      <li>{club.name}</li>
+    </ul>
+  {/if}
 
   {#if item.highlights.length}
     <ul class="chips" aria-label={m.community_tab_highlights()}>
@@ -142,22 +189,42 @@
   {/if}
 
   <div class="actions">
-    <button
-      type="button"
-      aria-pressed={item.given}
-      aria-label={m.social_kudos_aria({ pilot: name, count: item.kudos })}
-      disabled={busy || !signedIn}
-      onclick={() => void kudos()}
-    >
-      <span aria-hidden="true">{item.given ? '★' : '☆'}</span>
-      {item.kudos}
-    </button>
-    <button type="button" aria-expanded={open} aria-controls="{uid}-c" onclick={toggleComments}>
-      {m.community_comments_toggle({ count: item.comments })}
-    </button>
-    {#if f.hasTrack}<a href={publicStudioHref({ flights: [f.id] }, null)}>{m.community_open_track()}</a>{/if}
+    {#if !club}
+      <button
+        type="button"
+        aria-pressed={item.given}
+        aria-label={m.social_kudos_aria({ pilot: name, count: item.kudos })}
+        disabled={busy || !signedIn}
+        onclick={() => void kudos()}
+      >
+        <span aria-hidden="true">{item.given ? '★' : '☆'}</span>
+        {item.kudos}
+      </button>
+      <button type="button" aria-expanded={open} aria-controls="{uid}-c" onclick={toggleComments}>
+        {m.community_comments_toggle({ count: item.comments })}
+      </button>
+    {:else if syncClient.hasSocial}
+      <KudosButton
+        clubId={club.id}
+        flightKey={club.flight.key}
+        pilot={name}
+        count={item.kudos}
+        given={item.given}
+        onerror={(e) => (error = e)}
+        onchange={(given, kudos) => {
+          error = '';
+          onpatch({ given, kudos });
+        }}
+      />
+      <button type="button" aria-expanded={open} aria-controls="{uid}-c" onclick={toggleComments}>
+        {m.community_comments_toggle({ count: item.comments })}
+      </button>
+    {/if}
+    {#if shown.track}<a href={shown.track}>{m.community_open_track()}</a>{/if}
     {#if signedIn}
-      <button type="button" onclick={() => (reporting = !reporting)}>{m.discover_report()}</button>
+      {#if f}
+        <button type="button" onclick={() => (reporting = !reporting)}>{m.discover_report()}</button>
+      {/if}
       {#if item.pilot}
         {@const pilot = item.pilot}
         <button type="button" disabled={busy} onclick={() => void run(() => onblock(pilot))}>
@@ -180,7 +247,18 @@
     </form>
   {/if}
 
-  {#if open}
+  {#if open && club}
+    <div id="{uid}-c">
+      <ClubComments
+        clubId={club.id}
+        flightKey={club.flight.key}
+        {role}
+        flightOwner={club.flight.mine}
+        {members}
+        onchange={(delta) => onpatch({ comments: Math.max(0, item.comments + delta) })}
+      />
+    </div>
+  {:else if open}
     <div id="{uid}-c" class="stack">
       {#if signedIn}
         <form class="stack" onsubmit={send}>
@@ -198,7 +276,7 @@
             <strong>{c.author?.name || m.community_anonymous()}</strong>
             <span class="muted">{formatDateTime(c.created.getTime())}</span>
             <p>{c.text}</p>
-            {#if signedIn && (c.author?.id === self || (!!ownPilotId && f.pilotId === ownPilotId))}
+            {#if signedIn && (c.author?.id === self || (!!ownPilotId && f!.pilotId === ownPilotId))}
               <button type="button" disabled={busy} onclick={() => void remove(c.id)}>
                 {m.community_comment_delete()}
               </button>

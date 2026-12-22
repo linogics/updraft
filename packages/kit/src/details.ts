@@ -101,3 +101,5 @@ export const EMAIL_DOMAIN = 'EMAIL_DOMAIN';
 
 /** The ErrorInfo reason of a join or an accept when the club has as many members as the server allows. */
 export const CLUB_FULL = 'CLUB_FULL';
+/** ErrorInfo reason of FAILED_PRECONDITION for a write by a member of a read-only club. */
+export const CLUB_READ_ONLY = 'CLUB_READ_ONLY';

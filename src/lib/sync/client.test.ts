@@ -452,6 +452,23 @@ describe('SyncClient clubs', () => {
     await extra.client.disconnect();
   });
 
+  it('offers club flights in the feed only with the community, the clubs and a session', async () => {
+    const all = [Feature.DISCOVER, Feature.COMMUNITY, Feature.COMMUNITY_CLUB_FLIGHTS];
+    const offered = await signedIn(withFake(newServer({ clubs: {} }), { features: all, routes: () => {} }));
+    expect(offered.client.hasFeedClubFlights).toBe(true);
+    await offered.client.signOut();
+    expect(offered.client.hasFeedClubFlights).toBe(false);
+
+    const none = await signedIn(withFake(newServer({ clubs: {} }), { features: all.slice(0, 2), routes: () => {} }));
+    expect(none.client.hasFeedClubFlights).toBe(false);
+    await none.client.disconnect();
+
+    const alone = [Feature.DISCOVER, Feature.COMMUNITY_CLUB_FLIGHTS];
+    const bare = await signedIn(withFake(newServer({ clubs: {} }), { features: alone, routes: () => {} }));
+    expect(bare.client.hasFeedClubFlights).toBe(false);
+    await bare.client.disconnect();
+  });
+
   it('opens the change stream only when the server has it and closes it on disconnect', async () => {
     let open = 0;
     const handle = withFake(newServer({ clubs: {} }), {
