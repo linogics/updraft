@@ -19,7 +19,7 @@
   import { unitPrefs } from '#lib/state/units.svelte';
   import { flightRepository } from '#lib/storage';
   import { studioHref } from '#lib/storage/importFlights';
-  import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
+  import { formatAirtime, formatDate, formatNumber, formatPercent } from '#lib/ui/format';
   import { formatAlt, formatSpeed, formatVario } from '#lib/ui/units';
 
   let {
@@ -55,7 +55,7 @@
   const monthFmt = new Intl.DateTimeFormat(getLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const monthLabel = (month: string) => monthFmt.format(new Date(`${month}-01`));
   const CHARTS = [
-    { key: 'centring', label: m.coach_centring, format: (v: number) => percent(v) },
+    { key: 'centring', label: m.coach_centring, format: (v: number) => formatPercent(v) },
     { key: 'climb', label: m.coach_climb, format: (v: number) => formatVario(v, u) },
     { key: 'bank', label: m.coach_bank, format: (v: number) => `${formatNumber(v, 0)}°` }
   ] as const;
@@ -113,7 +113,6 @@
     };
   });
 
-  const percent = (v: number) => `${formatNumber(v * 100, 0)} %`;
   const climb = (v: number | null) => (v === null ? '–' : formatVario(v, u));
 
   function textOf(a: Advice): { title: string; evidence: string; practise: string } {
@@ -189,7 +188,7 @@
           <dt>{m.coach_radius()}</dt>
           <dd>{prof.radius === null ? '–' : formatAlt(prof.radius, u)}</dd>
           <dt>{m.coach_centring()}</dt>
-          <dd>{prof.centring === null ? '–' : percent(prof.centring)}</dd>
+          <dd>{prof.centring === null ? '–' : formatPercent(prof.centring)}</dd>
           <dt>{m.coach_climb()}</dt>
           <dd>{climb(prof.climb)}</dd>
           <dt>{m.coach_balance()}</dt>
@@ -319,7 +318,7 @@
       <dl>
         {#each budget as b (b.kind)}
           <dt><span class="swatch {b.kind}" aria-hidden="true"></span>{PHASES[b.kind]()}</dt>
-          <dd>{percent(b.share)} · {formatAirtime(b.seconds * 1000)}</dd>
+          <dd>{formatPercent(b.share)} · {formatAirtime(b.seconds * 1000)}</dd>
         {/each}
       </dl>
     {/if}
