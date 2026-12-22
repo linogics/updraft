@@ -1841,7 +1841,9 @@ export function contractSuite(env: ContractEnv) {
           expect((await api.updateProfile({ enabled: true, name, showClubFlights: true })).showClubFlights).toBe(true);
           expect((await api.updateProfile({ enabled: true, name })).showClubFlights).toBe(true);
           expect((await api.getProfile({})).showClubFlights).toBe(true);
-          expect((await api.updateProfile({ enabled: true, name, showClubFlights: false })).showClubFlights).toBe(false);
+          expect((await api.updateProfile({ enabled: true, name, showClubFlights: false })).showClubFlights).toBe(
+            false
+          );
         } finally {
           await drop(a);
         }
