@@ -1460,6 +1460,7 @@ export function contractSuite(env: ContractEnv) {
         found.push(...page.routes.filter((r) => ids.includes(r.id)));
         pageToken = page.nextPageToken;
       } while (pageToken && found.length < ids.length);
+
       return found;
     }
 

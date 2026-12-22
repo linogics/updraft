@@ -93,7 +93,8 @@
       <span class="what">
         <strong><bdi>{r.name}</bdi></strong>
         <span class="muted">
-          {#if r.author}<bdi>{r.author.name || m.sync_pilot_fallback()}</bdi>{' · '}{/if}{details(r)}
+          {#if r.author}<bdi>{r.author.name || m.sync_pilot_fallback()}</bdi> ·{/if}
+          {details(r)}
         </span>
         {#if !r.route}<span class="broken">{m.club_route_broken()}</span>{/if}
       </span>

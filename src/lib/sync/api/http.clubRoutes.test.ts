@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { ClubRouteService } from '../gen/updraft/v1alpha1/club_route_pb';
 import { withFake } from './fake-features';
-import { QuotaFailureSchema } from './retry';
 import { QuotaError, SyncApi } from './http';
 import { createMemoryServer } from './memory-server';
+import { QuotaFailureSchema } from './retry';
 
 const seen: Record<string, unknown> = {};
 const data = new TextEncoder().encode('{"speed":30}');
