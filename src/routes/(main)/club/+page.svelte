@@ -518,6 +518,7 @@
   }
   .seg {
     display: flex;
+    flex-wrap: wrap;
   }
   .seg button {
     border-radius: 0;

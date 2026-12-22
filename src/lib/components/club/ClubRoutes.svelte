@@ -44,6 +44,17 @@
     }
   }
 
+  const details = (r: Row) =>
+    [
+      formatDate(r.created.toLocaleDateString('sv')),
+      ...(r.route
+        ? [
+            formatDistance(routeLength(r.route.points), unitPrefs.units),
+            m.club_route_points({ n: r.route.points.length })
+          ]
+        : [])
+    ].join(' · ');
+
   function open(name: string, route: RouteData) {
     // The planner shows it as an unsaved draft. Leaving a changed plan asked before this page opened.
     savedPlans.pending = { ...route, name: routeName(name) };
@@ -82,12 +93,7 @@
       <span class="what">
         <strong><bdi>{r.name}</bdi></strong>
         <span class="muted">
-          {#if r.author}<bdi>{r.author.name || m.sync_pilot_fallback()}</bdi> ·
-          {/if}{formatDate(r.created.toLocaleDateString('sv'))}
-          {#if r.route}
-            · {formatDistance(routeLength(r.route.points), unitPrefs.units)}
-            · {m.club_route_points({ n: r.route.points.length })}
-          {/if}
+          {#if r.author}<bdi>{r.author.name || m.sync_pilot_fallback()}</bdi>{' · '}{/if}{details(r)}
         </span>
         {#if !r.route}<span class="broken">{m.club_route_broken()}</span>{/if}
       </span>
@@ -134,9 +140,8 @@
     border-bottom: 1px solid var(--border);
   }
   .what {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
+    display: grid;
+    gap: var(--space-1);
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -155,7 +160,6 @@
     margin: 0;
   }
   .broken {
-    flex-basis: 100%;
     color: var(--danger);
   }
 </style>
