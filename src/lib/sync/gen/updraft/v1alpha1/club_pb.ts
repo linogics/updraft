@@ -71,8 +71,8 @@ export const ClubSchema: GenMessage<Club> = /*@__PURE__*/
  */
 export type MembershipSettings = Message<"updraft.v1alpha1.MembershipSettings"> & {
   /**
-   * Who sees the pilot in the club: the member list, the flights, comments, events, announcements, the league and
-   * live tracking. The pilot always sees themselves.
+   * Who sees the pilot in the club: the member list, the flights, comments, events, announcements, the league,
+   * live tracking and the author of a club route. The pilot always sees themselves.
    *
    * @generated from field: updraft.v1alpha1.MemberVisibility visibility = 1;
    */

@@ -45,6 +45,10 @@ export type ClubRoute = Message<"updraft.v1alpha1.ClubRoute"> & {
    *   speed   Planned speed in km/h, above 0.
    *   league  Id of the scoring league of the app.
    *
+   * The app marks a route it cannot open as broken. It needs at least one point, at most one "sss" and one "ess"
+   * point, and every point `name` without spaces at the ends, without half of a surrogate pair and of at most 40
+   * UTF-16 code units (a character outside the Basic Multilingual Plane counts 2). It drops fields it does not know.
+   *
    * @generated from field: bytes data = 3;
    */
   data: Uint8Array;
@@ -235,7 +239,8 @@ export const DeleteClubRouteResponseSchema: GenMessage<DeleteClubRouteResponse> 
  */
 export const ClubRouteService: GenService<{
   /**
-   * Newest first, in pages.
+   * Newest first, in pages. A route shows at most once over the pages of a list, and no route is skipped when other
+   * routes are added or deleted between two pages. The server picks a stable order for routes of equal create_time.
    *
    * @generated from rpc updraft.v1alpha1.ClubRouteService.ListClubRoutes
    */
@@ -245,12 +250,14 @@ export const ClubRouteService: GenService<{
     output: typeof ListClubRoutesResponseSchema;
   },
   /**
-   * Every member may share. The client makes the `id`, so it can repeat a call whose answer was lost. A repeat by
-   * the author with the same id, name and data changes nothing and answers the stored route. Any other call with a
-   * used id answers ALREADY_EXISTS.
+   * Every member may share. The client makes the `id`, so it can repeat a call whose answer was lost. An id is
+   * unique in its club and free again after a delete. The same id in another club is another route. A repeat by the
+   * author with the same id, name and data changes nothing and answers the stored route. Any other call with a used
+   * id answers ALREADY_EXISTS.
    *
-   * INVALID_ARGUMENT for an id that is not a UUID, a name of less than 1 or more than 100 characters, `data` over
-   * 64 KiB and `data` that is not a JSON object. A server may limit the routes of a club. It then answers
+   * INVALID_ARGUMENT for an id that is not a UUID, a name of less than 1 or more than 100 Unicode code points,
+   * `data` over 64 KiB and `data` that is not one JSON object. A server checks nothing else in `data`. It stores and
+   * returns the bytes as sent, also with fields it does not know. A server may limit the routes of a club. It then answers
    * RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure. A read-only club answers CLUB_READ_ONLY, see meta.proto.
    *
    * @generated from rpc updraft.v1alpha1.ClubRouteService.ShareRoute
