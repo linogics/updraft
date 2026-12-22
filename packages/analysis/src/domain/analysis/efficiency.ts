@@ -7,12 +7,16 @@ const SKIPPED_LIFT = 1;
 const SKIPPED_SECONDS = 15;
 /** Seconds around circling that belong to the thermal, on the way in and out. */
 const THERMAL_MARGIN = 30;
+/** Metres the pilot has to be higher before a stretch, so a winch, tow or cable car is no passed lift. */
+const HEIGHT_BEFORE = 20;
 
 /** Best average climb in m/s of a stretch of lift that a straight glide passed without circling, null if none. */
 function bestSkippedLift(fixes: Fix[], vario: number[], phases: Phase[]): number | null {
   const circled = phases
     .filter((p) => p.kind === 'thermalling')
     .map((p) => [fixes[p.start].t - THERMAL_MARGIN * 1000, fixes[p.end].t + THERMAL_MARGIN * 1000]);
+  const highest: number[] = [];
+  for (const f of fixes) highest.push(Math.max(f.alt, highest.at(-1) ?? f.alt));
   let best: number | null = null;
   for (const p of phases) {
     if (p.kind !== 'gliding') continue;
@@ -25,9 +29,10 @@ function bestSkippedLift(fixes: Fix[], vario: number[], phases: Phase[]): number
 
       if (from < 0) continue;
       const [a, b] = [fixes[from], fixes[i - 1]];
+      const lower = highest[from] - a.alt >= HEIGHT_BEFORE;
       from = -1;
       const seconds = (b.t - a.t) / 1000;
-      if (seconds < SKIPPED_SECONDS || circled.some(([lo, hi]) => a.t <= hi && b.t >= lo)) continue;
+      if (!lower || seconds < SKIPPED_SECONDS || circled.some(([lo, hi]) => a.t <= hi && b.t >= lo)) continue;
       const climb = (b.alt - a.alt) / seconds;
       if (best === null || climb > best) best = climb;
     }
