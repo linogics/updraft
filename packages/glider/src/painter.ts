@@ -36,7 +36,9 @@ function paintLayer(ctx: PaintContext, layer: Layer) {
     ctx.save();
     ctx.translate((layer.surface === 'top' ? 0 : half) + u * half, layer.v * wingH);
     ctx.rotate(((mirror ? -layer.rotation : layer.rotation) * Math.PI) / 180);
-    ctx.scale(mirror ? -layer.scale : layer.scale, layer.scale);
+    // Atlas x runs right to left seen from above, so text flips by surface and never by copy.
+    const flip = layer.type === 'text' ? layer.surface === 'top' : mirror;
+    ctx.scale(flip ? -layer.scale : layer.scale, layer.scale);
     ctx.fillStyle = layer.color;
     if (layer.type === 'decal') {
       ctx.fill(new Path2D(DECALS[layer.id]));
