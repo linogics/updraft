@@ -1,3 +1,4 @@
+import { LONE_SURROGATE } from '#lib/domain/task';
 import { parseSavedPlan, type SavedPlan } from '#lib/plan/saved';
 
 /** The part of a saved plan a club sees, see ClubRoute.data in the server spec. */
@@ -6,7 +7,8 @@ export type RouteData = Pick<SavedPlan, 'points' | 'task' | 'speed' | 'league'>;
 /** The longest name the server takes, in characters. */
 const MAX_ROUTE_NAME = 100;
 
-export const routeName = (name: string): string => [...name.trim()].slice(0, MAX_ROUTE_NAME).join('');
+export const routeName = (name: string): string =>
+  [...name.replace(LONE_SURROGATE, '').trim()].slice(0, MAX_ROUTE_NAME).join('');
 
 export const routeData = ({ points, task, speed, league }: RouteData): RouteData => ({ points, task, speed, league });
 

@@ -110,7 +110,9 @@ describe('stored task data', () => {
       { radius: 1e6 },
       { type: 'goal' },
       { name: 1 },
-      { name: ' a' }
+      { name: ' a' },
+      { name: '\ud800' },
+      { name: 'a\udc00b' }
     ]) {
       expect(parseTaskPoint({ lat: 1, lon: 2, ...bad })).toBeNull();
     }
@@ -120,5 +122,22 @@ describe('stored task data', () => {
     expect(parseTaskMeta(DEFAULT_TASK)).toEqual(DEFAULT_TASK);
     expect(parseTaskMeta({ sss: null, goal: { type: 'line', deadline: '25:00:00' } })).toBeNull();
     expect(parseTaskMeta({ sss: { type: 'race', direction: 'up', gates: [] }, goal: DEFAULT_TASK.goal })).toBeNull();
+  });
+});
+
+describe('a point name from a file', () => {
+  const cut = `${'a'.repeat(39)}\u{1F600}`;
+  const read = (name: string) =>
+    readXctsk(
+      JSON.stringify({
+        taskType: 'CLASSIC',
+        version: 1,
+        turnpoints: [{ waypoint: { name, lat: 1, lon: 2 } }, { waypoint: { lat: 3, lon: 4 } }]
+      })
+    ).points[0];
+
+  it('keeps no half of a character', () => {
+    expect(read(cut).name).toBe('a'.repeat(39));
+    expect(read('\ud800Ridge').name).toBe('Ridge');
   });
 });

@@ -56,3 +56,10 @@ describe('parseRoute', () => {
     expect(parseRoute(data)).toBeNull();
   });
 });
+
+describe('a route name of another pilot', () => {
+  it('holds no half of a character', () => {
+    expect(routeName('Ridge \ud800')).toBe('Ridge');
+    expect(routeName('a\udc00 \u{1F600}')).toBe('a \u{1F600}');
+  });
+});

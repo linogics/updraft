@@ -39,6 +39,14 @@ export const radiusOf = (p: TaskPoint): number => p.radius ?? DEFAULT_RADIUS;
 export const defaultName = (i: number) => `TP${String(i + 1).padStart(2, '0')}`;
 export const nameOf = (p: TaskPoint, i: number): string => p.name || defaultName(i);
 
+// Half of a surrogate pair. It makes encodeURIComponent throw.
+// String.isWellFormed is missing in Firefox 114 to 118, which the build still targets.
+export const LONE_SURROGATE = /\p{Surrogate}/gu;
+
+// A cut can split a character, so halves go after it.
+const clipName = (name: unknown): string =>
+  typeof name === 'string' ? name.trim().slice(0, MAX_NAME).replace(LONE_SURROGATE, '').trim() : '';
+
 const TIME = /^\d{2}:\d{2}:\d{2}$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isTime = (v: unknown): v is string => {
@@ -61,7 +69,15 @@ export function parseTaskPoint(raw: unknown): TaskPoint | null {
 
   const p: TaskPoint = { lat, lon };
   if (name !== undefined) {
-    if (typeof name !== 'string' || name !== name.trim() || name.length > MAX_NAME) return null;
+    if (
+      typeof name !== 'string' ||
+      name !== name.trim() ||
+      name.length > MAX_NAME ||
+      name.search(LONE_SURROGATE) >= 0
+    ) {
+      return null;
+    }
+
     if (name) p.name = name;
   }
 
@@ -179,7 +195,7 @@ function pointsV1(turnpoints: unknown[]): TaskPoint[] {
     const p = parseTaskPoint({ lat: wp?.lat, lon: wp?.lon });
     if (!p || !isObj(t)) throw new Error(m.task_err_point({ n: i + 1 }));
 
-    const name = typeof wp?.name === 'string' ? wp.name.trim().slice(0, MAX_NAME) : '';
+    const name = clipName(wp?.name);
     // A default name and radius are not kept, so a plain route stays plain.
     if (name && name !== defaultName(i)) p.name = name;
 
@@ -202,7 +218,7 @@ function pointsV2(turnpoints: unknown[]): TaskPoint[] {
     const p = z && z.length >= 4 ? parseTaskPoint({ lon: z[0] / 1e5, lat: z[1] / 1e5 }) : null;
     if (!p || !isObj(t) || !z) throw new Error(m.task_err_point({ n: i + 1 }));
 
-    const name = typeof t.n === 'string' ? t.n.trim().slice(0, MAX_NAME) : '';
+    const name = clipName(t.n);
     if (name && name !== defaultName(i)) p.name = name;
 
     if (z[3] >= 1 && Math.min(z[3], MAX_RADIUS) !== DEFAULT_RADIUS) p.radius = Math.min(z[3], MAX_RADIUS);
