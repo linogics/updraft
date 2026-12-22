@@ -1504,6 +1504,42 @@ export function contractSuite(env: ContractEnv) {
       await fails(list(env.token, `${prefix}-nope`), Code.InvalidArgument);
     });
 
+    it('keeps the order and skips nothing when routes come and go between the pages', async (ctx) => {
+      need(ctx);
+
+      const ids: string[] = [];
+      for (let i = 0; i < 3; i++) ids.push((await share()).id);
+      const first = await list(env.token, '', 1);
+      expect(first.routes.map((r) => r.id)).toEqual([ids[2]]);
+
+      // A server that pages by position repeats a route after the add and skips one after the delete.
+      await share();
+      const second = await list(env.token, first.nextPageToken, 1);
+      expect(second.routes.map((r) => r.id)).toEqual([ids[1]]);
+      await remove(ids[2]);
+      await remove(ids[1]);
+      const third = await list(env.token, second.nextPageToken, 1);
+      expect(third.routes.map((r) => r.id)).toEqual([ids[0]]);
+    });
+
+    it('returns the data as it was sent, with fields it does not know', async (ctx) => {
+      need(ctx);
+
+      const data = bytesOf('{ "points": [],\n  "later": {"a": 1.50} }');
+      const { id } = await share(env.token, { data });
+      expect(Array.from((await find([id]))[0].data)).toEqual(Array.from(data));
+    });
+
+    it('frees the id of a deleted route', async (ctx) => {
+      need(ctx);
+
+      const { id } = await share(env.token2);
+      await remove(id);
+      const again = await share(env.token, { id, name: `${prefix} again` });
+      expect(again).toMatchObject({ id, name: `${prefix} again`, mine: true });
+      expect((await find([id])).map((r) => r.name)).toEqual([again.name]);
+    });
+
     it('changes nothing on a repeat and refuses other content with a used id', async (ctx) => {
       need(ctx);
 
@@ -1525,14 +1561,18 @@ export function contractSuite(env: ContractEnv) {
       /** A JSON object of exactly `size` bytes. */
       const sized = (size: number) => routeData({ pad: 'x'.repeat(size - routeData({ pad: '' }).length) });
       expect((await share(env.token, { name: 'x'.repeat(100), data: sized(65_536) })).name).toHaveLength(100);
+      // Code points count, not UTF-16 units or bytes.
+      expect((await share(env.token, { name: '\u{1FA82}'.repeat(100) })).name).toBe('\u{1FA82}'.repeat(100));
 
       for (const over of [
         { id: `${prefix}-no-uuid` },
         { name: '' },
         { name: 'x'.repeat(101) },
+        { name: '\u{1FA82}'.repeat(101) },
         { data: sized(65_537) },
         { data: bytesOf('not json') },
-        { data: bytesOf('[]') }
+        { data: bytesOf('[]') },
+        { data: bytesOf('null') }
       ]) {
         await fails(share(env.token, over), Code.InvalidArgument);
       }
@@ -1576,10 +1616,11 @@ export function contractSuite(env: ContractEnv) {
     it('shows the route of a member only admins see without the author', async (ctx) => {
       need(ctx);
       const member = await membership(ctx);
+      // Shared first, so a server that stores the visibility with the route fails.
+      const { id } = await share();
       await member.set(MemberVisibility.ADMINS);
 
       try {
-        const { id } = await share();
         const [hidden] = await find([id], env.token2);
         expect(hidden).toMatchObject({ mine: false, canDelete: false });
         expect(hidden.author).toBeUndefined();
