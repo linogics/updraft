@@ -1,9 +1,9 @@
 <script lang="ts">
+  import type { TaskMeta, TaskPoint } from '#lib/domain/task';
   import { encodeTaskQr } from '#lib/domain/xctskQr';
   import { m } from '#lib/paraglide/messages';
-  import type { PlanState } from '#lib/state/plan.svelte';
 
-  let { plan }: { plan: PlanState } = $props();
+  let { flight }: { flight: { points: TaskPoint[]; task: TaskMeta } } = $props();
 
   let dialog: HTMLDialogElement;
   let canvas: HTMLCanvasElement;
@@ -16,7 +16,7 @@
 
     try {
       const { drawQr } = await import('#lib/qr/encode');
-      await drawQr(canvas, encodeTaskQr(plan.points, plan.task));
+      await drawQr(canvas, encodeTaskQr(flight.points, flight.task));
     } catch (err) {
       console.error('Could not draw the QR code', err);
       error = m.task_qr_big();
@@ -41,7 +41,7 @@
 <dialog bind:this={dialog} aria-labelledby="qr-export-title" closedby="any">
   <h1 id="qr-export-title">{m.task_qr_title()}</h1>
 
-  <p class="hint">{m.task_qr_hint()} {m.task_qr_points({ n: plan.points.length })}</p>
+  <p class="hint">{m.task_qr_hint()} {m.task_qr_points({ n: flight.points.length })}</p>
   <canvas bind:this={canvas} aria-label={m.task_qr_alt()} hidden={!!error}>{m.task_qr_alt()}</canvas>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 

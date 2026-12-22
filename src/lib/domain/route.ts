@@ -1,6 +1,7 @@
 import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
 
 import { DEFAULT_RADIUS, DEFAULT_TASK, parseTaskMeta, parseTaskPoint, type TaskMeta, type TaskPoint } from './task';
+import { withWalk } from './walk';
 
 export const MAX_ROUTE_POINTS = 100;
 export const DEFAULT_SPEED = 20;
@@ -52,6 +53,15 @@ export function decodeRoute(raw: string | null): TaskPoint[] {
   }
 
   return out;
+}
+
+/** Indexes of the points whose leg is walked, for example `2,5`. Empty when every leg is flown. */
+export const encodeWalk = (pts: readonly TaskPoint[]): string => pts.flatMap((p, i) => (p.walk ? [i] : [])).join(',');
+
+/** Marks the walk legs of `encodeWalk` output and flies every other leg. */
+export function decodeWalk(pts: readonly TaskPoint[], raw: string): TaskPoint[] {
+  const walked = new Set(raw.split(',').filter(Boolean).map(Number));
+  return pts.map((p, i) => withWalk(p, i > 0 && walked.has(i)));
 }
 
 /** Task settings as compact JSON for the URL, or null when they are the default. */

@@ -263,6 +263,8 @@ export interface PlanTurnpoint {
   radius?: number;
   /** `takeoff`, `sss` (start of speed section) or `ess` (end of speed section). Absent for a plain turnpoint. */
   type?: 'takeoff' | 'sss' | 'ess';
+  /** True when the leg that ends at this point is walked. Absent on a flown leg. */
+  walk?: boolean;
 }
 
 /** The task settings of a planned route. Times are UTC as `HH:MM:SS`. */

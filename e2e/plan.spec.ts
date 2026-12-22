@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 
 import { expect, test } from './fixtures';
@@ -670,4 +671,34 @@ test('a walk leg shows its walking time, is no glide and stays with the saved pl
   await walk.click();
   await expect(page.getByRole('alert').filter({ hasText: 'no walking time' })).toBeVisible();
   await expect(leg).not.toContainText('h 03 min');
+});
+
+test('the link keeps walk legs and a task file holds one flight', async ({ page }) => {
+  const route = 'r=' + encodeURIComponent('47,8~47,8.2~47.2,8.1~47.3,8.2');
+  await page.goto('/plan?' + route);
+  await page.getByRole('button', { name: 'Point 3', exact: true }).click();
+  await page.getByRole('button', { name: 'Walk to here' }).click();
+  await expect(page).toHaveURL(/[?&]w=2(&|$)/);
+  await page.reload();
+  const leg = page.getByRole('listitem').filter({ hasText: '2 to 3 on foot' });
+  await expect(leg).toBeVisible();
+
+  await page.getByLabel('Flight', { exact: true }).selectOption('Flight 2: TP03 to TP04');
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download', exact: true }).click()
+  ]);
+  const task = JSON.parse(await readFile(await file.path(), 'utf8')) as { turnpoints: unknown[] };
+  expect(task.turnpoints).toHaveLength(2);
+
+  // Walk legs taken out of a saved plan stay out over a reload.
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/plan=/);
+  await page.getByRole('button', { name: 'Point 3', exact: true }).click();
+  await page.getByRole('button', { name: 'Walk to here' }).click();
+  await expect(leg).toBeHidden();
+  await expect(page).toHaveURL(/[?&]w=(&|$)/);
+  await page.reload();
+  await expect(page.getByRole('listitem').filter({ hasText: '2 to 3' })).toBeVisible();
+  await expect(leg).toBeHidden();
 });

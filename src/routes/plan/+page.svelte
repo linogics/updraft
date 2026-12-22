@@ -22,10 +22,12 @@
   import {
     decodeRoute,
     decodeTask,
+    decodeWalk,
     DEFAULT_SPEED,
     densify,
     encodeRoute,
     encodeTask,
+    encodeWalk,
     MAX_ROUTE_POINTS
   } from '#lib/domain/route';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
@@ -133,10 +135,13 @@
       savedPlans.open(plan, saved, { force: true });
     }
 
-    // A route in the URL wins over the saved one, so unsaved edits survive a reload and stay dirty. The URL has no
-    // walk legs, so unchanged legs take them from the saved plan and an unchanged route keeps the saved points.
-    if (q.has('r') && !(saved && q.get('r') === encodeRoute(saved.points))) {
-      plan.points = keepWalk(decodeRoute(q.get('r')), saved?.points ?? []);
+    // A route in the URL wins over the saved one, so unsaved edits survive a reload and stay dirty. An old link has no
+    // `w`, then unchanged legs take their walk flag from the saved plan. An unchanged route keeps the saved points.
+    const w = q.get('w');
+    const same = saved && q.get('r') === encodeRoute(saved.points) && (w === null || w === encodeWalk(saved.points));
+    if (q.has('r') && !same) {
+      const points = decodeRoute(q.get('r'));
+      plan.points = w === null ? keepWalk(points, saved?.points ?? []) : decodeWalk(points, w);
     }
 
     if (q.has('t')) plan.task = decodeTask(q.get('t'));
@@ -171,6 +176,9 @@
     const q = new URLSearchParams();
     if (plan.openId) q.set('plan', plan.openId);
     if (plan.points.length) q.set('r', encodeRoute(plan.points));
+    const w = encodeWalk(plan.points);
+    // An empty `w` tells a reload that the walk legs of the saved plan are gone.
+    if (w || savedPlans.list.some((p) => p.id === plan.openId && encodeWalk(p.points))) q.set('w', w);
     const t = encodeTask(plan.task);
     if (t) q.set('t', t);
     if (plan.speed !== DEFAULT_SPEED) q.set('v', String(plan.speed));

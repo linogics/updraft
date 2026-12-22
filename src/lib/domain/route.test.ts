@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { decodeRoute, decodeTask, densify, encodeRoute, encodeTask, MAX_ROUTE_POINTS } from './route';
+import {
+  decodeRoute,
+  decodeTask,
+  decodeWalk,
+  densify,
+  encodeRoute,
+  encodeTask,
+  encodeWalk,
+  MAX_ROUTE_POINTS
+} from './route';
 import { DEFAULT_TASK } from './task';
 
 describe('route codec', () => {
@@ -32,6 +41,24 @@ describe('route codec', () => {
   it('caps the point count', () => {
     const raw = Array.from({ length: 150 }, () => '1,2').join('~');
     expect(decodeRoute(raw)).toHaveLength(MAX_ROUTE_POINTS);
+  });
+});
+
+describe('walk codec', () => {
+  const pts = [
+    { lat: 1, lon: 1 },
+    { lat: 1, lon: 2, walk: true },
+    { lat: 1, lon: 3 },
+    { lat: 1, lon: 4, walk: true }
+  ];
+
+  it('round trips next to the route', () => {
+    expect(encodeWalk(pts)).toBe('1,3');
+    expect(decodeWalk(decodeRoute(encodeRoute(pts)), '1,3')).toEqual(pts);
+  });
+  it('flies every leg on an empty value and ignores bad indexes', () => {
+    expect(encodeWalk(decodeWalk(pts, ''))).toBe('');
+    expect(encodeWalk(decodeWalk(pts, '0,x,9,-1,1.5,2'))).toBe('2');
   });
 });
 
