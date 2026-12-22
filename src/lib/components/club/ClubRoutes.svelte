@@ -1,13 +1,13 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { goto } from '$app/navigation';
 
-  import { clubError } from '#lib/club/errors';
-  import { parseRoute, type RouteData, routeName } from '#lib/club/routes';
+  import { RouteList, type RouteRow } from '#lib/club/routeList.svelte';
+  import { type RouteData, routeName } from '#lib/club/routes';
   import { m } from '#lib/paraglide/messages';
   import { routeLength } from '#lib/plan/saved';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
-  import type { ClubRoute } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatDate } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
@@ -15,36 +15,9 @@
   /** Planner routes the members shared with the club. */
   let { clubId }: { clubId: string } = $props();
 
-  type Row = ClubRoute & { route: RouteData | null };
+  const list = $derived(new RouteList(clubId, () => syncClient.clubsApi()));
 
-  let rows = $state.raw<Row[]>([]);
-  let next = $state('');
-  let loaded = $state(false);
-  let busy = $state(false);
-  let error = $state('');
-
-  async function more(token: string) {
-    const club = clubId;
-    busy = true;
-    error = '';
-
-    try {
-      const page = await syncClient.clubsApi().listClubRoutes(club, token);
-      // The pilot switched clubs while the page loaded.
-      if (club !== clubId) return;
-
-      const added = page.items.map((r) => ({ ...r, route: parseRoute(r.data) }));
-      rows = [...rows, ...added];
-      next = page.next;
-      loaded = true;
-    } catch (e) {
-      if (club === clubId) error = clubError(e);
-    } finally {
-      if (club === clubId) busy = false;
-    }
-  }
-
-  const details = (r: Row) =>
+  const details = (r: RouteRow) =>
     [
       formatDate(r.created.toLocaleDateString('sv')),
       ...(r.route
@@ -61,34 +34,22 @@
     void goto('/plan');
   }
 
-  async function remove(r: Row) {
-    if (!confirm(m.club_route_confirm_delete({ name: r.name }))) return;
-
-    error = '';
-    try {
-      await syncClient.clubsApi().deleteClubRoute(clubId, r.id);
-      rows = rows.filter((x) => x.id !== r.id);
-    } catch (e) {
-      error = clubError(e);
-    }
+  function remove(r: RouteRow) {
+    if (confirm(m.club_route_confirm_delete({ name: r.name }))) void list.remove(r.id);
   }
 
-  // Starts again for another club.
   $effect(() => {
-    void clubId;
-    rows = [];
-    next = '';
-    loaded = false;
-    void more('');
+    const current = list;
+    untrack(() => void current.more());
   });
 </script>
 
-<div role="alert">{error}</div>
-{#if loaded && !rows.length && !next}
+<div role="alert">{list.error}</div>
+{#if list.loaded && !list.rows.length && !list.next}
   <p class="muted">{m.club_routes_empty()}</p>
 {/if}
 <ul>
-  {#each rows as r (r.id)}
+  {#each list.rows as r (r.id)}
     <li>
       <span class="what">
         <strong><bdi>{r.name}</bdi></strong>
@@ -119,8 +80,8 @@
     </li>
   {/each}
 </ul>
-{#if next}
-  <button onclick={() => more(next)} disabled={busy}>{m.club_fly_days_more()}</button>
+{#if list.next}
+  <button onclick={() => list.more(list.next)} disabled={list.busy}>{m.club_fly_days_more()}</button>
 {/if}
 
 <style>

@@ -461,7 +461,13 @@ describe('SyncClient clubs', () => {
       withFake(newServer({ clubs: {} }), { features: [Feature.CLUB_ROUTES], routes: () => {} })
     );
     expect(extra.client.hasClubRoutes).toBe(true);
+    await extra.client.signOut();
+    expect(extra.client.hasClubRoutes).toBe(false);
     await extra.client.disconnect();
+
+    const noClubs = await signedIn(withFake(newServer(), { features: [Feature.CLUB_ROUTES], routes: () => {} }));
+    expect(noClubs.client.hasClubRoutes).toBe(false);
+    await noClubs.client.disconnect();
   });
 
   it('offers club flights in the feed only with the community, the clubs and a session', async () => {
