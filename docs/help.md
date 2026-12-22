@@ -369,6 +369,8 @@ The community shows what other pilots fly. It needs a server that offers it, oth
 
 Only flights you made public show your name. Without a public profile, your public flights stay anonymous and are in no feed. To leave, untick **Public profile** and save.
 
+Some servers also offer **Show my club flights to followers in the same club**. It is off until you tick it and save. Followers who are in a club with you then see the flights that you shared with that club in their **Feed**. They see that your public name and your club member are the same person. A club where only admins see you stays hidden from the other members.
+
 ### Follow pilots, clubs and sites
 
 1. In **Feed**, click **+** next to a pilot name to follow the pilot.
@@ -379,13 +381,13 @@ You can follow at most 200 pilots, clubs and sites.
 
 ### Read the feed and the highlights
 
-**Feed** lists the public flights of what you follow, newest first. Click **Load more** for older flights. A flight has highlight chips when it is special: the longest of its day in the area, a personal best of the pilot, the first flight of the pilot from a site, or the first flight of 100 km or more. **Highlights** lists such flights from all pilots, and the chips filter by kind.
+**Feed** lists the public flights of what you follow, newest first. It also lists club flights of followed pilots who show them to you, marked with the club name. Kudos and comments on a club flight stay in the club. Click **Load more** for older flights. A flight has highlight chips when it is special: the longest of its day in the area, a personal best of the pilot, the first flight of the pilot from a site, or the first flight of 100 km or more. **Highlights** lists such flights from all pilots, and the chips filter by kind.
 
 Click the star to give kudos. Click **Comments** to read and add comments. You delete your own comments. The owner of a flight deletes every comment on it.
 
 ### Report and block
 
-Click **Report** on a flight and give a reason. Click **Block** to hide a pilot. You no longer see the flights and comments of a blocked pilot, and the pilot cannot react to your flights. The pilot is not told. To undo it, open **Following** and click **Unblock**.
+Click **Report** on a public flight and give a reason. Click **Block** to hide a pilot. You no longer see the flights and comments of a blocked pilot, and the pilot cannot react to your flights. The pilot is not told. To undo it, open **Following** and click **Unblock**.
 
 ## Convert
 
