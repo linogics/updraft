@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+import "google/protobuf/timestamp.proto";
+import "updraft/v1alpha1/auth.proto";
+
+// FEATURE_CLUB_TASKS. Needs FEATURE_CLUBS. Tasks that the admins of a club set for some days. Every flight that a
+// member shares with the club and that was flown on one of these days is scored against the task.
+// Every call on a club the pilot is not a member of answers NOT_FOUND.
+//
+// A task holds a copy of a route. It stays when that route or the pilot who created the task is gone.
+service ClubTaskService {
+  // Every member. The latest first day first, in pages. A task shows at most once over the pages of a list, and no
+  // task is skipped when other tasks are added or deleted between two pages. The server picks a stable order for
+  // tasks of the same first day.
+  rpc ListClubTasks(ListClubTasksRequest) returns (ListClubTasksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Admins and the owner. A member gets PERMISSION_DENIED. The client makes the `id`, so it can repeat a call whose
+  // answer was lost. An id is unique in its club and free again after a delete. The same id in another club is
+  // another task. A repeat by the same pilot with the same id, name, data and days changes nothing and answers the
+  // stored task. Any other call with a used id answers ALREADY_EXISTS. A task cannot be changed, admins delete it and
+  // create a new one.
+  //
+  // INVALID_ARGUMENT for an id that is not a UUID, a name of less than 1 or more than 100 Unicode code points,
+  // `data` over 64 KiB, `data` that is not one JSON object, a day that is not a calendar day as YYYY-MM-DD, a
+  // `last_day` before `first_day` and more than 31 days from `first_day` to `last_day`, both counted. A server checks
+  // nothing else in `data`. It stores and returns the bytes as sent. A server may limit the tasks of a club. It then
+  // answers RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure. A read-only club answers CLUB_READ_ONLY, see
+  // meta.proto.
+  rpc CreateClubTask(CreateClubTaskRequest) returns (CreateClubTaskResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Admins and the owner. A member gets PERMISSION_DENIED. A task that is not there changes nothing. It works in a
+  // read-only club.
+  rpc DeleteClubTask(DeleteClubTaskRequest) returns (DeleteClubTaskResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Every member. The best flight of each pilot among the flights shared with the club whose `date` is from
+  // `first_day` to `last_day`, both counted. A task that is not there answers NOT_FOUND.
+  //
+  // A server scores each club entry that has a track: the stored fixes and `date` of the flight data. It never
+  // trusts the `club` summary of the flight. The rules are those of `scoreClubTaskFlight` and `rankClubTask` in
+  // `packages/analysis/src/club/task.ts`, a server in Node uses that package and any other server ports it. Scores
+  // may come later than the share, a server may compute them in the background. A flight that leaves the club leaves
+  // the results. A flight that cannot be scored, or whose `date` is not YYYY-MM-DD, is left out and never fails the
+  // call. `data` that cannot be scored, for example with less than 2 points, gives no entries.
+  //
+  // Pilots in goal come first, by time. The others follow by distance, longest first. Pilots who did not start are
+  // left out. Equal results share a rank. Entries come by rank, then by pilot id. Of equal flights of one pilot the
+  // one with the smaller key counts. Text is compared by code unit.
+  //
+  // Who the caller sees is set by MemberVisibility in club.proto. A pilot the caller may not see is left out, and
+  // ranks are counted over the pilots the caller gets. The pilot always sees themselves.
+  rpc GetClubTaskResults(GetClubTaskResultsRequest) returns (GetClubTaskResultsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message ClubTask {
+  // The UUID the admin made.
+  string id = 1;
+  string name = 2;
+  // A copy of a route, see ClubRoute.data. Scoring reads `points` and `task`. Walk legs count like flown ones.
+  bytes data = 3;
+  // The first and the last day of the task as YYYY-MM-DD, both counted. They are compared with the `date` of the
+  // flight data.
+  string first_day = 4;
+  string last_day = 5;
+  google.protobuf.Timestamp create_time = 6;
+}
+
+message ListClubTasksRequest {
+  string club_id = 1;
+  // Empty starts at the latest first day. A bad token answers INVALID_ARGUMENT.
+  string page_token = 2;
+  // 0 means the server maximum, Limits.max_page.
+  int32 page_size = 3;
+}
+
+message ListClubTasksResponse {
+  repeated ClubTask tasks = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message CreateClubTaskRequest {
+  string club_id = 1;
+  string id = 2;
+  string name = 3;
+  // See ClubTask.data.
+  bytes data = 4;
+  string first_day = 5;
+  string last_day = 6;
+}
+
+message CreateClubTaskResponse {
+  ClubTask task = 1;
+}
+
+message DeleteClubTaskRequest {
+  string club_id = 1;
+  string id = 2;
+}
+
+message DeleteClubTaskResponse {}
+
+message GetClubTaskResultsRequest {
+  string club_id = 1;
+  string id = 2;
+}
+
+message ClubTaskEntry {
+  int32 rank = 1;
+  User pilot = 2;
+  // The club flight that counts.
+  string key = 3;
+  bool in_goal = 4;
+  // Distance along the task, the whole task for a pilot in goal.
+  double distance_km = 5;
+  // Set only for a pilot in goal. Whole milliseconds from the start to the end of speed section, or to goal when the
+  // task has none. Without a start cylinder it counts from takeoff.
+  optional int64 time_ms = 6;
+}
+
+message GetClubTaskResultsResponse {
+  repeated ClubTaskEntry entries = 1;
+  string analysis_version = 2;
+}
