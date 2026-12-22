@@ -73,7 +73,7 @@
 </script>
 
 <div role="alert">{error}</div>
-{#if loaded && !rows.length}
+{#if loaded && !rows.length && !next}
   <p class="muted">{m.club_routes_empty()}</p>
 {/if}
 <ul>

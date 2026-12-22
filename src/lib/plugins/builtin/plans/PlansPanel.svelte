@@ -116,7 +116,7 @@
         {/if}
         <button
           onclick={share}
-          disabled={sharing || plan.dirty || syncClient.readOnly}
+          disabled={sharing || plan.dirty || syncClient.readOnly || !open.points.length}
           title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
         >
           {m.club_route_share()}
