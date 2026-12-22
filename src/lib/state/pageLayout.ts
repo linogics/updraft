@@ -47,7 +47,7 @@ export function parsePageLayout(
 
   const folded = collapsed.filter((id) => known.includes(id));
   const saved = strings(o.collapsed);
-  const inStored = Object.values(stored).flatMap((v) => (Array.isArray(v) ? v : []));
+  const inStored = Object.values(stored).flatMap((v): unknown[] => (Array.isArray(v) ? v : []));
   // A saved layout lists every panel it knows, so a missing one is new.
   const fresh = inStored.length ? folded.filter((id) => !inStored.includes(id) && !hidden.includes(id)) : [];
 
