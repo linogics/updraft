@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatAirtime, formatClock, formatDate, formatDateTime, formatDuration, formatElapsed, formatPercent } from './format';
+import {
+  formatAirtime,
+  formatClock,
+  formatDate,
+  formatDateTime,
+  formatDuration,
+  formatElapsed,
+  formatPercent
+} from './format';
 
 describe('format', () => {
   it('formats airtime as minutes or hours with minutes', () => {
