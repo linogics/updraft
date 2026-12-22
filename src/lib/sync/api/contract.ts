@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vit
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
-import { CommunityService, HighlightKind } from '../gen/updraft/v1alpha1/community_pb';
+import { CommunityService, type FeedItem, HighlightKind } from '../gen/updraft/v1alpha1/community_pb';
 import { DiscoverService, Visibility } from '../gen/updraft/v1alpha1/discover_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
 import { GliderService } from '../gen/updraft/v1alpha1/glider_pb';
@@ -1776,5 +1776,165 @@ export function contractSuite(env: ContractEnv) {
       await guest.removeKudos({ flightId });
       await fails(guest.addKudos({ flightId: `${prefix}-nothing` }), Code.NotFound);
     }, 120_000);
+
+    describe('club flights', () => {
+      const needClubFlights = (ctx: TestContext) => {
+        needClubs(ctx);
+        if (!features.includes(Feature.COMMUNITY_CLUB_FLIGHTS)) ctx.skip();
+      };
+
+      const tagOf = (i: FeedItem) =>
+        i.clubFlight?.flight?.summary.length ? parse(i.clubFlight.flight.summary).tag : undefined;
+
+      const read = async (includeClubFlights = true) =>
+        (await as().community.getFeed({ pageSize: 50, includeClubFlights })).items;
+
+      /** Shares a flight of the second account that takes off now, so it leads the feed. Its `tag` finds it again. */
+      async function share(data: Record<string, unknown> = {}) {
+        const id = newId();
+        const flight = {
+          date: new Date().toISOString().slice(0, 10),
+          pilot: 'Contract',
+          sourceName: 'c.igc',
+          hasTrack: true,
+          clubs: [env.club],
+          club: { tag: id },
+          ...data
+        };
+        const item = await put(id, flight, {}, undefined, env.token2);
+        await as(env.token2).sync.putFixes({ flightId: id, fixes: [{ ...fix, time: Date.now() }] });
+        const unshare = () => put(id, { ...flight, clubs: [] }, {}, item.version, env.token2);
+        return { id, unshare };
+      }
+
+      /** The first account follows the second, which shows its club flights. Undone after `run`. */
+      async function followed(run: (pilotId: string) => Promise<void>) {
+        const friend = as(env.token2).community;
+        const name = `${prefix} friend`;
+        const { pilotId } = await friend.updateProfile({ enabled: true, name, showClubFlights: true });
+        const target = { target: { case: 'pilotId' as const, value: pilotId } };
+        await as().community.follow({ target });
+        try {
+          await run(pilotId);
+        } finally {
+          await as().community.unfollow({ target });
+          await friend.updateProfile({ enabled: true, name, showClubFlights: false });
+        }
+      }
+
+      const shows = (tag: string, there = true) =>
+        eventually(async () => {
+          const item = (await read()).find((i) => tagOf(i) === tag);
+          expect(!!item).toBe(there);
+          return item;
+        });
+
+      it('keeps the setting off until asked and when it is absent', async (ctx) => {
+        needClubFlights(ctx);
+        const a = await fresh(ctx);
+
+        try {
+          const api = as(a.token).community;
+          expect((await api.getProfile({})).showClubFlights).toBe(false);
+          const name = `${prefix} setting`;
+          expect((await api.updateProfile({ enabled: true, name })).showClubFlights).toBe(false);
+          expect((await api.updateProfile({ enabled: true, name, showClubFlights: true })).showClubFlights).toBe(true);
+          expect((await api.updateProfile({ enabled: true, name })).showClubFlights).toBe(true);
+          expect((await api.getProfile({})).showClubFlights).toBe(true);
+          expect((await api.updateProfile({ enabled: true, name, showClubFlights: false })).showClubFlights).toBe(false);
+        } finally {
+          await drop(a);
+        }
+      });
+
+      it('lists a club flight only with the include flag, the follow and the setting', async (ctx) => {
+        needClubFlights(ctx);
+
+        await followed(async (pilotId) => {
+          const { id, unshare } = await share();
+          const item = await shows(id);
+          expect(item?.flight).toBeUndefined();
+          expect(item?.highlights).toEqual([]);
+          expect(item?.pilot?.id).toBe(pilotId);
+          expect(item?.clubFlight?.clubId).toBe(env.club);
+          expect(item?.clubFlight?.clubName).not.toBe('');
+          expect(item?.clubFlight?.flight).toMatchObject({ deleted: false, hasTrack: true });
+          expect((await read(false)).some((i) => i.clubFlight)).toBe(false);
+
+          const friend = as(env.token2).community;
+          const name = `${prefix} friend`;
+          await friend.updateProfile({ enabled: true, name, showClubFlights: false });
+          await shows(id, false);
+          await friend.updateProfile({ enabled: true, name, showClubFlights: true });
+          await shows(id);
+
+          const pilot = { target: { case: 'pilotId' as const, value: pilotId } };
+          const club = { target: { case: 'clubId' as const, value: env.club ?? '' } };
+          await as().community.follow({ target: club });
+          await as().community.unfollow({ target: pilot });
+          try {
+            await shows(id, false);
+          } finally {
+            await as().community.unfollow({ target: club });
+            await as().community.follow({ target: pilot });
+          }
+
+          await shows(id);
+          await unshare();
+          await shows(id, false);
+        });
+      }, 120_000);
+
+      it('counts kudos of a club flight on the feed item', async (ctx) => {
+        needClubFlights(ctx);
+        if (!features.includes(Feature.SOCIAL)) ctx.skip();
+
+        await followed(async () => {
+          const { id } = await share();
+          const key = (await shows(id))?.clubFlight?.flight?.key ?? '';
+          await as().social.addKudos({ clubId: env.club ?? '', key });
+          await eventually(async () => {
+            expect((await read()).find((i) => tagOf(i) === id)).toMatchObject({ kudosCount: 1, kudosGiven: true });
+          });
+        });
+      }, 120_000);
+
+      it('shows a flight that is public and shared once, as the public flight', async (ctx) => {
+        needClubFlights(ctx);
+
+        await followed(async () => {
+          const { id } = await share({ visibility: 'public', site: `${prefix}-both` });
+          await eventually(async () => {
+            const items = await read();
+            expect(items.filter((i) => i.flight?.site === `${prefix}-both`)).toHaveLength(1);
+            expect(items.some((i) => tagOf(i) === id)).toBe(false);
+          }, 60_000);
+        });
+      }, 120_000);
+
+      it('keeps a page token to its include flag', async (ctx) => {
+        needClubFlights(ctx);
+
+        await followed(async () => {
+          await share();
+          const { id } = await share();
+          await shows(id);
+
+          const token = async (includeClubFlights: boolean) =>
+            (await as().community.getFeed({ pageSize: 1, includeClubFlights })).nextPageToken;
+
+          const withClubs = await token(true);
+          expect(withClubs).not.toBe('');
+          await as().community.getFeed({ pageToken: withClubs, includeClubFlights: true });
+          await fails(as().community.getFeed({ pageToken: withClubs }), Code.InvalidArgument);
+
+          // Public flights alone may fit on one page, then there is no token to try.
+          const without = await token(false);
+          if (without) {
+            await fails(as().community.getFeed({ pageToken: without, includeClubFlights: true }), Code.InvalidArgument);
+          }
+        });
+      }, 120_000);
+    });
   });
 }
