@@ -2,14 +2,13 @@
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import { onMount } from 'svelte';
 
-  import { clubError } from '#lib/club/errors';
   import { routeData, routeName } from '#lib/club/routes';
+  import { routeSharer, shareError } from '#lib/club/shareRoute';
   import { m } from '#lib/paraglide/messages';
   import { routeLength } from '#lib/plan/saved';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import type { PlanState } from '#lib/state/plan.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
-  import { QuotaError } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
   import { formatDate } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
@@ -34,25 +33,21 @@
   const club = $derived(syncClient.clubs.find((c) => c.id === picked) ?? syncClient.clubs[0]);
   let sharing = $state(false);
   let shared = $state.raw<{ plan: string; text: string }>();
-  // A retry of the same content keeps its id, so a lost answer does not share the route twice.
-  let attempt = { content: '', id: '' };
+  const send = routeSharer(() => syncClient.clubsApi());
 
   async function share() {
     if (!open || !club) return;
 
     const { id: planId } = open;
     const [clubId, clubName, name, data] = [club.id, club.name, routeName(open.name), routeData(open)];
-    const content = JSON.stringify([clubId, name, data]);
-    if (attempt.content !== content) attempt = { content, id: crypto.randomUUID() };
     error = '';
     shared = undefined;
     sharing = true;
     try {
-      await syncClient.clubsApi().shareClubRoute(clubId, attempt.id, name, data);
-      attempt = { content: '', id: '' };
+      await send(clubId, name, data);
       shared = { plan: planId, text: m.club_route_shared({ club: clubName }) };
     } catch (e) {
-      error = e instanceof QuotaError ? m.club_route_full() : clubError(e);
+      error = shareError(e);
     } finally {
       sharing = false;
     }
