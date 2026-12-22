@@ -36,7 +36,9 @@ export class PageLayout {
 
   /** Puts a hidden panel back at the end of its column. */
   show(id: string) {
-    this.save({ ...this.value, hidden: this.value.hidden.filter((x) => x !== id) });
+    const next = { ...this.value, hidden: this.value.hidden.filter((x) => x !== id) };
+    // Stored with its column, or it would count as new and fold again.
+    this.save(parsePageLayout(next, this.known(), []));
   }
 
   /** Drops every trace of a panel that is gone for good. */

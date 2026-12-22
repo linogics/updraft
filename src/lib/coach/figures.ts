@@ -6,7 +6,7 @@ import { altitudeOffset } from '../domain/align';
 import { SLOPE_EVERY } from '../map/slope';
 
 /** Bump when analyzeFlight or the figures below change, cached figures are then computed again. */
-export const COACH_VERSION = 1;
+export const COACH_VERSION = 2;
 
 /** Lower edges of the bank angle bands, degrees. */
 export const BANK_BANDS = [0, 20, 30, 40] as const;
@@ -42,6 +42,7 @@ export interface CoachFigures {
 
 /** The figures that need ground heights. */
 export interface TerrainFigures {
+  /** Without the sinking circles of the landing approach. */
   circles: number;
   /** Circles that start below LOW_AGL above ground. */
   lowCircles: number;
@@ -125,7 +126,9 @@ export function terrainFigures(
   slope?: Map<number, Slope>
 ): TerrainFigures {
   const agl = heightsAboveGround(fixes, ground);
-  const circles = climbCircles(a);
+  // Sinking circles after the last time high up are the landing approach, not a choice to turn near terrain.
+  const lastHigh = agl.findLastIndex((h) => h >= LOW_AGL);
+  const circles = climbCircles(a).filter((c) => c.climb > 0 || c.start < lastHigh);
   const slopeAt = slope && ((i: number) => slope.get(i - (i % SLOPE_EVERY)));
   return {
     circles: circles.length,

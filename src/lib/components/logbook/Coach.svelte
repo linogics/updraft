@@ -43,7 +43,7 @@
   const needsFigures = $derived(open.profile || open.advice || open.progress || open.time);
 
   // Null until the first run is done.
-  let result = $state.raw<{ items: CoachItem[]; missing: number } | null>(null);
+  let result = $state.raw<{ items: CoachItem[]; missing: number; failed: number } | null>(null);
   let reading = $state<{ done: number; total: number } | null>(null);
 
   const u = $derived(unitPrefs.units);
@@ -67,6 +67,7 @@
   // The logbook lists the newest flight first.
   const recent = $derived(shown.filter(countsForCoach).slice(0, ADVICE_RECENT));
   const noGround = $derived(recent.filter((f) => items.some((i) => i.id === f.id && !i.terrain)).length);
+  const noWind = $derived(recent.filter((f) => items.some((i) => i.id === f.id && i.terrain?.leeS === null)).length);
   const lastFlight = $derived(
     flights
       .filter((f) => !isDemoFlight(f))
@@ -167,6 +168,7 @@
     <p class="muted" role="status">{m.coach_reading(reading)}</p>
   {/if}
   {#if total && result?.missing}<p class="muted">{m.coach_missing({ count: result.missing })}</p>{/if}
+  {#if total && result?.failed}<p class="muted">{m.coach_failed({ count: result.failed })}</p>{/if}
 {/snippet}
 
 <div class="coach">
@@ -254,6 +256,7 @@
       {#if total}
         {#if !prof.enough}<p class="muted">{m.coach_little()}</p>{/if}
         {#if noGround && !reading}<p class="muted">{m.coach_no_ground({ count: noGround })}</p>{/if}
+        {#if noWind && !reading}<p class="muted">{m.coach_no_wind({ count: noWind })}</p>{/if}
         <p class="muted">{m.coach_recent({ count: recent.length })}</p>
       {/if}
       {#if tips.some((a) => a.rule === 'break')}<p class="muted">{m.coach_break_all()}</p>{/if}
