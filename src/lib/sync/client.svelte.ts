@@ -195,6 +195,11 @@ export class SyncClient {
     return this.hasPlannerData ? this.api : null;
   }
 
+  /** The client for the path network, null while no server answered or when it has no such feature. */
+  pathsApi(): SyncApi | null {
+    return this.capabilities?.features.includes(Feature.PATH_NETWORK) === true ? this.api : null;
+  }
+
   /** True when signed in to a server with live tracking. Every call needs a session. */
   get hasLive(): boolean {
     return !!this.session && this.capabilities?.features.includes(Feature.LIVE) === true;

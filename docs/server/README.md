@@ -61,6 +61,12 @@ The client calls `MetaService.GetCapabilities` first and uses only what the serv
   - `GetXcZones` returns the zones of a 0.25 degree grid whose center lies in the box, at most 400 and 168 hours each, else `INVALID_ARGUMENT`. The app asks for a box of 4.8 degrees and loads again when the map center leaves the middle half of it.
   - `GetValleyWinds` returns the valley segments with their midpoint in the box, at most 2000, else `INVALID_ARGUMENT`. The app asks for a box of 1.6 degrees. A segment has at least 2 points and 12 `sun_share` values. The line runs down valley, so `rise_m` is 0 or below and up valley is toward the start of the line.
   - The app computes distances and breezes itself, see [features](../features.md#planner-data). The kit does not implement `PlannerDataService`. The contract suite checks the group only when the server announces the feature.
+- Path network (`FEATURE_PATH_NETWORK`, `PlannerDataService.GetPathNetwork`) works like this:
+  - The call needs no session. It returns the walking paths, summits and takeoffs of every 0.1 degree tile that the box touches, at most 25 tiles, else `INVALID_ARGUMENT`.
+  - Leave a tile out when you never prepared it. Send an empty tile when you prepared it and it has no path. The app then knows the difference between no data and no path.
+  - Tiles join at nodes with the same id. An edge is in the tile of its start node, and that tile also holds the end node of the edge.
+  - The app picks the path and computes the walking time itself, so the speeds of the pilot stay in the browser. It shows the credit of OpenStreetMap on the map.
+  - The kit does not implement the call. The contract suite checks the group only when the server announces the feature.
 - Community (`FEATURE_COMMUNITY`, `CommunityService`) works like this:
   - It needs `FEATURE_DISCOVER`. Reactions to a public flight in `SocialService` need `FEATURE_SOCIAL` as well. They use `flight_id` in place of `club_id` and `key`.
   - A pilot is known on public flights only after the pilot turned on a profile. `PublicFlight` then has `pilot_id`, `pilot_name` and `site`. Without a profile the flight stays anonymous, it is in search and stats and in no feed and no highlight.

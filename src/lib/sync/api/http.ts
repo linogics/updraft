@@ -30,7 +30,12 @@ import {
   TrackerSource
 } from '../gen/updraft/v1alpha1/live_pb';
 import { type Feature, MetaService } from '../gen/updraft/v1alpha1/meta_pb';
-import { PlannerDataService, type Zone as ZonePb } from '../gen/updraft/v1alpha1/planner_pb';
+import {
+  PathPlace_Kind,
+  type PathTile as PathTilePb,
+  PlannerDataService,
+  type Zone as ZonePb
+} from '../gen/updraft/v1alpha1/planner_pb';
 import { type Comment, NotificationChannel, NotificationKind, SocialService } from '../gen/updraft/v1alpha1/social_pb';
 import { Collection as Col, type Item as ItemPb, ItemSchema, SyncService } from '../gen/updraft/v1alpha1/sync_pb';
 import type { SyncCollection } from '../types';
@@ -398,6 +403,34 @@ export interface ValleySegment {
   rise: number;
 }
 
+/** A summit or a takeoff on the path network. `node` is an index into the lists of its tile. */
+export interface PathPlace {
+  kind: 'summit' | 'takeoff';
+  name: string;
+  node: number;
+}
+
+/** A way between two nodes. `from` and `to` are indexes into the lists of its tile, `line` has the points between. */
+export interface PathEdge {
+  from: number;
+  to: number;
+  distance: number;
+  ascent: number;
+  descent: number;
+  /** SAC hiking scale from 1 to 6, 0 when the map does not say it. */
+  difficulty: number;
+  line: { lat: number; lon: number }[];
+}
+
+/** The walking network of a 0.1 degree cell. Tiles join at nodes with the same id. */
+export interface PathTile {
+  row: number;
+  column: number;
+  nodes: { id: number; lat: number; lon: number; height: number }[];
+  edges: PathEdge[];
+  places: PathPlace[];
+}
+
 const MAX_TRIES = 4;
 const MAX_WAIT_MS = 30_000;
 
@@ -561,6 +594,42 @@ function toClubRequired(c: Parameters<typeof toClub>[0] | undefined): Club {
 }
 
 const toBBox = (b?: BBox) => b && { ...b };
+
+function toPathTile(t: PathTilePb): PathTile {
+  let [id, lat, lon] = [0, 0, 0];
+  const nodes = t.nodeId.map((d, i) => {
+    id += Number(d);
+    lat += t.nodeLat[i];
+    lon += t.nodeLon[i];
+    return { id, lat: lat / 1e5, lon: lon / 1e5, height: t.nodeHeight[i] };
+  });
+  let at = 0;
+  const edges = t.edgeFrom.map((from, i) => {
+    const start = nodes[from];
+    let [y, x] = [Math.round(start.lat * 1e5), Math.round(start.lon * 1e5)];
+    const line = Array.from({ length: t.edgePoints[i] }, () => {
+      y += t.pointLat[at];
+      x += t.pointLon[at++];
+      return { lat: y / 1e5, lon: x / 1e5 };
+    });
+    return {
+      from,
+      to: t.edgeTo[i],
+      distance: t.edgeLengthM[i],
+      ascent: t.edgeAscentM[i],
+      descent: t.edgeDescentM[i],
+      difficulty: t.edgeDifficulty[i],
+      line
+    };
+  });
+  const places = t.places.flatMap(({ kind, name, node }) =>
+    kind === PathPlace_Kind.UNSPECIFIED
+      ? []
+      : [{ kind: kind === PathPlace_Kind.SUMMIT ? ('summit' as const) : ('takeoff' as const), name, node }]
+  );
+  return { row: t.row, column: t.column, nodes, edges, places };
+}
+
 const toPublicFlight = (f: PublicFlightPb): PublicFlight => ({
   id: f.id,
   summary: f.summary.length ? jsonObject(f.summary) : null,
@@ -1421,6 +1490,11 @@ export class SyncApi {
         rise: s.riseM
       }))
     );
+  }
+
+  /** FEATURE_PATH_NETWORK. The tiles the box touches, at most 25. A tile the server never prepared is not in the list. */
+  getPathNetwork(area: BBox): Promise<PathTile[]> {
+    return this.run(async () => (await this.planner.getPathNetwork({ area: toBBox(area) })).tiles.map(toPathTile));
   }
 
   private async once(call: () => Promise<unknown>): Promise<'ok' | 'exists' | 'gone'> {

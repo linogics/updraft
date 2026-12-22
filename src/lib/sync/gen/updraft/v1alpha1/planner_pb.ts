@@ -2,8 +2,8 @@
 // @generated from file updraft/v1alpha1/planner.proto (package updraft.v1alpha1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { BBox } from "./discover_pb";
 import { file_updraft_v1alpha1_discover } from "./discover_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file updraft/v1alpha1/planner.proto.
  */
 export const file_updraft_v1alpha1_planner: GenFile = /*@__PURE__*/
-  fileDesc("Ch51cGRyYWZ0L3YxYWxwaGExL3BsYW5uZXIucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiOQoRR2V0WGNab25lc1JlcXVlc3QSJAoEYXJlYRgBIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuQkJveCLIAQoIWm9uZUhvdXISDwoHdGltZV9tcxgBIAEoAxISCgp0aGVybWFsX21zGAIgASgBEhUKDWNlaWxpbmdfYWdsX20YAyABKAESDwoHd2luZF9tcxgEIAEoARIQCgh3aW5kX2RpchgFIAEoARIRCgljbG91ZF9sb3cYBiABKAUSEQoJY2xvdWRfbWlkGAcgASgFEhIKCmNsb3VkX2hpZ2gYCCABKAUSDwoHcmFpbl9tbRgJIAEoARISCgpzdG9ybV9yaXNrGAogASgFImwKBFpvbmUSCgoCaWQYASABKAkSCwoDbGF0GAIgASgBEgsKA2xvbhgDIAEoARITCgtlbGV2YXRpb25fbRgEIAEoARIpCgVob3VycxgFIAMoCzIaLnVwZHJhZnQudjFhbHBoYTEuWm9uZUhvdXIiUQoSR2V0WGNab25lc1Jlc3BvbnNlEiUKBXpvbmVzGAEgAygLMhYudXBkcmFmdC52MWFscGhhMS5ab25lEhQKDG1vZGVsX3J1bl9tcxgCIAEoAyI9ChVHZXRWYWxsZXlXaW5kc1JlcXVlc3QSJAoEYXJlYRgBIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuQkJveCKQAQoNVmFsbGV5U2VnbWVudBIKCgJpZBgBIAEoCRILCgNsYXQYAiADKAESCwoDbG9uGAMgAygBEg8KB2RlcHRoX20YBCABKAESDwoHd2lkdGhfbRgFIAEoARIRCglzdW5fc2hhcmUYBiADKAESFAoMc2xvcGVfYXNwZWN0GAcgASgBEg4KBnJpc2VfbRgIIAEoASJLChZHZXRWYWxsZXlXaW5kc1Jlc3BvbnNlEjEKCHNlZ21lbnRzGAEgAygLMh8udXBkcmFmdC52MWFscGhhMS5WYWxsZXlTZWdtZW50MtwBChJQbGFubmVyRGF0YVNlcnZpY2USXAoKR2V0WGNab25lcxIjLnVwZHJhZnQudjFhbHBoYTEuR2V0WGNab25lc1JlcXVlc3QaJC51cGRyYWZ0LnYxYWxwaGExLkdldFhjWm9uZXNSZXNwb25zZSIDkAIBEmgKDkdldFZhbGxleVdpbmRzEicudXBkcmFmdC52MWFscGhhMS5HZXRWYWxsZXlXaW5kc1JlcXVlc3QaKC51cGRyYWZ0LnYxYWxwaGExLkdldFZhbGxleVdpbmRzUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_updraft_v1alpha1_discover]);
+  fileDesc("Ch51cGRyYWZ0L3YxYWxwaGExL3BsYW5uZXIucHJvdG8SEHVwZHJhZnQudjFhbHBoYTEiOQoRR2V0WGNab25lc1JlcXVlc3QSJAoEYXJlYRgBIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuQkJveCLIAQoIWm9uZUhvdXISDwoHdGltZV9tcxgBIAEoAxISCgp0aGVybWFsX21zGAIgASgBEhUKDWNlaWxpbmdfYWdsX20YAyABKAESDwoHd2luZF9tcxgEIAEoARIQCgh3aW5kX2RpchgFIAEoARIRCgljbG91ZF9sb3cYBiABKAUSEQoJY2xvdWRfbWlkGAcgASgFEhIKCmNsb3VkX2hpZ2gYCCABKAUSDwoHcmFpbl9tbRgJIAEoARISCgpzdG9ybV9yaXNrGAogASgFImwKBFpvbmUSCgoCaWQYASABKAkSCwoDbGF0GAIgASgBEgsKA2xvbhgDIAEoARITCgtlbGV2YXRpb25fbRgEIAEoARIpCgVob3VycxgFIAMoCzIaLnVwZHJhZnQudjFhbHBoYTEuWm9uZUhvdXIiUQoSR2V0WGNab25lc1Jlc3BvbnNlEiUKBXpvbmVzGAEgAygLMhYudXBkcmFmdC52MWFscGhhMS5ab25lEhQKDG1vZGVsX3J1bl9tcxgCIAEoAyI9ChVHZXRWYWxsZXlXaW5kc1JlcXVlc3QSJAoEYXJlYRgBIAEoCzIWLnVwZHJhZnQudjFhbHBoYTEuQkJveCKQAQoNVmFsbGV5U2VnbWVudBIKCgJpZBgBIAEoCRILCgNsYXQYAiADKAESCwoDbG9uGAMgAygBEg8KB2RlcHRoX20YBCABKAESDwoHd2lkdGhfbRgFIAEoARIRCglzdW5fc2hhcmUYBiADKAESFAoMc2xvcGVfYXNwZWN0GAcgASgBEg4KBnJpc2VfbRgIIAEoASJLChZHZXRWYWxsZXlXaW5kc1Jlc3BvbnNlEjEKCHNlZ21lbnRzGAEgAygLMh8udXBkcmFmdC52MWFscGhhMS5WYWxsZXlTZWdtZW50Ij0KFUdldFBhdGhOZXR3b3JrUmVxdWVzdBIkCgRhcmVhGAEgASgLMhYudXBkcmFmdC52MWFscGhhMS5CQm94IpgBCglQYXRoUGxhY2USLgoEa2luZBgBIAEoDjIgLnVwZHJhZnQudjFhbHBoYTEuUGF0aFBsYWNlLktpbmQSDAoEbmFtZRgCIAEoCRIMCgRub2RlGAMgASgNIj8KBEtpbmQSFAoQS0lORF9VTlNQRUNJRklFRBAAEg8KC0tJTkRfU1VNTUlUEAESEAoMS0lORF9UQUtFT0ZGEAIi3AIKCFBhdGhUaWxlEgsKA3JvdxgBIAEoBRIOCgZjb2x1bW4YAiABKAUSDwoHbm9kZV9pZBgDIAMoEhIQCghub2RlX2xhdBgEIAMoERIQCghub2RlX2xvbhgFIAMoERITCgtub2RlX2hlaWdodBgGIAMoERIRCgllZGdlX2Zyb20YByADKA0SDwoHZWRnZV90bxgIIAMoDRIVCg1lZGdlX2xlbmd0aF9tGAkgAygNEhUKDWVkZ2VfYXNjZW50X20YCiADKA0SFgoOZWRnZV9kZXNjZW50X20YCyADKA0SFwoPZWRnZV9kaWZmaWN1bHR5GAwgAygNEhMKC2VkZ2VfcG9pbnRzGA0gAygNEhEKCXBvaW50X2xhdBgOIAMoERIRCglwb2ludF9sb24YDyADKBESKwoGcGxhY2VzGBAgAygLMhsudXBkcmFmdC52MWFscGhhMS5QYXRoUGxhY2UiQwoWR2V0UGF0aE5ldHdvcmtSZXNwb25zZRIpCgV0aWxlcxgBIAMoCzIaLnVwZHJhZnQudjFhbHBoYTEuUGF0aFRpbGUyxgIKElBsYW5uZXJEYXRhU2VydmljZRJcCgpHZXRYY1pvbmVzEiMudXBkcmFmdC52MWFscGhhMS5HZXRYY1pvbmVzUmVxdWVzdBokLnVwZHJhZnQudjFhbHBoYTEuR2V0WGNab25lc1Jlc3BvbnNlIgOQAgESaAoOR2V0VmFsbGV5V2luZHMSJy51cGRyYWZ0LnYxYWxwaGExLkdldFZhbGxleVdpbmRzUmVxdWVzdBooLnVwZHJhZnQudjFhbHBoYTEuR2V0VmFsbGV5V2luZHNSZXNwb25zZSIDkAIBEmgKDkdldFBhdGhOZXR3b3JrEicudXBkcmFmdC52MWFscGhhMS5HZXRQYXRoTmV0d29ya1JlcXVlc3QaKC51cGRyYWZ0LnYxYWxwaGExLkdldFBhdGhOZXR3b3JrUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_updraft_v1alpha1_discover]);
 
 /**
  * @generated from message updraft.v1alpha1.GetXcZonesRequest
@@ -277,6 +277,214 @@ export const GetValleyWindsResponseSchema: GenMessage<GetValleyWindsResponse> = 
   messageDesc(file_updraft_v1alpha1_planner, 6);
 
 /**
+ * @generated from message updraft.v1alpha1.GetPathNetworkRequest
+ */
+export type GetPathNetworkRequest = Message<"updraft.v1alpha1.GetPathNetworkRequest"> & {
+  /**
+   * @generated from field: updraft.v1alpha1.BBox area = 1;
+   */
+  area?: BBox | undefined;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetPathNetworkRequest.
+ * Use `create(GetPathNetworkRequestSchema)` to create a new message.
+ */
+export const GetPathNetworkRequestSchema: GenMessage<GetPathNetworkRequest> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_planner, 7);
+
+/**
+ * A summit or a takeoff on the network.
+ *
+ * @generated from message updraft.v1alpha1.PathPlace
+ */
+export type PathPlace = Message<"updraft.v1alpha1.PathPlace"> & {
+  /**
+   * @generated from field: updraft.v1alpha1.PathPlace.Kind kind = 1;
+   */
+  kind: PathPlace_Kind;
+
+  /**
+   * Empty when the place has no name.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * Index of the nearest node of this tile.
+   *
+   * @generated from field: uint32 node = 3;
+   */
+  node: number;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.PathPlace.
+ * Use `create(PathPlaceSchema)` to create a new message.
+ */
+export const PathPlaceSchema: GenMessage<PathPlace> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_planner, 8);
+
+/**
+ * @generated from enum updraft.v1alpha1.PathPlace.Kind
+ */
+export enum PathPlace_Kind {
+  /**
+   * @generated from enum value: KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: KIND_SUMMIT = 1;
+   */
+  SUMMIT = 1,
+
+  /**
+   * @generated from enum value: KIND_TAKEOFF = 2;
+   */
+  TAKEOFF = 2,
+}
+
+/**
+ * Describes the enum updraft.v1alpha1.PathPlace.Kind.
+ */
+export const PathPlace_KindSchema: GenEnum<PathPlace_Kind> = /*@__PURE__*/
+  enumDesc(file_updraft_v1alpha1_planner, 8, 0);
+
+/**
+ * The walking network of a cell of a 0.1 degree grid. A list with the prefix `node_` has one entry per node and a list
+ * with the prefix `edge_` one entry per edge, in the same order. All walking edges go both ways.
+ *
+ * @generated from message updraft.v1alpha1.PathTile
+ */
+export type PathTile = Message<"updraft.v1alpha1.PathTile"> & {
+  /**
+   * Row counted from 90 south and column from 180 west, so the south west corner is row / 10 - 90 and column / 10 - 180.
+   *
+   * @generated from field: int32 row = 1;
+   */
+  row: number;
+
+  /**
+   * @generated from field: int32 column = 2;
+   */
+  column: number;
+
+  /**
+   * Ids are the same in every tile, so tiles join at a node that both have. Each id is the difference to the id before
+   * it, the first one to 0. The latitudes and the longitudes are stored the same way.
+   *
+   * @generated from field: repeated sint64 node_id = 3;
+   */
+  nodeId: bigint[];
+
+  /**
+   * Position in units of 0.00001 degrees.
+   *
+   * @generated from field: repeated sint32 node_lat = 4;
+   */
+  nodeLat: number[];
+
+  /**
+   * @generated from field: repeated sint32 node_lon = 5;
+   */
+  nodeLon: number[];
+
+  /**
+   * Meters above sea level.
+   *
+   * @generated from field: repeated sint32 node_height = 6;
+   */
+  nodeHeight: number[];
+
+  /**
+   * Indexes of the two nodes. The start lies in this tile, the end can lie in another one.
+   *
+   * @generated from field: repeated uint32 edge_from = 7;
+   */
+  edgeFrom: number[];
+
+  /**
+   * @generated from field: repeated uint32 edge_to = 8;
+   */
+  edgeTo: number[];
+
+  /**
+   * @generated from field: repeated uint32 edge_length_m = 9;
+   */
+  edgeLengthM: number[];
+
+  /**
+   * From the start to the end. The way back swaps them.
+   *
+   * @generated from field: repeated uint32 edge_ascent_m = 10;
+   */
+  edgeAscentM: number[];
+
+  /**
+   * @generated from field: repeated uint32 edge_descent_m = 11;
+   */
+  edgeDescentM: number[];
+
+  /**
+   * Hardest part on the SAC hiking scale, 1 for T1 to 6 for T6. 0 when the map does not say it.
+   *
+   * @generated from field: repeated uint32 edge_difficulty = 12;
+   */
+  edgeDifficulty: number[];
+
+  /**
+   * Number of points between the start and the end.
+   *
+   * @generated from field: repeated uint32 edge_points = 13;
+   */
+  edgePoints: number[];
+
+  /**
+   * The points between, edge after edge, in units of 0.00001 degrees. Each one is the difference to the point before
+   * it on the edge, the first one to the start node.
+   *
+   * @generated from field: repeated sint32 point_lat = 14;
+   */
+  pointLat: number[];
+
+  /**
+   * @generated from field: repeated sint32 point_lon = 15;
+   */
+  pointLon: number[];
+
+  /**
+   * @generated from field: repeated updraft.v1alpha1.PathPlace places = 16;
+   */
+  places: PathPlace[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.PathTile.
+ * Use `create(PathTileSchema)` to create a new message.
+ */
+export const PathTileSchema: GenMessage<PathTile> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_planner, 9);
+
+/**
+ * @generated from message updraft.v1alpha1.GetPathNetworkResponse
+ */
+export type GetPathNetworkResponse = Message<"updraft.v1alpha1.GetPathNetworkResponse"> & {
+  /**
+   * @generated from field: repeated updraft.v1alpha1.PathTile tiles = 1;
+   */
+  tiles: PathTile[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetPathNetworkResponse.
+ * Use `create(GetPathNetworkResponseSchema)` to create a new message.
+ */
+export const GetPathNetworkResponseSchema: GenMessage<GetPathNetworkResponse> = /*@__PURE__*/
+  messageDesc(file_updraft_v1alpha1_planner, 10);
+
+/**
  * FEATURE_PLANNER_DATA. Prepared weather and terrain data for the planner. The server computes it once per model run
  * or once per region, so no browser fetches the many forecast points itself. Needs no session.
  *
@@ -305,6 +513,19 @@ export const PlannerDataService: GenService<{
     methodKind: "unary";
     input: typeof GetValleyWindsRequestSchema;
     output: typeof GetValleyWindsResponseSchema;
+  },
+  /**
+   * FEATURE_PATH_NETWORK. The walking network of every tile that `area` touches, at most 25 tiles, else
+   * INVALID_ARGUMENT. A tile that only shares a border with the box does not count. A box does not cross the
+   * antimeridian, a client splits it. A tile that the server never prepared
+   * is absent from the answer. A prepared tile without paths is present and empty, so a client can tell the two apart.
+   *
+   * @generated from rpc updraft.v1alpha1.PlannerDataService.GetPathNetwork
+   */
+  getPathNetwork: {
+    methodKind: "unary";
+    input: typeof GetPathNetworkRequestSchema;
+    output: typeof GetPathNetworkResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_updraft_v1alpha1_planner, 0);

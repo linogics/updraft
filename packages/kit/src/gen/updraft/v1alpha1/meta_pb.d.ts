@@ -324,6 +324,13 @@ export enum Feature {
    * @generated from enum value: FEATURE_COMMUNITY = 16;
    */
   COMMUNITY = 16,
+
+  /**
+   * PlannerDataService.GetPathNetwork. A server can have it without FEATURE_PLANNER_DATA.
+   *
+   * @generated from enum value: FEATURE_PATH_NETWORK = 17;
+   */
+  PATH_NETWORK = 17,
 }
 
 /**
