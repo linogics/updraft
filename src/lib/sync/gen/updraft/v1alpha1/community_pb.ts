@@ -776,7 +776,9 @@ export const CommunityService: GenService<{
   /**
    * Public flights of the followed pilots, clubs and sites, newest takeoff first. A flight matches when its pilot is
    * followed, when its pilot is a member of a followed club, or when its `site` is a followed site. A site matches
-   * without case. Blocked pilots are left out. The page token is opaque, a bad one answers INVALID_ARGUMENT.
+   * without case. A member whose visibility in a followed club is admins only does not match by that club, unless the
+   * caller may see the member, else the feed would reveal the membership. Following that pilot or the site still
+   * matches. Blocked pilots are left out. The page token is opaque, a bad one answers INVALID_ARGUMENT.
    *
    * FEATURE_COMMUNITY_CLUB_FLIGHTS. With `include_club_flights` the feed also has club flights, as items with
    * `club_flight`.
@@ -821,6 +823,10 @@ export const CommunityService: GenService<{
    *
    * A block changes nothing in FeedService, ClubService and in SocialService calls with `club_id`, and the counts of
    * a club item are not filtered. Else a block would reveal who the pilot is in a club.
+   *
+   * A block also changes nothing about the notifications of a club, in the list and in the unread count. It hides only
+   * the notifications of public flights. Else the club notifications that vanish would tell who the public pilot is in
+   * the club.
    *
    * @generated from rpc updraft.v1alpha1.CommunityService.BlockPilot
    */
