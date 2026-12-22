@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Phase, Thermal } from '../model.ts';
-import { chain, straight } from '../testing/tracks.ts';
+import type { Fix, Phase, Thermal } from '../model.ts';
+import { chain, circle, type Start, straight } from '../testing/tracks.ts';
 import { bestClimbOf, computeEfficiency } from './efficiency.ts';
+import { detectPhases } from './phases.ts';
+import { computeSeries } from './series.ts';
 
 const thermal = (avgClimb: number, gain: number, duration: number): Thermal => ({
   start: 0,
@@ -62,5 +64,32 @@ describe('computeEfficiency', () => {
     expect(e.climbEfficiency).toBeNull();
     expect(e.glideSpeed).toBeNull();
     expect(computeEfficiency(fixes, phases, thermals, null).climbEfficiency).toBeNull();
+  });
+});
+
+describe('skipped lift', () => {
+  const glide = (duration: number, climb = -1) => (f: Start) =>
+    straight(f, { headingDeg: 0, speed: 10, climb, duration });
+  const thermalling = (f: Start) => circle(f, { radius: 40, period: 20, climb: 2, duration: 120 });
+  const skipped = (...segments: ((f: Start) => Fix[])[]) => {
+    const fixes = chain(...segments);
+    const { vario, heading } = computeSeries(fixes);
+    return computeEfficiency(fixes, detectPhases(fixes, heading), [], null, vario).skippedLift;
+  };
+
+  it('is the best lift that a straight glide passed', () => {
+    expect(skipped(glide(120), glide(30, 1.5), glide(120))).toBeCloseTo(1.5, 1);
+    expect(skipped(glide(120), glide(30, 1.5), glide(60), glide(30, 2.5), glide(120))).toBeCloseTo(2.5, 1);
+  });
+
+  it('ignores weak and short lift', () => {
+    expect(skipped(glide(120), glide(60, 0.7), glide(120))).toBeNull();
+    expect(skipped(glide(120), glide(10, 2), glide(120))).toBeNull();
+  });
+
+  it('leaves out the way into and out of a thermal', () => {
+    expect(skipped(glide(120), glide(30, 2), thermalling, glide(120))).toBeNull();
+    expect(skipped(glide(120), thermalling, glide(30, 2), glide(120))).toBeNull();
+    expect(skipped(thermalling, glide(90), glide(30, 1.5), glide(90), thermalling)).toBeCloseTo(1.5, 1);
   });
 });
