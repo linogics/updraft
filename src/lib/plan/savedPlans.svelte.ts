@@ -1,5 +1,6 @@
+import { DEFAULT_TASK } from '@linogics/updraft-analysis/task/model';
+
 import type { RouteData } from '#lib/club/routes';
-import { DEFAULT_TASK } from '#lib/domain/task';
 import { m } from '#lib/paraglide/messages';
 import { glide } from '#lib/state/glide.svelte';
 import type { PlanState } from '#lib/state/plan.svelte';

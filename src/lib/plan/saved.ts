@@ -1,6 +1,5 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
-
-import { MAX_ROUTE_POINTS } from '#lib/domain/route';
+import { MAX_ROUTE_POINTS } from '@linogics/updraft-analysis/task/model';
 import {
   DEFAULT_TASK,
   hasDuplicateTypes,
@@ -8,7 +7,8 @@ import {
   parseTaskPoint,
   type TaskMeta,
   type TaskPoint
-} from '#lib/domain/task';
+} from '@linogics/updraft-analysis/task/model';
+
 import { parsePolar } from '#lib/gliders/glider';
 import type { Polar } from '#lib/gliders/polar';
 import { m } from '#lib/paraglide/messages';

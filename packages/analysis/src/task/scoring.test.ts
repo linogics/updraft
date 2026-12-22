@@ -2,10 +2,9 @@ import { destination, type LatLon } from '@linogics/updraft-analysis/domain/geo'
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { describe, expect, it } from 'vitest';
 
-import type { TaskMeta, TaskPoint } from '#lib/domain/task';
-import { optimiseTaskRoute } from '#lib/domain/taskRoute';
-
-import { scoreTaskFlight } from './scoring';
+import type { TaskMeta, TaskPoint } from './model.ts';
+import { optimiseTaskRoute } from './route.ts';
+import { scoreTaskFlight } from './scoring.ts';
 
 const DAY = Date.UTC(2026, 6, 15);
 const T0 = DAY + 10 * 3600_000;

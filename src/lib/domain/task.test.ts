@@ -1,15 +1,7 @@
+import { DEFAULT_TASK, type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 import { describe, expect, it } from 'vitest';
 
-import {
-  DEFAULT_TASK,
-  parseTaskMeta,
-  parseTaskPoint,
-  readXctsk,
-  type TaskMeta,
-  type TaskPoint,
-  writeRouteGpx,
-  writeXctsk
-} from './task';
+import { readXctsk, writeRouteGpx, writeXctsk } from './task';
 
 const route = [
   { lat: 46.1, lon: 8.2 },
@@ -90,38 +82,6 @@ describe('xctsk round trip', () => {
     ]
   ])('rejects %s', (_, text) => {
     expect(() => readXctsk(text)).toThrow();
-  });
-});
-
-describe('stored task data', () => {
-  it('checks points', () => {
-    expect(parseTaskPoint({ lat: 1, lon: 2 })).toEqual({ lat: 1, lon: 2 });
-    expect(parseTaskPoint({ lat: 1, lon: 2, name: 'A', radius: 5, type: 'ess', x: 1 })).toEqual({
-      lat: 1,
-      lon: 2,
-      name: 'A',
-      radius: 5,
-      type: 'ess'
-    });
-
-    for (const bad of [
-      { radius: 0 },
-      { radius: 1.5 },
-      { radius: 1e6 },
-      { type: 'goal' },
-      { name: 1 },
-      { name: ' a' },
-      { name: '\ud800' },
-      { name: 'a\udc00b' }
-    ]) {
-      expect(parseTaskPoint({ lat: 1, lon: 2, ...bad })).toBeNull();
-    }
-  });
-
-  it('checks settings', () => {
-    expect(parseTaskMeta(DEFAULT_TASK)).toEqual(DEFAULT_TASK);
-    expect(parseTaskMeta({ sss: null, goal: { type: 'line', deadline: '25:00:00' } })).toBeNull();
-    expect(parseTaskMeta({ sss: { type: 'race', direction: 'up', gates: [] }, goal: DEFAULT_TASK.goal })).toBeNull();
   });
 });
 

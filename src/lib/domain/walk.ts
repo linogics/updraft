@@ -1,4 +1,4 @@
-import type { TaskPoint } from './task';
+import type { TaskPoint } from '@linogics/updraft-analysis/task/model';
 
 /** Walking speeds: ascent and descent in m per hour, flat in km/h. */
 export interface WalkSpeeds {

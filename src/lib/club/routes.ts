@@ -1,4 +1,5 @@
-import { LONE_SURROGATE } from '#lib/domain/task';
+import { LONE_SURROGATE } from '@linogics/updraft-analysis/task/model';
+
 import { parseSavedPlan, type SavedPlan } from '#lib/plan/saved';
 
 /** The part of a saved plan a club sees, see ClubRoute.data in the server spec. */

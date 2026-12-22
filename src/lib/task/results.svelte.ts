@@ -1,9 +1,11 @@
-import { nameOf, type TaskMeta, type TaskPoint } from '#lib/domain/task';
+import { type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
+import { scoreTaskFlight, type TaskFlightResult } from '@linogics/updraft-analysis/task/scoring';
+
+import { nameOf } from '#lib/domain/task';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 
 import { type GapPilot, type GapResult, scoreGap } from './gap';
 import { gapPilot, gapTask } from './gapInput';
-import { scoreTaskFlight, type TaskFlightResult } from './scoring';
 import { studioTask } from './studioTask.svelte';
 
 /** A reached task point of a visible pilot, placed on the track. */

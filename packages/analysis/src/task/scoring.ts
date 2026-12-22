@@ -1,10 +1,9 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
 
-import { radiusOf, type TaskMeta, type TaskPoint } from '#lib/domain/task';
-import { goalLine, optimiseTaskRoute } from '#lib/domain/taskRoute';
-
-import { deadlineTime, gateTimes } from './studioTask.svelte';
+import { radiusOf, type TaskMeta, type TaskPoint } from './model.ts';
+import { deadlineTime, gateTimes } from './model.ts';
+import { goalLine, optimiseTaskRoute } from './route.ts';
 
 /** Cylinder tolerance, a fraction of the radius. CIVL default for paragliding. */
 const TOLERANCE = 0.001;

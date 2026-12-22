@@ -1,11 +1,10 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
-
-import type { TaskMeta, TaskPoint } from '#lib/domain/task';
+import type { TaskMeta, TaskPoint } from '@linogics/updraft-analysis/task/model';
+import { deadlineTime, gateTimes } from '@linogics/updraft-analysis/task/model';
+import { legsOf, type TaskFlightResult } from '@linogics/updraft-analysis/task/scoring';
 
 import type { GapPilot, GapTask, LeadStep } from './gap';
-import { legsOf, type TaskFlightResult } from './scoring';
-import { deadlineTime, gateTimes } from './studioTask.svelte';
 
 /** Fixes closer together than this are skipped in the leading graph, ms. */
 const SAMPLE_MS = 10_000;

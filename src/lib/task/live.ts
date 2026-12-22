@@ -1,10 +1,16 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import { radiusOf, type TaskPoint } from '@linogics/updraft-analysis/task/model';
+import {
+  legsOf,
+  newScan,
+  scanFixes,
+  type TaskFlightResult,
+  wayDone,
+  type WayScan
+} from '@linogics/updraft-analysis/task/scoring';
 
-import { radiusOf, type TaskPoint } from '#lib/domain/task';
 import { indexAt, positionAt } from '#lib/domain/timeline';
-
-import { legsOf, newScan, scanFixes, type TaskFlightResult, wayDone, type WayScan } from './scoring';
 
 type LiveStatus = 'before-takeoff' | 'not-started' | 'racing' | 'ess' | 'goal' | 'landed';
 

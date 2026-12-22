@@ -1,11 +1,10 @@
-import { MAX_ROUTE_POINTS } from '#lib/domain/route';
-import { parseTaskMeta, parseTaskPoint, type TaskMeta, type TaskPoint } from '#lib/domain/task';
-import { optimiseTaskRoute } from '#lib/domain/taskRoute';
+import { MAX_ROUTE_POINTS } from '@linogics/updraft-analysis/task/model';
+import { parseTaskMeta, parseTaskPoint, type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
+import { optimiseTaskRoute } from '@linogics/updraft-analysis/task/route';
 
 import { DEFAULT_GAP, type GapParams, parseGapParams } from './gap';
 
 const KEY = 'updraft.studioTask';
-const DAY = 86_400_000;
 
 export interface StudioTaskValue {
   name: string;
@@ -14,21 +13,6 @@ export interface StudioTaskValue {
   /** GAP parameters, the defaults when missing. */
   gap?: GapParams;
 }
-
-/** Epoch ms of an `HH:MM:SS` UTC time on the UTC day of `dayMs`. */
-export function timeOnDay(time: string, dayMs: number): number {
-  const [h, m, s] = time.split(':').map(Number);
-
-  return Math.floor(dayMs / DAY) * DAY + ((h * 60 + m) * 60 + s) * 1000;
-}
-
-/** Start gates as epoch ms on the UTC day of `dayMs`. */
-export const gateTimes = (task: TaskMeta, dayMs: number): number[] =>
-  (task.sss?.gates ?? []).map((g) => timeOnDay(g, dayMs));
-
-/** Goal deadline as epoch ms on the UTC day of `dayMs`, null without a deadline. */
-export const deadlineTime = (task: TaskMeta, dayMs: number): number | null =>
-  task.goal.deadline ? timeOnDay(task.goal.deadline, dayMs) : null;
 
 /** Checks a stored value. Null when anything is invalid. */
 export function parseStudioTask(raw: unknown): StudioTaskValue | null {

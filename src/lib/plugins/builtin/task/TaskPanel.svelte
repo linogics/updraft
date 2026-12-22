@@ -1,18 +1,18 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-
-  import PasteQrDialog from '#lib/components/task/PasteQrDialog.svelte';
-  import ScanQrDialog from '#lib/components/task/ScanQrDialog.svelte';
   import {
     DEFAULT_RADIUS,
-    defaultName,
     MAX_GATES,
     MAX_NAME,
     MAX_RADIUS,
     type TaskMeta,
     type TaskPoint,
     type TurnpointType
-  } from '#lib/domain/task';
+  } from '@linogics/updraft-analysis/task/model';
+  import { goto } from '$app/navigation';
+
+  import PasteQrDialog from '#lib/components/task/PasteQrDialog.svelte';
+  import ScanQrDialog from '#lib/components/task/ScanQrDialog.svelte';
+  import { defaultName } from '#lib/domain/task';
   import { m } from '#lib/paraglide/messages';
   import { importTaskText, importXctsk } from '#lib/plan/taskImport';
   import type { PlanState } from '#lib/state/plan.svelte';

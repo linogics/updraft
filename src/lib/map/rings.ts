@@ -1,4 +1,4 @@
-import { radiusOf, type TaskPoint } from '#lib/domain/task';
+import { radiusOf, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 
 const M_PER_DEG = 111_320;
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { TaskMeta, TaskPoint } from '#lib/domain/task';
+  import type { TaskMeta, TaskPoint } from '@linogics/updraft-analysis/task/model';
+
   import { encodeTaskQr } from '#lib/domain/xctskQr';
   import { m } from '#lib/paraglide/messages';
 

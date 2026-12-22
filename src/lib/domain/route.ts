@@ -1,9 +1,16 @@
 import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+import {
+  DEFAULT_RADIUS,
+  DEFAULT_TASK,
+  MAX_ROUTE_POINTS,
+  parseTaskMeta,
+  parseTaskPoint,
+  type TaskMeta,
+  type TaskPoint
+} from '@linogics/updraft-analysis/task/model';
 
-import { DEFAULT_RADIUS, DEFAULT_TASK, parseTaskMeta, parseTaskPoint, type TaskMeta, type TaskPoint } from './task';
 import { withWalk } from './walk';
 
-export const MAX_ROUTE_POINTS = 100;
 export const DEFAULT_SPEED = 20;
 
 /**

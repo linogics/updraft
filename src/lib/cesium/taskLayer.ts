@@ -1,8 +1,9 @@
 import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+import { radiusOf } from '@linogics/updraft-analysis/task/model';
+import { goalLine } from '@linogics/updraft-analysis/task/route';
 import * as Cesium from 'cesium';
 
-import { nameOf, radiusOf } from '#lib/domain/task';
-import { goalLine } from '#lib/domain/taskRoute';
+import { nameOf } from '#lib/domain/task';
 import type { StudioTaskValue } from '#lib/task/studioTask.svelte';
 import { pointColor } from '#lib/task/style';
 

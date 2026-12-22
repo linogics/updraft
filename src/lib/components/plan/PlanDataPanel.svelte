@@ -1,8 +1,8 @@
 <script lang="ts">
   import { distance } from '@linogics/updraft-analysis/domain/geo';
+  import type { TaskPoint } from '@linogics/updraft-analysis/task/model';
   import { onDestroy, untrack } from 'svelte';
 
-  import type { TaskPoint } from '#lib/domain/task';
   import { m } from '#lib/paraglide/messages';
   import type { MapLayers } from '#lib/plan/mapService.svelte';
   import { covers, loadBox } from '#lib/planner/area';

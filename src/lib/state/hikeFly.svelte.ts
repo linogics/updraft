@@ -1,4 +1,5 @@
-import type { TaskPoint } from '#lib/domain/task';
+import type { TaskPoint } from '@linogics/updraft-analysis/task/model';
+
 import type { TripPlan } from '#lib/planner/hikeFly';
 
 /** The hike and fly mode of the planner page, shared by its panel and the map. */

@@ -1,12 +1,11 @@
 import { destination, distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import type { TaskMeta, TaskPoint } from '@linogics/updraft-analysis/task/model';
+import { optimiseTaskRoute } from '@linogics/updraft-analysis/task/route';
+import { scoreTaskFlight } from '@linogics/updraft-analysis/task/scoring';
 import { describe, expect, it } from 'vitest';
 
-import type { TaskMeta, TaskPoint } from '#lib/domain/task';
-import { optimiseTaskRoute } from '#lib/domain/taskRoute';
-
 import { gapPilot, gapTask, leadSteps, speedDistance } from './gapInput';
-import { scoreTaskFlight } from './scoring';
 
 const T0 = Date.UTC(2026, 6, 15, 10);
 const ORIGIN: LatLon = { lat: 47.5, lon: 11.1 };

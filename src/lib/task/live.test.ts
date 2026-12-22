@@ -1,12 +1,11 @@
 import { destination, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import type { TaskMeta, TaskPoint } from '@linogics/updraft-analysis/task/model';
+import { optimiseTaskRoute } from '@linogics/updraft-analysis/task/route';
+import { newScan, scoreTaskFlight } from '@linogics/updraft-analysis/task/scoring';
 import { describe, expect, it } from 'vitest';
 
-import type { TaskMeta, TaskPoint } from '#lib/domain/task';
-import { optimiseTaskRoute } from '#lib/domain/taskRoute';
-
 import { type LiveMemo, liveRanking, type LiveStanding, liveStanding } from './live';
-import { newScan, scoreTaskFlight } from './scoring';
 
 const DAY = Date.UTC(2026, 6, 15);
 const T0 = DAY + 10 * 3600_000;

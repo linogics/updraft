@@ -1,28 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TASK } from '#lib/domain/task';
-
 import { DEFAULT_GAP } from './gap';
-import { deadlineTime, gateTimes, parseStudioTask, timeOnDay } from './studioTask.svelte';
+import { parseStudioTask } from './studioTask.svelte';
 
-const DAY = Date.UTC(2026, 5, 1, 13, 45);
 const task = {
   sss: { type: 'race' as const, direction: 'enter' as const, gates: ['11:00:00', '12:30:15'] },
   goal: { type: 'cylinder' as const, deadline: '17:00:00' }
 };
-
-describe('task times', () => {
-  it('puts a time on the UTC day of the given moment', () => {
-    expect(timeOnDay('00:00:01', DAY)).toBe(Date.UTC(2026, 5, 1, 0, 0, 1));
-    expect(gateTimes(task, DAY)).toEqual([Date.UTC(2026, 5, 1, 11), Date.UTC(2026, 5, 1, 12, 30, 15)]);
-  });
-
-  it('has no gates or deadline without them', () => {
-    expect(gateTimes(DEFAULT_TASK, DAY)).toEqual([]);
-    expect(deadlineTime(DEFAULT_TASK, DAY)).toBeNull();
-    expect(deadlineTime(task, DAY)).toBe(Date.UTC(2026, 5, 1, 17));
-  });
-});
 
 describe('parseStudioTask', () => {
   const points = [

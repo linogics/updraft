@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { deadlineTime, gateTimes } from '@linogics/updraft-analysis/task/model';
   import { untrack } from 'svelte';
 
   import CameraLabels from '#lib/components/CameraLabels.svelte';
@@ -7,7 +8,7 @@
   import { m } from '#lib/paraglide/messages';
   import { CameraEditor } from '#lib/state/cameraEditor.svelte';
   import type { LoadedFlight, StudioState } from '#lib/state/studio.svelte';
-  import { deadlineTime, gateTimes, studioTask } from '#lib/task/studioTask.svelte';
+  import { studioTask } from '#lib/task/studioTask.svelte';
   import { formatClock, formatDate, formatElapsed } from '#lib/ui/format';
   import { SNAP_PX } from '#lib/ui/keyLanes';
 

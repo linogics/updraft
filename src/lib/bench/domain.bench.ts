@@ -4,6 +4,8 @@ import { analyzeFlight } from '@linogics/updraft-analysis/domain/analysis/analyz
 import { destination } from '@linogics/updraft-analysis/domain/geo';
 import { buildIgc } from '@linogics/updraft-analysis/domain/testing/igc-builder';
 import { chain, circle, straight } from '@linogics/updraft-analysis/domain/testing/tracks';
+import { optimiseTaskRoute } from '@linogics/updraft-analysis/task/route';
+import { newScan, scoreTaskFlight } from '@linogics/updraft-analysis/task/scoring';
 import { describe, expect, test } from 'vitest';
 
 import { directCamera } from '../domain/director';
@@ -12,12 +14,10 @@ import { readIgc, writeIgc } from '../domain/formats/igc';
 import { breakdown, totals } from '../domain/logbook';
 import { routeFromFlight } from '../domain/routeFromFlight';
 import { smoothPath } from '../domain/smooth';
-import { optimiseTaskRoute } from '../domain/taskRoute';
 import { positionAt, resampleAltitudes } from '../domain/timeline';
 import { scoreGap } from '../task/gap';
 import { gapPilot, gapTask } from '../task/gapInput';
 import { liveStanding } from '../task/live';
-import { newScan, scoreTaskFlight } from '../task/scoring';
 
 // 8 h at 1 Hz: 48 cycles of a 5 min thermal and a 5 min glide, about 28 800 fixes.
 const cycle = [

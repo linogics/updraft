@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+  import type { TaskPoint } from '@linogics/updraft-analysis/task/model';
+  import { MAX_ROUTE_POINTS } from '@linogics/updraft-analysis/task/model';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { beforeNavigate, replaceState } from '$app/navigation';
 
@@ -28,11 +30,9 @@
     densify,
     encodeRoute,
     encodeTask,
-    encodeWalk,
-    MAX_ROUTE_POINTS
+    encodeWalk
   } from '#lib/domain/route';
   import { BASEMAP_IDS, type BasemapId } from '#lib/domain/scene';
-  import type { TaskPoint } from '#lib/domain/task';
   import { insertPoint, keepWalk, removePoint, walkSeconds, withWalk } from '#lib/domain/walk';
   import { BASEMAPS } from '#lib/map/basemaps';
   import { computeReach } from '#lib/map/reach';

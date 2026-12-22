@@ -1,6 +1,6 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 
-import { radiusOf, type TaskMeta, type TaskPoint } from './task';
+import { radiusOf, type TaskMeta, type TaskPoint } from './model.ts';
 
 interface XY {
   x: number;

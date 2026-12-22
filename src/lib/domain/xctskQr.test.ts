@@ -1,6 +1,7 @@
+import { type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 import { describe, expect, it } from 'vitest';
 
-import { readXctsk, type TaskMeta, type TaskPoint } from './task';
+import { readXctsk } from './task';
 import { decodeTaskQr, encodeTaskQr } from './xctskQr';
 
 const points: TaskPoint[] = [
