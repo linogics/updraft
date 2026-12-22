@@ -22,8 +22,11 @@
 //   FAILED_PRECONDITION with a google.rpc.ErrorInfo of reason CLUB_OWNER and domain updraft.
 // - A server may limit the members of a club. JoinClub then answers FAILED_PRECONDITION
 //   with a google.rpc.ErrorInfo of reason CLUB_FULL and domain updraft.
-// - A server may make a club read-only. A write by its members then answers FAILED_PRECONDITION with a
-//   google.rpc.ErrorInfo of reason CLUB_READ_ONLY and domain updraft. Leaving, unsharing and deleting still work.
+// - A server may make a club read-only. JoinClub, a new comment, an edit of a comment and a new kudos then answer
+//   FAILED_PRECONDITION with a google.rpc.ErrorInfo of reason CLUB_READ_ONLY and domain updraft. PutItem is never
+//   refused for it: the server keeps the item, does not add a new share with that club while it is read-only, and
+//   still updates and removes the shares that exist. Removing a kudos, deleting a comment, leaving and
+//   UpdateMembershipSettings work.
 // - Rate limits answer RESOURCE_EXHAUSTED with a google.rpc.RetryInfo detail. Account limits answer
 //   RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure detail.
 // - OAuth sign in uses two plain HTTP routes, because a browser redirect cannot be an RPC:

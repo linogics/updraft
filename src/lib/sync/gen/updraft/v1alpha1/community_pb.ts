@@ -778,20 +778,24 @@ export const CommunityService: GenService<{
    * followed, when its pilot is a member of a followed club, or when its `site` is a followed site. A site matches
    * without case. Blocked pilots are left out. The page token is opaque, a bad one answers INVALID_ARGUMENT.
    *
-   * FEATURE_COMMUNITY_CLUB_FLIGHTS. With `include_club_flights` the feed also has club flights, as items with `club`.
+   * FEATURE_COMMUNITY_CLUB_FLIGHTS. With `include_club_flights` the feed also has club flights, as items with
+   * `club_flight`.
    * Without it the answer has public flights only. A club flight matches when all of these hold:
    * - its pilot is followed as a pilot. A followed club or site does not bring a club flight.
    * - the pilot has a public profile that is on, with `show_club_flights` on.
    * - the flight is shared with a club where the caller and the pilot are both members now.
    * - the visibility of the pilot's membership of that club lets the caller see it. A pilot visible to admins only
    *   stays hidden from plain members.
-   * Blocks apply as for public flights. A flight that is public and shared shows once, as the public flight. A flight
-   * shared with several common clubs shows once, the server picks the club.
+   * A club flight is left out when either pilot blocked the other. A flight that is public and shared shows once, as
+   * the public flight. A flight shared with several clubs shows once: the server picks one of the clubs that match
+   * all rules above, and the same one on every page.
    *
    * Both kinds are in one list, newest takeoff first, with one page token. The takeoff time of a club flight is the
    * time of the first fix of its track. A club flight without a track counts as taking off at 00:00 UTC of the
    * `date` of its summary, and without a readable date it comes last. A page token belongs to the
-   * `include_club_flights` value it was made with, the other value answers INVALID_ARGUMENT.
+   * `include_club_flights` value it was made with, the other value answers INVALID_ARGUMENT. Equal takeoff times
+   * have a stable order the server picks, the same on every page. A flight with `has_track` whose fixes are not there
+   * yet counts as one without a track.
    *
    * @generated from rpc updraft.v1alpha1.CommunityService.GetFeed
    */
@@ -811,8 +815,12 @@ export const CommunityService: GenService<{
     output: typeof ListHighlightsResponseSchema;
   },
   /**
-   * The pilot no longer sees the blocked pilot in feeds, highlights and comments. The blocked pilot cannot react to
-   * the flights of the caller, and gets NOT_FOUND there. The blocked pilot is not told. A second call changes nothing.
+   * The pilot no longer sees the blocked pilot in the community feed, in highlights and in comments on public
+   * flights. The blocked pilot cannot react to the public flights of the caller, and gets NOT_FOUND there. The
+   * blocked pilot is not told. A second call changes nothing.
+   *
+   * A block changes nothing in FeedService, ClubService and in SocialService calls with `club_id`, and the counts of
+   * a club item are not filtered. Else a block would reveal who the pilot is in a club.
    *
    * @generated from rpc updraft.v1alpha1.CommunityService.BlockPilot
    */
