@@ -77,6 +77,7 @@ describe('skipped lift', () => {
     const { vario, heading } = computeSeries(fixes);
     return computeEfficiency(fixes, detectPhases(fixes, heading), [], null, vario).skippedLift;
   };
+
   const skipped = (...segments: ((f: Start) => Fix[])[]) => skippedIn(chain(...segments));
 
   it('is the best lift that a straight glide passed', () => {
