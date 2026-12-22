@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vit
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, MemberVisibility, Role } from '../gen/updraft/v1alpha1/club_pb';
+import { type ClubRoute, ClubRouteService } from '../gen/updraft/v1alpha1/club_route_pb';
 import { CommunityService, type FeedItem, HighlightKind } from '../gen/updraft/v1alpha1/community_pb';
 import { DiscoverService, Visibility } from '../gen/updraft/v1alpha1/discover_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
@@ -135,6 +136,7 @@ export function contractSuite(env: ContractEnv) {
       account: createClient(AccountService, transport),
       sync: createClient(SyncService, transport),
       club: createClient(ClubService, transport),
+      clubRoutes: createClient(ClubRouteService, transport),
       discover: createClient(DiscoverService, transport),
       live: createClient(LiveService, transport),
       community: createClient(CommunityService, transport),
@@ -222,6 +224,16 @@ export function contractSuite(env: ContractEnv) {
   const needTwo = (ctx: TestContext, feature?: Feature) => {
     if (!hasClubs() || !env.token2 || !env.club || (feature !== undefined && !features.includes(feature))) ctx.skip();
   };
+
+  /** Sets who sees the first account in the club. Skips the test when the server has no membership settings. */
+  async function membership(ctx: TestContext) {
+    const clubId = env.club ?? '';
+    const was = (await as().club.listClubs({})).clubs.find((c) => c.id === clubId)?.settings;
+    if (!was) ctx.skip();
+    const set = (visibility: MemberVisibility) =>
+      as().club.updateMembershipSettings({ clubId, settings: { visibility, shareByDefault: was.shareByDefault } });
+    return { set, restore: () => set(was.visibility) };
+  }
 
   beforeAll(async () => {
     const caps = await as(null).meta.getCapabilities({});
@@ -1414,6 +1426,169 @@ export function contractSuite(env: ContractEnv) {
     });
   });
 
+  // Nothing here checks that the routes of a member go with a leave, a removal or an account delete, or that a
+  // read-only club refuses a share. The suite cannot make or rejoin a member, and it never changes clubs.
+  describe('club routes', () => {
+    const club = env.club ?? '';
+    const shared: string[] = [];
+    const need = (ctx: TestContext) => needTwo(ctx, Feature.CLUB_ROUTES);
+    const routeData = (more: object = {}) =>
+      json({
+        points: [{ lat: 46.5, lon: 8.1 }],
+        task: { sss: null, goal: { type: 'cylinder', deadline: null } },
+        speed: 30,
+        league: 'XContest',
+        ...more
+      });
+
+    async function share(token = env.token, over: { id?: string; name?: string; data?: Uint8Array } = {}) {
+      const req = { clubId: club, id: crypto.randomUUID(), name: `${prefix} route`, data: routeData(), ...over };
+      shared.push(req.id);
+      return (await as(token).clubRoutes.shareRoute(req)).route!;
+    }
+
+    const list = (token = env.token, pageToken = '', pageSize = 0) =>
+      as(token).clubRoutes.listClubRoutes({ clubId: club, pageToken, pageSize });
+
+    /** Pages through the list until every id is found or the list ends. */
+    async function find(ids: string[], token = env.token, pageSize = 0) {
+      const found: ClubRoute[] = [];
+      let pageToken = '';
+      do {
+        const page = await list(token, pageToken, pageSize);
+        if (pageSize) expect(page.routes.length).toBeLessThanOrEqual(pageSize);
+        found.push(...page.routes.filter((r) => ids.includes(r.id)));
+        pageToken = page.nextPageToken;
+      } while (pageToken && found.length < ids.length);
+      return found;
+    }
+
+    const remove = (id: string, token = env.token, clubId = club) =>
+      as(token).clubRoutes.deleteClubRoute({ clubId, id });
+
+    afterAll(async () => {
+      // The owner may delete every route.
+      for (const id of shared) await remove(id).catch(() => {});
+    });
+
+    it('shares a route that every member lists', async (ctx) => {
+      need(ctx);
+
+      const data = routeData();
+      const mine = await share(env.token2, { name: `${prefix} <b>ridge</b>`, data });
+      expect(mine).toMatchObject({ name: `${prefix} <b>ridge</b>`, mine: true, canDelete: true });
+      expect(mine.createTime).toBeDefined();
+
+      const [seen] = await find([mine.id]);
+      expect(seen).toMatchObject({ name: mine.name, mine: false, canDelete: true });
+      expect(parse(seen.data)).toEqual(parse(data));
+      expect(seen.author?.id).toBeTruthy();
+      expect(seen.author?.id).toBe(mine.author?.id);
+      expect(seen.author?.name).not.toContain('@');
+
+      const theirs = await share();
+      expect((await find([theirs.id], env.token2))[0]).toMatchObject({ mine: false, canDelete: false });
+    });
+
+    it('lists the newest route first, in pages', async (ctx) => {
+      need(ctx);
+
+      const ids: string[] = [];
+      for (let i = 0; i < 3; i++) ids.push((await share()).id);
+      const newestFirst = [...ids].reverse();
+
+      expect((await find(ids)).map((r) => r.id)).toEqual(newestFirst);
+      expect((await find(ids, env.token2, 1)).map((r) => r.id)).toEqual(newestFirst);
+      expect((await list(env.token, '', 1)).nextPageToken).not.toBe('');
+      await fails(list(env.token, `${prefix}-nope`), Code.InvalidArgument);
+    });
+
+    it('changes nothing on a repeat and refuses other content with a used id', async (ctx) => {
+      need(ctx);
+
+      const first = await share(env.token2);
+      const again = await share(env.token2, { id: first.id });
+      expect(again.createTime).toEqual(first.createTime);
+
+      await fails(share(env.token2, { id: first.id, name: 'other' }), Code.AlreadyExists);
+      await fails(share(env.token2, { id: first.id, data: routeData({ speed: 31 }) }), Code.AlreadyExists);
+      await fails(share(env.token, { id: first.id }), Code.AlreadyExists);
+
+      const found = (await find([first.id, `${prefix}-none`])).map((r) => r.name);
+      expect(found).toEqual([first.name]);
+    });
+
+    it('answers INVALID_ARGUMENT for a bad id, name or data', async (ctx) => {
+      need(ctx);
+
+      /** A JSON object of exactly `size` bytes. */
+      const sized = (size: number) => routeData({ pad: 'x'.repeat(size - routeData({ pad: '' }).length) });
+      expect((await share(env.token, { name: 'x'.repeat(100), data: sized(65_536) })).name).toHaveLength(100);
+
+      for (const over of [
+        { id: `${prefix}-no-uuid` },
+        { name: '' },
+        { name: 'x'.repeat(101) },
+        { data: sized(65_537) },
+        { data: bytesOf('not json') },
+        { data: bytesOf('[]') }
+      ]) {
+        await fails(share(env.token, over), Code.InvalidArgument);
+      }
+    });
+
+    it('answers NOT_FOUND to a pilot outside the club', async (ctx) => {
+      need(ctx);
+
+      const { id } = await share();
+      const nope = `${prefix}-nope`;
+      await fails(as().clubRoutes.listClubRoutes({ clubId: nope }), Code.NotFound);
+      await fails(as().clubRoutes.shareRoute({ clubId: nope, id, name: 'a', data: routeData() }), Code.NotFound);
+      await fails(remove(id, env.token, nope), Code.NotFound);
+
+      const outsider = await fresh(ctx);
+      try {
+        await fails(list(outsider.token), Code.NotFound);
+        await fails(share(outsider.token), Code.NotFound);
+        await fails(remove(id, outsider.token), Code.NotFound);
+      } finally {
+        await drop(outsider);
+      }
+    });
+
+    it('lets the author and the owner delete a route, and no other member', async (ctx) => {
+      need(ctx);
+
+      const theirs = await share(env.token2);
+      const own = await share(env.token2);
+      const owners = await share();
+
+      await fails(remove(owners.id, env.token2), Code.PermissionDenied);
+      await remove(theirs.id);
+      await remove(own.id, env.token2);
+      await remove(own.id, env.token2);
+      expect((await find([theirs.id, own.id, owners.id])).map((r) => r.id)).toEqual([owners.id]);
+      await remove(owners.id);
+      expect(await find([owners.id])).toEqual([]);
+    });
+
+    it('shows the route of a member only admins see without the author', async (ctx) => {
+      need(ctx);
+      const member = await membership(ctx);
+      await member.set(MemberVisibility.ADMINS);
+
+      try {
+        const { id } = await share();
+        const [hidden] = await find([id], env.token2);
+        expect(hidden).toMatchObject({ mine: false, canDelete: false });
+        expect(hidden.author).toBeUndefined();
+        expect((await find([id]))[0].author?.id).toBeTruthy();
+      } finally {
+        await member.restore();
+      }
+    });
+  });
+
   describe('discover', () => {
     const needDiscover = (ctx: TestContext) => {
       if (!features.includes(Feature.DISCOVER)) ctx.skip();
@@ -1679,16 +1854,6 @@ export function contractSuite(env: ContractEnv) {
           name: was.name || `${prefix} pilot`,
           showClubFlights: features.includes(Feature.COMMUNITY_CLUB_FLIGHTS) ? was.showClubFlights : undefined
         });
-    }
-
-    /** Sets who sees the first account in the club. Skips the test when the server has no membership settings. */
-    async function membership(ctx: TestContext) {
-      const clubId = env.club ?? '';
-      const was = (await as().club.listClubs({})).clubs.find((c) => c.id === clubId)?.settings;
-      if (!was) ctx.skip();
-      const set = (visibility: MemberVisibility) =>
-        as().club.updateMembershipSettings({ clubId, settings: { visibility, shareByDefault: was.shareByDefault } });
-      return { set, restore: () => set(was.visibility) };
     }
 
     it('turns the profile on and off', async (ctx) => {
