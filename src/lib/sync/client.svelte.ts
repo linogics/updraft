@@ -180,6 +180,13 @@ export class SyncClient {
     return this.hasDiscover && this.capabilities?.features.includes(Feature.COMMUNITY) === true;
   }
 
+  /** True when the feed of the signed in pilot can carry club flights, and the profile has the setting for them. */
+  get hasFeedClubFlights(): boolean {
+    return (
+      this.hasClub && this.hasCommunity && this.capabilities?.features.includes(Feature.COMMUNITY_CLUB_FLIGHTS) === true
+    );
+  }
+
   /** The client for the community calls, null while no server answered or when it has no such feature. */
   communityApi(): SyncApi | null {
     return this.hasCommunity ? this.api : null;

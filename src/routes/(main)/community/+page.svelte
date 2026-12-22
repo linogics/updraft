@@ -100,7 +100,7 @@
       <p class="muted">{m.community_signin()}</p>
     {:else if view === 'feed'}
       <FeedList
-        fetch={(token) => communityClient().getFeed(token)}
+        fetch={(token) => communityClient().getFeed(token, 20, syncClient.hasFeedClubFlights)}
         reloadKey={String(feedKey)}
         empty={m.community_feed_empty()}
         {followedIds}
