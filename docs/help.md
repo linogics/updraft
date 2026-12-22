@@ -369,7 +369,7 @@ The community shows what other pilots fly. It needs a server that offers it, oth
 
 Only flights you made public show your name. Without a public profile, your public flights stay anonymous and are in no feed. To leave, untick **Public profile** and save.
 
-Some servers also offer **Show my club flights to followers in the same club**. It is off until you tick it and save. Followers who are in a club with you then see the flights that you shared with that club in their **Feed**. They see that your public name and your club member are the same person. A club where only admins see you stays hidden from the other members.
+Some servers also offer **Show my club flights to followers in the same club**. It is off until you tick it and save. Followers who are in a club with you then see the flights that you shared with that club in their **Feed**. They see that your public name and your name in the club belong to the same person. Your flights in a club where only admins see you stay hidden from the other members.
 
 ### Follow pilots, clubs and sites
 
