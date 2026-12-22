@@ -36,7 +36,6 @@ test.beforeEach(async () => {
   origin = `http://localhost:${(server.address() as AddressInfo).port}`;
 
   // The headless shell shows no notifications. The browser language differs from every app language of the tests.
-  // In a private context the push after a worker update got lost.
   context = await chromium.launchPersistentContext('', { channel: 'chromium', locale: 'fr-FR' });
   await context.grantPermissions(['notifications'], { origin });
   page = await context.newPage();
@@ -59,19 +58,25 @@ async function push(kind: string): Promise<string> {
     })
   );
   await cdp.send('ServiceWorker.enable');
-  await cdp.send('ServiceWorker.deliverPushMessage', {
-    origin,
-    registrationId: await registration,
-    data: JSON.stringify({ id, kind: `NOTIFICATION_KIND_${kind}`, clubId: 'c', actor: { id: 'a', name: 'Mia' } })
-  });
+  const registrationId = await registration;
+  const data = JSON.stringify({ id, kind: `NOTIFICATION_KIND_${kind}`, clubId: 'c', actor: { id: 'a', name: 'Mia' } });
 
-  const body = () =>
-    page.evaluate(async (tag) => {
+  let body = '';
+  // Chromium drops a message while a new worker still settles. A push service sends it again, and so does the test.
+  await expect(async () => {
+    await cdp.send('ServiceWorker.deliverPushMessage', { origin, registrationId, data });
+    body = await page.evaluate(async (tag) => {
       const reg = await navigator.serviceWorker.ready;
-      return (await reg.getNotifications({ tag }))[0]?.body ?? '';
+      for (let i = 0; i < 20; i++) {
+        const [shown] = await reg.getNotifications({ tag });
+        if (shown) return shown.body;
+        await new Promise((done) => setTimeout(done, 50));
+      }
+      return '';
     }, id);
-  await expect.poll(body).not.toBe('');
-  return body();
+    expect(body).not.toBe('');
+  }).toPass({ timeout: 15_000 });
+  return body;
 }
 
 async function choose(language: string) {
@@ -107,9 +112,6 @@ test('a new service worker version keeps the push language', async () => {
     );
     await (await navigator.serviceWorker.ready).update();
     await changed;
-    // The claim comes before the end of the activation, and a push sent in between gets lost.
-    const { active } = await navigator.serviceWorker.ready;
-    while (active?.state !== 'activated') await new Promise((done) => setTimeout(done, 20));
   });
   expect(await push('COMMENT')).toBe('Mia hat einen Flug kommentiert');
 });
