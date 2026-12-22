@@ -49,7 +49,15 @@ describe('coachItems', () => {
   it('counts flights without a track and skips demo and manual flights', async () => {
     const manual = { ...(summary('m') as object), manual: true } as never;
     const res = await coachItems([summary('gone'), summary('demo-1'), manual], { repo, compute });
-    expect(res).toEqual({ items: [], missing: 1 });
+    expect(res).toEqual({ items: [], missing: 1, failed: 0 });
+  });
+
+  it('counts the flights that fail to compute', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    compute.mockRejectedValueOnce(new Error('bad track'));
+    const res = await coachItems([summary('a'), summary('b')], { repo, compute });
+    expect(res).toMatchObject({ missing: 0, failed: 1 });
+    expect(res?.items).toHaveLength(1);
   });
 
   it('stops when a newer run took over', async () => {

@@ -13,6 +13,15 @@ describe('PageLayout', () => {
     expect(l.value.collapsed).toEqual(['c']);
   });
 
+  it('shows a panel that starts folded the way it was left', () => {
+    const l = new PageLayout('t-shown', { main: ['a', 'c'] }, ['c']);
+    l.toggleCollapsed('a');
+    l.hide('c');
+    l.show('c');
+    l.toggleCollapsed('a');
+    expect(l.value.collapsed).toEqual([]);
+  });
+
   it('forgets a hidden panel that is gone', () => {
     const extra = ['x'];
     const l = new PageLayout('t-forget', { main: ['a'] }, [], () => extra);

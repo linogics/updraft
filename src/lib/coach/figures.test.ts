@@ -45,6 +45,23 @@ describe('coachFigures', () => {
     expect(t.leeS).toBeNull();
   });
 
+  it('leaves the sinking circles of the landing approach out of the low circle rule', () => {
+    const takeoff = flight.fixes[0].alt;
+    // High over flat ground until the last climb, then low.
+    const last = circles.at(-1)!;
+    const ground = Float32Array.from(flight.fixes, (p, i) => (i < last.start ? takeoff - 1000 : p.alt - 100));
+    const count = (climb: number) => {
+      const one = structuredClone(analysis);
+      one.circling.thermals = [{ circles: [{ ...last, climb }] }] as typeof one.circling.thermals;
+      const t = terrainFigures(flight.fixes, one, ground);
+      return [t.lowCircles, t.circles];
+    };
+
+    expect(count(-1)).toEqual([0, 0]);
+    // A circle that climbs is no approach, however low it is.
+    expect(count(0.5)).toEqual([1, 1]);
+  });
+
   it('has a helper for hand made figures', () => {
     expect(monthFlight('2026-05-01', { circles: 3 }).figures.circles).toBe(3);
   });
