@@ -2,6 +2,7 @@ import { destination } from '@linogics/updraft-analysis/domain/geo';
 
 import { xmlEscape } from './formats/common';
 import { nameOf, radiusOf, type TaskMeta, type TaskPoint } from './task';
+import { walkRuns } from './walk';
 
 const CIRCLE_STEPS = 64;
 const CRLF = '\r\n';
@@ -114,7 +115,7 @@ ${body.join('\n')}
 `;
 }
 
-/** KML for Google Earth: the route line, a placemark per point and a cylinder outline per point. */
+/** KML for Google Earth: the route line, walk legs in their own color, a placemark per point and a cylinder outline per point. */
 export function writeKmlTask(points: TaskPoint[], title: string): string {
   const ll = (p: { lat: number; lon: number }) => `${p.lon},${p.lat},0`;
   const marks = points.map(
@@ -127,13 +128,17 @@ export function writeKmlTask(points: TaskPoint[], title: string): string {
     );
     return `<Placemark><name>${xmlEscape(nameOf(p, i))} zone</name><styleUrl>#zone</styleUrl><Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${ring.join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`;
   });
+  const lines = walkRuns(points).map(
+    (r) =>
+      `<Placemark><name>${xmlEscape(title)}</name><styleUrl>#${r.walk ? 'walk' : 'route'}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${r.points.map(ll).join(' ')}</coordinates></LineString></Placemark>`
+  );
   return `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
 <Document>
 <name>${xmlEscape(title)}</name>
 <Style id="route"><LineStyle><color>ff0080ff</color><width>3</width></LineStyle></Style>
-<Style id="zone"><LineStyle><color>ff0080ff</color><width>2</width></LineStyle><PolyStyle><color>400080ff</color></PolyStyle></Style>
-<Placemark><name>${xmlEscape(title)}</name><styleUrl>#route</styleUrl><LineString><tessellate>1</tessellate><coordinates>${points.map(ll).join(' ')}</coordinates></LineString></Placemark>
+${points.some((p) => p.walk) ? '<Style id="walk"><LineStyle><color>ff50af4c</color><width>3</width></LineStyle></Style>\n' : ''}<Style id="zone"><LineStyle><color>ff0080ff</color><width>2</width></LineStyle><PolyStyle><color>400080ff</color></PolyStyle></Style>
+${lines.join('\n')}
 ${marks.join('\n')}
 ${zones.join('\n')}
 </Document>

@@ -5,6 +5,7 @@ import { m } from '#lib/paraglide/messages';
 import { xmlEscape } from './formats/common';
 import { decodePolyline, encodePolyline } from './polyline';
 import { MAX_ROUTE_POINTS } from './route';
+import { walkRuns } from './walk';
 
 /** Cylinder radius of a turnpoint without its own radius, metres. XCTrack's default. */
 export const DEFAULT_RADIUS = 400;
@@ -262,16 +263,25 @@ export function readXctsk(text: string): { points: TaskPoint[]; task: TaskMeta }
   return { points, task };
 }
 
-/** Route as a GPX route, which most flight instruments and map apps import. */
+/**
+ * Route as a GPX file, which most flight instruments and map apps import. With walk legs each flown stretch is a
+ * route and each walked one a track of type `hiking`.
+ */
 export function writeRouteGpx(points: TaskPoint[], title: string): string {
-  const pts = points.map(
-    (p, i) => `<rtept lat="${p.lat}" lon="${p.lon}"><name>${xmlEscape(nameOf(p, i))}</name></rtept>`
-  );
+  const runs = walkRuns(points.map((p, i) => ({ ...p, name: nameOf(p, i) })));
+  const pts = (tag: string, list: TaskPoint[]) =>
+    list.map((p, i) => `<${tag} lat="${p.lat}" lon="${p.lon}"><name>${xmlEscape(nameOf(p, i))}</name></${tag}>`);
+  const name = `<name>${xmlEscape(title)}</name>`;
+  // The schema wants all routes before the tracks.
+  const parts = [
+    ...runs.filter((r) => !r.walk).map((r) => ['<rte>' + name, ...pts('rtept', r.points), '</rte>']),
+    ...runs
+      .filter((r) => r.walk)
+      .map((r) => [`<trk>${name}<type>hiking</type><trkseg>`, ...pts('trkpt', r.points), '</trkseg></trk>'])
+  ].flat();
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="updraft" xmlns="http://www.topografix.com/GPX/1/1">
-<rte><name>${xmlEscape(title)}</name>
-${pts.join('\n')}
-</rte>
+${parts.join('\n')}
 </gpx>
 `;
 }

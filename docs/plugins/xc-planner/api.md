@@ -105,6 +105,7 @@ One turnpoint of a planned route. The last point of a route is always the goal.
 | `name?` | `string` | Name of the turnpoint. Absent when the user did not name it, then use `TP01`, `TP02` and so on. |
 | `radius?` | `number` | Radius of the cylinder in metres. Absent means the default of 400 m. |
 | `type?` | `'takeoff' \| 'sss' \| 'ess'` | `takeoff`, `sss` (start of speed section) or `ess` (end of speed section). Absent for a plain turnpoint. |
+| `walk?` | `boolean` | True when the leg that ends at this point is walked. Absent on a flown leg. |
 
 ### PlanTask
 

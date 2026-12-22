@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseTaskPoint, type TaskPoint } from './task';
+import { DEFAULT_TASK, parseTaskPoint, type TaskMeta, type TaskPoint, writeRouteGpx } from './task';
+import { writeKmlTask } from './taskFormats';
 import {
   climbOf,
   DEFAULT_WALK_SPEEDS,
+  flights,
   insertPoint,
   keepWalk,
   parseWalkSpeeds,
@@ -92,5 +94,50 @@ describe('walkRuns', () => {
       { walk: true, points: [b, walked(c), walked(x)] }
     ]);
     expect(walkRuns([a])).toEqual([]);
+  });
+});
+
+describe('exports of a route with walk legs', () => {
+  const route: TaskPoint[] = [a, { ...b, type: 'sss' }, walked({ ...c, name: 'Hut' }), x];
+  const task: TaskMeta = {
+    sss: { type: 'race', direction: 'exit', gates: ['10:00:00'] },
+    goal: { type: 'line', deadline: null }
+  };
+
+  it('gives one task per flown stretch', () => {
+    expect(flights(route, task)).toEqual([
+      {
+        points: [
+          { ...a, name: 'TP01' },
+          { ...b, type: 'sss', name: 'TP02' }
+        ],
+        task: { ...DEFAULT_TASK, sss: task.sss }
+      },
+      {
+        points: [
+          { ...c, name: 'Hut' },
+          { ...x, name: 'TP04' }
+        ],
+        task: { sss: null, goal: task.goal }
+      }
+    ]);
+    expect(flights([a, walked(b)], task)).toEqual([]);
+  });
+
+  it('leaves a route without walk legs alone', () => {
+    const plain = [a, b];
+    expect(flights(plain, task)).toEqual([{ points: plain, task }]);
+  });
+
+  it('writes flown stretches as GPX routes and walked ones as tracks after them', () => {
+    const gpx = writeRouteGpx(route, 'T');
+    expect(gpx.match(/<rte>|<trk>/g)).toEqual(['<rte>', '<rte>', '<trk>']);
+    expect(gpx).toContain('<type>hiking</type><trkseg>\n<trkpt lat="0" lon="1"><name>TP02</name></trkpt>');
+    expect(writeRouteGpx([a, b], 'T')).not.toContain('<trk>');
+  });
+
+  it('draws walk legs of a KML in their own style', () => {
+    expect(writeKmlTask(route, 'T').match(/#(route|walk)</g)).toEqual(['#route<', '#walk<', '#route<']);
+    expect(writeKmlTask([a, b], 'T')).not.toContain('walk');
   });
 });

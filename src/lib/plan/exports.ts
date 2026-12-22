@@ -10,6 +10,8 @@ export interface PlannerExport {
   title: () => string;
   extension: string;
   mime: string;
+  /** The format holds one flight, so it takes a flown stretch and not a route with walk legs. */
+  flight?: boolean;
   /** File content as bytes. Throws with a message for the user when the plugin fails. */
   write: (route: PlanRoute) => Promise<Uint8Array>;
 }
@@ -68,8 +70,9 @@ function build(
 export function planExports(): PlannerExport[] {
   return [
     ...BUILTIN_XC_PLANNERS.flatMap((b) =>
-      b.exports.map((e, i) =>
-        build(
+      b.exports.map((e, i) => ({
+        flight: e.flight,
+        ...build(
           b.id,
           b.exports.map(({ extension }) => ({ extension })),
           i,
@@ -77,7 +80,7 @@ export function planExports(): PlannerExport[] {
           e.label,
           async () => validatePlugin((await b.load!()).default)
         )
-      )
+      }))
     ),
     ...pluginPrefs.list
       .filter((e) => e.kind === 'xc-planner')

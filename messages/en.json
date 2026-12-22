@@ -573,6 +573,8 @@
   "plan_export_wpt": "FormatGEO waypoints",
   "plan_export_format": "Export format",
   "plan_export_download": "Download",
+  "plan_export_flight": "Flight",
+  "plan_export_flight_item": "Flight {n}: {from} to {to}",
   "plan_export_xctsk": "XCTrack task",
   "plan_hint": "Click the map to add points. Drag a point to move it, click a leg midpoint to insert one.",
   "plan_insert_point": "Insert point before {n}",
