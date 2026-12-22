@@ -14,6 +14,7 @@
   import ClubFlyDays from '#lib/components/club/ClubFlyDays.svelte';
   import ClubLeaderboard from '#lib/components/club/ClubLeaderboard.svelte';
   import ClubManage from '#lib/components/club/ClubManage.svelte';
+  import ClubRoutes from '#lib/components/club/ClubRoutes.svelte';
   import JoinClub from '#lib/components/club/JoinClub.svelte';
   import ClubComments from '#lib/components/social/ClubComments.svelte';
   import KudosButton from '#lib/components/social/KudosButton.svelte';
@@ -48,7 +49,7 @@
   let openKey = $state('');
   let members = $state.raw<ClubMember[]>([]);
   let membersOf = '';
-  let view = $state<'rankings' | 'flights' | 'badges' | 'flydays' | 'manage'>('rankings');
+  let view = $state<'rankings' | 'flights' | 'routes' | 'badges' | 'flydays' | 'manage'>('rankings');
   // The token of an invite link. A signed out pilot signs in in the logbook, so it waits in the session until then.
   let joinToken = $state('');
   // The club tags the Flights tab can filter by, next to the tags the flights carry.
@@ -141,6 +142,7 @@
   const VIEWS = {
     rankings: () => m.club_tab_rankings(),
     flights: () => m.club_tab_flights(),
+    routes: () => m.club_tab_routes(),
     badges: () => m.club_tab_badges(),
     flydays: () => m.club_tab_fly_days(),
     manage: () => m.club_tab_manage()
@@ -280,8 +282,8 @@
       <div class="bar">
         {#if clubs.length}
           <div class="seg" role="group" aria-label={m.club_views()}>
-            {#each ['rankings', 'flights', 'badges', 'flydays', 'manage'] as const as k (k)}
-              {#if k !== 'flydays' || syncClient.hasFlyDays}<button
+            {#each ['rankings', 'flights', 'routes', 'badges', 'flydays', 'manage'] as const as k (k)}
+              {#if (k !== 'flydays' || syncClient.hasFlyDays) && (k !== 'routes' || syncClient.hasClubRoutes)}<button
                   aria-pressed={view === k}
                   onclick={() => (view = k)}
                 >
@@ -319,6 +321,8 @@
     <p class="muted">{m.club_none()}</p>
   {:else if view === 'manage' && club}
     <ClubManage {club} />
+  {:else if view === 'routes' && syncClient.hasClubRoutes}
+    <ClubRoutes {clubId} />
   {:else if view === 'flydays' && syncClient.hasFlyDays}
     <ClubFlyDays {clubId} />
   {:else if !entries.length}
