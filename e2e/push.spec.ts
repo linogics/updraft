@@ -72,6 +72,7 @@ async function push(kind: string): Promise<string> {
         if (shown) return shown.body;
         await new Promise((done) => setTimeout(done, 50));
       }
+
       return '';
     }, id);
     expect(body).not.toBe('');
