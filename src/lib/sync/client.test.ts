@@ -456,7 +456,7 @@ describe('SyncClient clubs', () => {
     const all = [Feature.DISCOVER, Feature.COMMUNITY, Feature.COMMUNITY_CLUB_FLIGHTS];
     const offered = await signedIn(withFake(newServer({ clubs: {} }), { features: all, routes: () => {} }));
     expect(offered.client.hasFeedClubFlights).toBe(true);
-    offered.client.signOut();
+    await offered.client.signOut();
     expect(offered.client.hasFeedClubFlights).toBe(false);
 
     const none = await signedIn(withFake(newServer({ clubs: {} }), { features: all.slice(0, 2), routes: () => {} }));
