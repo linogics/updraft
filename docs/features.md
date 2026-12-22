@@ -74,7 +74,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Transitions between the remaining thermals (launch, glide, final glide) with distance, altitude loss, glide ratio and speed.
 - Stats: distance, takeoff and landing, altitudes, max climb and sink, glide ratio, speed made good, average leave and arrival altitude of climbs and lowest arrival.
 - Transition altitudes in MSL or AGL.
-- Efficiency panel: one column per pilot with the time per phase, average climb against the best climb of the day, glide speed against overall speed and the time lost climbing and searching. The Thermals list shows each climb as a share of the best climb.
+- Efficiency panel: one column per pilot with the time per phase, average climb against the best climb of the day, the best lift passed on a straight glide without circling, glide speed against overall speed and the time lost climbing and searching. The Thermals list shows each climb as a share of the best climb.
 
 ## XC scoring
 
@@ -115,7 +115,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Pick flights and open them together in the studio.
 - Coach panel: feedback on your own track flights from GPS only. It does not replace an instructor. Five parts, each folded until you open it. The logbook filters apply.
   - Thermalling profile: average bank angle, circle radius, centring score, left and right balance, climb by bank angle band.
-  - Advice, safety first: low on the lee side in wind of 5 m/s or more (at least 1 minute), 5 or more circles and 20 % of all circles below 300 m above ground, more than 42 days without a flight, circles with 40° bank or more that climb at least 0.2 m/s less, 40 % or more of climbing time in climbs below 0.5 m/s. Each item shows its numbers, the flights and one thing to practise.
+  - Advice, safety first: low on the lee side in wind of 5 m/s or more (at least 1 minute), 5 or more circles and 20 % of all circles below 300 m above ground (low sinking circles in the last 5 minutes before the landing do not count), more than 42 days without a flight, circles with 40° bank or more that climb at least 0.2 m/s less, 40 % or more of climbing time in climbs below 0.5 m/s. Each item shows its numbers, the flights and one thing to practise.
   - Progress by month: centring, climb and bank, with the values as a table. A month needs 10 circles.
   - Time budget: thermalling, gliding and searching.
   - Flying calendar: one cell per day, shaded by airtime. Pick a day to filter the logbook to it.

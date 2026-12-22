@@ -1,12 +1,13 @@
 import { computeEfficiency } from '@linogics/updraft-analysis/domain/analysis/efficiency';
 import { LOW_AGL, safetyMargins, type Slope } from '@linogics/updraft-analysis/domain/analysis/safety';
 import type { Fix, FlightAnalysis, PhaseKind } from '@linogics/updraft-analysis/domain/model';
+import { detectTakeoffLanding } from '@linogics/updraft-analysis/domain/takeoffLanding';
 
 import { altitudeOffset } from '../domain/align';
 import { SLOPE_EVERY } from '../map/slope';
 
 /** Bump when analyzeFlight or the figures below change, cached figures are then computed again. */
-export const COACH_VERSION = 1;
+export const COACH_VERSION = 2;
 
 /** Lower edges of the bank angle bands, degrees. */
 export const BANK_BANDS = [0, 20, 30, 40] as const;
@@ -42,6 +43,7 @@ export interface CoachFigures {
 
 /** The figures that need ground heights. */
 export interface TerrainFigures {
+  /** Without the sinking circles of the landing approach. */
   circles: number;
   /** Circles that start below LOW_AGL above ground. */
   lowCircles: number;
@@ -60,6 +62,8 @@ export interface CoachItem {
 
 /** A circle sinking this fast (m/s) is a spiral or another wanted descent, not an attempt to climb. */
 const DESCENT_CLIMB = -3;
+/** Longest landing approach, ms. */
+const APPROACH = 5 * 60 * 1000;
 
 const climbCircles = (a: Pick<FlightAnalysis, 'circling'>) =>
   a.circling.thermals.flatMap((t) => t.circles).filter((c) => c.climb > DESCENT_CLIMB);
@@ -125,7 +129,13 @@ export function terrainFigures(
   slope?: Map<number, Slope>
 ): TerrainFigures {
   const agl = heightsAboveGround(fixes, ground);
-  const circles = climbCircles(a);
+  // Low sinking circles just before the landing are the approach, not a choice to turn near terrain.
+  // The logger may run on after the landing, so the end of the track is not the landing.
+  const landing = fixes[detectTakeoffLanding(fixes).end].t;
+  const lastHigh = agl.findLastIndex((h) => h >= LOW_AGL);
+  const circles = climbCircles(a).filter(
+    (c) => c.climb > 0 || c.start < lastHigh || landing - fixes[c.start].t > APPROACH
+  );
   const slopeAt = slope && ((i: number) => slope.get(i - (i % SLOPE_EVERY)));
   return {
     circles: circles.length,

@@ -45,6 +45,32 @@ describe('coachFigures', () => {
     expect(t.leeS).toBeNull();
   });
 
+  it('leaves out low sinking circles of the landing approach only', () => {
+    // 25 min of flight, then the logger runs on for 15 min on the ground.
+    const LANDING = 1500;
+    const fixes = Array.from({ length: LANDING + 901 }, (_, i) => ({
+      t: i * 1000,
+      lat: 47 + Math.min(i, LANDING) * 1e-4,
+      lon: 11,
+      alt: 1500
+    }));
+    const low = () => 100;
+    const count = (start: number, climb: number, agl: (i: number) => number = low) => {
+      const circling = { thermals: [{ circles: [{ start, climb }] }] } as typeof analysis.circling;
+      const ground = Float32Array.from(fixes, (f, i) => f.alt - (i ? agl(i) : 0));
+      const t = terrainFigures(fixes, { thermals: [], wind: analysis.wind, circling }, ground);
+      return [t.lowCircles, t.circles];
+    };
+
+    expect(count(LANDING - 100, -1)).toEqual([0, 0]);
+    // A circle that climbs is no approach, however low it is.
+    expect(count(LANDING - 100, 0.5)).toEqual([1, 1]);
+    // Long before the landing, also on a flight that never gets high.
+    expect(count(LANDING - 1200, -1)).toEqual([1, 1]);
+    // The pilot got high again afterwards, so this was no approach.
+    expect(count(LANDING - 100, -1, (i) => (i === LANDING - 50 ? 400 : 100))).toEqual([1, 1]);
+  });
+
   it('has a helper for hand made figures', () => {
     expect(monthFlight('2026-05-01', { circles: 3 }).figures.circles).toBe(3);
   });

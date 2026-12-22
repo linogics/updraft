@@ -12,6 +12,7 @@ export interface PageLayoutValue {
  * Unknown and duplicate ids are dropped, known ids that are missing go to the end of their default column.
  * Hidden ids are kept out of every column.
  * Without a stored `collapsed` list, `collapsed` (the ids that start folded) is used.
+ * A panel that is new to a stored layout also starts as `collapsed` says.
  */
 export function parsePageLayout(
   raw: unknown,
@@ -44,7 +45,13 @@ export function parsePageLayout(
 
   for (const [col, ids] of Object.entries(defaults)) for (const id of ids) if (!seen.has(id)) columns[col].push(id);
 
-  return { columns, collapsed: strings(o.collapsed) ?? collapsed.filter((id) => known.includes(id)), hidden };
+  const folded = collapsed.filter((id) => known.includes(id));
+  const saved = strings(o.collapsed);
+  const inStored = Object.values(stored).flatMap((v): unknown[] => (Array.isArray(v) ? v : []));
+  // A saved layout lists every panel it knows, so a missing one is new.
+  const fresh = inStored.length ? folded.filter((id) => !inStored.includes(id) && !hidden.includes(id)) : [];
+
+  return { columns, collapsed: saved ? [...new Set([...saved, ...fresh])] : folded, hidden };
 }
 
 /** Puts a panel at `index` of a column (clamped, so Infinity means the end). */

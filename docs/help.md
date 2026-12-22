@@ -175,6 +175,7 @@ The "Efficiency" panel compares the loaded pilots. It has one column for each vi
 - **Time per phase**: a bar with the share of thermalling, gliding and searching.
 - **Average climb**: total gain of the thermals divided by total thermal time.
 - **Climb vs best**: the average climb divided by the best climb of the day. The best climb is the highest average climb of any thermal of any loaded pilot. The panel shows it below the table.
+- **Lift passed**: the best lift that you flew through without a turn. Compare it with Average climb above it. A stretch of a straight glide counts when the vario stays at 1 m/s or more for at least 15 seconds. Its value is the height gained divided by the time. Lift within 30 seconds before or after circling belongs to that thermal and does not count. A stretch counts only when you were at least 20 m higher at some earlier time, so a winch launch, a tow or a cable car does not count, and neither does lift that you fly into straight from a hill launch. Average climb is an average over whole climbs and Lift passed is the best single stretch, so Lift passed is often higher. Lift that you fly straight through on a ridge counts as passed too. It uses your own track only, not the glider polar. A dash means that there was no such lift.
 - **Glide speed**: distance in the gliding phases divided by the time in the gliding phases.
 - **Overall speed**: track length divided by flight duration.
 - **Time climbing** and **Time searching**: the time in these phases.
@@ -236,7 +237,7 @@ The logbook is the start page.
 - "Add flight without a track" logs a flight for which you have no file.
 - Tick flights and click "Open selected in Studio" to open them together.
 - The XC panel picks the league and lists the XC type, distance and points of each flight. The app scores them in the background.
-- The Coach panel looks at your own track flights. It uses GPS only and does not replace an instructor. Open the panel, then open a part: **Thermalling profile**, **Advice**, **Progress by month**, **Time budget** or **Flying calendar**. The logbook filters apply, so you can compare gliders or periods. Demo flights do not count. Circles that sink faster than 3 m/s, such as a spiral dive, do not count as climbing.
+- The Coach panel looks at your own track flights. It uses GPS only and does not replace an instructor. Open the panel, then open a part: **Thermalling profile**, **Advice**, **Progress by month**, **Time budget** or **Flying calendar**. The logbook filters apply, so you can compare gliders or periods. Demo flights do not count. Circles that sink faster than 3 m/s, such as a spiral dive, do not count as climbing. A centring score below 0 % means that your circles moved away from the best lift. Low sinking circles in the last 5 minutes before the landing belong to the approach and do not count as circles close to the ground.
   - **Advice** needs a connection for the rules about height above ground and the lee side. It loads the ground for the 20 newest flights of the selection. No advice does not mean that your flying was safe.
   - In the **Flying calendar**, pick a day to show only its flights. Pick it again to show all.
 - The Achievements panel shows tiered badges from Bronze to Legend, for example for distance, speed, airtime and altitude.

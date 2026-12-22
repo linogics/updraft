@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Phase, Thermal } from '../model.ts';
-import { chain, straight } from '../testing/tracks.ts';
+import type { Fix, Phase, Thermal } from '../model.ts';
+import { chain, circle, type Start, straight } from '../testing/tracks.ts';
 import { bestClimbOf, computeEfficiency } from './efficiency.ts';
+import { detectPhases } from './phases.ts';
+import { computeSeries } from './series.ts';
 
 const thermal = (avgClimb: number, gain: number, duration: number): Thermal => ({
   start: 0,
@@ -62,5 +64,67 @@ describe('computeEfficiency', () => {
     expect(e.climbEfficiency).toBeNull();
     expect(e.glideSpeed).toBeNull();
     expect(computeEfficiency(fixes, phases, thermals, null).climbEfficiency).toBeNull();
+  });
+});
+
+describe('skipped lift', () => {
+  const glide =
+    (duration: number, climb = -1) =>
+    (f: Start) =>
+      straight(f, { headingDeg: 0, speed: 10, climb, duration });
+  const thermalling = (f: Start) => circle(f, { radius: 40, period: 20, climb: 2, duration: 120 });
+  const skippedIn = (fixes: Fix[]) => {
+    const { vario, heading } = computeSeries(fixes);
+    return computeEfficiency(fixes, detectPhases(fixes, heading), [], null, vario).skippedLift;
+  };
+
+  const skipped = (...segments: ((f: Start) => Fix[])[]) => skippedIn(chain(...segments));
+
+  it('is the best lift that a straight glide passed', () => {
+    expect(skipped(glide(120), glide(30, 1.5), glide(120))).toBeCloseTo(1.5, 1);
+    expect(skipped(glide(120), glide(30, 2.5), glide(60), glide(30, 1.5), glide(120))).toBeCloseTo(2.5, 1);
+  });
+
+  it('counts lift that lasts to the end of the glide', () => {
+    expect(skipped(glide(120), glide(30, 1.5))).toBeCloseTo(1.5, 1);
+  });
+
+  it('ignores weak and short lift', () => {
+    expect(skipped(glide(120), glide(60, 0.9), glide(120))).toBeNull();
+    expect(skipped(glide(120), glide(60, 1.2), glide(120))).toBeCloseTo(1.2, 1);
+    expect(skipped(glide(120), glide(16, 2), glide(120))).toBeNull();
+    expect(skipped(glide(120), glide(24, 2), glide(120))).not.toBeNull();
+  });
+
+  it('counts lift in straight flight only, not while the pilot turns to and fro', () => {
+    const zigzag = Array.from(
+      { length: 12 },
+      (_, i) => (f: Start) => straight(f, { headingDeg: i % 2 ? 90 : 0, speed: 10, climb: 1.5, duration: 10 })
+    );
+    const fixes = chain(glide(120), ...zigzag, glide(120));
+    expect(detectPhases(fixes, computeSeries(fixes).heading).map((p) => p.kind)).toContain('searching');
+    expect(skippedIn(fixes)).toBeNull();
+  });
+
+  it('leaves out the way into and out of a thermal', () => {
+    expect(skipped(glide(120), glide(30, 2), thermalling, glide(120))).toBeNull();
+    expect(skipped(glide(120), thermalling, glide(30, 2), glide(120))).toBeNull();
+    expect(skipped(thermalling, glide(45), glide(30, 1.5), glide(90))).toBeCloseTo(1.5, 1);
+  });
+
+  // Level flight and climbs only, so the track was never higher than where the climb starts.
+  it('leaves out launches that the pilot never was above', () => {
+    // Winch or tow, then away on a glide.
+    expect(skipped(glide(30, 0), glide(60, 5), glide(200))).toBeNull();
+    // Cable car.
+    expect(skipped(glide(30, 0), glide(300, 3), glide(120, 0))).toBeNull();
+    // A hill launch straight into lift looks the same and is left out too.
+    expect(skipped(glide(20, 0), glide(60, 2), glide(200))).toBeNull();
+  });
+
+  it('counts lift found after height was lost', () => {
+    expect(skipped(glide(30, 0), glide(60), glide(30, 1.5), glide(120))).toBeCloseTo(1.5, 1);
+    // 10 m are not enough.
+    expect(skipped(glide(10), glide(20, 0), glide(30, 1.5), glide(120))).toBeNull();
   });
 });

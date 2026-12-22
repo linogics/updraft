@@ -27,6 +27,7 @@
   const dash = (v: number | null, fmt: (v: number) => string) => (v == null ? '–' : fmt(v));
   const rows = $derived<{ label: string; value: (e: Eff) => string }[]>([
     { label: m.efficiency_avg_climb(), value: (e) => dash(e.avgClimb, (v) => formatVario(v, u)) },
+    { label: m.efficiency_passed_lift(), value: (e) => dash(e.skippedLift, (v) => formatVario(v, u)) },
     { label: m.efficiency_climb_share(), value: (e) => dash(e.climbEfficiency, (v) => `${Math.round(v * 100)}%`) },
     { label: m.efficiency_glide_speed(), value: (e) => dash(e.glideSpeed, (v) => formatSpeed(v, u)) },
     { label: m.efficiency_overall_speed(), value: (e) => dash(e.overallSpeed, (v) => formatSpeed(v, u)) },

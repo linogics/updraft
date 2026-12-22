@@ -295,6 +295,17 @@
           ],
           "description": "`avgClimb` as a share of `bestClimb`, 0..1. Null if either is missing."
         },
+        "skippedLift": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Average climb in m/s of the best lift that a straight glide passed without circling. Null if there is none.\nLift counts from 1 m/s for 15 seconds or more, not within 30 seconds of circling, and only where the track\nwas at least 20 m higher before, so that a launch does not count."
+        },
         "glideSpeed": {
           "anyOf": [
             {
@@ -327,6 +338,7 @@
         "avgClimb",
         "bestClimb",
         "climbEfficiency",
+        "skippedLift",
         "glideSpeed",
         "overallSpeed",
         "timeLost"

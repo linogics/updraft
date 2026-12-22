@@ -38,16 +38,17 @@ export interface CoachOptions {
 export const countsForCoach = countsForBadges;
 
 /**
- * Figures of the track flights, one flight at a time. `missing` counts flights without a track on this device.
- * Returns null when a newer run took over. A flight that fails is skipped.
+ * Figures of the track flights, one flight at a time. `missing` counts flights without a track on this device
+ * and `failed` those that could not be computed. Returns null when a newer run took over.
  */
 export async function coachItems(
   summaries: readonly FlightSummary[],
   { repo, compute, terrainIds, onProgress, isCurrent = () => true }: CoachOptions
-): Promise<{ items: CoachItem[]; missing: number } | null> {
+): Promise<{ items: CoachItem[]; missing: number; failed: number } | null> {
   const list = summaries.filter(countsForCoach);
   const items: CoachItem[] = [];
   let missing = 0;
+  let failed = 0;
   let done = 0;
 
   for (const s of list) {
@@ -68,6 +69,7 @@ export async function coachItems(
       if (record) items.push({ id: s.id, date: s.date, figures: record.figures, terrain: record.terrain });
       else missing++;
     } catch (err) {
+      failed++;
       console.error('Could not compute coach figures', err);
     }
 
@@ -76,5 +78,5 @@ export async function coachItems(
     onProgress?.(++done, list.length);
   }
 
-  return { items, missing };
+  return { items, missing, failed };
 }

@@ -43,6 +43,12 @@ export function formatNumber(v: number, digits = 0, minDigits = digits): string 
   }).format(v);
 }
 
+/** A share of 1 as a whole percentage. */
+export function formatPercent(v: number): string {
+  // `|| 0` turns -0 into 0, which would else read as "-0".
+  return `${formatNumber(Math.round(v * 100) || 0)} %`;
+}
+
 /** Calendar date (YYYY-MM-DD) in the one app date style, e.g. "Jul 18, 2026", without time zone shift. */
 export function formatDate(iso: string, locale: string = getLocale()): string {
   const [y, mo, d] = iso.split('-').map(Number);

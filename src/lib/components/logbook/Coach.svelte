@@ -19,7 +19,7 @@
   import { unitPrefs } from '#lib/state/units.svelte';
   import { flightRepository } from '#lib/storage';
   import { studioHref } from '#lib/storage/importFlights';
-  import { formatAirtime, formatDate, formatNumber } from '#lib/ui/format';
+  import { formatAirtime, formatDate, formatNumber, formatPercent } from '#lib/ui/format';
   import { formatAlt, formatSpeed, formatVario } from '#lib/ui/units';
 
   let {
@@ -43,7 +43,7 @@
   const needsFigures = $derived(open.profile || open.advice || open.progress || open.time);
 
   // Null until the first run is done.
-  let result = $state.raw<{ items: CoachItem[]; missing: number } | null>(null);
+  let result = $state.raw<{ items: CoachItem[]; missing: number; failed: number } | null>(null);
   let reading = $state<{ done: number; total: number } | null>(null);
 
   const u = $derived(unitPrefs.units);
@@ -55,7 +55,7 @@
   const monthFmt = new Intl.DateTimeFormat(getLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const monthLabel = (month: string) => monthFmt.format(new Date(`${month}-01`));
   const CHARTS = [
-    { key: 'centring', label: m.coach_centring, format: (v: number) => percent(v) },
+    { key: 'centring', label: m.coach_centring, format: (v: number) => formatPercent(v) },
     { key: 'climb', label: m.coach_climb, format: (v: number) => formatVario(v, u) },
     { key: 'bank', label: m.coach_bank, format: (v: number) => `${formatNumber(v, 0)}°` }
   ] as const;
@@ -67,6 +67,7 @@
   // The logbook lists the newest flight first.
   const recent = $derived(shown.filter(countsForCoach).slice(0, ADVICE_RECENT));
   const noGround = $derived(recent.filter((f) => items.some((i) => i.id === f.id && !i.terrain)).length);
+  const noWind = $derived(recent.filter((f) => items.some((i) => i.id === f.id && i.terrain?.leeS === null)).length);
   const lastFlight = $derived(
     flights
       .filter((f) => !isDemoFlight(f))
@@ -112,7 +113,6 @@
     };
   });
 
-  const percent = (v: number) => `${formatNumber(v * 100, 0)} %`;
   const climb = (v: number | null) => (v === null ? '–' : formatVario(v, u));
 
   function textOf(a: Advice): { title: string; evidence: string; practise: string } {
@@ -167,6 +167,7 @@
     <p class="muted" role="status">{m.coach_reading(reading)}</p>
   {/if}
   {#if total && result?.missing}<p class="muted">{m.coach_missing({ count: result.missing })}</p>{/if}
+  {#if total && result?.failed}<p class="muted">{m.coach_failed({ count: result.failed })}</p>{/if}
 {/snippet}
 
 <div class="coach">
@@ -187,7 +188,7 @@
           <dt>{m.coach_radius()}</dt>
           <dd>{prof.radius === null ? '–' : formatAlt(prof.radius, u)}</dd>
           <dt>{m.coach_centring()}</dt>
-          <dd>{prof.centring === null ? '–' : percent(prof.centring)}</dd>
+          <dd>{prof.centring === null ? '–' : formatPercent(prof.centring)}</dd>
           <dt>{m.coach_climb()}</dt>
           <dd>{climb(prof.climb)}</dd>
           <dt>{m.coach_balance()}</dt>
@@ -254,6 +255,7 @@
       {#if total}
         {#if !prof.enough}<p class="muted">{m.coach_little()}</p>{/if}
         {#if noGround && !reading}<p class="muted">{m.coach_no_ground({ count: noGround })}</p>{/if}
+        {#if noWind && !reading}<p class="muted">{m.coach_no_wind({ count: noWind })}</p>{/if}
         <p class="muted">{m.coach_recent({ count: recent.length })}</p>
       {/if}
       {#if tips.some((a) => a.rule === 'break')}<p class="muted">{m.coach_break_all()}</p>{/if}
@@ -316,7 +318,7 @@
       <dl>
         {#each budget as b (b.kind)}
           <dt><span class="swatch {b.kind}" aria-hidden="true"></span>{PHASES[b.kind]()}</dt>
-          <dd>{percent(b.share)} · {formatAirtime(b.seconds * 1000)}</dd>
+          <dd>{formatPercent(b.share)} · {formatAirtime(b.seconds * 1000)}</dd>
         {/each}
       </dl>
     {/if}

@@ -15,7 +15,8 @@ describe('parsePageLayout', () => {
   it('drops unknown and duplicate ids', () => {
     const v = parse({ columns: { main: ['b', 'zzz', 'b', 7], side: ['b', 'a'] }, collapsed: ['a', 'a', 'zzz', 1] });
     expect(v.columns).toEqual({ main: ['b'], side: ['a', 'c', 'd'] });
-    expect(v.collapsed).toEqual(['a']);
+    // `d` is new to this stored layout and starts folded.
+    expect(v.collapsed).toEqual(['a', 'd']);
   });
 
   it('appends missing ids to their default column', () => {
@@ -35,6 +36,11 @@ describe('parsePageLayout', () => {
     const v = parsePageLayout(raw, more, []);
     expect(v.columns.main).toEqual(['a', 'x', 'b']);
     expect(v.hidden).toEqual(['y']);
+  });
+
+  it('folds a panel that is new to a stored layout when it starts folded', () => {
+    const raw = { columns: { main: ['a', 'b'], side: ['c'] }, collapsed: [] };
+    expect(parse(raw).collapsed).toEqual(['d']);
   });
 
   it('keeps an empty stored collapsed list', () => {
