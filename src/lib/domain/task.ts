@@ -5,7 +5,7 @@ import { m } from '#lib/paraglide/messages';
 import { xmlEscape } from './formats/common';
 import { decodePolyline, encodePolyline } from './polyline';
 import { MAX_ROUTE_POINTS } from './route';
-import { walkRuns } from './walk';
+import { walkRuns, withWalk } from './walk';
 
 /** Cylinder radius of a turnpoint without its own radius, metres. XCTrack's default. */
 export const DEFAULT_RADIUS = 400;
@@ -289,4 +289,24 @@ export function writeRouteGpx(points: (TaskPoint & { via?: LatLon[] })[], title:
 ${parts.join('\n')}
 </gpx>
 `;
+}
+
+/**
+ * The flown stretches of a route, each as its own task. A route without walk legs is returned as it is. The start
+ * settings go with the stretch that has the start point, the goal settings with the one that ends the route. Points
+ * without a name get their number in the whole route, so they match the map.
+ */
+export function flights(points: TaskPoint[], task: TaskMeta): { points: TaskPoint[]; task: TaskMeta }[] {
+  if (!points.some((p) => p.walk)) return [{ points, task }];
+
+  const named = points.map((p, i) => ({ ...p, name: nameOf(p, i) }));
+  return walkRuns(named)
+    .filter((r) => !r.walk)
+    .map((r) => ({
+      points: r.points.map((p) => withWalk(p, false)),
+      task: {
+        sss: r.points.some((p) => p.type === 'sss') ? task.sss : null,
+        goal: r.points.at(-1) === named.at(-1) ? task.goal : DEFAULT_TASK.goal
+      }
+    }));
 }

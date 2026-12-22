@@ -1,4 +1,4 @@
-import { DEFAULT_TASK, nameOf, type TaskMeta, type TaskPoint } from './task';
+import type { TaskPoint } from './task';
 
 /** Walking speeds: ascent and descent in m per hour, flat in km/h. */
 export interface WalkSpeeds {
@@ -94,24 +94,4 @@ export function walkRuns<T extends TaskPoint>(points: readonly T[]): { walk: boo
   }
 
   return runs;
-}
-
-/**
- * The flown stretches of a route, each as its own task. A route without walk legs is returned as it is. The start
- * settings go with the stretch that has the start point, the goal settings with the one that ends the route. Points
- * without a name get their number in the whole route, so they match the map.
- */
-export function flights(points: TaskPoint[], task: TaskMeta): { points: TaskPoint[]; task: TaskMeta }[] {
-  if (!points.some((p) => p.walk)) return [{ points, task }];
-
-  const named = points.map((p, i) => ({ ...p, name: nameOf(p, i) }));
-  return walkRuns(named)
-    .filter((r) => !r.walk)
-    .map((r) => ({
-      points: r.points.map((p) => withWalk(p, false)),
-      task: {
-        sss: r.points.some((p) => p.type === 'sss') ? task.sss : null,
-        goal: r.points.at(-1) === named.at(-1) ? task.goal : DEFAULT_TASK.goal
-      }
-    }));
 }

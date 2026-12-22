@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 
 import { Feature } from '../src/lib/sync/gen/updraft/v1alpha1/meta_pb';
-import { PlannerDataService } from '../src/lib/sync/gen/updraft/v1alpha1/planner_pb';
+import { PathPlace_Kind, PlannerDataService } from '../src/lib/sync/gen/updraft/v1alpha1/planner_pb';
 import { expect, test } from './fixtures';
 import { EMAIL, mockServer, NAME, PASSWORD, SERVER } from './server';
 
@@ -706,6 +706,18 @@ test('the link keeps walk legs and a task file holds one flight', async ({ page 
   await expect(leg).toBeHidden();
 });
 
+async function signIn(page: import('@playwright/test').Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sync', exact: true }).click();
+  const sync = page.getByRole('region', { name: 'Sync' });
+  await sync.getByLabel('Server address').fill(SERVER);
+  await sync.getByRole('button', { name: 'Connect' }).click();
+  await sync.getByLabel('Email or username').fill(EMAIL);
+  await sync.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
+}
+
 test('a walk leg follows a path of the server', async ({ page }) => {
   const tile = flatTile();
   await page.route(/elevation-tiles-prod/, (route) => route.fulfill({ contentType: 'image/png', body: tile }));
@@ -736,15 +748,7 @@ test('a walk leg follows a path of the server', async ({ page }) => {
         }))
     }
   });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Sync', exact: true }).click();
-  const sync = page.getByRole('region', { name: 'Sync' });
-  await sync.getByLabel('Server address').fill(SERVER);
-  await sync.getByRole('button', { name: 'Connect' }).click();
-  await sync.getByLabel('Email or username').fill(EMAIL);
-  await sync.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
+  await signIn(page);
   await page.goto('/plan?w=1&r=' + encodeURIComponent('47.01,8.01~47.01,8.05~47.3,8.2'));
 
   // 1 h on the flat plus half of 55 min up and down, on 4.5 km instead of the 3 km of the straight line.
@@ -763,4 +767,93 @@ test('a walk leg follows a path of the server', async ({ page }) => {
   // Off the network the leg is a straight line again.
   await page.goto('/plan?w=1&r=' + encodeURIComponent('47.05,8.01~47.05,8.05'));
   await expect(leg).toContainText('Straight line, no path data for this leg.');
+});
+
+test('hike and fly finds a trip, makes it the route and passes a dragged point', async ({ page }) => {
+  const tile = flatTile();
+  await page.route(/elevation-tiles-prod/, (route) => route.fulfill({ contentType: 'image/png', body: tile }));
+  await page.route(/open-meteo/, (route) => route.abort());
+  const today = new Date().setUTCHours(0, 0, 0, 0);
+  const zone = (lon: number) => ({
+    id: String(lon),
+    lat: 47.125,
+    lon,
+    elevationM: 1000,
+    hours: Array.from({ length: 72 }, (_, i) => ({
+      timeMs: BigInt(today + i * 3_600_000),
+      thermalMs: 2,
+      ceilingAglM: 1800,
+      windMs: 1,
+      windDir: 270
+    }))
+  });
+  await mockServer(page, {
+    fake: {
+      features: [Feature.PATH_NETWORK, Feature.PLANNER_DATA],
+      routes: (router) =>
+        router
+          .rpc(PlannerDataService.method.getXcZones, () => ({ zones: [zone(8.125), zone(8.375)] }))
+          .rpc(PlannerDataService.method.getPathNetwork, () => ({
+            tiles: [
+              {
+                // A summit 3 km from the start and 1200 m above it, and 25 km of flat path to the goal.
+                row: 1371,
+                column: 1880,
+                nodeId: [1n, 1n, 1n],
+                nodeLat: [4710000, 0, 0],
+                nodeLon: [801000, 4000, 29000],
+                nodeHeight: [512, 1712, 512],
+                edgeFrom: [0, 0],
+                edgeTo: [1, 2],
+                edgeLengthM: [3000, 25000],
+                edgeAscentM: [1200, 0],
+                edgeDescentM: [0, 0],
+                edgeDifficulty: [2, 1],
+                edgePoints: [0, 0],
+                places: [{ kind: PathPlace_Kind.SUMMIT, name: 'Testhorn', node: 1 }]
+              }
+            ]
+          }))
+    }
+  });
+  await signIn(page);
+  await page.goto('/plan?r=' + encodeURIComponent('47.1,8.01~47.1,8.34'));
+
+  await expect(page.getByRole('region', { name: 'Hike and fly' })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Hike and fly' }).check();
+  const panel = page.getByRole('region', { name: 'Hike and fly' });
+  const tomorrow = await page.evaluate(() => {
+    const d = new Date(Date.now() + 86_400_000);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  });
+  await panel.getByLabel('First day').fill(tomorrow);
+  await panel.getByRole('button', { name: 'Find routes' }).click();
+
+  const fastest = panel.getByRole('button', { name: 'Fastest' });
+  await expect(fastest).toContainText('On foot 3.0 km');
+  await expect(fastest).toContainText('Ascent 1200 m');
+  await expect(fastest).toContainText('Relaunches: 0, nights: 0');
+  await expect(panel.getByRole('button', { name: 'Safest' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Climb 1', exact: true })).toBeVisible();
+
+  // The dragged point is a new route point that the next plan passes.
+  const map = (await page.locator('.maplibregl-canvas').boundingBox())!;
+  const [x, y] = [map.x + map.width / 2 + 40, map.y + map.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 5, y + 20, { steps: 4 });
+  await page.mouse.move(x + 5, y + 30);
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'Point 3', exact: true })).toBeVisible();
+  await expect(fastest).toContainText('On foot 3.0 km');
+
+  await panel.getByRole('button', { name: 'Use this route' }).click();
+  await expect(page.getByRole('img', { name: 'Climb 1', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('listitem').filter({ hasText: '1 to 2 on foot' })).toContainText('3.0 km');
+  await expect(page.getByRole('button', { name: 'Point 4', exact: true })).toBeVisible();
+  await expect.poll(() => new URL(page.url()).searchParams.get('w')).toBe('1');
+
+  await page.getByRole('button', { name: /^Undo/ }).click();
+  await expect(page.getByRole('button', { name: 'Point 4', exact: true })).toHaveCount(0);
+  await expect.poll(() => new URL(page.url()).searchParams.has('w')).toBe(false);
 });

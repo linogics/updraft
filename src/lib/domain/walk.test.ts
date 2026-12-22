@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TASK, parseTaskPoint, type TaskMeta, type TaskPoint, writeRouteGpx } from './task';
+import { DEFAULT_TASK, flights, parseTaskPoint, type TaskMeta, type TaskPoint, writeRouteGpx } from './task';
 import { writeKmlTask } from './taskFormats';
 import {
   climbOf,
   DEFAULT_WALK_SPEEDS,
-  flights,
   insertPoint,
   keepWalk,
   parseWalkSpeeds,

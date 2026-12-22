@@ -1,6 +1,6 @@
 <script lang="ts">
   import { nameOf } from '#lib/domain/task';
-  import { flights } from '#lib/domain/walk';
+  import { flights } from '#lib/domain/task';
   import { m } from '#lib/paraglide/messages';
   import { planExports, type PlannerExport } from '#lib/plan/exports';
   import type { PlanState } from '#lib/state/plan.svelte';

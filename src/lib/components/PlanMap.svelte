@@ -20,6 +20,7 @@
   import { rings } from '#lib/map/rings';
   import { m } from '#lib/paraglide/messages';
   import type { MapLayers } from '#lib/plan/mapService.svelte';
+  import type { TripPlan } from '#lib/planner/hikeFly';
   import { measure } from '#lib/state/measure.svelte';
   import { syncThermals } from '#lib/thermals/layers';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
@@ -35,6 +36,8 @@
     ondraft,
     oninsert,
     onselect,
+    trip,
+    onpass,
     reach,
     start,
     armed,
@@ -55,6 +58,10 @@
     /** Insert a point at index i. */
     oninsert: (i: number, p: LatLon) => void;
     onselect: (i: number | null) => void;
+    /** A plan of the hike and fly search, drawn over the route. */
+    trip: TripPlan | null;
+    /** The plan was dragged at `grab` and dropped at `p`. */
+    onpass: (grab: LatLon, p: LatLon) => void;
     /** Ring of the glide reach area. */
     reach: LatLon[] | null;
     /** Glide start point. */
@@ -180,6 +187,46 @@
     });
   }
 
+  const tripLines = (t: TripPlan | null) => ({
+    type: 'FeatureCollection' as const,
+    features: (t?.legs ?? []).map((l) => ({
+      type: 'Feature' as const,
+      properties: { walk: l.walk },
+      geometry: { type: 'LineString' as const, coordinates: l.line.map((p) => [p.lon, p.lat]) }
+    }))
+  });
+
+  /** Follows the pointer from the plan to the point that the next search must pass. */
+  function dragTrip(e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) {
+    if (!map || measure.active || layers.claimed || armed) return;
+    const on = map;
+    // Keeps the map from moving with the pointer.
+    e.preventDefault();
+    const grab = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+    const from = e.point;
+    let far = false;
+    const el = document.createElement('div');
+    el.className = 'glide-start';
+    const dot = new maplibregl.Marker({ element: el }).setLngLat(e.lngLat).addTo(on);
+    const move = (x: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      far ||= x.point.dist(from) > 5;
+      dot.setLngLat(x.lngLat);
+    };
+
+    const stop = (x: Event) => {
+      on.off('mousemove', move);
+      on.off('touchmove', move);
+      for (const type of ['mouseup', 'touchend', 'touchcancel']) window.removeEventListener(type, stop);
+      const at = dot.getLngLat();
+      dot.remove();
+      if (far && x.type !== 'touchcancel') onpass(grab, { lat: at.lat, lon: at.lng });
+    };
+
+    on.on('mousemove', move);
+    on.on('touchmove', move);
+    for (const type of ['mouseup', 'touchend', 'touchcancel']) window.addEventListener(type, stop);
+  }
+
   function loadView(): { lng: number; lat: number; zoom: number } | null {
     try {
       const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null');
@@ -278,6 +325,39 @@
       // An empty layer that only carries the credit of the paths while the route follows one.
       m.addSource('paths', { type: 'geojson', data: lines([]), attribution: BASEMAPS.osm.attribution });
       m.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { visibility: 'none' } });
+      m.addSource('trip', { type: 'geojson', data: tripLines(null) });
+      m.addLayer({
+        id: 'trip-casing',
+        type: 'line',
+        source: 'trip',
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#0b0c0f', 'line-width': 8 }
+      });
+      m.addLayer({
+        id: 'trip-fly',
+        type: 'line',
+        source: 'trip',
+        filter: ['!', ['get', 'walk']],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#2ea8ff', 'line-width': 4 }
+      });
+      m.addLayer({
+        id: 'trip-walk',
+        type: 'line',
+        source: 'trip',
+        filter: ['get', 'walk'],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#4ade80', 'line-width': 4, 'line-dasharray': [2, 1] }
+      });
+      // Wide and not visible, so a finger can take hold of the line.
+      m.addLayer({
+        id: 'trip-hit',
+        type: 'line',
+        source: 'trip',
+        paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 20 }
+      });
+      m.on('mousedown', 'trip-hit', dragTrip);
+      m.on('touchstart', 'trip-hit', (e) => e.points.length === 1 && dragTrip(e));
       layers.attach(m, 'route-casing');
       detachMeasure = attachMeasure(m, measure);
       ready = true;
@@ -311,7 +391,30 @@
   $effect(() => {
     if (!ready || !map) return;
     void (map.getSource('route') as GeoJSONSource).setData(lines(paths));
-    map.setLayoutProperty('paths', 'visibility', paths.some((p) => p.via) ? 'visible' : 'none');
+    const credit = !!trip || paths.some((p) => p.via);
+    map.setLayoutProperty('paths', 'visibility', credit ? 'visible' : 'none');
+  });
+
+  $effect(() => {
+    if (!ready || !map) return;
+    const on = map;
+    void (on.getSource('trip') as GeoJSONSource).setData(tripLines(trip));
+    const label = (p: LatLon, className: string, text: string, name: string) => {
+      const el = document.createElement('div');
+      el.className = className;
+      el.role = 'img';
+      el.textContent = text;
+      el.ariaLabel = name;
+      return new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(on);
+    };
+
+    const shown = [
+      ...(trip?.legs.flatMap((l) => l.climbs) ?? []).map((p, i) =>
+        label(p, 'climb', String(i + 1), m.hikefly_climb({ n: i + 1 }))
+      ),
+      ...(trip?.nights ?? []).map((p, i) => label(p, 'climb night', '☾', m.hikefly_night({ n: i + 1 })))
+    ];
+    return () => shown.forEach((x) => x.remove());
   });
 
   $effect(() => {
@@ -417,6 +520,24 @@
     border: 3px solid #fff;
     background: #2ea8ff;
     outline: 2px solid #0b0c0f;
+  }
+  /* The pointer goes through to the line, which can be dragged there. */
+  .map :global(.climb) {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    border: 2px solid #0b0c0f;
+    background: #2ea8ff;
+    color: #0b0c0f;
+    font: 600 12px/1 var(--display, sans-serif);
+    pointer-events: none;
+  }
+  .map :global(.climb.night) {
+    background: #0b0c0f;
+    border-color: #fff;
+    color: #fff;
   }
   .map :global(.mid) {
     width: 12px;

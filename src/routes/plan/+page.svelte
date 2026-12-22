@@ -8,6 +8,7 @@
   import MeasureCard from '#lib/components/measure/MeasureCard.svelte';
   import NavRail from '#lib/components/NavRail.svelte';
   import PanelColumn from '#lib/components/panels/PanelColumn.svelte';
+  import HikeFlyPanel from '#lib/components/plan/HikeFlyPanel.svelte';
   import LegsPanel from '#lib/components/plan/LegsPanel.svelte';
   import PlanDataPanel from '#lib/components/plan/PlanDataPanel.svelte';
   import PlanPanelsMenu from '#lib/components/plan/PlanPanelsMenu.svelte';
@@ -43,13 +44,15 @@
   import { planRegistry } from '#lib/plan/registry.svelte';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import { importXctsk } from '#lib/plan/taskImport';
+  import { passIndex } from '#lib/planner/hikeFly';
   import { walkLeg } from '#lib/planner/paths';
   import type { PluginEntry } from '#lib/plugins/entries';
   import { glide } from '#lib/state/glide.svelte';
+  import { HikeFlyState } from '#lib/state/hikeFly.svelte';
   import { History, historyKey } from '#lib/state/history.svelte';
   import { measure } from '#lib/state/measure.svelte';
   import { PlanState } from '#lib/state/plan.svelte';
-  import { LEGS_PANEL, PLANDATA_PANEL, planLayout } from '#lib/state/planLayout.svelte';
+  import { HIKEFLY_PANEL, LEGS_PANEL, PLANDATA_PANEL, planLayout } from '#lib/state/planLayout.svelte';
   import { PLAN_SIDEBAR, planSidebar } from '#lib/state/planSidebar.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { walkPrefs } from '#lib/state/walkPrefs.svelte';
@@ -63,6 +66,7 @@
   import { scoreFlight } from '#lib/xc/score';
 
   const plan = new PlanState();
+  const trip = new HikeFlyState();
   // One undo history for the route, the panel layout and the sidebar.
   const history = new History(
     () =>
@@ -190,6 +194,14 @@
   const insert = (i: number, p: LatLon) =>
     plan.points.length < MAX_ROUTE_POINTS && commit(insertPoint(plan.points, i, p));
   const remove = () => plan.selected !== null && commit(removePoint(plan.points, plan.selected));
+  /** Makes the search pass `p`, which was dragged off the drawn plan at `grab`. */
+  function pass(grab: LatLon, p: LatLon) {
+    const own = trip.own(plan.points);
+    if (!trip.shown || own.length >= MAX_ROUTE_POINTS) return;
+    commit(insertPoint(own, passIndex(own, trip.shown, grab), p));
+    trip.asked++;
+  }
+
   /** Marks the leg that ends at the selected point. Unlike `commit` it keeps the selection. */
   function toggleWalk() {
     const i = plan.selected;
@@ -242,7 +254,11 @@
     })
   );
 
+  /** The trip search needs both the paths and the forecast of the server. */
+  const tripUrl = $derived(syncClient.pathsApi() && syncClient.plannerApi() ? syncClient.config?.url : undefined);
+
   const panels = $derived([
+    ...(tripUrl && trip.on ? [{ id: HIKEFLY_PANEL, title: () => m.hikefly_title(), body }] : []),
     ...planRegistry.list.map((p) => ({ id: p.id, title: p.title, removable: !!pluginEntry(p.id), body })),
     ...(plan.legs.length ? [{ id: LEGS_PANEL, title: () => m.plan_legs(), body }] : []),
     ...(syncClient.plannerApi() ? [{ id: PLANDATA_PANEL, title: () => m.plandata_title(), body }] : [])
@@ -353,6 +369,14 @@
       <!-- Below 800px the rail has no column, so it opens in this drawer. -->
       <div class="phone-rail"><NavRail view="plan" /></div>
       <div class="side">
+        {#if tripUrl}
+          <fieldset class="mode">
+            <legend>{m.hikefly_mode()}</legend>
+            <label><input type="radio" name="mode" value={false} bind:group={trip.on} /> {m.hikefly_fly()}</label>
+            <label><input type="radio" name="mode" value={true} bind:group={trip.on} /> {m.hikefly_title()}</label>
+          </fieldset>
+        {/if}
+
         <p class="hint">{m.plan_hint()}</p>
 
         <label>
@@ -421,6 +445,8 @@
           plan.selected = i;
           if (i !== null) plan.picks++;
         }}
+        trip={trip.shown}
+        onpass={pass}
         reach={glide.reach}
         start={glide.start}
         armed={glide.armed}
@@ -462,7 +488,9 @@
 {/snippet}
 
 {#snippet body(id: string)}
-  {#if id === LEGS_PANEL}
+  {#if id === HIKEFLY_PANEL}
+    {#if tripUrl}<HikeFlyPanel {plan} {commit} {trip} url={tripUrl} />{/if}
+  {:else if id === LEGS_PANEL}
     <LegsPanel {plan} times={walkTimes} failed={walkFailed} paths={!!syncClient.pathsApi()} />
   {:else if id === PLANDATA_PANEL}
     {@const api = syncClient.plannerApi()}
@@ -560,6 +588,19 @@
     gap: var(--space-1);
     font-size: var(--text-md);
     color: var(--muted);
+  }
+  .mode {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+  .mode label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .mode input {
+    width: auto;
   }
   label.inline {
     display: flex;

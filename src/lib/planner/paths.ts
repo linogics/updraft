@@ -116,13 +116,46 @@ export class PathNetwork {
     return [this.nodes[from], ...line, this.nodes[to]].map(({ lat, lon }) => ({ lat, lon }));
   }
 
+  /** Per node the number of nodes it is joined with, over any way. */
+  private islands(): Uint32Array {
+    const size = new Uint32Array(this.nodes.length);
+    for (let i = 0; i < size.length; i++) {
+      if (size[i]) continue;
+      const found = [i];
+      size[i] = 1;
+      for (const n of found) {
+        for (const e of this.touching[n]) {
+          const { from, to } = this.edges[e];
+          const other = from === n ? to : from;
+          if (!size[other]) size[other] = found.push(other);
+        }
+      }
+
+      for (const n of found) size[n] = found.length;
+    }
+
+    return size;
+  }
+
+  private size: Uint32Array | undefined;
+  /** A path on a smaller island leads nowhere, such as one around a building, so no point goes on it. */
+  private least = 0;
+
   private snap(p: LatLon): Snap | null {
+    if (!this.size) {
+      this.size = this.islands();
+      this.least = Math.min(100, this.size.reduce((a, b) => Math.max(a, b), 0) / 100);
+    }
+
     let best: Snap | null = null;
     // Degrees around `p` that hold every point in reach.
     const dLat = SNAP_M / 111_000;
     const dLon = dLat / Math.cos((p.lat * Math.PI) / 180);
     for (let edge = 0; edge < this.edges.length; edge++) {
-      const line = [this.nodes[this.edges[edge].from], ...this.edges[edge].line, this.nodes[this.edges[edge].to]];
+      const { from, to } = this.edges[edge];
+      // A node that was attached later has no size, the other end of its edge has one.
+      if (Math.max(this.size[from] ?? 0, this.size[to] ?? 0) < this.least) continue;
+      const line = [this.nodes[from], ...this.edges[edge].line, this.nodes[to]];
       for (let i = 1; i < line.length; i++) {
         const [a, b] = [line[i - 1], line[i]];
         if (Math.min(a.lat, b.lat) > p.lat + dLat || Math.max(a.lat, b.lat) < p.lat - dLat) continue;
@@ -139,6 +172,38 @@ export class PathNetwork {
     const total = parts.reduce((a, b) => a + b, 0);
     const before = parts.slice(0, best.after).reduce((a, b) => a + b, 0) + distance(line[best.after], best.point);
     return { ...best, share: total ? Math.min(1, before / total) : 0 };
+  }
+
+  /**
+   * Adds `p` as a node of its own and returns its index. The nearest edge in reach is split there. Without one the
+   * node stands alone and `joined` is false.
+   */
+  attach(p: LatLon, heightAt: (p: LatLon) => number): { node: number; joined: boolean } {
+    const s = this.snap(p);
+    const height = heightAt(p);
+    const node = this.nodes.push({ lat: p.lat, lon: p.lon, height }) - 1;
+    this.touching.push([]);
+    if (!s) return { node, joined: false };
+
+    const old = this.edges[s.edge];
+    const rise = height - heightAt(s.point);
+    const up = rise > 0 ? rise : 0;
+    const down = rise < 0 ? -rise : 0;
+    /** `share` of the edge and the bit between the path and `p`, which goes up by `more` and down by `less`. */
+    const part = (share: number, more: number, less: number) => ({
+      ...old,
+      distance: old.distance * share + s.off,
+      ascent: old.ascent * share + more,
+      descent: old.descent * share + less,
+      // At an end of the edge nothing of it is walked, so its difficulty does not count.
+      difficulty: old.distance * share < 1 ? 0 : old.difficulty
+    });
+    this.edges[s.edge] = { ...part(s.share, up, down), to: node, line: [...old.line.slice(0, s.after), s.point] };
+    const rest =
+      this.edges.push({ ...part(1 - s.share, down, up), from: node, line: [s.point, ...old.line.slice(s.after)] }) - 1;
+    this.touching[node].push(s.edge, rest);
+    this.touching[old.to] = this.touching[old.to].map((e) => (e === s.edge ? rest : e));
+    return { node, joined: true };
   }
 
   /** Metres and climb of an edge, `back` from its end to its start. */

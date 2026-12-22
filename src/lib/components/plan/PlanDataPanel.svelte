@@ -3,10 +3,10 @@
   import { onDestroy, untrack } from 'svelte';
 
   import type { TaskPoint } from '#lib/domain/task';
-  import { siteEntries } from '#lib/map/placeSearch';
   import { m } from '#lib/paraglide/messages';
   import type { MapLayers } from '#lib/plan/mapService.svelte';
   import { covers, loadBox } from '#lib/planner/area';
+  import { knownSites } from '#lib/planner/knownSites';
   import { latest } from '#lib/planner/latest';
   import {
     BREEZE_COLORS,
@@ -36,7 +36,6 @@
   import { glide } from '#lib/state/glide.svelte';
   import type { PlanState } from '#lib/state/plan.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
-  import { flightRepository } from '#lib/storage';
   import type { BBox, SyncApi, ValleySegment, XcZone } from '#lib/sync/api/http';
   import { formatAlt, formatDistance, formatSpeed } from '#lib/ui/units';
 
@@ -316,20 +315,6 @@
     clearTimeout(launchTimer);
     for (const id of [...xcIds, ...valleyIds]) layers.removeLayer(id);
   });
-
-  /** Takeoffs of the newest logbook flights of each site, the first fix is the takeoff. */
-  async function knownSites() {
-    try {
-      const entries = siteEntries(await flightRepository.list()).slice(0, 40);
-      const flights = await Promise.all(entries.map((e) => flightRepository.get(e.id)));
-
-      return flights.flatMap((f) =>
-        f?.fixes[0] ? [{ lat: f.fixes[0].lat, lon: f.fixes[0].lon, alt: f.fixes[0].alt }] : []
-      );
-    } catch {
-      return [];
-    }
-  }
 
   async function launch(r: RankedZone) {
     const at = launchPoint(r.zone, await knownSites());
