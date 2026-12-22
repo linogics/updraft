@@ -2050,6 +2050,7 @@ export function contractSuite(env: ContractEnv) {
                   unread: r.unreadCount
                 };
               };
+
               const before = await eventually(async () => {
                 const n = await notes();
                 expect(n.shared).toBe(true);
