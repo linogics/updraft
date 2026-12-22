@@ -626,6 +626,11 @@ export interface FlightEfficiency {
   bestClimb: number | null;
   /** `avgClimb` as a share of `bestClimb`, 0..1. Null if either is missing. */
   climbEfficiency: number | null;
+  /**
+   * Average climb in m/s of the best lift that a straight glide passed without circling. Null if there is none.
+   * Lift counts from 1 m/s for 15 seconds or more, and not within 30 seconds of circling.
+   */
+  skippedLift: number | null;
   /** Ground speed in m/s over the gliding phases. Null if there are none. */
   glideSpeed: number | null;
   /** Track length divided by duration in m/s. Null for a zero duration. */

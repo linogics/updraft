@@ -68,8 +68,10 @@ describe('computeEfficiency', () => {
 });
 
 describe('skipped lift', () => {
-  const glide = (duration: number, climb = -1) => (f: Start) =>
-    straight(f, { headingDeg: 0, speed: 10, climb, duration });
+  const glide =
+    (duration: number, climb = -1) =>
+    (f: Start) =>
+      straight(f, { headingDeg: 0, speed: 10, climb, duration });
   const thermalling = (f: Start) => circle(f, { radius: 40, period: 20, climb: 2, duration: 120 });
   const skipped = (...segments: ((f: Start) => Fix[])[]) => {
     const fixes = chain(...segments);

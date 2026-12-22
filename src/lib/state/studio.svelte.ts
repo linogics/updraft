@@ -172,7 +172,7 @@ export class StudioState {
     Object.fromEntries(
       this.flights.map((f): [string, FlightEfficiency] => [
         f.flight.id,
-        computeEfficiency(f.source.fixes, f.analysis.phases, f.climbs.thermals, this.bestClimb)
+        computeEfficiency(f.source.fixes, f.analysis.phases, f.climbs.thermals, this.bestClimb, f.analysis.vario)
       ])
     )
   );

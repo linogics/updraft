@@ -27,6 +27,7 @@ describe('updraft/flight-analysis@1', () => {
       avgClimb: 1,
       bestClimb: 2,
       climbEfficiency: 0.5,
+      skippedLift: null,
       glideSpeed: 10,
       overallSpeed: 5,
       timeLost: 4

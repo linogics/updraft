@@ -76,6 +76,7 @@ How efficiently one flight used its time and the thermals of the day. All values
 | `avgClimb` | `number \| null` | Average climb in m/s over the thermals, weighted by time. Null without thermal time. |
 | `bestClimb` | `number \| null` | The best average climb in m/s of any thermal of the loaded flights. Null if there is none. |
 | `climbEfficiency` | `number \| null` | `avgClimb` as a share of `bestClimb`, 0..1. Null if either is missing. |
+| `skippedLift` | `number \| null` | Average climb in m/s of the best lift that a straight glide passed without circling. Null if there is none. Lift counts from 1 m/s for 15 seconds or more, and not within 30 seconds of circling. |
 | `glideSpeed` | `number \| null` | Ground speed in m/s over the gliding phases. Null if there are none. |
 | `overallSpeed` | `number \| null` | Track length divided by duration in m/s. Null for a zero duration. |
 | `timeLost` | `number` | Seconds spent thermalling and searching. |
