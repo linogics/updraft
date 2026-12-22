@@ -1,18 +1,21 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
 
-  import { RouteList, type RouteRow } from '#lib/club/routeList.svelte';
   import { openInPlanner } from '#lib/club/openInPlanner';
+  import { RouteList, type RouteRow } from '#lib/club/routeList.svelte';
+  import ClubTaskForm from '#lib/components/club/ClubTaskForm.svelte';
   import { m } from '#lib/paraglide/messages';
   import { routeLength } from '#lib/plan/saved';
   import { unitPrefs } from '#lib/state/units.svelte';
+  import type { ClubRole } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
   import { focusRow } from '#lib/ui/focusRow';
   import { formatDate } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
 
   /** Planner routes the members shared with the club. */
-  let { clubId }: { clubId: string } = $props();
+  let { clubId, role }: { clubId: string; role: ClubRole } = $props();
+  const canSetTasks = $derived(role !== 'member' && syncClient.hasClubTasks);
 
   const list = $derived(new RouteList(clubId, () => syncClient.clubsApi()));
 
@@ -83,6 +86,9 @@
           >
             {m.common_delete()}
           </button>
+        {/if}
+        {#if canSetTasks && r.route && r.route.points.length >= 2}
+          <ClubTaskForm {clubId} name={r.name} route={r.route} />
         {/if}
       </span>
     </li>

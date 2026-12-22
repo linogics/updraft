@@ -323,8 +323,8 @@
     <p class="muted">{m.club_none()}</p>
   {:else if view === 'manage' && club}
     <ClubManage {club} />
-  {:else if view === 'routes' && syncClient.hasClubRoutes}
-    <ClubRoutes {clubId} />
+  {:else if view === 'routes' && syncClient.hasClubRoutes && club}
+    <ClubRoutes {clubId} role={club.role} />
   {:else if view === 'tasks' && syncClient.hasClubTasks && club}
     <ClubTasks {clubId} role={club.role} />
   {:else if view === 'flydays' && syncClient.hasFlyDays}
