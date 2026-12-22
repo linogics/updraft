@@ -37,6 +37,15 @@ describe('RouteList', () => {
     expect([ids(list), list.next]).toEqual([['a', 'b', 'c'], '']);
   });
 
+  it('shows a route once when a page repeats it', async () => {
+    const api = serve(['a', 'b'], ['b', 'c', 'c']);
+    const list = new RouteList('club', () => api);
+    await list.more();
+    await list.more(list.next);
+
+    expect(ids(list)).toEqual(['a', 'b', 'c']);
+  });
+
   it('keeps a late page of another club out', async () => {
     const answers: ((p: ClubRoutePage) => void)[] = [];
     const api: RouteApi = { ...serve(), listClubRoutes: () => new Promise((r) => answers.push(r)) };

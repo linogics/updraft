@@ -29,8 +29,9 @@ export class RouteList {
 
     try {
       const page = await this.api().listClubRoutes(this.clubId, token);
-      const added = page.items.map((r) => ({ ...r, route: parseRoute(r.data) }));
-      this.rows = [...this.rows, ...added];
+      const rows = [...this.rows, ...page.items.map((r) => ({ ...r, route: parseRoute(r.data) }))];
+      // A route added meanwhile can push one to the next page again, and the view keys rows by id.
+      this.rows = Object.values(Object.fromEntries(rows.map((r) => [r.id, r])));
       this.next = page.next;
       this.loaded = true;
     } catch (e) {
