@@ -1467,10 +1467,9 @@ export function contractSuite(env: ContractEnv) {
         const r = await as(null).discover.searchFlights({ crossed: bbox, pageSize: 100 });
         const hit = r.flights.find((f) => f.hasTrack);
         expect(hit).toBeDefined();
-        return r.flights;
+        return hit!;
       });
-      expect(flight.length).toBeGreaterThan(0);
-      const { fixes: served } = await as(null).discover.getPublicFixes({ id: flight[0].id });
+      const { fixes: served } = await as(null).discover.getPublicFixes({ id: flight.id });
       expect(served.length).toBeGreaterThan(0);
     }, 120_000);
 
