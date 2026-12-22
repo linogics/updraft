@@ -20,8 +20,10 @@
 //   the server that the full pull does not list and that it did not change meanwhile.
 // - A call a club owner must not make before handing the club off (LeaveClub, DeleteAccount) answers
 //   FAILED_PRECONDITION with a google.rpc.ErrorInfo of reason CLUB_OWNER and domain updraft.
-// - A server may limit the members of a club. JoinClub then answer FAILED_PRECONDITION
+// - A server may limit the members of a club. JoinClub then answers FAILED_PRECONDITION
 //   with a google.rpc.ErrorInfo of reason CLUB_FULL and domain updraft.
+// - A server may make a club read-only. A write by its members then answers FAILED_PRECONDITION with a
+//   google.rpc.ErrorInfo of reason CLUB_READ_ONLY and domain updraft. Leaving, unsharing and deleting still work.
 // - Rate limits answer RESOURCE_EXHAUSTED with a google.rpc.RetryInfo detail. Account limits answer
 //   RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure detail.
 // - OAuth sign in uses two plain HTTP routes, because a browser redirect cannot be an RPC:
