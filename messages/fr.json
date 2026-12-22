@@ -186,6 +186,7 @@
   "club_leave_owner": "En tant que propriétaire, transmettez le club à un autre membre avant de partir.",
   "club_owner_first": "Vous êtes propriétaire d'un club. Transmettez-le d'abord à un autre membre ou supprimez-le.",
   "club_full": "Ce club est complet. Le serveur n'autorise pas plus de membres.",
+  "club_read_only": "Ce club est en lecture seule. Vous pouvez toujours le quitter, retirer le partage ou supprimer vos vols.",
   "club_action_error": "Action impossible : {error}",
   "club_err_denied": "Votre rôle ne le permet pas.",
   "club_err_not_found": "Ce club, pilote, cette étiquette ou invitation n'existe plus. Actualisez et réessayez.",

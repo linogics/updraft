@@ -186,6 +186,7 @@
   "club_leave_owner": "Als Besitzer musst du den Club vor dem Verlassen an ein anderes Mitglied übergeben.",
   "club_owner_first": "Du bist Besitzer eines Clubs. Übergib ihn zuerst an ein anderes Mitglied oder lösche ihn.",
   "club_full": "Dieser Club ist voll. Der Server erlaubt nicht mehr Mitglieder.",
+  "club_read_only": "Dieser Club ist schreibgeschützt. Du kannst ihn trotzdem verlassen und Freigaben aufheben oder Flüge löschen.",
   "club_action_error": "Die Aktion ist fehlgeschlagen: {error}",
   "club_err_denied": "Deine Rolle erlaubt das nicht.",
   "club_err_not_found": "Dieser Club, Pilot, Tag oder diese Einladung existiert nicht mehr. Aktualisiere und versuche es erneut.",

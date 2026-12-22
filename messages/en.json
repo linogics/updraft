@@ -186,6 +186,7 @@
   "club_leave_owner": "As the owner, hand the club off to another member before you leave.",
   "club_owner_first": "You own a club. Hand it off to another member or delete it first.",
   "club_full": "This club is full. The server does not allow more members.",
+  "club_read_only": "This club is read-only. You can still leave it, and unshare or delete your flights.",
   "club_action_error": "Could not complete the action: {error}",
   "club_err_denied": "Your role does not allow this.",
   "club_err_not_found": "This club, pilot, tag or invite no longer exists. Refresh and try again.",

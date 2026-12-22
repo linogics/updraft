@@ -2,7 +2,7 @@ import { Code } from '@connectrpc/connect';
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../sync/api/http';
-import { CLUB_FULL, CLUB_OWNER } from '../sync/api/retry';
+import { CLUB_FULL, CLUB_OWNER, CLUB_READ_ONLY } from '../sync/api/retry';
 import { clubError, ownerFirst } from './errors';
 
 describe('clubError', () => {
@@ -35,4 +35,10 @@ describe('clubError', () => {
     expect(full).not.toContain('raw');
     expect(full).not.toBe(clubError(new ApiError('raw', Code.FailedPrecondition)));
   });
+});
+
+it('says that a club is read-only', () => {
+  const locked = clubError(new ApiError('raw', Code.FailedPrecondition, CLUB_READ_ONLY));
+  expect(locked).not.toContain('raw');
+  expect(locked).not.toBe(clubError(new ApiError('raw', Code.FailedPrecondition)));
 });
