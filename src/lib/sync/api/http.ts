@@ -679,14 +679,12 @@ const toClubFlight = (f: ClubFlightPb): ClubFlight => ({
   ...(f.deleted ? {} : { summary: jsonObject(f.summary) })
 });
 
-/** The counts of a club item are on the item, not on its club flight. */
 function feedFlight(i: FeedItemPb) {
   if (i.flight) return { flight: toPublicFlight(i.flight) };
 
   const club = i.clubFlight;
   if (!club?.flight) throw new ApiError('The server sent a feed item without a flight.', Code.Internal);
-  const counts = { kudosCount: i.kudosCount, commentCount: i.commentCount, kudosGiven: i.kudosGiven };
-  return { club: { id: club.clubId, name: club.clubName, flight: { ...toClubFlight(club.flight), ...counts } } };
+  return { club: { id: club.clubId, name: club.clubName, flight: toClubFlight(club.flight) } };
 }
 
 const toFeedItem = (i: FeedItemPb): FeedItem => ({

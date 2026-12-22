@@ -125,7 +125,7 @@ describe('SyncApi community', () => {
       kudos: 3,
       comments: 4,
       highlights: [],
-      club: { id: 'c1', name: 'Annecy club', flight: { key: 'k1', hasTrack: true, summary: { v: 1 } } }
+      club: { id: 'c1', name: 'Annecy club', flight: { key: 'k1', hasTrack: true, kudosCount: 0, summary: { v: 1 } } }
     });
   });
 
