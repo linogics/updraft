@@ -3,6 +3,7 @@
   import { communityClient } from '#lib/community/api';
   import { m } from '#lib/paraglide/messages';
   import type { Profile } from '#lib/sync/api/http';
+  import { syncClient } from '#lib/sync/client.svelte';
 
   let { profile, onsaved }: { profile: Profile; onsaved: (p: Profile) => void } = $props();
 
@@ -11,6 +12,9 @@
   let enabled = $state(profile.enabled);
   // svelte-ignore state_referenced_locally
   let name = $state(profile.name);
+  // svelte-ignore state_referenced_locally
+  let clubFlights = $state(profile.showClubFlights);
+  const uid = $props.id();
   let busy = $state(false);
   let error = $state('');
   let notice = $state('');
@@ -21,7 +25,9 @@
     error = '';
     notice = '';
     try {
-      onsaved(await communityClient().updateProfile(enabled, name.trim()));
+      // Left out, the server keeps the setting.
+      const show = syncClient.hasFeedClubFlights ? clubFlights : undefined;
+      onsaved(await communityClient().updateProfile(enabled, name.trim(), show));
       notice = m.community_profile_saved();
     } catch (err) {
       error = m.community_error({ error: clubError(err) });
@@ -38,6 +44,15 @@
     {m.community_profile_name()}
     <input bind:value={name} minlength="1" maxlength="40" required={enabled} autocomplete="nickname" />
   </label>
+  {#if syncClient.hasFeedClubFlights}
+    <div>
+      <label class="check">
+        <input type="checkbox" bind:checked={clubFlights} disabled={!enabled} aria-describedby="{uid}-club" />
+        {m.community_profile_club_flights()}
+      </label>
+      <p class="muted" id="{uid}-club">{m.community_profile_club_flights_hint()}</p>
+    </div>
+  {/if}
   <button type="submit" disabled={busy}>{m.community_profile_save()}</button>
   <p role="alert" class="error">{error}</p>
   <p role="status" class="muted">{notice}</p>
