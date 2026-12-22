@@ -470,6 +470,24 @@ describe('SyncClient clubs', () => {
     await noClubs.client.disconnect();
   });
 
+  it('offers club tasks only when the server has them', async () => {
+    const plain = await signedIn();
+    expect(plain.client.hasClubTasks).toBe(false);
+    await plain.client.disconnect();
+
+    const extra = await signedIn(
+      withFake(newServer({ clubs: {} }), { features: [Feature.CLUB_TASKS], routes: () => {} })
+    );
+    expect(extra.client.hasClubTasks).toBe(true);
+    await extra.client.signOut();
+    expect(extra.client.hasClubTasks).toBe(false);
+    await extra.client.disconnect();
+
+    const noClubs = await signedIn(withFake(newServer(), { features: [Feature.CLUB_TASKS], routes: () => {} }));
+    expect(noClubs.client.hasClubTasks).toBe(false);
+    await noClubs.client.disconnect();
+  });
+
   it('offers club flights in the feed only with the community, the clubs and a session', async () => {
     const all = [Feature.DISCOVER, Feature.COMMUNITY, Feature.COMMUNITY_CLUB_FLIGHTS];
     const offered = await signedIn(withFake(newServer({ clubs: {} }), { features: all, routes: () => {} }));
