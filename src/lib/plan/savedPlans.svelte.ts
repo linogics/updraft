@@ -25,6 +25,9 @@ class SavedPlans {
     plan.speed = route.speed;
     if (leagueOf(route.league)) xcPrefs.set(route.league);
     plan.name = route.name;
+    // The URL may have opened a saved plan first. Save must not write the route into it.
+    plan.openId = plan.baseline = null;
+    plan.note = plan.date = '';
   }
 
   async load() {
