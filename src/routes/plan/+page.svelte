@@ -151,6 +151,7 @@
     if (q.has('t')) plan.task = decodeTask(q.get('t'));
     const v = Number(q.get('v'));
     if (v > 0) plan.speed = v;
+    savedPlans.openPending(plan);
     history.reset();
     mounted = true;
   });

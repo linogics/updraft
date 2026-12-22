@@ -443,3 +443,26 @@ test('a server with the league shows the season leaderboard and the fly days', a
   await page.goto(`/studio?club=${CLUB}&${keys.map((k) => `key=${k}`).join('&')}`);
   await expect(page.getByText('Showing 20 of 21 flights.')).toBeVisible();
 });
+
+test('the focus moves to the first new fly day after "Load more"', async ({ page }) => {
+  const day = (date: string) => ({ date, site: 'Annecy', keys: [date], pilotCount: 1 });
+  await mockClubServer(page, undefined, {
+    fake: {
+      features: [Feature.FLY_DAYS],
+      routes: (router) =>
+        router.rpc(FeedService.method.listFlyDays, (req) =>
+          req.pageToken
+            ? { flyDays: [day('2026-07-14')], nextPageToken: '' }
+            : { flyDays: [day('2026-07-15')], nextPageToken: '2' }
+        )
+    }
+  });
+
+  await page.goto('/');
+  await signIn(page);
+  await page.getByRole('link', { name: /^Club/ }).click();
+  await page.getByRole('button', { name: 'Fly days' }).click();
+  await page.getByRole('button', { name: 'Load more' }).click();
+
+  await expect(page.getByRole('link', { name: /Open the flights of 2026-07-14/ })).toBeFocused();
+});

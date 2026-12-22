@@ -1,3 +1,4 @@
+import type { RouteData } from '#lib/club/routes';
 import { DEFAULT_TASK } from '#lib/domain/task';
 import { m } from '#lib/paraglide/messages';
 import { glide } from '#lib/state/glide.svelte';
@@ -11,6 +12,23 @@ import { defaultPlanName, type SavedPlan } from './saved';
 /** Saved plans of this browser and the actions on them, shared by the planner page and its panel. */
 class SavedPlans {
   list = $state.raw<SavedPlan[]>([]);
+  /** A route from another page, shown as a draft when the planner opens next. */
+  pending: (RouteData & { name: string }) | null = null;
+
+  /** Loads the pending route into a new planner. It is no saved plan, so saving it never overwrites one. */
+  openPending(plan: PlanState) {
+    const route = this.pending;
+    this.pending = null;
+    if (!route) return;
+
+    plan.commit(route.points, route.task);
+    plan.speed = route.speed;
+    if (leagueOf(route.league)) xcPrefs.set(route.league);
+    plan.name = route.name;
+    // The URL may have opened a saved plan first. Save must not write the route into it.
+    plan.openId = plan.baseline = null;
+    plan.note = plan.date = '';
+  }
 
   async load() {
     try {

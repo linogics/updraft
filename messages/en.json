@@ -1555,5 +1555,16 @@
   "hikefly_start": "The start is more than 300 m from a path.",
   "hikefly_none": "No way to the goal in these days. Add days, or move the goal or a point between.",
   "hikefly_climb": "Climb {n}",
-  "hikefly_night": "Night {n}"
+  "hikefly_night": "Night {n}",
+  "club_tab_routes": "Routes",
+  "club_route_share": "Share with club",
+  "club_route_shared": "Shared with {club}.",
+  "club_route_save_first": "Save the changes to share them.",
+  "club_route_full": "This club cannot take more routes.",
+  "club_routes_empty": "No shared routes yet.",
+  "club_route_points": "Points: {n}",
+  "club_route_open": "Open in planner",
+  "club_route_open_aria": "Open {name} in planner",
+  "club_route_broken": "This route is broken and cannot be opened.",
+  "club_route_confirm_delete": "Delete the route {name}?"
 }

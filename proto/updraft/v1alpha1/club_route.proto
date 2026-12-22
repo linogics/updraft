@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package updraft.v1alpha1;
+
+import "google/protobuf/timestamp.proto";
+import "updraft/v1alpha1/auth.proto";
+
+// FEATURE_CLUB_ROUTES. Needs FEATURE_CLUBS. Planner routes and tasks that members share with their club.
+// Every call on a club the pilot is not a member of answers NOT_FOUND.
+//
+// A shared route is a copy. Later edits of the plan of the author do not change it. The routes of a member are
+// deleted when the member leaves the club, is removed from it or deletes the account.
+service ClubRouteService {
+  // Newest first, in pages. A route shows at most once over the pages of a list, and no route is skipped when other
+  // routes are added or deleted between two pages. The server picks a stable order for routes of equal create_time.
+  rpc ListClubRoutes(ListClubRoutesRequest) returns (ListClubRoutesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Every member may share. The client makes the `id`, so it can repeat a call whose answer was lost. An id is
+  // unique in its club and free again after a delete. The same id in another club is another route. A repeat by the
+  // author with the same id, name and data changes nothing and answers the stored route. Any other call with a used
+  // id answers ALREADY_EXISTS.
+  //
+  // INVALID_ARGUMENT for an id that is not a UUID, a name of less than 1 or more than 100 Unicode code points,
+  // `data` over 64 KiB and `data` that is not one JSON object. A server checks nothing else in `data`. It stores and
+  // returns the bytes as sent, also with fields it does not know. A server may limit the routes of a club. It then answers
+  // RESOURCE_EXHAUSTED with a google.rpc.QuotaFailure. A read-only club answers CLUB_READ_ONLY, see meta.proto.
+  rpc ShareRoute(ShareRouteRequest) returns (ShareRouteResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // The author, admins and the owner. Another member gets PERMISSION_DENIED. A route that is not there changes
+  // nothing. It works in a read-only club.
+  rpc DeleteClubRoute(DeleteClubRouteRequest) returns (DeleteClubRouteResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message ClubRoute {
+  // The UUID the author made.
+  string id = 1;
+  string name = 2;
+  // The route as a UTF-8 JSON object with these fields. It never holds private fields of a saved plan such as the
+  // note, the date, the glide settings, the polar or the start point.
+  //
+  //   points  Array of at most 100 points in flying order. A point has `lat` and `lon` in degrees, and optionally
+  //           `name` (at most 40 characters), `radius` (cylinder in whole meters, 1 to 100000), `type`
+  //           ("takeoff", "sss" or "ess") and `walk` (true when the leg that ends at this point is walked).
+  //   task    {"sss": null or {"type": "race" or "elapsed", "direction": "enter" or "exit",
+  //           "gates": ["HH:MM:SS"]}, "goal": {"type": "cylinder" or "line", "deadline": null or "HH:MM:SS"}}.
+  //           At most 10 gates. Times are UTC.
+  //   speed   Planned speed in km/h, above 0.
+  //   league  Id of the scoring league of the app.
+  //
+  // The app marks a route it cannot open as broken. It needs at least one point, at most one "sss" and one "ess"
+  // point, and every point `name` without spaces at the ends, without half of a surrogate pair and of at most 40
+  // UTF-16 code units (a character outside the Basic Multilingual Plane counts 2). It drops fields it does not know.
+  bytes data = 3;
+  google.protobuf.Timestamp create_time = 4;
+  // Absent when the caller may not see the member, see MemberVisibility. The route still shows.
+  User author = 5;
+  // True when the signed in pilot shared the route.
+  bool mine = 6;
+  // True for the author, admins and the owner.
+  bool can_delete = 7;
+}
+
+message ListClubRoutesRequest {
+  string club_id = 1;
+  // Empty starts at the newest route. A bad token answers INVALID_ARGUMENT.
+  string page_token = 2;
+  // 0 means the server maximum, Limits.max_page.
+  int32 page_size = 3;
+}
+
+message ListClubRoutesResponse {
+  repeated ClubRoute routes = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message ShareRouteRequest {
+  string club_id = 1;
+  string id = 2;
+  string name = 3;
+  // See ClubRoute.data.
+  bytes data = 4;
+}
+
+message ShareRouteResponse {
+  ClubRoute route = 1;
+}
+
+message DeleteClubRouteRequest {
+  string club_id = 1;
+  string id = 2;
+}
+
+message DeleteClubRouteResponse {}

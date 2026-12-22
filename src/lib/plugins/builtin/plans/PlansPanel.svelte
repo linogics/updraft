@@ -2,6 +2,8 @@
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import { onMount } from 'svelte';
 
+  import { routeData, routeName } from '#lib/club/routes';
+  import { routeSharer, shareError } from '#lib/club/shareRoute';
   import { m } from '#lib/paraglide/messages';
   import { routeLength } from '#lib/plan/saved';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
@@ -22,6 +24,32 @@
       await fn();
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  const open = $derived(savedPlans.list.find((p) => p.id === plan.openId));
+  // The club to share with, the first one until the pilot picks another.
+  let picked = $state('');
+  const club = $derived(syncClient.clubs.find((c) => c.id === picked) ?? syncClient.clubs[0]);
+  let sharing = $state(false);
+  let shared = $state.raw<{ plan: string; text: string }>();
+  const send = routeSharer(() => syncClient.clubsApi());
+
+  async function share() {
+    if (!open || !club) return;
+
+    const { id: planId } = open;
+    const [clubId, clubName, name, data] = [club.id, club.name, routeName(open.name), routeData(open)];
+    error = '';
+    shared = undefined;
+    sharing = true;
+    try {
+      await send(clubId, name, data);
+      shared = { plan: planId, text: m.club_route_shared({ club: clubName }) };
+    } catch (e) {
+      error = shareError(e);
+    } finally {
+      sharing = false;
     }
   }
 
@@ -70,6 +98,28 @@
       </button>
       <button onclick={() => savedPlans.newPlan(plan)}>{m.plans_new()}</button>
     </div>
+
+    {#if open && club && syncClient.hasClubRoutes}
+      <div class="row share">
+        {#if syncClient.clubs.length > 1}
+          <label>
+            {m.club_pick()}
+            <select value={club.id} onchange={(e) => (picked = e.currentTarget.value)}>
+              {#each syncClient.clubs as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        <button
+          onclick={share}
+          disabled={sharing || plan.dirty || syncClient.readOnly || !open.points.length}
+          title={syncClient.readOnly ? m.sync_read_only_hint() : undefined}
+        >
+          {m.club_route_share()}
+        </button>
+      </div>
+      {#if plan.dirty}<p class="empty">{m.club_route_save_first()}</p>{/if}
+      <p class="empty" role="status">{shared?.plan === plan.openId && !plan.dirty ? shared?.text : ''}</p>
+    {/if}
   {:else}
     <p class="empty">{m.plans_save_hint()}</p>
   {/if}
@@ -134,6 +184,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+  }
+  .share {
+    align-items: end;
+  }
+  .share label {
+    flex: 1 1 8rem;
+    min-width: 0;
   }
   .dot {
     display: inline-block;

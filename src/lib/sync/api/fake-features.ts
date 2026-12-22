@@ -30,6 +30,7 @@ export function withFake(kit: Handle, fake: Fake): Handle {
     }
 
     const res = await fakes(req.clone());
-    return res.status === 404 ? kit(req) : res;
+    // An unknown path answers 404 in plain text. A NOT_FOUND of a fake is also a 404, but JSON.
+    return res.status === 404 && !res.headers.get('content-type')?.includes('json') ? kit(req) : res;
   };
 }

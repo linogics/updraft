@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { type Fake, withFake } from '../src/lib/sync/api/fake-features';
 import { type Item, SyncApi } from '../src/lib/sync/api/http';
 import { createMemoryServer, type MemoryServerOptions } from '../src/lib/sync/api/memory-server';
+import { ClubRouteService } from '../src/lib/sync/gen/updraft/v1alpha1/club_route_pb';
 import { Feature } from '../src/lib/sync/gen/updraft/v1alpha1/meta_pb';
 import { NotificationKind, SocialService } from '../src/lib/sync/gen/updraft/v1alpha1/social_pb';
 
@@ -200,4 +201,42 @@ export function socialFake({ unread = 0, seed = [] }: { unread?: number; seed?: 
   };
 
   return { fake, kudos, commentKudos, comments };
+}
+
+/** A fake `ClubRouteService` the kit does not offer. `routes` is what the server holds, a test may seed it.
+ * A page holds `pageSize` routes. */
+export function routeFake({ pageSize = 50 } = {}) {
+  type Stored = { clubId: string; id: string; name: string; data: Uint8Array; author?: typeof SELF; canDelete?: false };
+  const routes: Stored[] = [];
+  const fake: Fake = {
+    features: [Feature.CLUB_ROUTES],
+    routes: (router) =>
+      router
+        .rpc(ClubRouteService.method.listClubRoutes, (req) => {
+          const all = routes.filter((r) => r.clubId === req.clubId).toReversed();
+          const end = Number(req.pageToken || 0) + pageSize;
+          return {
+            routes: all.slice(end - pageSize, end).map((r) => ({
+              ...r,
+              createTime: timestampFromDate(new Date('2026-07-15T10:00:00Z')),
+              mine: r.author?.id === SELF.id,
+              canDelete: r.canDelete ?? true
+            })),
+            nextPageToken: end < all.length ? String(end) : ''
+          };
+        })
+        .rpc(ClubRouteService.method.shareRoute, (req) => {
+          routes.push({ clubId: req.clubId, id: req.id, name: req.name, data: req.data, author: SELF });
+          return { route: { id: req.id } };
+        })
+        .rpc(ClubRouteService.method.deleteClubRoute, (req) => {
+          routes.splice(
+            routes.findIndex((r) => r.id === req.id),
+            1
+          );
+          return {};
+        })
+  };
+
+  return { fake, routes };
 }

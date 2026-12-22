@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+
   import { clubStudioHref } from '#lib/club';
   import { clubError } from '#lib/club/errors';
   import { m } from '#lib/paraglide/messages';
   import type { FlyDay } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
+  import { focusRow } from '#lib/ui/focusRow';
   import { formatDate } from '#lib/ui/format';
 
   /** Flights of the same day and site, grouped by the server. */
@@ -35,6 +38,16 @@
     }
   }
 
+  let ul: HTMLUListElement;
+
+  // "Load more" can take its button away, so the focus moves to the first new day.
+  async function loadMore() {
+    const at = days.length;
+    await more(next);
+    await tick();
+    if (days.length > at) focusRow(ul, at);
+  }
+
   // Starts again for another club.
   $effect(() => {
     void clubId;
@@ -49,7 +62,7 @@
 {#if loaded && !days.length}
   <p class="muted">{m.club_fly_days_empty()}</p>
 {/if}
-<ul>
+<ul bind:this={ul} tabindex="-1">
   {#each days as d (`${d.date}/${d.site}/${d.keys[0]}`)}
     {@const site = d.site || m.club_fly_days_no_site()}
     <li>
@@ -73,7 +86,7 @@
   {/each}
 </ul>
 {#if next}
-  <button onclick={() => more(next)} disabled={busy}>{m.club_fly_days_more()}</button>
+  <button onclick={loadMore} disabled={busy}>{m.club_fly_days_more()}</button>
 {/if}
 
 <style>

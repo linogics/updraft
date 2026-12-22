@@ -1555,5 +1555,16 @@
   "hikefly_start": "Le départ est à plus de 300 m d'un sentier.",
   "hikefly_none": "Aucun chemin vers le but en ces jours. Ajoute des jours, ou déplace le but ou un point intermédiaire.",
   "hikefly_climb": "Ascendance {n}",
-  "hikefly_night": "Nuit {n}"
+  "hikefly_night": "Nuit {n}",
+  "club_tab_routes": "Itinéraires",
+  "club_route_share": "Partager avec le club",
+  "club_route_shared": "Partagé avec {club}.",
+  "club_route_save_first": "Enregistrez les modifications pour les partager.",
+  "club_route_full": "Ce club ne peut plus recevoir d'itinéraires.",
+  "club_routes_empty": "Aucun itinéraire partagé pour le moment.",
+  "club_route_points": "Points : {n}",
+  "club_route_open": "Ouvrir dans le planificateur",
+  "club_route_open_aria": "Ouvrir {name} dans le planificateur",
+  "club_route_broken": "Cet itinéraire est endommagé et ne peut pas être ouvert.",
+  "club_route_confirm_delete": "Supprimer l'itinéraire {name} ?"
 }

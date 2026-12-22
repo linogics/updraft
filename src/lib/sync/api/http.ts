@@ -6,6 +6,7 @@ import { type GliderDesign, parseDesign } from '@linogics/updraft-glider/design'
 import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
+import { ClubRouteService } from '../gen/updraft/v1alpha1/club_route_pb';
 import {
   CommunityService,
   type FeedItem as FeedItemPb,
@@ -539,6 +540,25 @@ function conflictItem(e: unknown): Item | null {
   return (raw && toItem(raw)) || null;
 }
 
+/** A route a member shared with the club. */
+export interface ClubRoute {
+  id: string;
+  name: string;
+  /** The parsed `data`, not yet checked. Null when it is not a JSON object. */
+  data: Fields | null;
+  created: Date;
+  /** Null when the pilot may not see the member. */
+  author: { id: string; name: string } | null;
+  mine: boolean;
+  canDelete: boolean;
+}
+
+export interface ClubRoutePage {
+  items: ClubRoute[];
+  /** Empty on the last page. */
+  next: string;
+}
+
 const ROLES: Partial<Record<Role, ClubRole>> = {
   [Role.MEMBER]: 'member',
   [Role.ADMIN]: 'admin',
@@ -804,6 +824,7 @@ export class SyncApi {
   private readonly auth;
   private readonly sync;
   private readonly club;
+  private readonly clubRoutes;
   private readonly feed;
   private readonly league;
   private readonly discover;
@@ -831,6 +852,7 @@ export class SyncApi {
     this.auth = createClient(AuthService, transport);
     this.sync = createClient(SyncService, transport);
     this.club = createClient(ClubService, transport);
+    this.clubRoutes = createClient(ClubRouteService, transport);
     this.feed = createClient(FeedService, transport);
     this.league = createClient(LeagueService, transport);
     this.discover = createClient(DiscoverService, transport);
@@ -991,6 +1013,40 @@ export class SyncApi {
 
   listClubs(): Promise<Club[]> {
     return this.run(async () => (await this.club.listClubs({})).clubs.map(toClub));
+  }
+
+  /** FEATURE_CLUB_ROUTES. Newest first. */
+  listClubRoutes(clubId: string, pageToken = ''): Promise<ClubRoutePage> {
+    return this.run(async () => {
+      const res = await this.clubRoutes.listClubRoutes({ clubId, pageToken });
+      return {
+        items: res.routes
+          .filter((r) => r.id)
+          .map((r) => ({
+            id: r.id,
+            name: r.name,
+            data: jsonObject(r.data),
+            created: r.createTime ? timestampDate(r.createTime) : new Date(0),
+            author: r.author?.id ? { id: r.author.id, name: r.author.name } : null,
+            mine: r.mine,
+            canDelete: r.canDelete
+          })),
+        next: res.nextPageToken
+      };
+    });
+  }
+
+  /** A repeat with the same id and content changes nothing. Throws `QuotaError` when the club takes no more. */
+  shareClubRoute(clubId: string, id: string, name: string, data: object): Promise<void> {
+    return this.run(async () => {
+      await this.clubRoutes.shareRoute({ clubId, id, name, data: encoder.encode(JSON.stringify(data)) });
+    });
+  }
+
+  deleteClubRoute(clubId: string, id: string): Promise<void> {
+    return this.run(async () => {
+      await this.clubRoutes.deleteClubRoute({ clubId, id });
+    });
   }
 
   /** Works before joining. NOT_FOUND for an unknown, revoked or expired token. */
