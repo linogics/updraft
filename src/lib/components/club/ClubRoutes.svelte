@@ -1,12 +1,10 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { goto } from '$app/navigation';
 
   import { RouteList, type RouteRow } from '#lib/club/routeList.svelte';
-  import { type RouteData, routeName } from '#lib/club/routes';
+  import { openInPlanner } from '#lib/club/openInPlanner';
   import { m } from '#lib/paraglide/messages';
   import { routeLength } from '#lib/plan/saved';
-  import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
   import { syncClient } from '#lib/sync/client.svelte';
   import { focusRow } from '#lib/ui/focusRow';
@@ -28,12 +26,6 @@
           ]
         : [])
     ].join(' · ');
-
-  function open(name: string, route: RouteData) {
-    // The planner shows it as an unsaved draft. Leaving a changed plan asked before this page opened.
-    savedPlans.pending = { ...route, name: routeName(name) };
-    void goto('/plan');
-  }
 
   let ul: HTMLUListElement;
 
@@ -78,7 +70,7 @@
       <span class="actions">
         {#if r.route}
           {@const route = r.route}
-          <button aria-label={m.club_route_open_aria({ name: r.name })} onclick={() => open(r.name, route)}>
+          <button aria-label={m.club_route_open_aria({ name: r.name })} onclick={() => openInPlanner(r.name, route)}>
             {m.club_route_open()}
           </button>
         {/if}
@@ -125,7 +117,12 @@
   }
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
+  }
+  /* An open task form takes a row of its own. */
+  .actions:has(:global(form)) {
+    flex-basis: 100%;
   }
   [role='alert'] {
     color: var(--danger);
