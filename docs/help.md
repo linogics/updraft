@@ -294,6 +294,35 @@ A high distance does not mean a safe day. The numbers do not know your site, the
 
 Switch on **Valley winds** to see arrows along the valleys. Move the hour slider and hover a line to read the speed. The arrows point up valley in the afternoon and down valley at night. A strong ridge wind makes them fade. When the app has no ridge wind for the hour, the arrows are dashed and pale, and the panel says that the ridge wind is unknown. The hour is the clock of the place at the map center. The model is a simple approximation and has not been validated against high resolution models yet.
 
+## Hike and fly trips
+
+The planner can search a trip that flies where flying works and walks where walking is faster. It needs a server that has path data and forecast data. Other servers do not show the switch.
+
+1. Set a start and a goal on the map. The start must be less than 300 m from a path. The trip passes each point between them.
+2. Select **Hike and fly** at the top of the side bar.
+3. Set the first day, the number of days, the night rest and your level. The forecast covers 7 days.
+4. Press **Find routes**. The panel shows two plans, **Fastest** and **Safest**. Press a plan to see it on the map. Flights are blue, walks are green and dashed. The numbers are climbs, a moon is a night stop.
+5. Drag the line to force a pass or a valley. The search runs again. You can also insert a route point and press **Find routes**.
+6. Press **Use this route**. The plan becomes your route, with its walk legs. Undo brings your own points back.
+
+How the search works:
+
+- You launch only at a summit or a takeoff, from OpenStreetMap or your logbook. You climb only there. The lift and the ceiling come from the forecast zone of 25 km around it, not from measured thermals.
+- You fly only in daylight and in hours that are flyable for your level. You walk at any time outside of the night rest.
+- You land only on flat ground next to a path. The search adds 15 minutes to launch and 15 minutes to pack.
+- Glides use your glider from the Glide panel, or a typical EN-B wing, with the wind of the hour. They keep the terrain clearance of the Glide panel.
+
+| | Fastest | Safest |
+| --- | --- | --- |
+| Wind and climb | Your level | Relaxed |
+| Storm risk | Below 40 | Below 20 |
+| Terrain clearance | Your clearance | Twice your clearance |
+| Hardest path | T4 | T2 |
+| Last landing | Sunset | 1 hour before sunset |
+| Landing place in reach of each climb | Not checked | Required |
+
+A path without a difficulty in OpenStreetMap counts as easy. The plans come from models. The search does not know airspace, power lines, landing bans, local winds or snow on the paths. After **Use this route**, check the route profile, the airspace and the weather before you go. "Safest" compares the two plans, it does not mean that a flight is safe.
+
 ## Live tracking
 
 Live tracking shows where pilots are now. It needs a server that offers it and a signed in account, otherwise the page and the link in the navigation do not show.
