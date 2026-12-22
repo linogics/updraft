@@ -3,6 +3,7 @@ syntax = "proto3";
 package updraft.v1alpha1;
 
 import "updraft/v1alpha1/discover.proto";
+import "updraft/v1alpha1/feed.proto";
 
 // FEATURE_COMMUNITY. Needs FEATURE_DISCOVER. Pilot profiles, follows, a feed of public flights and highlights.
 //
@@ -40,6 +41,21 @@ service CommunityService {
   // Public flights of the followed pilots, clubs and sites, newest takeoff first. A flight matches when its pilot is
   // followed, when its pilot is a member of a followed club, or when its `site` is a followed site. A site matches
   // without case. Blocked pilots are left out. The page token is opaque, a bad one answers INVALID_ARGUMENT.
+  //
+  // FEATURE_COMMUNITY_CLUB_FLIGHTS. With `include_club_flights` the feed also has club flights, as items with `club`.
+  // Without it the answer has public flights only. A club flight matches when all of these hold:
+  // - its pilot is followed as a pilot. A followed club or site does not bring a club flight.
+  // - the pilot has a public profile that is on, with `show_club_flights` on.
+  // - the flight is shared with a club where the caller and the pilot are both members now.
+  // - the visibility of the pilot's membership of that club lets the caller see it. A pilot visible to admins only
+  //   stays hidden from plain members.
+  // Blocks apply as for public flights. A flight that is public and shared shows once, as the public flight. A flight
+  // shared with several common clubs shows once, the server picks the club.
+  //
+  // Both kinds are in one list, newest takeoff first, with one page token. The takeoff time of a club flight is the
+  // time of the first fix of its track. A club flight without a track counts as taking off at 00:00 UTC of the
+  // `date` of its summary, and without a readable date it comes last. A page token belongs to the
+  // `include_club_flights` value it was made with, the other value answers INVALID_ARGUMENT.
   rpc GetFeed(GetFeedRequest) returns (GetFeedResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -79,17 +95,26 @@ message GetProfileResponse {
   string name = 2;
   // Empty until the profile was turned on once.
   string pilot_id = 3;
+  // FEATURE_COMMUNITY_CLUB_FLIGHTS. The club flights of the pilot show in the feed of followers in the same club.
+  // Such a follower sees that the public name and the club member are the same person. Off until the pilot turns
+  // it on.
+  bool show_club_flights = 4;
 }
 
 message UpdateProfileRequest {
   bool enabled = 1;
   string name = 2;
+  // FEATURE_COMMUNITY_CLUB_FLIGHTS. Absent leaves the setting as it is, so a client that does not know it never
+  // switches it off.
+  optional bool show_club_flights = 3;
 }
 
 message UpdateProfileResponse {
   bool enabled = 1;
   string name = 2;
   string pilot_id = 3;
+  // FEATURE_COMMUNITY_CLUB_FLIGHTS. See GetProfileResponse.
+  bool show_club_flights = 4;
 }
 
 message GetPilotRequest {
@@ -150,8 +175,9 @@ enum HighlightKind {
   HIGHLIGHT_KIND_FIRST_100_KM = 4;
 }
 
-// A public flight with its pilot, its reactions and its highlights.
+// A flight with its pilot, its reactions and its highlights. Exactly one of `flight` and `club_flight` is present.
 message FeedItem {
+  // The public flight. Absent on a club flight.
   PublicFlight flight = 1;
   // Absent for a pilot whose profile is off. A feed has pilots only.
   Pilot pilot = 2;
@@ -160,12 +186,27 @@ message FeedItem {
   int32 comment_count = 5;
   // False without a session.
   bool kudos_given = 6;
+  // FEATURE_COMMUNITY_CLUB_FLIGHTS. A flight shared with a club, only with `include_club_flights`. `pilot` is
+  // always present then and `highlights` is empty. `kudos_count`, `comment_count` and `kudos_given` above are those
+  // of the club flight. Reactions go to SocialService with `club_id` and the `key` of the flight.
+  FeedClubFlight club_flight = 7;
+}
+
+// A club flight in the feed.
+message FeedClubFlight {
+  string club_id = 1;
+  string club_name = 2;
+  // As FeedService.ListClubFlights answers it, never deleted. Its `kudos_count`, `comment_count` and `kudos_given`
+  // stay unset, the FeedItem carries them.
+  ClubFlight flight = 3;
 }
 
 message GetFeedRequest {
   string page_token = 1;
   // 1 to 50, 20 when 0.
   int32 page_size = 2;
+  // FEATURE_COMMUNITY_CLUB_FLIGHTS. Also lists club flights, see GetFeed.
+  bool include_club_flights = 3;
 }
 
 message GetFeedResponse {

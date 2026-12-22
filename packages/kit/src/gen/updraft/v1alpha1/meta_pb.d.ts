@@ -333,6 +333,13 @@ export enum Feature {
    * @generated from enum value: FEATURE_PATH_NETWORK = 17;
    */
   PATH_NETWORK = 17,
+
+  /**
+   * Club flights in the community feed, and the profile setting for them. Needs FEATURE_COMMUNITY and FEATURE_CLUBS.
+   *
+   * @generated from enum value: FEATURE_COMMUNITY_CLUB_FLIGHTS = 18;
+   */
+  COMMUNITY_CLUB_FLIGHTS = 18,
 }
 
 /**
