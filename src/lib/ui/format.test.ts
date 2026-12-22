@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatAirtime, formatClock, formatDate, formatDateTime, formatDuration, formatElapsed } from './format';
+import { formatAirtime, formatClock, formatDate, formatDateTime, formatDuration, formatElapsed, formatPercent } from './format';
 
 describe('format', () => {
   it('formats airtime as minutes or hours with minutes', () => {
     expect(formatAirtime(35 * 60_000)).toBe('35\u00a0min');
     expect(formatAirtime(95 * 60_000)).toBe('1\u00a0h\u00a035\u00a0min');
     expect(formatAirtime(180 * 60_000)).toBe('3\u00a0h\u00a000\u00a0min');
+  });
+
+  it('formats a share as a percentage without a minus zero', () => {
+    expect(formatPercent(0.424)).toBe('42 %');
+    expect(formatPercent(-0.25)).toBe('-25 %');
+    expect(formatPercent(-0.004)).toBe('0 %');
   });
 
   it('formats durations as seconds, minutes, or hours with minutes', () => {
