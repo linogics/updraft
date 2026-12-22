@@ -44,7 +44,10 @@
     error = '';
     let bytes: Uint8Array;
     try {
-      bytes = await e.write({ ...(e.flight ? flight : { points: plan.points, task: plan.task }), speed: plan.speed });
+      bytes = await e.write({
+        ...(e.flight ? flight : { points: plan.pathPoints, task: plan.task }),
+        speed: plan.speed
+      });
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
       return;

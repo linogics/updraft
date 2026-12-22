@@ -14,25 +14,30 @@
 
   let {
     plan,
-    climbs,
     times,
-    failed
+    failed,
+    paths
   }: {
     plan: PlanState;
-    /** Per leg, null for a flown leg. Undefined while the terrain loads or when it cannot. */
-    climbs: (Climb | null)[] | undefined;
-    /** Walking seconds per leg, 0 for a flown leg. Undefined like `climbs`. */
+    /** Walking seconds per leg, 0 for a flown leg. Undefined while the terrain loads or when it cannot. */
     times: number[] | undefined;
     failed: boolean;
+    /** True when the server has a path network. */
+    paths: boolean;
   } = $props();
 
   const walked = $derived(plan.points.slice(1).map((p) => !!p.walk));
-  const onFoot = $derived(plan.legs.reduce((sum, d, i) => (walked[i] ? sum + d : sum), 0));
+  const onFoot = $derived(
+    plan.legs.reduce((sum, d, i) => (walked[i] ? sum + (plan.walks?.[i]?.distance ?? d) : sum), 0)
+  );
   const climbText = (c: Climb) =>
     m.walk_climb({ up: formatAlt(c.ascent, unitPrefs.units), down: formatAlt(c.descent, unitPrefs.units) });
   const total = $derived(
-    climbs?.reduce<Climb>(
-      (sum, c) => ({ ascent: sum.ascent + (c?.ascent ?? 0), descent: sum.descent + (c?.descent ?? 0) }),
+    plan.walks?.reduce<Climb>(
+      (sum, w) => ({
+        ascent: sum.ascent + (w?.climb.ascent ?? 0),
+        descent: sum.descent + (w?.climb.descent ?? 0)
+      }),
       { ascent: 0, descent: 0 }
     )
   );
@@ -52,11 +57,15 @@
   {#each plan.legs as d, i (i)}
     <li>
       {#if walked[i]}
-        {@const climb = climbs?.[i]}
+        {@const leg = plan.walks?.[i]}
         <span>{m.plan_walk_leg({ from: i + 1, to: i + 2 })}</span>
-        <span>{formatDistance(d, unitPrefs.units)}</span>
+        <span>{formatDistance(leg?.distance ?? d, unitPrefs.units)}</span>
         <span title={m.walk_time()}>{times ? formatDuration(times[i]) : pending}</span>
-        {#if climb}<span class="climb">{climbText(climb)}</span>{/if}
+        {#if leg}
+          <span class="climb">
+            {climbText(leg.climb)}{#if paths && !leg.line}<br />{m.walk_no_path()}{/if}
+          </span>
+        {/if}
       {:else}
         {@const track = bearing(plan.points[i], plan.points[i + 1])}
         {@const need = heightNeeded(

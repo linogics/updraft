@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 
+import { Feature } from '../src/lib/sync/gen/updraft/v1alpha1/meta_pb';
+import { PlannerDataService } from '../src/lib/sync/gen/updraft/v1alpha1/planner_pb';
 import { expect, test } from './fixtures';
+import { EMAIL, mockServer, NAME, PASSWORD, SERVER } from './server';
 
 const column = (page: import('@playwright/test').Page) => page.getByRole('group', { name: 'Panels' });
 const titles = (page: import('@playwright/test').Page) =>
@@ -701,4 +704,63 @@ test('the link keeps walk legs and a task file holds one flight', async ({ page 
   await page.reload();
   await expect(page.getByRole('listitem').filter({ hasText: '2 to 3' })).toBeVisible();
   await expect(leg).toBeHidden();
+});
+
+test('a walk leg follows a path of the server', async ({ page }) => {
+  const tile = flatTile();
+  await page.route(/elevation-tiles-prod/, (route) => route.fulfill({ contentType: 'image/png', body: tile }));
+  await mockServer(page, {
+    fake: {
+      features: [Feature.PATH_NETWORK],
+      routes: (router) =>
+        router.rpc(PlannerDataService.method.getPathNetwork, () => ({
+          tiles: [
+            {
+              row: 1370,
+              column: 1880,
+              nodeId: [1n, 1n],
+              nodeLat: [4701000, 0],
+              nodeLon: [801000, 4000],
+              nodeHeight: [500, 700],
+              edgeFrom: [0],
+              edgeTo: [1],
+              edgeLengthM: [4500],
+              edgeAscentM: [300],
+              edgeDescentM: [100],
+              edgeDifficulty: [2],
+              edgePoints: [1],
+              pointLat: [1000],
+              pointLon: [2000]
+            }
+          ]
+        }))
+    }
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sync', exact: true }).click();
+  const sync = page.getByRole('region', { name: 'Sync' });
+  await sync.getByLabel('Server address').fill(SERVER);
+  await sync.getByRole('button', { name: 'Connect' }).click();
+  await sync.getByLabel('Email or username').fill(EMAIL);
+  await sync.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await sync.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(sync.getByText(`Signed in as ${NAME}`)).toBeVisible();
+  await page.goto('/plan?w=1&r=' + encodeURIComponent('47.01,8.01~47.01,8.05~47.3,8.2'));
+
+  // 1 h on the flat plus half of 55 min up and down, on 4.5 km instead of the 3 km of the straight line.
+  const leg = page.getByRole('listitem').filter({ hasText: '1 to 2 on foot' });
+  await expect(leg).toContainText('4.5 km');
+  await expect(leg).toContainText('Ascent 300 m, descent 100 m');
+  await expect(leg).toContainText('1 h 28 min');
+  await expect(leg).not.toContainText('no path data');
+
+  const download = page.waitForEvent('download');
+  const formats = page.getByLabel('Export format');
+  await formats.selectOption(await formats.locator('option', { hasText: '(.gpx)' }).getAttribute('value'));
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  expect(await readFile(await (await download).path(), 'utf8')).toContain('<trkpt lat="47.02" lon="8.03"/>');
+
+  // Off the network the leg is a straight line again.
+  await page.goto('/plan?w=1&r=' + encodeURIComponent('47.05,8.01~47.05,8.05'));
+  await expect(leg).toContainText('Straight line, no path data for this leg.');
 });

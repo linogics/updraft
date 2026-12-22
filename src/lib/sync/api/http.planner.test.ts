@@ -2,7 +2,7 @@ import { Code, ConnectError } from '@connectrpc/connect';
 import { describe, expect, it } from 'vitest';
 
 import { Feature } from '../gen/updraft/v1alpha1/meta_pb';
-import { PlannerDataService } from '../gen/updraft/v1alpha1/planner_pb';
+import { PathPlace_Kind, PlannerDataService } from '../gen/updraft/v1alpha1/planner_pb';
 import { withFake } from './fake-features';
 import { SyncApi } from './http';
 import { createMemoryServer } from './memory-server';
@@ -10,7 +10,7 @@ import { createMemoryServer } from './memory-server';
 const seen: Record<string, unknown> = {};
 const kit = createMemoryServer({ tokens: { a: 'acc-a' } });
 const handle = withFake(kit, {
-  features: [Feature.PLANNER_DATA],
+  features: [Feature.PLANNER_DATA, Feature.PATH_NETWORK],
   routes: (router) =>
     router
       .rpc(PlannerDataService.method.getXcZones, (req) => {
@@ -45,6 +45,31 @@ const handle = withFake(kit, {
               sunShare: [0.5],
               slopeAspect: 90,
               riseM: 120
+            }
+          ]
+        };
+      })
+      .rpc(PlannerDataService.method.getPathNetwork, (req) => {
+        seen.paths = req;
+        return {
+          tiles: [
+            {
+              row: 1366,
+              column: 1878,
+              nodeId: [900n, 5n],
+              nodeLat: [4660000, 100],
+              nodeLon: [780000, -50],
+              nodeHeight: [800, 950],
+              edgeFrom: [1, 0],
+              edgeTo: [0, 1],
+              edgeLengthM: [120, 300],
+              edgeAscentM: [0, 160],
+              edgeDescentM: [150, 10],
+              edgeDifficulty: [2, 0],
+              edgePoints: [0, 2],
+              pointLat: [10, 20],
+              pointLon: [-1, -2],
+              places: [{ kind: PathPlace_Kind.TAKEOFF, name: 'Start', node: 1 }, { node: 0 }]
             }
           ]
         };
@@ -85,5 +110,34 @@ describe('SyncApi planner data', () => {
       { lat: 1, lon: 3 },
       { lat: 2, lon: 4 }
     ]);
+  });
+
+  it('reads path tiles with differences turned into positions', async () => {
+    const [t] = await api.getPathNetwork(area);
+    expect(seen.paths).toMatchObject({ area });
+    expect(t).toEqual({
+      row: 1366,
+      column: 1878,
+      nodes: [
+        { id: 900, lat: 46.6, lon: 7.8, height: 800 },
+        { id: 905, lat: 46.601, lon: 7.7995, height: 950 }
+      ],
+      edges: [
+        { from: 1, to: 0, distance: 120, ascent: 0, descent: 150, difficulty: 2, line: [] },
+        {
+          from: 0,
+          to: 1,
+          distance: 300,
+          ascent: 160,
+          descent: 10,
+          difficulty: 0,
+          line: [
+            { lat: 46.6001, lon: 7.79999 },
+            { lat: 46.6003, lon: 7.79997 }
+          ]
+        }
+      ],
+      places: [{ kind: 'takeoff', name: 'Start', node: 1 }]
+    });
   });
 });

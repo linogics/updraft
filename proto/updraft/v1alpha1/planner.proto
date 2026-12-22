@@ -18,6 +18,13 @@ service PlannerDataService {
   rpc GetValleyWinds(GetValleyWindsRequest) returns (GetValleyWindsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // FEATURE_PATH_NETWORK. The walking network of every tile that `area` touches, at most 25 tiles, else
+  // INVALID_ARGUMENT. A tile that only shares a border with the box does not count. A box does not cross the
+  // antimeridian, a client splits it. A tile that the server never prepared
+  // is absent from the answer. A prepared tile without paths is present and empty, so a client can tell the two apart.
+  rpc GetPathNetwork(GetPathNetworkRequest) returns (GetPathNetworkResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message GetXcZonesRequest {
@@ -86,4 +93,58 @@ message ValleySegment {
 
 message GetValleyWindsResponse {
   repeated ValleySegment segments = 1;
+}
+
+message GetPathNetworkRequest {
+  BBox area = 1;
+}
+
+// A summit or a takeoff on the network.
+message PathPlace {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_SUMMIT = 1;
+    KIND_TAKEOFF = 2;
+  }
+  Kind kind = 1;
+  // Empty when the place has no name.
+  string name = 2;
+  // Index of the nearest node of this tile.
+  uint32 node = 3;
+}
+
+// The walking network of a cell of a 0.1 degree grid. A list with the prefix `node_` has one entry per node and a list
+// with the prefix `edge_` one entry per edge, in the same order. All walking edges go both ways.
+message PathTile {
+  // Row counted from 90 south and column from 180 west, so the south west corner is row / 10 - 90 and column / 10 - 180.
+  int32 row = 1;
+  int32 column = 2;
+  // Ids are the same in every tile, so tiles join at a node that both have. Each id is the difference to the id before
+  // it, the first one to 0. The latitudes and the longitudes are stored the same way.
+  repeated sint64 node_id = 3;
+  // Position in units of 0.00001 degrees.
+  repeated sint32 node_lat = 4;
+  repeated sint32 node_lon = 5;
+  // Meters above sea level.
+  repeated sint32 node_height = 6;
+  // Indexes of the two nodes. The start lies in this tile, the end can lie in another one.
+  repeated uint32 edge_from = 7;
+  repeated uint32 edge_to = 8;
+  repeated uint32 edge_length_m = 9;
+  // From the start to the end. The way back swaps them.
+  repeated uint32 edge_ascent_m = 10;
+  repeated uint32 edge_descent_m = 11;
+  // Hardest part on the SAC hiking scale, 1 for T1 to 6 for T6. 0 when the map does not say it.
+  repeated uint32 edge_difficulty = 12;
+  // Number of points between the start and the end.
+  repeated uint32 edge_points = 13;
+  // The points between, edge after edge, in units of 0.00001 degrees. Each one is the difference to the point before
+  // it on the edge, the first one to the start node.
+  repeated sint32 point_lat = 14;
+  repeated sint32 point_lon = 15;
+  repeated PathPlace places = 16;
+}
+
+message GetPathNetworkResponse {
+  repeated PathTile tiles = 1;
 }

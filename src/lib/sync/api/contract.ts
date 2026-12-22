@@ -1591,6 +1591,41 @@ export function contractSuite(env: ContractEnv) {
     });
   });
 
+  describe('path network', () => {
+    const needPaths = (ctx: TestContext) => {
+      if (!features.includes(Feature.PATH_NETWORK)) ctx.skip();
+    };
+
+    it('refuses an area with too many tiles', async (ctx) => {
+      needPaths(ctx);
+
+      await fails(
+        as(null).planner.getPathNetwork({ area: { south: 46, west: 7, north: 47, east: 8 } }),
+        Code.InvalidArgument
+      );
+    });
+
+    it('answers without a session and keeps the lists in step', async (ctx) => {
+      needPaths(ctx);
+
+      const area = { south: 46.6, west: 7.8, north: 47.1, east: 8.3 };
+      const { tiles } = await as(null).planner.getPathNetwork({ area });
+      expect(tiles.length).toBeLessThanOrEqual(25);
+      for (const t of tiles) {
+        expect(t.row).toBeGreaterThanOrEqual(1366);
+        expect(t.row).toBeLessThanOrEqual(1370);
+        const nodes = t.nodeId.length;
+        for (const list of [t.nodeLat, t.nodeLon, t.nodeHeight]) expect(list.length).toBe(nodes);
+        const edges = t.edgeFrom.length;
+        const lists = [t.edgeTo, t.edgeLengthM, t.edgeAscentM, t.edgeDescentM, t.edgeDifficulty, t.edgePoints];
+        for (const list of lists) expect(list.length).toBe(edges);
+        for (const i of [...t.edgeFrom, ...t.edgeTo, ...t.places.map((p) => p.node)]) expect(i).toBeLessThan(nodes);
+        const points = t.edgePoints.reduce((a, b) => a + b, 0);
+        expect([t.pointLat.length, t.pointLon.length]).toEqual([points, points]);
+      }
+    });
+  });
+
   describe('community', () => {
     const needCommunity = (ctx: TestContext) => {
       if (!features.includes(Feature.COMMUNITY)) ctx.skip();

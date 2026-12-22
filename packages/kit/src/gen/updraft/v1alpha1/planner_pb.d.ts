@@ -2,7 +2,7 @@
 // @generated from file updraft/v1alpha1/planner.proto (package updraft.v1alpha1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { BBox } from "./discover_pb.js";
 
@@ -267,6 +267,209 @@ export declare type GetValleyWindsResponse = Message<"updraft.v1alpha1.GetValley
 export declare const GetValleyWindsResponseSchema: GenMessage<GetValleyWindsResponse>;
 
 /**
+ * @generated from message updraft.v1alpha1.GetPathNetworkRequest
+ */
+export declare type GetPathNetworkRequest = Message<"updraft.v1alpha1.GetPathNetworkRequest"> & {
+  /**
+   * @generated from field: updraft.v1alpha1.BBox area = 1;
+   */
+  area?: BBox | undefined;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetPathNetworkRequest.
+ * Use `create(GetPathNetworkRequestSchema)` to create a new message.
+ */
+export declare const GetPathNetworkRequestSchema: GenMessage<GetPathNetworkRequest>;
+
+/**
+ * A summit or a takeoff on the network.
+ *
+ * @generated from message updraft.v1alpha1.PathPlace
+ */
+export declare type PathPlace = Message<"updraft.v1alpha1.PathPlace"> & {
+  /**
+   * @generated from field: updraft.v1alpha1.PathPlace.Kind kind = 1;
+   */
+  kind: PathPlace_Kind;
+
+  /**
+   * Empty when the place has no name.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * Index of the nearest node of this tile.
+   *
+   * @generated from field: uint32 node = 3;
+   */
+  node: number;
+};
+
+/**
+ * Describes the message updraft.v1alpha1.PathPlace.
+ * Use `create(PathPlaceSchema)` to create a new message.
+ */
+export declare const PathPlaceSchema: GenMessage<PathPlace>;
+
+/**
+ * @generated from enum updraft.v1alpha1.PathPlace.Kind
+ */
+export enum PathPlace_Kind {
+  /**
+   * @generated from enum value: KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: KIND_SUMMIT = 1;
+   */
+  SUMMIT = 1,
+
+  /**
+   * @generated from enum value: KIND_TAKEOFF = 2;
+   */
+  TAKEOFF = 2,
+}
+
+/**
+ * Describes the enum updraft.v1alpha1.PathPlace.Kind.
+ */
+export declare const PathPlace_KindSchema: GenEnum<PathPlace_Kind>;
+
+/**
+ * The walking network of a cell of a 0.1 degree grid. A list with the prefix `node_` has one entry per node and a list
+ * with the prefix `edge_` one entry per edge, in the same order. All walking edges go both ways.
+ *
+ * @generated from message updraft.v1alpha1.PathTile
+ */
+export declare type PathTile = Message<"updraft.v1alpha1.PathTile"> & {
+  /**
+   * Row counted from 90 south and column from 180 west, so the south west corner is row / 10 - 90 and column / 10 - 180.
+   *
+   * @generated from field: int32 row = 1;
+   */
+  row: number;
+
+  /**
+   * @generated from field: int32 column = 2;
+   */
+  column: number;
+
+  /**
+   * Ids are the same in every tile, so tiles join at a node that both have. Each id is the difference to the id before
+   * it, the first one to 0. The latitudes and the longitudes are stored the same way.
+   *
+   * @generated from field: repeated sint64 node_id = 3;
+   */
+  nodeId: bigint[];
+
+  /**
+   * Position in units of 0.00001 degrees.
+   *
+   * @generated from field: repeated sint32 node_lat = 4;
+   */
+  nodeLat: number[];
+
+  /**
+   * @generated from field: repeated sint32 node_lon = 5;
+   */
+  nodeLon: number[];
+
+  /**
+   * Meters above sea level.
+   *
+   * @generated from field: repeated sint32 node_height = 6;
+   */
+  nodeHeight: number[];
+
+  /**
+   * Indexes of the two nodes. The start lies in this tile, the end can lie in another one.
+   *
+   * @generated from field: repeated uint32 edge_from = 7;
+   */
+  edgeFrom: number[];
+
+  /**
+   * @generated from field: repeated uint32 edge_to = 8;
+   */
+  edgeTo: number[];
+
+  /**
+   * @generated from field: repeated uint32 edge_length_m = 9;
+   */
+  edgeLengthM: number[];
+
+  /**
+   * From the start to the end. The way back swaps them.
+   *
+   * @generated from field: repeated uint32 edge_ascent_m = 10;
+   */
+  edgeAscentM: number[];
+
+  /**
+   * @generated from field: repeated uint32 edge_descent_m = 11;
+   */
+  edgeDescentM: number[];
+
+  /**
+   * Hardest part on the SAC hiking scale, 1 for T1 to 6 for T6. 0 when the map does not say it.
+   *
+   * @generated from field: repeated uint32 edge_difficulty = 12;
+   */
+  edgeDifficulty: number[];
+
+  /**
+   * Number of points between the start and the end.
+   *
+   * @generated from field: repeated uint32 edge_points = 13;
+   */
+  edgePoints: number[];
+
+  /**
+   * The points between, edge after edge, in units of 0.00001 degrees. Each one is the difference to the point before
+   * it on the edge, the first one to the start node.
+   *
+   * @generated from field: repeated sint32 point_lat = 14;
+   */
+  pointLat: number[];
+
+  /**
+   * @generated from field: repeated sint32 point_lon = 15;
+   */
+  pointLon: number[];
+
+  /**
+   * @generated from field: repeated updraft.v1alpha1.PathPlace places = 16;
+   */
+  places: PathPlace[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.PathTile.
+ * Use `create(PathTileSchema)` to create a new message.
+ */
+export declare const PathTileSchema: GenMessage<PathTile>;
+
+/**
+ * @generated from message updraft.v1alpha1.GetPathNetworkResponse
+ */
+export declare type GetPathNetworkResponse = Message<"updraft.v1alpha1.GetPathNetworkResponse"> & {
+  /**
+   * @generated from field: repeated updraft.v1alpha1.PathTile tiles = 1;
+   */
+  tiles: PathTile[];
+};
+
+/**
+ * Describes the message updraft.v1alpha1.GetPathNetworkResponse.
+ * Use `create(GetPathNetworkResponseSchema)` to create a new message.
+ */
+export declare const GetPathNetworkResponseSchema: GenMessage<GetPathNetworkResponse>;
+
+/**
  * FEATURE_PLANNER_DATA. Prepared weather and terrain data for the planner. The server computes it once per model run
  * or once per region, so no browser fetches the many forecast points itself. Needs no session.
  *
@@ -295,6 +498,19 @@ export declare const PlannerDataService: GenService<{
     methodKind: "unary";
     input: typeof GetValleyWindsRequestSchema;
     output: typeof GetValleyWindsResponseSchema;
+  },
+  /**
+   * FEATURE_PATH_NETWORK. The walking network of every tile that `area` touches, at most 25 tiles, else
+   * INVALID_ARGUMENT. A tile that only shares a border with the box does not count. A box does not cross the
+   * antimeridian, a client splits it. A tile that the server never prepared
+   * is absent from the answer. A prepared tile without paths is present and empty, so a client can tell the two apart.
+   *
+   * @generated from rpc updraft.v1alpha1.PlannerDataService.GetPathNetwork
+   */
+  getPathNetwork: {
+    methodKind: "unary";
+    input: typeof GetPathNetworkRequestSchema;
+    output: typeof GetPathNetworkResponseSchema;
   },
 }>;
 

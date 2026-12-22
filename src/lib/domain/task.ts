@@ -267,17 +267,22 @@ export function readXctsk(text: string): { points: TaskPoint[]; task: TaskMeta }
  * Route as a GPX file, which most flight instruments and map apps import. With walk legs each flown stretch is a
  * route and each walked one a track of type `hiking`.
  */
-export function writeRouteGpx(points: TaskPoint[], title: string): string {
+export function writeRouteGpx(points: (TaskPoint & { via?: LatLon[] })[], title: string): string {
   const runs = walkRuns(points.map((p, i) => ({ ...p, name: nameOf(p, i) })));
-  const pts = (tag: string, list: TaskPoint[]) =>
+  const pts = (tag: string, list: typeof points) =>
     list.map((p, i) => `<${tag} lat="${p.lat}" lon="${p.lon}"><name>${xmlEscape(nameOf(p, i))}</name></${tag}>`);
+  const track = (list: typeof points) =>
+    list.flatMap((p, i) => [
+      ...(i ? (p.via ?? []) : []).map((v) => `<trkpt lat="${v.lat}" lon="${v.lon}"/>`),
+      ...pts('trkpt', [p])
+    ]);
   const name = `<name>${xmlEscape(title)}</name>`;
   // The schema wants all routes before the tracks.
   const parts = [
     ...runs.filter((r) => !r.walk).map((r) => ['<rte>' + name, ...pts('rtept', r.points), '</rte>']),
     ...runs
       .filter((r) => r.walk)
-      .map((r) => [`<trk>${name}<type>hiking</type><trkseg>`, ...pts('trkpt', r.points), '</trkseg></trk>'])
+      .map((r) => [`<trk>${name}<type>hiking</type><trkseg>`, ...track(r.points), '</trkseg></trk>'])
   ].flat();
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="updraft" xmlns="http://www.topografix.com/GPX/1/1">
