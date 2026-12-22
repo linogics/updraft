@@ -155,6 +155,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 - Club page with all-time rankings (gold, silver, bronze) in eleven categories and a list of shared flights.
 - Badges tab: every pilot with shared flights and a medal for each badge reached (Bronze or better, from your installed badge plugins). The tab sorts pilots by badge score. Only shared flights count.
 - Shared flights open read-only in the studio. The app saves nothing locally.
+- With servers that offer it: share a saved plan of the planner with a club. The Routes view of the club page lists the shared routes with name, author, date, distance and number of points. **Open in planner** loads a route as an unsaved draft. The author, admins and the owner delete it.
 - A pilot can allow club members to download the original file of a shared flight. It is off for each flight until the pilot turns it on.
 - Club membership: join from an invite link, see the member list, leave a club. Club admins manage the club on the server's admin site. A pilot in several clubs picks one at the top.
 - With servers that offer them: questions for new members, and club tags (admins manage them on the server's admin site, suggested in the logbook, filter in the club flight list).
