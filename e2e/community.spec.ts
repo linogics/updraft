@@ -108,6 +108,49 @@ test('a club flight in the feed is marked and takes club reactions', async ({ pa
   expect(social.comments).toMatchObject([{ key: 'k1', text: 'Great flight' }]);
 });
 
+/** Makes one call of the server fail, after `mockServer` took the route. */
+async function failOnce(page: Page, call: RegExp) {
+  let failed = false;
+  await page.route(call, async (route) => {
+    if (failed || route.request().method() === 'OPTIONS') return route.fallback();
+
+    failed = true;
+    await route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ code: 'failed_precondition', message: 'refused' })
+    });
+  });
+}
+
+test('a kudos that works clears the old error of a club flight', async ({ page }) => {
+  await openCommunity(page);
+  await failOnce(page, /SocialService\/AddKudos/);
+  await tab(page, 'Feed');
+  const card = page.getByRole('article').first();
+  const kudos = card.getByRole('button', { name: 'Kudos for the flight of Sky Walker, 0' });
+
+  await kudos.click();
+  await expect(card.getByRole('alert')).not.toBeEmpty();
+  await kudos.click();
+  await expect(card.getByRole('button', { name: 'Kudos for the flight of Sky Walker, 1' })).toBeEnabled();
+  await expect(card.getByRole('alert')).toHaveCount(0);
+});
+
+test('a member list that fails only leaves the mentions of a club flight empty', async ({ page }) => {
+  await openCommunity(page);
+  await failOnce(page, /ClubService\/ListMembers/);
+  await tab(page, 'Feed');
+  const card = page.getByRole('article').first();
+  const failed = page.waitForResponse((r) => r.url().includes('ListMembers') && r.status() === 400);
+
+  await card.getByRole('button', { name: 'Comments (0)' }).click();
+  await failed;
+  await expect(card.getByText('No comments yet.')).toBeVisible();
+  await expect(card.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+});
+
 test('the club flight setting is saved and needs the profile on', async ({ page }) => {
   const { seen } = await openCommunity(page);
   await tab(page, 'Profile');

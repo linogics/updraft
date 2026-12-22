@@ -109,10 +109,13 @@
 
     // The mention list is optional, so a failed call only leaves it empty.
     if (club) {
-      void run(async () => {
-        const list = await syncClient.clubsApi().listMembers(club.id);
-        members = list.map((x) => ({ id: x.id, name: x.name }));
-      });
+      syncClient
+        .clubsApi()
+        .listMembers(club.id)
+        .then(
+          (list) => (members = list.map((x) => ({ id: x.id, name: x.name }))),
+          () => (members = [])
+        );
     } else if (!comments.length) void loadComments();
   }
 
@@ -208,7 +211,10 @@
         count={item.kudos}
         given={item.given}
         onerror={(e) => (error = e)}
-        onchange={(given, kudos) => onpatch({ given, kudos })}
+        onchange={(given, kudos) => {
+          error = '';
+          onpatch({ given, kudos });
+        }}
       />
       <button type="button" aria-expanded={open} aria-controls="{uid}-c" onclick={toggleComments}>
         {m.community_comments_toggle({ count: item.comments })}
