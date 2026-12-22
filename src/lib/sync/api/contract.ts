@@ -2053,6 +2053,9 @@ export function contractSuite(env: ContractEnv) {
 
           try {
             await followed(async (pilotId) => {
+              // Earlier tests left notices of public flights, which a block rightly hides. They must not count here.
+              const newest = (await as().social.listNotifications({ pageSize: 1 })).notifications[0];
+              if (newest) await as().social.markNotificationsRead({ notificationId: newest.id });
               const { id } = await share();
               await shows(id);
               const key = (await clubRows()).find((f) => !f.deleted && parse(f.summary).tag === id)?.key;
@@ -2060,7 +2063,8 @@ export function contractSuite(env: ContractEnv) {
                 const r = await as().social.listNotifications({ pageSize: limits.maxPage });
                 return {
                   shared: r.notifications.some((n) => n.clubId === env.club && n.key === key),
-                  unread: r.unreadCount
+                  unread: r.unreadCount,
+                  unreadClub: r.notifications.filter((n) => n.clubId && !n.read).length
                 };
               };
 
@@ -2078,7 +2082,7 @@ export function contractSuite(env: ContractEnv) {
                 try {
                   const after = await notes();
                   expect(after.shared).toBe(true);
-                  expect(after.unread).toBeGreaterThanOrEqual(before.unread);
+                  expect(after.unread).toBeGreaterThanOrEqual(before.unreadClub);
                 } finally {
                   await as(blocker).community.unblockPilot({ pilotId: blocked });
                 }
