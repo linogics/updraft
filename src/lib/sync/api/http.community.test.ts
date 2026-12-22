@@ -42,7 +42,7 @@ const handle = withFake(kit, {
       .rpc(CommunityService.method.updateProfile, (req) => {
         seen.profile = req;
         if (!req.name) throw new ConnectError('name', Code.InvalidArgument);
-        return { enabled: req.enabled, name: req.name, pilotId: 'p1' };
+        return { enabled: req.enabled, name: req.name, pilotId: 'p1', showClubFlights: req.showClubFlights };
       })
       .rpc(CommunityService.method.getPilot, () => ({ pilot: { id: 'p1', name: 'Pia', flights: 3 } }))
       .rpc(CommunityService.method.follow, (req) => {
@@ -111,7 +111,8 @@ describe('SyncApi community', () => {
   it('sends the club flight setting only when given', async () => {
     await api.updateProfile(true, 'Pia');
     expect((seen.profile as { showClubFlights?: boolean }).showClubFlights).toBeUndefined();
-    await api.updateProfile(true, 'Pia', false);
+    expect(await api.updateProfile(true, 'Pia', true)).toMatchObject({ showClubFlights: true });
+    expect(await api.updateProfile(true, 'Pia', false)).toMatchObject({ showClubFlights: false });
     expect(seen.profile).toMatchObject({ showClubFlights: false });
   });
 

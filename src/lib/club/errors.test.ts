@@ -1,6 +1,7 @@
 import { Code } from '@connectrpc/connect';
 import { describe, expect, it } from 'vitest';
 
+import { m } from '../paraglide/messages';
 import { ApiError } from '../sync/api/http';
 import { CLUB_FULL, CLUB_OWNER, CLUB_READ_ONLY } from '../sync/api/retry';
 import { clubError, ownerFirst } from './errors';
@@ -39,6 +40,6 @@ describe('clubError', () => {
 
 it('says that a club is read-only', () => {
   const locked = clubError(new ApiError('raw', Code.FailedPrecondition, CLUB_READ_ONLY));
-  expect(locked).not.toContain('raw');
-  expect(locked).not.toBe(clubError(new ApiError('raw', Code.FailedPrecondition)));
+  expect(locked).toBe(m.club_read_only());
+  expect(locked).not.toBe(m.club_full());
 });
