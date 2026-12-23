@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
-  import { MAX_ROUTE_POINTS,type TaskPoint } from '@linogics/updraft-analysis/task/model';
+  import { MAX_ROUTE_POINTS, type TaskPoint } from '@linogics/updraft-analysis/task/model';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { beforeNavigate, replaceState } from '$app/navigation';
 

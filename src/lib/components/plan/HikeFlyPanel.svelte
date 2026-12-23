@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_ROUTE_POINTS,type TaskPoint } from '@linogics/updraft-analysis/task/model';
+  import { MAX_ROUTE_POINTS, type TaskPoint } from '@linogics/updraft-analysis/task/model';
   import { onDestroy, untrack } from 'svelte';
 
   import { m } from '#lib/paraglide/messages';
