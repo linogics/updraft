@@ -471,7 +471,7 @@ A club is a group on your server. You can be in several clubs. Club admins manag
   - On servers with club tasks, admins and the owner see **Use as task** on a route with at least 2 points. Pick the **First day** and the **Last day**, then select **Create task**. The app proposes today and six days later. A task lasts at most 31 days. To change a task, delete it and create it again.
 - Servers can offer club tasks. **Tasks** lists the tasks with their days, whether they have not begun, run or are over, the distance and the number of points.
   - Every flight that members share with the club and that was flown in these days counts. **Results** ranks the best flight of each pilot. Pilots in goal come first, by their time from the start to the end of the speed section, or to goal. Without a start cylinder the time counts from takeoff. The others follow by distance. Pilots who did not start are not listed.
-  - Gates and the deadline are UTC times on the day of the flight.
+  - Gates and the deadline are UTC times. A gate is the one nearest to takeoff, the deadline is the first one after takeoff.
   - Select a pilot name to open the flight in the studio. A new flight can take some time to show. Close and open **Results** to read them again.
   - **Open in planner** opens the task as a new draft. Admins and the owner can **Delete** a task.
 - Servers can offer kudos, comments and notifications. Without them, none of the following shows.
