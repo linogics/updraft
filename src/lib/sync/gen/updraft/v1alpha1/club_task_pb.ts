@@ -380,7 +380,8 @@ export const ClubTaskService: GenService<{
    * `detectTakeoffLanding` in `packages/analysis/src/domain/takeoffLanding.ts` finds, else the first fix.
    *
    * Pilots in goal come first, by time. The others follow by distance, longest first. Pilots who did not start are
-   * left out. Equal results share a rank. Entries come by rank, then by pilot id. Of equal flights of one pilot the
+   * left out. Times are rounded to whole milliseconds and distances to whole metres, and ranks use the rounded
+   * values. Equal results share a rank. Entries come by rank, then by pilot id. Of equal flights of one pilot the
    * one with the smaller key counts. Text is compared by code unit.
    *
    * Who the caller sees is set by MemberVisibility in club.proto. A pilot the caller may not see is left out, and

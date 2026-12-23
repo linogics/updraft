@@ -56,10 +56,11 @@ export function scoreClubTaskFlight(data: unknown, flight: Pick<Flight, 'fixes' 
   const r = scoreTaskFlight(fixes, points, task);
   if (!r.started || (!startCylinder && !r.inGoal && r.distance <= 0)) return null;
 
+  // Ranks use these values, so figures no one can tell apart share a rank.
   return {
     inGoal: r.inGoal,
-    distanceKm: r.distance / 1000,
-    timeMs: r.inGoal ? (r.essTime ?? r.goalTime!) - r.startTime! : null
+    distanceKm: Math.round(r.distance) / 1000,
+    timeMs: r.inGoal ? Math.round((r.essTime ?? r.goalTime!) - r.startTime!) : null
   };
 }
 

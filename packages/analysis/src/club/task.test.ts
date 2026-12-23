@@ -128,6 +128,14 @@ describe('scoreClubTaskFlight', () => {
     expect(score(task([...points]), track(1200))).toBeNull();
   });
 
+  it('rounds to whole milliseconds and whole metres', () => {
+    const goalFlight = score(plain, track(1200))!;
+    const landOut = score(plain, track(601))!;
+
+    expect(Number.isInteger(goalFlight.timeMs)).toBe(true);
+    for (const r of [goalFlight, landOut]) expect(r.distanceKm).toBe(Math.round(r.distanceKm * 1000) / 1000);
+  });
+
   it('cannot score a flight without fixes or a date', () => {
     expect(score(plain, [])).toBeNull();
     expect(scoreClubTaskFlight(plain, flight(track(600), '15.07.2026'))).toBeNull();
