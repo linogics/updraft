@@ -95,6 +95,43 @@ describe('scoreClubTaskFlight', () => {
     expect(score(data, track(1200, T0 + 3_600_000))).toMatchObject({ inGoal: true });
   });
 
+  const start = (radius: number) => east(0, { type: 'sss', radius });
+  const exit = (type: 'race' | 'elapsed', gates: string[]) => ({
+    task: { sss: { type, direction: 'exit', gates }, goal: { type: 'cylinder', deadline: null } }
+  });
+
+  it.each([
+    ['a start point without start settings', task([start(400), east(10_000)])],
+    ['start settings without a start point', task([east(0), east(10_000)], exit('elapsed', []))]
+  ])('counts from takeoff with %s', (_, data) => {
+    expect(score(data, waited(300, track(1200)))!.timeMs! / 1000).toBeCloseTo(960, -1);
+  });
+
+  it('counts from the gate, not from the first fix', () => {
+    const data = task([start(1000), east(10_000)], exit('race', ['10:00:00']));
+
+    expect(score(data, waited(300, track(1200)))!.timeMs! / 1000).toBeCloseTo(960, -1);
+  });
+
+  it('sees a start cylinder left on foot before takeoff', () => {
+    const walked = straight({ t: T0, ...A, alt: 1500 }, { headingDeg: 90, speed: 2, climb: 0, duration: 100 });
+    const flown = track(1200, walked.at(-1)!.t + 1000, destination(A, 90, 210));
+    const data = task([start(100), east(10_000)], exit('elapsed', []));
+
+    expect(score(data, [...walked, ...flown])?.inGoal).toBe(true);
+  });
+
+  it('keeps a pilot who started and got no distance', () => {
+    const away = straight({ t: T0, ...A, alt: 1500 }, { headingDeg: 270, speed: 10, climb: 0, duration: 600 });
+    const data = task([start(1000), east(10_000)], exit('elapsed', []));
+
+    expect(score(data, away)).toEqual({ inGoal: false, distanceKm: 0, timeMs: null });
+  });
+
+  it('keeps a pilot in goal on a task of no length', () => {
+    expect(score(task([east(0), east(0)]), track(600))).toMatchObject({ inGoal: true, distanceKm: 0 });
+  });
+
   it('leaves out a flight that never came onto the task', () => {
     expect(score(plain, track(600, T0, { lat: 45, lon: 7 }))).toBeNull();
   });

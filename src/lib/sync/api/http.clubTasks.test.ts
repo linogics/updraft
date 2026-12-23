@@ -22,7 +22,8 @@ const handle = withFake(createMemoryServer({ tokens: { a: 'acc-a' } }), {
             { id: 't1', name: 'Week', data, ...days },
             { id: 't2', name: 'Broken', data: new TextEncoder().encode('[1'), ...days },
             { name: 'no id', data, ...days },
-            { id: 't3', name: 'no day', data, firstDay: '<b>', lastDay: '2026-07-07' }
+            { id: 't3', name: 'no day', data, firstDay: '<b>', lastDay: '2026-07-07' },
+            { id: 't4', name: 'no last day', data, firstDay: '2026-07-01', lastDay: '<b>' }
           ],
           nextPageToken: 'n2'
         };
@@ -52,8 +53,10 @@ const handle = withFake(createMemoryServer({ tokens: { a: 'acc-a' } }), {
             { ...entry, pilot: { id: 'v' }, key: '' },
             { ...entry, pilot: undefined },
             { ...entry, pilot: { id: 'w' }, distanceKm: Number.NaN },
+            { ...entry, pilot: { id: 'below' }, distanceKm: -1 },
             { rank: 2, pilot: { id: 'x' }, key: 'k2', distanceKm: 6, timeMs: 5n },
-            { rank: 3, pilot: { id: 'y' }, key: 'k3', inGoal: true, distanceKm: 9.6 }
+            { rank: 3, pilot: { id: 'y' }, key: 'k3', inGoal: true, distanceKm: 9.6 },
+            { rank: 4, pilot: { id: 'z' }, key: 'k4', inGoal: true, distanceKm: 9.6, timeMs: -1n }
           ]
         };
       })
@@ -93,7 +96,8 @@ describe('SyncApi club tasks', () => {
       entries: [
         { rank: 1, pilot: { id: 'u', name: 'Ann' }, key: 'k', inGoal: true, distanceKm: 9.6, timeMs: 960_000 },
         { rank: 2, pilot: { id: 'x', name: '' }, key: 'k2', inGoal: false, distanceKm: 6, timeMs: null },
-        { rank: 3, pilot: { id: 'y', name: '' }, key: 'k3', inGoal: true, distanceKm: 9.6, timeMs: null }
+        { rank: 3, pilot: { id: 'y', name: '' }, key: 'k3', inGoal: true, distanceKm: 9.6, timeMs: null },
+        { rank: 4, pilot: { id: 'z', name: '' }, key: 'k4', inGoal: true, distanceKm: 9.6, timeMs: null }
       ]
     });
     expect(seen.results).toMatchObject({ clubId: 'c1', id: 't1' });
