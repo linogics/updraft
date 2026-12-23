@@ -1,10 +1,12 @@
 import { timestampFromDate } from '@bufbuild/protobuf/wkt';
+import { Code, ConnectError } from '@connectrpc/connect';
 import type { Page } from '@playwright/test';
 
 import { type Fake, withFake } from '../src/lib/sync/api/fake-features';
 import { type Item, SyncApi } from '../src/lib/sync/api/http';
 import { createMemoryServer, type MemoryServerOptions } from '../src/lib/sync/api/memory-server';
 import { ClubRouteService } from '../src/lib/sync/gen/updraft/v1alpha1/club_route_pb';
+import { ClubTaskService } from '../src/lib/sync/gen/updraft/v1alpha1/club_task_pb';
 import { Feature } from '../src/lib/sync/gen/updraft/v1alpha1/meta_pb';
 import { NotificationKind, SocialService } from '../src/lib/sync/gen/updraft/v1alpha1/social_pb';
 
@@ -239,4 +241,66 @@ export function routeFake({ pageSize = 50 } = {}) {
   };
 
   return { fake, routes };
+}
+
+type StoredTask = {
+  clubId: string;
+  id: string;
+  name: string;
+  data: Uint8Array;
+  firstDay: string;
+  lastDay: string;
+};
+
+type Entry = {
+  rank: number;
+  pilot: { id: string; name: string };
+  key: string;
+  inGoal: boolean;
+  distanceKm: number;
+  timeMs?: bigint;
+};
+
+/** A fake `ClubTaskService` and `ClubRouteService`. `tasks` and `routes` are what the server holds, `results` the
+ * entries by task id. The first `lost` creations are stored but answer with an error. */
+export function taskFake({ pageSize = 50, lost = 0 } = {}) {
+  const club = routeFake();
+  const tasks: StoredTask[] = [];
+  const results: Record<string, Entry[]> = {};
+  const created: string[] = [];
+  const fake: Fake = {
+    features: [...club.fake.features, Feature.CLUB_TASKS],
+    routes: (router) => {
+      club.fake.routes(router);
+      router
+        .rpc(ClubTaskService.method.listClubTasks, (req) => {
+          const all = tasks
+            .filter((t) => t.clubId === req.clubId)
+            .toSorted((a, b) => b.firstDay.localeCompare(a.firstDay));
+          const end = Number(req.pageToken || 0) + pageSize;
+          return { tasks: all.slice(end - pageSize, end), nextPageToken: end < all.length ? String(end) : '' };
+        })
+        .rpc(ClubTaskService.method.createClubTask, (req) => {
+          const { clubId, id, name, data, firstDay, lastDay } = req;
+          created.push(id);
+          if (!tasks.some((t) => t.id === id)) tasks.push({ clubId, id, name, data, firstDay, lastDay });
+          if (created.length <= lost) throw new ConnectError('lost', Code.Unavailable);
+
+          return { task: { id } };
+        })
+        .rpc(ClubTaskService.method.deleteClubTask, (req) => {
+          tasks.splice(
+            tasks.findIndex((t) => t.id === req.id),
+            1
+          );
+          return {};
+        })
+        .rpc(ClubTaskService.method.getClubTaskResults, (req) => ({
+          entries: results[req.id] ?? [],
+          analysisVersion: '1.0.0'
+        }));
+    }
+  };
+
+  return { fake, tasks, results, created, routes: club.routes };
 }

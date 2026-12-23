@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { radiusOf } from '@linogics/updraft-analysis/task/model';
   import { onMount } from 'svelte';
 
   import PasteQrDialog from '#lib/components/task/PasteQrDialog.svelte';
   import ScanQrDialog from '#lib/components/task/ScanQrDialog.svelte';
-  import { nameOf, radiusOf, readXctsk } from '#lib/domain/task';
+  import { nameOf, readXctsk } from '#lib/domain/task';
   import { m } from '#lib/paraglide/messages';
   import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import type { StudioState } from '#lib/state/studio.svelte';

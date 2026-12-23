@@ -1,8 +1,7 @@
 <script lang="ts">
+  import { MAX_ROUTE_POINTS, type TaskPoint } from '@linogics/updraft-analysis/task/model';
   import { onDestroy, untrack } from 'svelte';
 
-  import { MAX_ROUTE_POINTS } from '#lib/domain/route';
-  import type { TaskPoint } from '#lib/domain/task';
   import { m } from '#lib/paraglide/messages';
   import { awakeOn, type Failure, type Outcome, routeOf, type Style, type TripPlan } from '#lib/planner/hikeFly';
   import { knownSites } from '#lib/planner/knownSites';

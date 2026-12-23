@@ -1,6 +1,7 @@
+import { DEFAULT_TASK, parseTaskPoint, type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TASK, flights, parseTaskPoint, type TaskMeta, type TaskPoint, writeRouteGpx } from './task';
+import { flights, writeRouteGpx } from './task';
 import { writeKmlTask } from './taskFormats';
 import {
   climbOf,

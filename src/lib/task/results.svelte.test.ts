@@ -1,13 +1,13 @@
 import { destination } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import { DEFAULT_TASK } from '@linogics/updraft-analysis/task/model';
+import type { TaskFlightResult } from '@linogics/updraft-analysis/task/scoring';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { DEFAULT_TASK } from '#lib/domain/task';
 import type { LoadedFlight } from '#lib/state/studio.svelte';
 
 import { DEFAULT_GAP } from './gap';
 import { compareResults, TaskResults } from './results.svelte';
-import type { TaskFlightResult } from './scoring';
 import { studioTask } from './studioTask.svelte';
 
 const ORIGIN = { lat: 47.5, lon: 11.1 };

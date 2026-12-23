@@ -247,6 +247,11 @@ export class SyncClient {
     return this.hasClub && this.capabilities?.features.includes(Feature.CLUB_ROUTES) === true;
   }
 
+  /** True when signed in to a server where the admins of a club set tasks. */
+  get hasClubTasks(): boolean {
+    return this.hasClub && this.capabilities?.features.includes(Feature.CLUB_TASKS) === true;
+  }
+
   /** True when signed in to a server that scores the shared flights. */
   get hasLeague(): boolean {
     return this.hasClub && this.capabilities?.features.includes(Feature.LEAGUE) === true;

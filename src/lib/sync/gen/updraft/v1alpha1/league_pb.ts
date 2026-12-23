@@ -19,6 +19,9 @@ export const file_updraft_v1alpha1_league: GenFile = /*@__PURE__*/
  * Pilots without points are left out. Equal sums share a rank. Entries come by points, then by pilot id. Of flights
  * with equal points the one with the smaller key counts first. Text is compared by code unit.
  *
+ * Who the caller sees is set by MemberVisibility in club.proto. A pilot the caller may not see is left out, and
+ * ranks are counted over the pilots the caller gets. The pilot always sees themselves.
+ *
  * @generated from message updraft.v1alpha1.GetLeaderboardRequest
  */
 export type GetLeaderboardRequest = Message<"updraft.v1alpha1.GetLeaderboardRequest"> & {

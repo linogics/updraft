@@ -4,6 +4,8 @@ import { analyzeFlight } from '@linogics/updraft-analysis/domain/analysis/analyz
 import { destination } from '@linogics/updraft-analysis/domain/geo';
 import { buildIgc } from '@linogics/updraft-analysis/domain/testing/igc-builder';
 import { chain, circle, straight } from '@linogics/updraft-analysis/domain/testing/tracks';
+import { optimiseTaskRoute } from '@linogics/updraft-analysis/task/route';
+import { newScan, scoreTaskFlight } from '@linogics/updraft-analysis/task/scoring';
 import { describe, expect, test } from 'vitest';
 
 import { directCamera } from '../domain/director';
@@ -12,12 +14,10 @@ import { readIgc, writeIgc } from '../domain/formats/igc';
 import { breakdown, totals } from '../domain/logbook';
 import { routeFromFlight } from '../domain/routeFromFlight';
 import { smoothPath } from '../domain/smooth';
-import { optimiseTaskRoute } from '../domain/taskRoute';
 import { positionAt, resampleAltitudes } from '../domain/timeline';
 import { scoreGap } from '../task/gap';
 import { gapPilot, gapTask } from '../task/gapInput';
 import { liveStanding } from '../task/live';
-import { newScan, scoreTaskFlight } from '../task/scoring';
 
 // 8 h at 1 Hz: 48 cycles of a 5 min thermal and a 5 min glide, about 28 800 fixes.
 const cycle = [
@@ -99,7 +99,7 @@ test('task scoring, 3 h flight, 5 point task', async ({ bench }) => {
     sss: { type: 'race' as const, direction: 'exit' as const, gates: ['10:00:00'] },
     goal: { type: 'cylinder' as const, deadline: null }
   };
-  const result = await bench('scoreTaskFlight', () => void scoreTaskFlight(track, points, meta, day)).run();
+  const result = await bench('scoreTaskFlight', () => void scoreTaskFlight(track, points, meta)).run();
   console.log(`scoreTaskFlight: ${result.latency.mean.toFixed(2)} ms (budget 20)`);
   expect(result.latency.mean).toBeLessThan(20);
 });
@@ -124,7 +124,7 @@ test('live standings, 100 pilots, 3 h flights', async ({ bench }) => {
     const track = straight(start, { headingDeg: 60, speed: 8 + i / 20, climb: 0, duration: 3 * 3600 });
     return {
       track,
-      result: scoreTaskFlight(track, points, meta, day),
+      result: scoreTaskFlight(track, points, meta),
       memo: { at: -2, fromFix: -1, scan: newScan(0) }
     };
   });
@@ -166,10 +166,10 @@ test('GAP points, 100 pilots, 3 h flights', async ({ bench }) => {
     pilotsPresent: 0
   };
   // The flights are scored once and cached, so only the leading graphs and the points of the day count here.
-  const results = tracks.map((t) => scoreTaskFlight(t, points, meta, day));
+  const results = tracks.map((t) => scoreTaskFlight(t, points, meta));
   const result = await bench('scoreGap x100', () => {
     const pilots = tracks.map((t, i) => gapPilot(String(i), t, results[i], route, points, meta));
-    scoreGap(pilots, gapTask(route, points, meta, results, day), params);
+    scoreGap(pilots, gapTask(route, points, meta, results, start.t), params);
   }).run();
   console.log(`GAP x100 with leading graphs: ${result.latency.mean.toFixed(2)} ms (budget 200)`);
   expect(result.latency.mean).toBeLessThan(200);

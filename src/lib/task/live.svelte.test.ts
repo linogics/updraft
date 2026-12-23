@@ -1,11 +1,11 @@
 import { destination } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import { scoreTaskFlight } from '@linogics/updraft-analysis/task/scoring';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StudioState } from '#lib/state/studio.svelte';
 
 import { SWITCH_MS, TaskLive } from './live.svelte';
-import { scoreTaskFlight } from './scoring';
 import { studioTask } from './studioTask.svelte';
 
 const ORIGIN = { lat: 47.5, lon: 11.1 };
@@ -27,7 +27,7 @@ function setup(speeds: number[]) {
     const fixes = track(v);
     return { flight: { id: `p${i}` }, source: { fixes, pilot: `p${i}` }, timeOffset: 0 };
   });
-  const results = new Map(flights.map((f) => [f.flight.id, scoreTaskFlight(f.source.fixes, points, task, T0)]));
+  const results = new Map(flights.map((f) => [f.flight.id, scoreTaskFlight(f.source.fixes, points, task)]));
   const studio = {
     flights,
     time: T0,

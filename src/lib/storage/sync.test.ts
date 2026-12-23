@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
+import { DEFAULT_TASK } from '@linogics/updraft-analysis/task/model';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_TASK } from '../domain/task';
 import type { Glider } from '../gliders/glider';
 import type { SavedPlan } from '../plan/saved';
 import type { Item } from '../sync/api/http';

@@ -3,9 +3,9 @@ import 'fake-indexeddb/auto';
 import { create } from '@bufbuild/protobuf';
 import { Code, ConnectError } from '@connectrpc/connect';
 import type { Flight } from '@linogics/updraft-analysis/domain/model';
+import { DEFAULT_TASK } from '@linogics/updraft-analysis/task/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_TASK } from '../domain/task';
 import { IndexedDbFlightRepository } from '../storage/indexeddb';
 import { ApiError, QuotaError, SyncApi } from './api/http';
 import { fetchHandler } from './api/memory-server';

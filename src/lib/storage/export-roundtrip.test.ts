@@ -1,9 +1,8 @@
 import 'fake-indexeddb/auto';
 
 import { createClient, createRouterTransport, type Transport } from '@connectrpc/connect';
+import { DEFAULT_TASK } from '@linogics/updraft-analysis/task/model';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { DEFAULT_TASK } from '#lib/domain/task';
 
 import { memoryRoutes } from '../sync/api/memory-server';
 import { AccountService } from '../sync/gen/updraft/v1alpha1/account_pb';

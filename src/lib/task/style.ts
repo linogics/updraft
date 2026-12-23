@@ -1,4 +1,4 @@
-import type { TaskPoint } from '#lib/domain/task';
+import type { TaskPoint } from '@linogics/updraft-analysis/task/model';
 
 /** Cylinder colours shared by the 2D and 3D task overlays. */
 const TASK_COLORS = { turnpoint: '#ffffff', sss: '#2ecc71', ess: '#ff9f1c', goal: '#ff4d4d' } as const;

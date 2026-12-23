@@ -1,6 +1,6 @@
+import { DEFAULT_TASK, type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TASK, type TaskMeta, type TaskPoint } from './task';
 import { writeCup, writeFormatGeo, writeKmlTask, writeXcsoarTask } from './taskFormats';
 
 const points: TaskPoint[] = [

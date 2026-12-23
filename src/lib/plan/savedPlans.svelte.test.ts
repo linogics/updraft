@@ -1,6 +1,6 @@
+import { DEFAULT_TASK } from '@linogics/updraft-analysis/task/model';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_TASK } from '#lib/domain/task';
 import { PlanState } from '#lib/state/plan.svelte';
 import { xcPrefs } from '#lib/state/xcPrefs.svelte';
 

@@ -1,4 +1,6 @@
-import { type TaskMeta, writeRouteGpx, writeXctsk } from '#lib/domain/task';
+import { type TaskMeta } from '@linogics/updraft-analysis/task/model';
+
+import { writeRouteGpx, writeXctsk } from '#lib/domain/task';
 import { writeCup, writeFormatGeo, writeKmlTask, writeXcsoarTask } from '#lib/domain/taskFormats';
 import { m } from '#lib/paraglide/messages';
 

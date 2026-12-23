@@ -1,12 +1,11 @@
 import { destination, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import type { TaskMeta, TaskPoint } from '@linogics/updraft-analysis/task/model';
+import { optimiseTaskRoute } from '@linogics/updraft-analysis/task/route';
+import { newScan, scoreTaskFlight } from '@linogics/updraft-analysis/task/scoring';
 import { describe, expect, it } from 'vitest';
 
-import type { TaskMeta, TaskPoint } from '#lib/domain/task';
-import { optimiseTaskRoute } from '#lib/domain/taskRoute';
-
 import { type LiveMemo, liveRanking, type LiveStanding, liveStanding } from './live';
-import { newScan, scoreTaskFlight } from './scoring';
 
 const DAY = Date.UTC(2026, 6, 15);
 const T0 = DAY + 10 * 3600_000;
@@ -32,7 +31,7 @@ const route = optimiseTaskRoute(POINTS, TASK);
 
 function setup(secs: number) {
   const fixes = east(secs);
-  const result = scoreTaskFlight(fixes, POINTS, TASK, DAY);
+  const result = scoreTaskFlight(fixes, POINTS, TASK);
   const memo: LiveMemo = { at: -2, fromFix: -1, scan: newScan(0) };
 
   return { fixes, result, stand: (s: number) => liveStanding(fixes, result, route, POINTS, T0 + s * 1000, memo) };
@@ -133,4 +132,17 @@ describe('liveRanking', () => {
       before
     ]);
   });
+});
+
+it('stands a pilot on a task with the takeoff last', () => {
+  const points: TaskPoint[] = [
+    { ...at(0), radius: 400 },
+    { ...at(9000), type: 'takeoff', radius: 400 }
+  ];
+  const task: TaskMeta = { sss: null, goal: TASK.goal };
+  const fixes = east(1000);
+  const result = scoreTaskFlight(fixes, points, task);
+  const s = liveStanding(fixes, result, optimiseTaskRoute(points, task), points, T0 + 950_000);
+
+  expect(s.status).toBe('goal');
 });

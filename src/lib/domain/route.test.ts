@@ -1,16 +1,7 @@
+import { DEFAULT_TASK, MAX_ROUTE_POINTS } from '@linogics/updraft-analysis/task/model';
 import { describe, expect, it } from 'vitest';
 
-import {
-  decodeRoute,
-  decodeTask,
-  decodeWalk,
-  densify,
-  encodeRoute,
-  encodeTask,
-  encodeWalk,
-  MAX_ROUTE_POINTS
-} from './route';
-import { DEFAULT_TASK } from './task';
+import { decodeRoute, decodeTask, decodeWalk, densify, encodeRoute, encodeTask, encodeWalk } from './route';
 
 describe('route codec', () => {
   it('round trips with 5 decimals', () => {

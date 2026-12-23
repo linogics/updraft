@@ -468,6 +468,12 @@ A club is a group on your server. You can be in several clubs. Club admins manag
   - **Open in planner** opens the route as a new draft. It takes the speed and the league of the route. Save it to keep it in your plans.
   - **Delete** removes a route from the club. You can delete your own routes. Admins and the owner can delete any route. Your routes also go when you leave the club.
   - Members who may not see you in the club see your route without your name.
+  - On servers with club tasks, admins and the owner see **Use as task** on a route with at least 2 points. It does not show when a point after the first is a takeoff or when the last point is the start. Pick the **First day** and the **Last day**, then select **Create task**. The app proposes today and six days later. A task lasts at most 31 days. To change a task, delete it and create it again.
+- Servers can offer club tasks. **Tasks** lists the tasks with their days, whether they have not begun, run or are over, the distance and the number of points.
+  - Every flight that members share with the club and that was flown in these days counts. **Results** ranks the best flight of each pilot. Pilots in goal come first, by their time from the start to the end of the speed section, or to goal. Without a start cylinder the time counts from takeoff. The others follow by distance. Pilots who did not start are not listed.
+  - Gates and the deadline are UTC times. A gate is the one nearest to takeoff, the deadline is the first one after takeoff. A takeoff up to 6 hours after the deadline does not count.
+  - Select a pilot name to open the flight in the studio. A new flight can take some time to show. Close and open **Results** to read them again.
+  - **Open in planner** opens the task as a new draft. Admins and the owner can **Delete** a task.
 - Servers can offer kudos, comments and notifications. Without them, none of the following shows.
   - In **Flights**, **☆** gives kudos to a flight. Click it again to take them back. **Comments** opens the comments of the flight, oldest first. Type a comment and click **Send**. Type **@** and pick a member to mention that member. You can edit and delete your own comments. The owner of the flight and the admins of the club can delete any comment. A comment of a pilot who left the club shows **Former member**.
   - A flight opened from the club in the studio shows the same kudos and comments in the **Kudos and comments** panel, for the selected pilot.

@@ -2,10 +2,9 @@ import { destination, type LatLon } from '@linogics/updraft-analysis/domain/geo'
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { describe, expect, it } from 'vitest';
 
-import type { TaskMeta, TaskPoint } from '#lib/domain/task';
-import { optimiseTaskRoute } from '#lib/domain/taskRoute';
-
-import { scoreTaskFlight } from './scoring';
+import type { TaskMeta, TaskPoint } from './model.ts';
+import { optimiseTaskRoute } from './route.ts';
+import { scoreTaskFlight } from './scoring.ts';
 
 const DAY = Date.UTC(2026, 6, 15);
 const T0 = DAY + 10 * 3600_000;
@@ -49,7 +48,7 @@ const EAST: [number, number][] = [
   [1000, 10_000]
 ];
 const score = (way: [number, number, number?][], t: TaskMeta, pts = POINTS, dt = 1) =>
-  scoreTaskFlight(fly(way, dt), pts, t, T0);
+  scoreTaskFlight(fly(way, dt), pts, t);
 const sec = (ms: number | null) => (ms === null ? null : (ms - T0) / 1000);
 
 describe('start', () => {
@@ -262,6 +261,23 @@ describe('distance', () => {
   });
 
   it('returns an empty result for no fixes', () => {
-    expect(scoreTaskFlight([], POINTS, task(), T0).started).toBe(false);
+    expect(scoreTaskFlight([], POINTS, task()).started).toBe(false);
+  });
+});
+
+describe('a takeoff that is not the first point', () => {
+  const west = { ...at(0), radius: 400 };
+
+  it('counts like any point when it is last', () => {
+    const r = score(EAST, task({ sss: null }), [west, { ...at(20_000), type: 'takeoff', radius: 400 }]);
+
+    expect(r.inGoal).toBe(false);
+    expect(r.distance).toBeGreaterThan(5000);
+  });
+
+  it('counts like any point in the middle', () => {
+    const points: TaskPoint[] = [west, { ...at(5000), type: 'takeoff', radius: 400 }, { ...at(9000), radius: 400 }];
+
+    expect(score(EAST, task({ sss: null }), points).tags.map((t) => t.point)).toEqual([0, 1, 2]);
   });
 });

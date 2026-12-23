@@ -1,7 +1,6 @@
 import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
+import { DEFAULT_TASK, MAX_ROUTE_POINTS, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 
-import { MAX_ROUTE_POINTS } from '#lib/domain/route';
-import { DEFAULT_TASK, type TaskPoint } from '#lib/domain/task';
 import { keepWalk, readWalk, withWalk } from '#lib/domain/walk';
 import type { PlanInput, PlansEvent, PlansService, SavedPlanInfo } from '#lib/plugins/api';
 import { plansSchema } from '#lib/plugins/coreSchemas';

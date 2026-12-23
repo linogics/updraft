@@ -7,6 +7,7 @@ import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { ClubRouteService } from '../gen/updraft/v1alpha1/club_route_pb';
+import { ClubTaskService } from '../gen/updraft/v1alpha1/club_task_pb';
 import {
   CommunityService,
   type FeedItem as FeedItemPb,
@@ -559,6 +560,39 @@ export interface ClubRoutePage {
   next: string;
 }
 
+/** A task the admins of the club set for some days. */
+export interface ClubTask {
+  id: string;
+  name: string;
+  /** The parsed `data`, not yet checked. Null when it is not a JSON object. */
+  data: Fields | null;
+  /** YYYY-MM-DD, both inclusive. */
+  firstDay: string;
+  lastDay: string;
+}
+
+export interface ClubTaskPage {
+  items: ClubTask[];
+  /** Empty on the last page. */
+  next: string;
+}
+
+export interface ClubTaskEntry {
+  rank: number;
+  pilot: { id: string; name: string };
+  /** The club flight that counts. */
+  key: string;
+  inGoal: boolean;
+  distanceKm: number;
+  /** Null short of goal. */
+  timeMs: number | null;
+}
+
+export interface ClubTaskResults {
+  entries: ClubTaskEntry[];
+  analysisVersion: string;
+}
+
 const ROLES: Partial<Record<Role, ClubRole>> = {
   [Role.MEMBER]: 'member',
   [Role.ADMIN]: 'admin',
@@ -825,6 +859,7 @@ export class SyncApi {
   private readonly sync;
   private readonly club;
   private readonly clubRoutes;
+  private readonly clubTasks;
   private readonly feed;
   private readonly league;
   private readonly discover;
@@ -853,6 +888,7 @@ export class SyncApi {
     this.sync = createClient(SyncService, transport);
     this.club = createClient(ClubService, transport);
     this.clubRoutes = createClient(ClubRouteService, transport);
+    this.clubTasks = createClient(ClubTaskService, transport);
     this.feed = createClient(FeedService, transport);
     this.league = createClient(LeagueService, transport);
     this.discover = createClient(DiscoverService, transport);
@@ -1046,6 +1082,72 @@ export class SyncApi {
   deleteClubRoute(clubId: string, id: string): Promise<void> {
     return this.run(async () => {
       await this.clubRoutes.deleteClubRoute({ clubId, id });
+    });
+  }
+
+  /** FEATURE_CLUB_TASKS. The latest first day first. */
+  listClubTasks(clubId: string, pageToken = ''): Promise<ClubTaskPage> {
+    return this.run(async () => {
+      const res = await this.clubTasks.listClubTasks({ clubId, pageToken });
+      const day = /^\d{4}-\d{2}-\d{2}$/;
+      return {
+        items: res.tasks
+          .filter((t) => t.id && day.test(t.firstDay) && day.test(t.lastDay))
+          .map((t) => ({
+            id: t.id,
+            name: t.name,
+            data: jsonObject(t.data),
+            firstDay: t.firstDay,
+            lastDay: t.lastDay
+          })),
+        next: res.nextPageToken
+      };
+    });
+  }
+
+  /** A repeat with the same id and content changes nothing. Throws `QuotaError` when the club takes no more. */
+  createClubTask(
+    clubId: string,
+    id: string,
+    name: string,
+    data: object,
+    firstDay: string,
+    lastDay: string
+  ): Promise<void> {
+    return this.run(async () => {
+      const bytes = encoder.encode(JSON.stringify(data));
+      await this.clubTasks.createClubTask({ clubId, id, name, data: bytes, firstDay, lastDay });
+    });
+  }
+
+  deleteClubTask(clubId: string, id: string): Promise<void> {
+    return this.run(async () => {
+      await this.clubTasks.deleteClubTask({ clubId, id });
+    });
+  }
+
+  /** One entry per pilot, best first. */
+  getClubTaskResults(clubId: string, id: string): Promise<ClubTaskResults> {
+    return this.run(async () => {
+      const res = await this.clubTasks.getClubTaskResults({ clubId, id });
+      const seen = new Set<string>();
+      const entries: ClubTaskEntry[] = [];
+      for (const e of res.entries) {
+        const pilot = e.pilot?.id;
+        if (!pilot || seen.has(pilot) || !e.key || !Number.isFinite(e.distanceKm) || e.distanceKm < 0) continue;
+
+        seen.add(pilot);
+        entries.push({
+          rank: e.rank,
+          pilot: { id: pilot, name: e.pilot?.name ?? '' },
+          key: e.key,
+          inGoal: e.inGoal,
+          distanceKm: e.distanceKm,
+          timeMs: e.inGoal && e.timeMs !== undefined && e.timeMs >= 0n ? Number(e.timeMs) : null
+        });
+      }
+
+      return { entries, analysisVersion: res.analysisVersion };
     });
   }
 

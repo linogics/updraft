@@ -2,6 +2,9 @@
 // clients, so it works with any implementation. A group is skipped when the server does not announce its feature.
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
+import { scoreClubTaskFlight } from '@linogics/updraft-analysis/club/task';
+import { destination } from '@linogics/updraft-analysis/domain/geo';
+import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { straight } from '@linogics/updraft-analysis/domain/testing/tracks';
 import { BUILTIN_LEAGUES } from '@linogics/updraft-analysis/xc/builtinLeagues';
 import { solveFlight } from '@linogics/updraft-analysis/xc/solve';
@@ -11,6 +14,7 @@ import { AccountService } from '../gen/updraft/v1alpha1/account_pb';
 import { AuthService } from '../gen/updraft/v1alpha1/auth_pb';
 import { ClubService, MemberVisibility, Role } from '../gen/updraft/v1alpha1/club_pb';
 import { type ClubRoute, ClubRouteService } from '../gen/updraft/v1alpha1/club_route_pb';
+import { type ClubTask, type ClubTaskEntry, ClubTaskService } from '../gen/updraft/v1alpha1/club_task_pb';
 import { CommunityService, type FeedItem, HighlightKind } from '../gen/updraft/v1alpha1/community_pb';
 import { DiscoverService, Visibility } from '../gen/updraft/v1alpha1/discover_pb';
 import { FeedService } from '../gen/updraft/v1alpha1/feed_pb';
@@ -137,6 +141,7 @@ export function contractSuite(env: ContractEnv) {
       sync: createClient(SyncService, transport),
       club: createClient(ClubService, transport),
       clubRoutes: createClient(ClubRouteService, transport),
+      clubTasks: createClient(ClubTaskService, transport),
       discover: createClient(DiscoverService, transport),
       live: createClient(LiveService, transport),
       community: createClient(CommunityService, transport),
@@ -1310,37 +1315,462 @@ export function contractSuite(env: ContractEnv) {
         });
       });
 
-      describe('league', () => {
+      // A short, sparse track the solver finishes fast.
+      const track = (lat: number) =>
+        straight(
+          { t: Date.UTC(2026, 6, 15, 10), lat, lon: 11.1, alt: 1500 },
+          { headingDeg: 90, speed: 10, climb: 0, duration: 1800, dt: 60 }
+        );
+
+      /** Shares a flight with a track with the club. Returns its club key, its fixes and the stored item. */
+      async function shareTrack(clubId: string, token: string, o: { lat?: number; date?: string; fixes?: Fix[] } = {}) {
+        const flight = newId();
+        const fixes = o.fixes ?? track(o.lat ?? 47.5);
+        const data = {
+          date: o.date ?? '2026-07-15',
+          pilot: 'Contract',
+          site: 'Contract Hill',
+          glider: 'Contract Wing',
+          sourceName: 'a.igc',
+          hasTrack: true,
+          clubs: [clubId],
+          club: { tag: flight }
+        };
+        const item = await put(flight, data, {}, undefined, token);
+        await as(token).sync.putFixes({
+          flightId: flight,
+          fixes: fixes.map((f) => ({ time: f.t, lat: f.lat, lon: f.lon, alt: f.alt }))
+        });
+        const key = (await feed(clubId, '', token)).items.find((f) => summaryOf(f).tag === flight)?.key ?? '';
+        return { key, fixes, flight, data, version: item.version };
+      }
+
+      // The suite cannot make a club read-only or fill it up, so it does not check CLUB_READ_ONLY and the cap.
+      describe('club tasks', () => {
         const SLOW = 120_000;
-        // A short, sparse track the solver finishes fast.
-        const track = (lat: number) =>
+        const DAY = 86_400_000;
+        const clubId = env.club ?? '';
+        const made: string[] = [];
+        const need = (ctx: TestContext) => needTwo(ctx, Feature.CLUB_TASKS);
+        const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+        // Every test has days of its own, long ago and picked at random, so no other flight is scored in them.
+        let day = Date.UTC(1975, 0, 1) + Math.floor(Math.random() * 300) * 20 * DAY;
+        const ownDays = () => (day += 20 * DAY);
+        // Tasks far ahead are listed before the ones of other runs.
+        const ahead = Date.UTC(9000, 0, 1) + Math.floor(Math.random() * 300_000) * DAY;
+
+        const A = { lat: 47.5, lon: 11.1 };
+        const east = (m: number, more: object = {}) => ({ ...destination(A, 90, m), ...more });
+        const taskData = (points: object[] = [east(0), east(10_000)], more: object = {}) =>
+          json({ points, task: { sss: null, goal: { type: 'cylinder', deadline: null } }, speed: 30, ...more });
+
+        /** Flies east at 10 m/s from the first point of the task, from 10:00 UTC of `t`. */
+        const eastward = (t: number, seconds: number, start = A) =>
           straight(
-            { t: Date.UTC(2026, 6, 15, 10), lat, lon: 11.1, alt: 1500 },
-            { headingDeg: 90, speed: 10, climb: 0, duration: 1800, dt: 60 }
+            { t: t + 10 * 3_600_000, ...start, alt: 1500 },
+            { headingDeg: 90, speed: 10, climb: 0, duration: seconds, dt: 30 }
           );
 
-        /** Shares a flight with a track with the club. Returns its club key and its fixes. */
-        async function shareTrack(clubId: string, token: string, o: { lat?: number; date?: string } = {}) {
-          const flight = newId();
-          const fixes = track(o.lat ?? 47.5);
-          const data = {
-            date: o.date ?? '2026-07-15',
-            pilot: 'Contract',
-            site: 'Contract Hill',
-            glider: 'Contract Wing',
-            sourceName: 'a.igc',
-            hasTrack: true,
-            clubs: [clubId],
-            club: { tag: flight }
+        /** Shares a flight of `seconds` on the day `t`. 1800 s reach the goal of the plain task, 600 s do not. */
+        const fly = (token: string, t: number, seconds: number, start = A) =>
+          shareTrack(clubId, token, { date: dayOf(t), fixes: eastward(t, seconds, start) });
+
+        type Over = Partial<{ id: string; name: string; data: Uint8Array; firstDay: string; lastDay: string }>;
+
+        async function create(over: Over = {}, token = env.token) {
+          const req = {
+            clubId,
+            id: crypto.randomUUID(),
+            name: `${prefix} task`,
+            data: taskData(),
+            firstDay: dayOf(ahead),
+            lastDay: dayOf(ahead + 6 * DAY),
+            ...over
           };
-          await put(flight, data, {}, undefined, token);
-          await as(token).sync.putFixes({
-            flightId: flight,
-            fixes: fixes.map((f) => ({ time: f.t, lat: f.lat, lon: f.lon, alt: f.alt }))
-          });
-          const key = (await feed(clubId, '', token)).items.find((f) => summaryOf(f).tag === flight)?.key ?? '';
-          return { key, fixes };
+          made.push(req.id);
+          return (await as(token).clubTasks.createClubTask(req)).task!;
         }
+
+        const list = (token = env.token, pageToken = '', pageSize = 0) =>
+          as(token).clubTasks.listClubTasks({ clubId, pageToken, pageSize });
+
+        /** Pages through the list until every id is found or the list ends. */
+        async function find(ids: string[], token = env.token, pageSize = 0) {
+          const found: ClubTask[] = [];
+          let pageToken = '';
+          do {
+            const page = await list(token, pageToken, pageSize);
+            if (pageSize) expect(page.tasks.length).toBeLessThanOrEqual(pageSize);
+            found.push(...page.tasks.filter((t) => ids.includes(t.id)));
+            pageToken = page.nextPageToken;
+          } while (pageToken && found.length < ids.length);
+
+          return found;
+        }
+
+        const remove = (id: string, token = env.token, at = clubId) =>
+          as(token).clubTasks.deleteClubTask({ clubId: at, id });
+        const results = (id: string, token = env.token) => as(token).clubTasks.getClubTaskResults({ clubId, id });
+
+        /** Waits until the entries are the flights of `keys`, in this order. */
+        const ranked = (id: string, keys: string[], token = env.token) =>
+          eventually(async () => {
+            const r = await results(id, token);
+            expect(r.entries.map((e) => e.key)).toEqual(keys);
+            return r;
+          });
+
+        /** The entry holds what the analysis package makes of the flight. */
+        function expectScore(entry: ClubTaskEntry, data: Uint8Array, flown: { fixes: Fix[]; data: { date: string } }) {
+          const want = scoreClubTaskFlight(parse(data), { fixes: flown.fixes, date: flown.data.date })!;
+          expect(entry.inGoal).toBe(want.inGoal);
+          expect(entry.distanceKm).toBeCloseTo(want.distanceKm, 1);
+          if (want.timeMs === null) expect(entry.timeMs).toBeUndefined();
+          else expect(Math.abs(Number(entry.timeMs) - want.timeMs)).toBeLessThan(2000);
+        }
+
+        afterAll(async () => {
+          for (const id of made) await remove(id).catch(() => {});
+        });
+
+        it('lists a task of the owner to every member', async (ctx) => {
+          need(ctx);
+
+          const data = bytesOf('{ "points": [],\n  "later": {"a": 1.50} }');
+          const task = await create({ name: `${prefix} <b>week</b>`, data });
+          expect(task).toMatchObject({
+            name: `${prefix} <b>week</b>`,
+            firstDay: dayOf(ahead),
+            lastDay: dayOf(ahead + 6 * DAY)
+          });
+          expect(task.createTime).toBeDefined();
+
+          const [seen] = await find([task.id], env.token2);
+          expect(seen).toMatchObject({ name: task.name, firstDay: task.firstDay, lastDay: task.lastDay });
+          expect(Array.from(seen.data)).toEqual(Array.from(data));
+        });
+
+        it('lists the latest first day first, in pages', async (ctx) => {
+          need(ctx);
+
+          const ids: string[] = [];
+          // Created out of order, so a server that lists by the time of creation fails.
+          for (const n of [20, 40, 30]) {
+            ids.push((await create({ firstDay: dayOf(ahead + n * DAY), lastDay: dayOf(ahead + n * DAY) })).id);
+          }
+
+          const latestFirst = [ids[1], ids[2], ids[0]];
+
+          expect((await find(ids)).map((t) => t.id)).toEqual(latestFirst);
+          expect((await find(ids, env.token2, 1)).map((t) => t.id)).toEqual(latestFirst);
+          expect((await list(env.token, '', 1)).nextPageToken).not.toBe('');
+          await fails(list(env.token, `${prefix}-nope`), Code.InvalidArgument);
+        });
+
+        it('skips nothing when tasks come and go between the pages', async (ctx) => {
+          need(ctx);
+
+          const on = (n: number) => {
+            const d = dayOf(ahead + n * DAY);
+            return create({ firstDay: d, lastDay: d });
+          };
+
+          const ids = [(await on(50)).id, (await on(60)).id, (await on(70)).id];
+
+          let page = await list(env.token, '', 1);
+          // Leftovers of an earlier run may come first.
+          while (page.tasks[0]?.id !== ids[2] && page.nextPageToken) {
+            page = await list(env.token, page.nextPageToken, 1);
+          }
+
+          expect(page.tasks.map((t) => t.id)).toEqual([ids[2]]);
+
+          // A server that pages by position repeats a task after the add and skips one after the delete.
+          const added = (await on(80)).id;
+          const second = await list(env.token, page.nextPageToken, 1);
+          expect(second.tasks.map((t) => t.id)).toEqual([ids[1]]);
+          await remove(added);
+          await remove(ids[2]);
+          await remove(ids[1]);
+          const third = await list(env.token, second.nextPageToken, 1);
+          expect(third.tasks.map((t) => t.id)).toEqual([ids[0]]);
+        });
+
+        it('changes nothing on a repeat and refuses other content with a used id', async (ctx) => {
+          need(ctx);
+
+          const first = await create();
+          const again = await create({ id: first.id });
+          expect(again.createTime).toEqual(first.createTime);
+
+          for (const over of [
+            { name: 'other' },
+            { data: taskData([]) },
+            { firstDay: dayOf(ahead + DAY) },
+            { lastDay: dayOf(ahead + 5 * DAY) }
+          ]) {
+            await fails(create({ id: first.id, ...over }), Code.AlreadyExists);
+          }
+
+          expect((await find([first.id, `${prefix}-none`])).map((t) => t.name)).toEqual([first.name]);
+          await remove(first.id);
+          expect((await create({ id: first.id, name: `${prefix} anew` })).name).toBe(`${prefix} anew`);
+        });
+
+        it('answers INVALID_ARGUMENT for a bad id, name, data or days', async (ctx) => {
+          need(ctx);
+
+          /** A JSON object of exactly `size` bytes. */
+          const sized = (size: number) => {
+            const base = taskData([], { pad: '' }).length;
+            return taskData([], { pad: 'x'.repeat(size - base) });
+          };
+
+          expect((await create({ name: 'x'.repeat(100), data: sized(65_536) })).name).toHaveLength(100);
+          // Code points count, not UTF-16 units or bytes.
+          expect((await create({ name: '\u{1FA82}'.repeat(100) })).name).toBe('\u{1FA82}'.repeat(100));
+          // Both days count: one day, and 31 days at most.
+          await create({ lastDay: dayOf(ahead) });
+          await create({ lastDay: dayOf(ahead + 30 * DAY) });
+
+          for (const over of [
+            { id: `${prefix}-no-uuid` },
+            { name: '' },
+            { name: 'x'.repeat(101) },
+            { name: '\u{1FA82}'.repeat(101) },
+            { data: sized(65_537) },
+            { data: bytesOf('not json') },
+            { data: bytesOf('[]') },
+            { data: bytesOf('null') },
+            { firstDay: '' },
+            { lastDay: '' },
+            { firstDay: '9000-1-1' },
+            { firstDay: '9001-02-29', lastDay: '9001-03-01' },
+            { firstDay: '9001-02-27', lastDay: '9001-02-29' },
+            { lastDay: dayOf(ahead - DAY) },
+            { lastDay: dayOf(ahead + 31 * DAY) }
+          ]) {
+            await fails(create(over), Code.InvalidArgument);
+          }
+        });
+
+        it('lets a member read, and only admins create and delete', async (ctx) => {
+          need(ctx);
+
+          const task = await create();
+          await fails(create({}, env.token2), Code.PermissionDenied);
+          await fails(remove(task.id, env.token2), Code.PermissionDenied);
+          expect((await results(task.id, env.token2)).entries).toEqual([]);
+
+          await remove(task.id);
+          await remove(task.id);
+          expect(await find([task.id])).toEqual([]);
+          await fails(results(task.id), Code.NotFound);
+          await fails(results(crypto.randomUUID()), Code.NotFound);
+        });
+
+        it('answers NOT_FOUND to a pilot outside the club', async (ctx) => {
+          need(ctx);
+
+          const { id } = await create();
+          const nope = `${prefix}-nope`;
+          const req = { clubId: nope, id, name: 'a', data: taskData() };
+          await fails(as().clubTasks.listClubTasks({ clubId: nope }), Code.NotFound);
+          await fails(
+            as().clubTasks.createClubTask({ ...req, firstDay: dayOf(ahead), lastDay: dayOf(ahead) }),
+            Code.NotFound
+          );
+          await fails(remove(id, env.token, nope), Code.NotFound);
+          await fails(as().clubTasks.getClubTaskResults({ clubId: nope, id }), Code.NotFound);
+
+          const outsider = await fresh(ctx);
+          try {
+            await fails(list(outsider.token), Code.NotFound);
+            await fails(create({}, outsider.token), Code.NotFound);
+            await fails(remove(id, outsider.token), Code.NotFound);
+            await fails(results(id, outsider.token), Code.NotFound);
+          } finally {
+            await drop(outsider);
+          }
+        });
+
+        it(
+          'ranks the best flight of each pilot flown from the first to the last day',
+          async (ctx) => {
+            need(ctx);
+
+            const { owner, other } = await club();
+            const first = ownDays();
+            const last = first + 2 * DAY;
+            const data = taskData();
+            // Both would win, but were flown outside the days.
+            await fly(env.token2!, first - DAY, 1800);
+            await fly(env.token2!, last + DAY, 1800);
+            const short = await fly(env.token2!, first, 600);
+            await fly(env.token2!, first, 300);
+            const spare = await fly(env.token, first, 450);
+            const goal = await fly(env.token, last, 1800);
+            const task = await create({ data, firstDay: dayOf(first), lastDay: dayOf(last) });
+
+            const r = await ranked(task.id, [goal.key, short.key]);
+            expect(r.analysisVersion).not.toBe('');
+            expect(r.entries.map((e) => [e.rank, e.pilot?.id])).toEqual([
+              [1, owner],
+              [2, other]
+            ]);
+            expect(r.entries[0].pilot?.name).not.toContain('@');
+            expectScore(r.entries[0], data, goal);
+            expectScore(r.entries[1], data, short);
+            await ranked(task.id, [goal.key, short.key], env.token2);
+
+            // A flight that leaves the club leaves the results, the next best one of the pilot counts.
+            await put(goal.flight, { ...goal.data, clubs: [] }, {}, goal.version);
+            await ranked(task.id, [short.key, spare.key]);
+          },
+          SLOW
+        );
+
+        it(
+          'shares a rank for equal results and puts the faster pilot in goal first',
+          async (ctx) => {
+            need(ctx);
+
+            const { owner, other } = await club();
+            const t = ownDays();
+            const mine = await fly(env.token, t, 600);
+            const theirs = await fly(env.token2!, t, 600);
+            const equal = await create({ firstDay: dayOf(t), lastDay: dayOf(t) });
+            const byPilot = owner < other ? [mine.key, theirs.key] : [theirs.key, mine.key];
+            expect((await ranked(equal.id, byPilot)).entries.map((e) => e.rank)).toEqual([1, 1]);
+
+            const later = ownDays();
+            const slow = await shareTrack(clubId, env.token, {
+              date: dayOf(later),
+              fixes: straight(
+                { t: later, ...A, alt: 1500 },
+                { headingDeg: 90, speed: 8, climb: 0, duration: 1800, dt: 30 }
+              )
+            });
+            const fast = await fly(env.token2!, later, 1800);
+            const race = await create({ firstDay: dayOf(later), lastDay: dayOf(later) });
+            expect((await ranked(race.id, [fast.key, slow.key])).entries.map((e) => e.rank)).toEqual([1, 2]);
+          },
+          SLOW
+        );
+
+        it(
+          'counts the time from the gate and to the end of speed section',
+          async (ctx) => {
+            need(ctx);
+
+            const t = ownDays();
+            // The recorder runs 10 minutes before the gate and takeoff, far more than the tolerance.
+            const east1800 = eastward(t, 1800);
+            const waiting = Array.from({ length: 20 }, (_, i) => ({
+              ...east1800[0],
+              t: east1800[0].t - (20 - i) * 30_000
+            }));
+            const flown = await shareTrack(clubId, env.token, { date: dayOf(t), fixes: [...waiting, ...east1800] });
+            const days = { firstDay: dayOf(t), lastDay: dayOf(t) };
+            const gate = taskData([east(0, { type: 'sss', radius: 1000 }), east(10_000)], {
+              task: {
+                sss: { type: 'race', direction: 'exit', gates: ['10:00:00'] },
+                goal: { type: 'cylinder', deadline: null }
+              }
+            });
+            const ess = taskData([east(0), east(5000, { type: 'ess' }), east(10_000)]);
+
+            for (const data of [gate, ess]) {
+              const task = await create({ data, ...days });
+              expectScore((await ranked(task.id, [flown.key])).entries[0], data, flown);
+            }
+
+            // Recorder on before midnight UTC, the gate right after it. A gate on the day of the first fix is 24 h early.
+            const night = ownDays();
+            const over = await shareTrack(clubId, env.token, {
+              date: dayOf(night),
+              fixes: straight(
+                { t: night + DAY - 300_000, ...A, alt: 1500 },
+                { headingDeg: 90, speed: 10, climb: 0, duration: 1800, dt: 30 }
+              )
+            });
+            const atMidnight = taskData([east(0, { type: 'sss', radius: 4000 }), east(10_000)], {
+              task: {
+                sss: { type: 'race', direction: 'exit', gates: ['00:00:00'] },
+                goal: { type: 'cylinder', deadline: null }
+              }
+            });
+            const task = await create({ data: atMidnight, firstDay: dayOf(night), lastDay: dayOf(night) });
+            expectScore((await ranked(task.id, [over.key])).entries[0], atMidnight, over);
+          },
+          SLOW
+        );
+
+        it(
+          'leaves out who did not start, and scores nobody for data it cannot read',
+          async (ctx) => {
+            need(ctx);
+
+            const t = ownDays();
+            const days = { firstDay: dayOf(t), lastDay: dayOf(t) };
+            // Flown far from the task.
+            await fly(env.token2!, t, 600, { lat: 45, lon: 7 });
+            // Says the day of the task and was flown two days later.
+            await shareTrack(clubId, env.token2!, { date: dayOf(t), fixes: eastward(t + 2 * DAY, 1800) });
+            const flown = await fly(env.token, t, 1800);
+            const task = await create(days);
+            await ranked(task.id, [flown.key]);
+
+            const goal = { type: 'cylinder', deadline: null };
+            const nobody = [
+              // The gate opens after the flight.
+              taskData([east(0, { type: 'sss', radius: 1000 }), east(10_000)], {
+                task: { sss: { type: 'race', direction: 'exit', gates: ['20:00:00'] }, goal }
+              }),
+              // The deadline passed before takeoff.
+              taskData(undefined, { task: { sss: null, goal: { type: 'cylinder', deadline: '08:00:00' } } }),
+              // The deadline passes right after takeoff.
+              taskData(undefined, { task: { sss: null, goal: { type: 'cylinder', deadline: '10:00:20' } } }),
+              taskData([east(0)]),
+              taskData([east(0), { lat: 99, lon: 0 }]),
+              json({ points: 'x' })
+            ];
+
+            for (const data of nobody) {
+              expect((await results((await create({ data, ...days })).id)).entries).toEqual([]);
+            }
+          },
+          SLOW
+        );
+
+        it(
+          'leaves out a pilot the caller may not see and ranks the others',
+          async (ctx) => {
+            need(ctx);
+
+            const member = await membership(ctx);
+            const t = ownDays();
+            const mine = await fly(env.token, t, 1800);
+            const theirs = await fly(env.token2!, t, 600);
+            const task = await create({ firstDay: dayOf(t), lastDay: dayOf(t) });
+            // Scored while visible, so a server that stores the visibility with the score fails.
+            await ranked(task.id, [mine.key, theirs.key], env.token2);
+            await member.set(MemberVisibility.ADMINS);
+
+            try {
+              const seen = await ranked(task.id, [theirs.key], env.token2);
+              expect(seen.entries[0].rank).toBe(1);
+              expect((await ranked(task.id, [mine.key, theirs.key])).entries.map((e) => e.rank)).toEqual([1, 2]);
+            } finally {
+              await member.restore();
+            }
+          },
+          SLOW
+        );
+      });
+
+      describe('league', () => {
+        const SLOW = 120_000;
 
         it(
           'ranks a shared flight with the score of the analysis package',

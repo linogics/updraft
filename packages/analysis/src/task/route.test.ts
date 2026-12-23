@@ -1,8 +1,8 @@
 import { destination } from '@linogics/updraft-analysis/domain/geo';
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TASK, type TaskPoint } from './task';
-import { goalLine, optimiseTaskRoute } from './taskRoute';
+import { DEFAULT_TASK, type TaskPoint } from './model.ts';
+import { goalLine, optimiseTaskRoute } from './route.ts';
 
 const A = { lat: 47, lon: 8 };
 const at = (bearing: number, m: number, radius?: number): TaskPoint => ({

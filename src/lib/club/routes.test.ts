@@ -1,6 +1,6 @@
+import { DEFAULT_TASK } from '@linogics/updraft-analysis/task/model';
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TASK } from '#lib/domain/task';
 import type { SavedPlan } from '#lib/plan/saved';
 
 import { parseRoute, routeData, routeName } from './routes';

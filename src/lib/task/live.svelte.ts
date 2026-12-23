@@ -1,7 +1,8 @@
+import { newScan } from '@linogics/updraft-analysis/task/scoring';
+
 import type { StudioState } from '#lib/state/studio.svelte';
 
 import { type LiveMemo, liveRanking, type LiveStanding, liveStanding } from './live';
-import { newScan } from './scoring';
 import { studioTask } from './studioTask.svelte';
 
 export interface LiveRow extends LiveStanding {

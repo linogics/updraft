@@ -1,20 +1,22 @@
 <script lang="ts">
+  import { parseClubTask } from '@linogics/updraft-analysis/club/task';
   import { tick, untrack } from 'svelte';
-  import { goto } from '$app/navigation';
 
+  import { openInPlanner } from '#lib/club/openInPlanner';
   import { RouteList, type RouteRow } from '#lib/club/routeList.svelte';
-  import { type RouteData, routeName } from '#lib/club/routes';
+  import ClubTaskForm from '#lib/components/club/ClubTaskForm.svelte';
   import { m } from '#lib/paraglide/messages';
   import { routeLength } from '#lib/plan/saved';
-  import { savedPlans } from '#lib/plan/savedPlans.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
+  import type { ClubRole } from '#lib/sync/api/http';
   import { syncClient } from '#lib/sync/client.svelte';
   import { focusRow } from '#lib/ui/focusRow';
   import { formatDate } from '#lib/ui/format';
   import { formatDistance } from '#lib/ui/units';
 
   /** Planner routes the members shared with the club. */
-  let { clubId }: { clubId: string } = $props();
+  let { clubId, role }: { clubId: string; role: ClubRole } = $props();
+  const canSetTasks = $derived(role !== 'member' && syncClient.hasClubTasks);
 
   const list = $derived(new RouteList(clubId, () => syncClient.clubsApi()));
 
@@ -28,12 +30,6 @@
           ]
         : [])
     ].join(' · ');
-
-  function open(name: string, route: RouteData) {
-    // The planner shows it as an unsaved draft. Leaving a changed plan asked before this page opened.
-    savedPlans.pending = { ...route, name: routeName(name) };
-    void goto('/plan');
-  }
 
   let ul: HTMLUListElement;
 
@@ -78,7 +74,7 @@
       <span class="actions">
         {#if r.route}
           {@const route = r.route}
-          <button aria-label={m.club_route_open_aria({ name: r.name })} onclick={() => open(r.name, route)}>
+          <button aria-label={m.club_route_open_aria({ name: r.name })} onclick={() => openInPlanner(r.name, route)}>
             {m.club_route_open()}
           </button>
         {/if}
@@ -91,6 +87,9 @@
           >
             {m.common_delete()}
           </button>
+        {/if}
+        {#if canSetTasks && r.route && parseClubTask(r.route)}
+          <ClubTaskForm {clubId} name={r.name} route={r.route} />
         {/if}
       </span>
     </li>
@@ -125,7 +124,12 @@
   }
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
+  }
+  /* An open task form takes a row of its own. */
+  .actions:has(:global(form)) {
+    flex-basis: 100%;
   }
   [role='alert'] {
     color: var(--danger);

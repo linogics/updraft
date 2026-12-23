@@ -1,8 +1,9 @@
 import type { LatLon } from '@linogics/updraft-analysis/domain/geo';
 import { destination } from '@linogics/updraft-analysis/domain/geo';
+import { radiusOf, type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 
 import { xmlEscape } from './formats/common';
-import { nameOf, radiusOf, type TaskMeta, type TaskPoint } from './task';
+import { nameOf } from './task';
 import { walkRuns } from './walk';
 
 const CIRCLE_STEPS = 64;

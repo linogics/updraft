@@ -1,7 +1,7 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
+import type { TaskPoint } from '@linogics/updraft-analysis/task/model';
 
 import { groundGlide, groundSpeed } from '#lib/domain/glide';
-import type { TaskPoint } from '#lib/domain/task';
 import { type Climb, walkSeconds, type WalkSpeeds } from '#lib/domain/walk';
 import { paramsOnTrack, type Polar } from '#lib/gliders/polar';
 import type { PathTile, XcZone, ZoneHour } from '#lib/sync/api/http';

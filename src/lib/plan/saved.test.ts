@@ -1,7 +1,5 @@
+import { DEFAULT_TASK, MAX_ROUTE_POINTS } from '@linogics/updraft-analysis/task/model';
 import { describe, expect, it } from 'vitest';
-
-import { MAX_ROUTE_POINTS } from '#lib/domain/route';
-import { DEFAULT_TASK } from '#lib/domain/task';
 
 import { parseSavedPlan, routeLength, type SavedPlan } from './saved';
 

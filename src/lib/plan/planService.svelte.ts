@@ -1,5 +1,5 @@
-import { MAX_ROUTE_POINTS } from '#lib/domain/route';
-import type { TaskPoint } from '#lib/domain/task';
+import { MAX_ROUTE_POINTS, type TaskPoint } from '@linogics/updraft-analysis/task/model';
+
 import { keepWalk, readWalk, withWalk } from '#lib/domain/walk';
 import type { PlanEvent, PlanService } from '#lib/plugins/api';
 import { planSchema } from '#lib/plugins/coreSchemas';

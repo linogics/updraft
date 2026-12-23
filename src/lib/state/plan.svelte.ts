@@ -1,8 +1,8 @@
 import { distance } from '@linogics/updraft-analysis/domain/geo';
+import { DEFAULT_TASK, type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 import type { XcScore } from '@linogics/updraft-analysis/xc/types';
 
 import { DEFAULT_SPEED } from '#lib/domain/route';
-import { DEFAULT_TASK, type TaskMeta, type TaskPoint } from '#lib/domain/task';
 import type { WalkLeg } from '#lib/planner/paths';
 
 import { glide } from './glide.svelte';

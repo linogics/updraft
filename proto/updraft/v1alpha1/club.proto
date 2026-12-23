@@ -67,7 +67,8 @@ message Club {
 // What a pilot decides for one membership. A pilot has one set for each club.
 message MembershipSettings {
   // Who sees the pilot in the club: the member list, the flights, comments, events, announcements, the league,
-  // live tracking and the author of a club route. The pilot always sees themselves.
+  // live tracking, the author of a club route and the results of club tasks. The pilot
+  // always sees themselves.
   MemberVisibility visibility = 1;
   // The app pre-selects this club when the pilot shares a flight. The pilot can still change it for each flight.
   bool share_by_default = 2;

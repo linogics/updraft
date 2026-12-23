@@ -47,7 +47,7 @@ The diagram shows the main layers and the data flow.
 
 ## Analysis package
 
-`packages/analysis` is the npm workspace package `@linogics/updraft-analysis`. It holds the pure flight analysis: IGC parsing, geometry, phases and thermals, takeoff and landing, XC scoring, badge progress and club stats. It has no browser, UI or app imports, and eslint enforces this. The package ships TypeScript sources without a build step, so a consumer needs a bundler or a TypeScript runner. It exports `ANALYSIS_VERSION`, the package version, so a result can name the code that computed it. The app imports the modules by path, for example `@linogics/updraft-analysis/domain/geo`. The package declares its own copies of the plugin API types `Fix`, `Flight`, `LeagueRule` and `BadgeFlight`, and a test in the app checks that they match `src/lib/plugins/api.d.ts`.
+`packages/analysis` is the npm workspace package `@linogics/updraft-analysis`. It holds the pure flight analysis: IGC parsing, geometry, phases and thermals, takeoff and landing, XC scoring, task scoring, badge progress, club stats and club tasks. It has no browser, UI or app imports, and eslint enforces this. The package ships TypeScript sources without a build step, so a consumer needs a bundler or a TypeScript runner. It exports `ANALYSIS_VERSION`, the package version, so a result can name the code that computed it. The app imports the modules by path, for example `@linogics/updraft-analysis/domain/geo`. The package declares its own copies of the plugin API types `Fix`, `Flight`, `LeagueRule` and `BadgeFlight`, and a test in the app checks that they match `src/lib/plugins/api.d.ts`.
 
 ## Deployment
 

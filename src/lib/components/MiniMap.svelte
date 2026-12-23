@@ -2,6 +2,7 @@
   import 'maplibre-gl/dist/maplibre-gl.css';
 
   import { distance } from '@linogics/updraft-analysis/domain/geo';
+  import { goalLine } from '@linogics/updraft-analysis/task/route';
   import type { FeatureCollection } from 'geojson';
   import type {
     ExpressionSpecification,
@@ -21,7 +22,6 @@
   import { arrowLine, climbWinds } from '#lib/domain/climbWind';
   import { BASEMAP_IDS, type BasemapId, type TrackStyle } from '#lib/domain/scene';
   import { smoothPath } from '#lib/domain/smooth';
-  import { goalLine } from '#lib/domain/taskRoute';
   import { positionAt } from '#lib/domain/timeline';
   import { BASEMAPS, TERRARIUM_ATTRIBUTION, TERRARIUM_MAX_ZOOM, TERRARIUM_URL } from '#lib/map/basemaps';
   import { attachMeasure } from '#lib/map/measureLayer.svelte';

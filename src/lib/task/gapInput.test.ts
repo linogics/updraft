@@ -1,12 +1,11 @@
 import { destination, distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import type { TaskMeta, TaskPoint } from '@linogics/updraft-analysis/task/model';
+import { optimiseTaskRoute } from '@linogics/updraft-analysis/task/route';
+import { scoreTaskFlight } from '@linogics/updraft-analysis/task/scoring';
 import { describe, expect, it } from 'vitest';
 
-import type { TaskMeta, TaskPoint } from '#lib/domain/task';
-import { optimiseTaskRoute } from '#lib/domain/taskRoute';
-
 import { gapPilot, gapTask, leadSteps, speedDistance } from './gapInput';
-import { scoreTaskFlight } from './scoring';
 
 const T0 = Date.UTC(2026, 6, 15, 10);
 const ORIGIN: LatLon = { lat: 47.5, lon: 11.1 };
@@ -27,7 +26,7 @@ const route = optimiseTaskRoute(POINTS, TASK);
 /** East at `speed` m/s for `km` kilometres, one fix per second. */
 const fly = (km: number, speed = 10): Fix[] =>
   Array.from({ length: (km * 1000) / speed + 1 }, (_, i) => ({ t: T0 + i * 1000, ...at(i * speed), alt: 1500 }));
-const score = (fixes: Fix[]) => scoreTaskFlight(fixes, POINTS, TASK, T0);
+const score = (fixes: Fix[]) => scoreTaskFlight(fixes, POINTS, TASK);
 
 describe('speedDistance', () => {
   it('runs from the start touch point to the end of speed section touch point', () => {
