@@ -136,6 +136,18 @@ test('shows results, opens a task in the planner and deletes after a confirm', a
   await expect(page).toHaveURL(/\/plan\?r=46\.00000/);
 });
 
+test('a task is over when the page comes back the next day', async ({ page }) => {
+  const fake = taskFake();
+  fake.tasks.push(task('Today', 0, 0));
+  await mockServer(page, { clubs: MEMBER, fake: fake.fake });
+  await openClub(page, 'Tasks');
+  await expect(rowOf(page, 'Today')).toContainText('Running');
+
+  await page.clock.setFixedTime(Date.now() + 86_400_000);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(rowOf(page, 'Today')).toContainText('Over');
+});
+
 test('loads more tasks and takes the focus there, a member only reads', async ({ page }) => {
   const fake = taskFake({ pageSize: 1 });
   fake.tasks.push(task('New', 0, 1), { ...task('Old', -9, -8), data: new TextEncoder().encode('{}') });

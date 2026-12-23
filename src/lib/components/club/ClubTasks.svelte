@@ -24,7 +24,13 @@
       (task) => syncClient.clubsApi().deleteClubTask(id, task)
     );
   });
-  const today = new Date().toLocaleDateString('sv');
+  // The page can stay open past midnight, so the day is read again when it shows and when the list changes.
+  let shown = $state(0);
+  const today = $derived.by(() => {
+    void shown;
+    void list.rows;
+    return new Date().toLocaleDateString('sv');
+  });
   const rows = $derived(
     list.rows.map((t) => ({
       ...t,
@@ -67,6 +73,8 @@
     untrack(() => void current.more());
   });
 </script>
+
+<svelte:document onvisibilitychange={() => shown++} />
 
 <div role="alert">{list.error}</div>
 <div role="status" class="muted">{list.busy && !list.loaded ? m.plandata_loading() : ''}</div>
