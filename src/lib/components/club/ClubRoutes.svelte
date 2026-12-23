@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { parseClubTask } from '@linogics/updraft-analysis/club/task';
   import { tick, untrack } from 'svelte';
 
   import { openInPlanner } from '#lib/club/openInPlanner';
@@ -87,7 +88,7 @@
             {m.common_delete()}
           </button>
         {/if}
-        {#if canSetTasks && r.route && r.route.points.length >= 2}
+        {#if canSetTasks && r.route && parseClubTask(r.route)}
           <ClubTaskForm {clubId} name={r.name} route={r.route} />
         {/if}
       </span>

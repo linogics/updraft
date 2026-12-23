@@ -50,6 +50,21 @@ async function openClub(page: Page, view: 'Tasks' | 'Routes') {
 const rowOf = (page: Page, name: string) =>
   page.getByRole('list', { name: 'Tasks' }).locator(':scope > li').filter({ hasText: name });
 
+test('a route that cannot be scored makes no task', async ({ page }) => {
+  const fake = taskFake();
+  const route = JSON.parse(new TextDecoder().decode(data)) as { points: object[] };
+  route.points[1] = { ...route.points[1], type: 'takeoff' };
+  const broken = new TextEncoder().encode(JSON.stringify(route));
+  fake.routes.push({ clubId: 'club1', id: 'r1', name: 'Ridge', data });
+  fake.routes.push({ clubId: 'club1', id: 'r2', name: 'Lake', data: broken });
+  await mockServer(page, { clubs: OWNER, fake: fake.fake });
+  await openClub(page, 'Routes');
+
+  await expect(page.getByRole('button', { name: 'Use Ridge as task' })).toBeVisible();
+  await expect(page.getByText('Lake', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use Lake as task' })).toHaveCount(0);
+});
+
 test('an admin makes a task from a route', async ({ page }) => {
   const fake = taskFake({ lost: 1 });
   fake.routes.push({ clubId: 'club1', id: 'r1', name: 'Ridge', data });
