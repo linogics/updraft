@@ -136,6 +136,13 @@ describe('scoreClubTaskFlight', () => {
     for (const r of [goalFlight, landOut]) expect(r.distanceKm).toBe(Math.round(r.distanceKm * 1000) / 1000);
   });
 
+  it.each([null, 7, {}, { t: T0, lat: Number.NaN, lon: 11 }, { t: T0, lat: 47 }, { t: '1', lat: 47, lon: 11 }])(
+    'cannot score a track with the broken fix %j',
+    (bad) => {
+      expect(score(plain, [...track(1200), bad as Fix])).toBeNull();
+    }
+  );
+
   it('cannot score a flight without fixes or a date', () => {
     expect(score(plain, [])).toBeNull();
     expect(scoreClubTaskFlight(plain, flight(track(600), '15.07.2026'))).toBeNull();
