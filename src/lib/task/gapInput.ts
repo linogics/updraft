@@ -1,7 +1,7 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
 import { takeoffTime } from '@linogics/updraft-analysis/domain/takeoffLanding';
-import { type TaskMeta, type TaskPoint, deadlineTime, gateTimes } from '@linogics/updraft-analysis/task/model';
+import { deadlineTime, gateTimes,type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 import { legsOf, type TaskFlightResult } from '@linogics/updraft-analysis/task/scoring';
 
 import type { GapPilot, GapTask, LeadStep } from './gap';

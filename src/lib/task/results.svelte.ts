@@ -1,5 +1,5 @@
-import { type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 import { takeoffTime } from '@linogics/updraft-analysis/domain/takeoffLanding';
+import { type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
 import { scoreTaskFlight, type TaskFlightResult } from '@linogics/updraft-analysis/task/scoring';
 
 import { nameOf } from '#lib/domain/task';
