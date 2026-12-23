@@ -357,10 +357,10 @@ export declare const ClubTaskService: GenService<{
    * trusts the `club` summary of the flight. The rules are those of `scoreClubTaskFlight` and `rankClubTask` in
    * `packages/analysis/src/club/task.ts`, a server in Node uses that package and any other server ports it. Scores
    * may come later than the share, a server may compute them in the background. A flight that leaves the club leaves
-   * the results. A flight that cannot be scored, for example with a fix without a finite time,
-   * latitude and longitude, or whose `date` is not YYYY-MM-DD, is left out and never fails the
-   * call. `data` that cannot be scored, for example with less than 2 points, with a `takeoff` point that is not
-   * the first or with the `sss` point last, gives no entries.
+   * the results. A flight that cannot be scored, for example with a fix without a finite time, latitude and
+   * longitude, or whose `date` is not YYYY-MM-DD or more than one day away from the UTC day of the first fix, is
+   * left out and never fails the call. `data` that cannot be scored, for example with less than 2 points, with a
+   * `takeoff` point that is not the first or with the `sss` point last, gives no entries.
    *
    * The times of a task are UTC clock times. Each start gate is the occurrence of its time nearest to takeoff, at
    * exactly 12 hours the earlier one. The goal deadline is the first occurrence after takeoff. Takeoff is what

@@ -143,6 +143,16 @@ describe('scoreClubTaskFlight', () => {
     }
   );
 
+  it('leaves out a date more than one day from the first fix', () => {
+    const on = (date: string) => scoreClubTaskFlight(plain, flight(track(1200), date));
+
+    expect(on('2026-07-14')).not.toBeNull();
+    expect(on('2026-07-16')).not.toBeNull();
+    expect(on('2026-07-13')).toBeNull();
+    expect(on('2026-07-17')).toBeNull();
+    expect(on('2026-99-99')).toBeNull();
+  });
+
   it('cannot score a flight without fixes or a date', () => {
     expect(score(plain, [])).toBeNull();
     expect(scoreClubTaskFlight(plain, flight(track(600), '15.07.2026'))).toBeNull();

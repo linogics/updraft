@@ -1691,6 +1691,8 @@ export function contractSuite(env: ContractEnv) {
             const days = { firstDay: dayOf(t), lastDay: dayOf(t) };
             // Flown far from the task.
             await fly(env.token2!, t, 600, { lat: 45, lon: 7 });
+            // Says the day of the task and was flown two days later.
+            await shareTrack(clubId, env.token2!, { date: dayOf(t), fixes: eastward(t + 2 * DAY, 1800) });
             const flown = await fly(env.token, t, 1800);
             const task = await create(days);
             await ranked(task.id, [flown.key]);

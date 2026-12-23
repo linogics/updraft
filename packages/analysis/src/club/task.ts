@@ -14,6 +14,7 @@ import {
 import { scoreTaskFlight } from '../task/scoring.ts';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY = 86_400_000;
 /** A stored track comes from another client. */
 const isFix = (f: Fix) => typeof f === 'object' && f !== null && [f.t, f.lat, f.lon].every(Number.isFinite);
 /** Plain code unit order, the same in every language. */
@@ -51,6 +52,10 @@ export function parseClubTask(data: unknown): { points: TaskPoint[]; task: TaskM
 export function scoreClubTaskFlight(data: unknown, flight: Pick<Flight, 'fixes' | 'date'>): ClubTaskResult | null {
   const parsed = parseClubTask(data);
   if (!parsed || !flight.fixes.length || !flight.fixes.every(isFix) || !DATE.test(flight.date)) return null;
+
+  // The days of a task are compared with `date`, so a date far from the track would put a flight into any task.
+  const utcDay = Math.floor(flight.fixes[0].t / DAY) * DAY;
+  if (!(Math.abs(Date.parse(flight.date) - utcDay) <= DAY)) return null;
 
   const { points, task } = parsed;
   const startCylinder = !!task.sss && points.some((p) => p.type === 'sss');
