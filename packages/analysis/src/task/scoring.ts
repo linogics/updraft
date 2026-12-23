@@ -149,7 +149,8 @@ export function scoreTaskFlight(fixes: Fix[], points: TaskPoint[], task: TaskMet
       sss + 1 > last ? null : tagCylinder(flown, points[sss + 1], sss + 1, crossings[0].fix, crossings[0].time);
     const valid = crossings.filter((c) => after === null || c.time < after.time);
     const start = valid.at(-1) ?? crossings[0];
-    gate = task.sss.type === 'race' ? (gates.findLast((g) => g <= start.time) ?? null) : null;
+    // Not findLast: igc-xc-score brings a package that replaces it with one that returns an index.
+    gate = task.sss.type === 'race' ? (gates.filter((g) => g <= start.time).at(-1) ?? null) : null;
     startTime = gate ?? start.time;
     tags.push(start);
     next = sss + 1;
