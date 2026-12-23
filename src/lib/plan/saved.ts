@@ -1,6 +1,6 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
-import { MAX_ROUTE_POINTS } from '@linogics/updraft-analysis/task/model';
 import {
+  MAX_ROUTE_POINTS,
   DEFAULT_TASK,
   hasDuplicateTypes,
   parseTaskMeta,

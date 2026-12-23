@@ -1,5 +1,10 @@
-import { MAX_ROUTE_POINTS } from '@linogics/updraft-analysis/task/model';
-import { parseTaskMeta, parseTaskPoint, type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
+import {
+  MAX_ROUTE_POINTS,
+  parseTaskMeta,
+  parseTaskPoint,
+  type TaskMeta,
+  type TaskPoint
+} from '@linogics/updraft-analysis/task/model';
 import { optimiseTaskRoute } from '@linogics/updraft-analysis/task/route';
 
 import { DEFAULT_GAP, type GapParams, parseGapParams } from './gap';

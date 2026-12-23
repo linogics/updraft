@@ -54,7 +54,7 @@ describe('scoreClubTaskFlight', () => {
     expect(score(data, track(1200))!.timeMs! / 1000).toBeCloseTo(460, -1);
   });
 
-  it('counts the time from the gate of the UTC day of the flight', () => {
+  it('counts the time from the gate on the day of the flight', () => {
     const points = [east(0, { type: 'sss', radius: 1000 }), east(10_000)];
     const sss = { type: 'race', direction: 'exit', gates: ['10:00:00'] };
     const data = task(points, { task: { sss, goal: { type: 'cylinder', deadline: null } } });
