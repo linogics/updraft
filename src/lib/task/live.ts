@@ -51,7 +51,7 @@ export function liveStanding(
   memo: LiveMemo = { at: -2, fromFix: -1, scan: newScan(0) }
 ): LiveStanding {
   const last = points.length - 1;
-  const take = points.findIndex((p) => p.type === 'takeoff');
+  const take = points[0].type === 'takeoff' ? 0 : -1;
   const sss = points.findIndex((p) => p.type === 'sss');
   const counted = result.tags.filter((t) => t.time <= realTime);
   const tip = counted.at(-1);

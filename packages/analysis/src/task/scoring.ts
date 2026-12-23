@@ -25,7 +25,7 @@ export interface TaskFlightResult {
   startTime: number | null;
   /** The start gate used by a race start, else null. */
   gate: number | null;
-  /** Reached points in task order, including the start point. The takeoff is never tagged. */
+  /** Reached points in task order, including the start point. A takeoff as first point is never tagged. */
   tags: TaskTag[];
   essTime: number | null;
   goalTime: number | null;
@@ -133,7 +133,8 @@ export function scoreTaskFlight(fixes: Fix[], points: TaskPoint[], task: TaskMet
   if (flown.length === 0) return { ...NONE, tags: [] };
 
   const last = points.length - 1;
-  const take = points.findIndex((p) => p.type === 'takeoff');
+  // Anywhere else a takeoff counts like any point, the route has nothing after the last one.
+  const take = points[0].type === 'takeoff' ? 0 : -1;
   const sss = task.sss ? points.findIndex((p) => p.type === 'sss') : -1;
   const tags: TaskTag[] = [];
   let startTime = flown[0].t;

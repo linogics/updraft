@@ -35,6 +35,8 @@ export function parseClubTask(data: unknown): { points: TaskPoint[]; task: TaskM
   const points = raw.map(parseTaskPoint);
   const task = meta === undefined ? DEFAULT_TASK : parseTaskMeta(meta);
   if (!task || !points.every((p) => p !== null) || hasDuplicateTypes(points)) return null;
+  // No flight can be scored right with a takeoff after the first point or with the start on the last one.
+  if (points.some((p, i) => i > 0 && p.type === 'takeoff') || points.at(-1)!.type === 'sss') return null;
 
   return { points, task };
 }

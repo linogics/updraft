@@ -133,3 +133,16 @@ describe('liveRanking', () => {
     ]);
   });
 });
+
+it('stands a pilot on a task with the takeoff last', () => {
+  const points: TaskPoint[] = [
+    { ...at(0), radius: 400 },
+    { ...at(9000), type: 'takeoff', radius: 400 }
+  ];
+  const task: TaskMeta = { sss: null, goal: TASK.goal };
+  const fixes = east(1000);
+  const result = scoreTaskFlight(fixes, points, task);
+  const s = liveStanding(fixes, result, optimiseTaskRoute(points, task), points, T0 + 950_000);
+
+  expect(s.status).toBe('goal');
+});

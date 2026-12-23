@@ -120,6 +120,14 @@ describe('scoreClubTaskFlight', () => {
     expect(score(data, track(600))).toBeNull();
   });
 
+  it.each([
+    ['takeoff in the middle', [east(0), east(5000, { type: 'takeoff' }), east(10_000)]],
+    ['takeoff last', [east(0), east(10_000, { type: 'takeoff' })]],
+    ['sss last', [east(0), east(10_000, { type: 'sss' })]]
+  ] as const)('scores nobody with the %s', (_, points) => {
+    expect(score(task([...points]), track(1200))).toBeNull();
+  });
+
   it('cannot score a flight without fixes or a date', () => {
     expect(score(plain, [])).toBeNull();
     expect(scoreClubTaskFlight(plain, flight(track(600), '15.07.2026'))).toBeNull();
