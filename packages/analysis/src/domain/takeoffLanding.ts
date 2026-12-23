@@ -32,3 +32,6 @@ export function detectTakeoffLanding(fixes: readonly Fix[]): { start: number; en
   while (end > start && !moving[end]) end--;
   return start >= end ? { start: 0, end: Math.max(last, 0) } : { start, end };
 }
+
+/** When the flight took off, the time of the first fix for a track without a takeoff. */
+export const takeoffTime = (fixes: readonly Fix[]): number => fixes[detectTakeoffLanding(fixes).start].t;

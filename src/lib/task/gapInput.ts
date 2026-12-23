@@ -1,5 +1,6 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import { takeoffTime } from '@linogics/updraft-analysis/domain/takeoffLanding';
 import type { TaskMeta, TaskPoint } from '@linogics/updraft-analysis/task/model';
 import { deadlineTime, gateTimes } from '@linogics/updraft-analysis/task/model';
 import { legsOf, type TaskFlightResult } from '@linogics/updraft-analysis/task/scoring';
@@ -80,7 +81,7 @@ export function gapPilot(
   points: TaskPoint[],
   task: TaskMeta
 ): GapPilot {
-  const deadline = deadlineTime(task, fixes[0].t);
+  const deadline = deadlineTime(task, takeoffTime(fixes));
   const lastFix = fixes.findLast((f) => deadline === null || f.t <= deadline)?.t ?? fixes[0].t;
 
   return {
@@ -95,21 +96,21 @@ export function gapPilot(
   };
 }
 
-/** The task side of GAP. `dayMs` is any moment of the UTC day of the gates. */
+/** The task side of GAP. Gates and deadline go by `takeoffMs`, the earliest takeoff of the flights. */
 export function gapTask(
   route: Route,
   points: TaskPoint[],
   task: TaskMeta,
   results: TaskFlightResult[],
-  dayMs: number
+  takeoffMs: number
 ): GapTask {
   const starts = results.flatMap((r) => (r.startTime === null ? [] : [r.startTime]));
-  const gates = task.sss?.type === 'race' ? gateTimes(task, dayMs) : [];
+  const gates = task.sss?.type === 'race' ? gateTimes(task, takeoffMs) : [];
 
   return {
     distance: route.distance,
     speedDistance: speedDistance(route, points),
     firstStart: gates.length ? Math.min(...gates) : starts.length ? Math.min(...starts) : null,
-    deadline: deadlineTime(task, dayMs)
+    deadline: deadlineTime(task, takeoffMs)
   };
 }

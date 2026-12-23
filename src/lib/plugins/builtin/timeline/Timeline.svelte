@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeoffTime } from '@linogics/updraft-analysis/domain/takeoffLanding';
   import { deadlineTime, gateTimes } from '@linogics/updraft-analysis/task/model';
   import { untrack } from 'svelte';
 
@@ -46,20 +47,20 @@
     return out;
   });
 
-  /** Start gates and deadline of the task on the playback clock, on the UTC day of the selected flight. */
+  /** Start gates and deadline of the task on the playback clock, around the takeoff of the selected flight. */
   const taskMarks = $derived.by(() => {
     const sel = studio.selected;
     const task = studioTask.value?.task;
     if (!sel || !task) return [];
 
-    const day = sel.source.fixes[0].t;
-    const gates = gateTimes(task, day).map((t, i) => ({
+    const takeoff = takeoffTime(sel.source.fixes);
+    const gates = gateTimes(task, takeoff).map((t, i) => ({
       kind: 'gate',
       t: t + sel.timeOffset,
       label: i === 0 ? m.task_marker_sss() : task.sss!.gates[i].slice(0, 5),
       title: m.task_marker_gate({ time: task.sss!.gates[i] })
     }));
-    const deadline = deadlineTime(task, day);
+    const deadline = deadlineTime(task, takeoff);
     const end =
       deadline === null
         ? []

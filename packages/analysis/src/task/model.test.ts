@@ -14,6 +14,21 @@ describe('task times', () => {
     expect(gateTimes(task, DAY)).toEqual([Date.UTC(2026, 5, 1, 11), Date.UTC(2026, 5, 1, 12, 30, 15)]);
   });
 
+  it('takes the gate nearest to takeoff, over midnight UTC too', () => {
+    const at = (gate: string, takeoff: number) =>
+      gateTimes({ ...task, sss: { ...task.sss, gates: [gate] } }, takeoff)[0];
+
+    expect(at('02:00:00', Date.UTC(2026, 5, 1, 23, 50))).toBe(Date.UTC(2026, 5, 2, 2));
+    expect(at('23:00:00', Date.UTC(2026, 5, 2, 0, 10))).toBe(Date.UTC(2026, 5, 1, 23));
+    // Exactly 12 hours away both ways, the earlier one.
+    expect(at('01:45:00', DAY)).toBe(Date.UTC(2026, 5, 1, 1, 45));
+  });
+
+  it('takes the first deadline after takeoff', () => {
+    expect(deadlineTime(task, Date.UTC(2026, 5, 1, 20))).toBe(Date.UTC(2026, 5, 2, 17));
+    expect(deadlineTime(task, Date.UTC(2026, 5, 1, 17))).toBe(Date.UTC(2026, 5, 2, 17));
+  });
+
   it('has no gates or deadline without them', () => {
     expect(gateTimes(DEFAULT_TASK, DAY)).toEqual([]);
     expect(deadlineTime(DEFAULT_TASK, DAY)).toBeNull();

@@ -27,7 +27,7 @@ function setup(speeds: number[]) {
     const fixes = track(v);
     return { flight: { id: `p${i}` }, source: { fixes, pilot: `p${i}` }, timeOffset: 0 };
   });
-  const results = new Map(flights.map((f) => [f.flight.id, scoreTaskFlight(f.source.fixes, points, task, T0)]));
+  const results = new Map(flights.map((f) => [f.flight.id, scoreTaskFlight(f.source.fixes, points, task)]));
   const studio = {
     flights,
     time: T0,

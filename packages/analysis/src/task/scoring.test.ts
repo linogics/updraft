@@ -48,7 +48,7 @@ const EAST: [number, number][] = [
   [1000, 10_000]
 ];
 const score = (way: [number, number, number?][], t: TaskMeta, pts = POINTS, dt = 1) =>
-  scoreTaskFlight(fly(way, dt), pts, t, T0);
+  scoreTaskFlight(fly(way, dt), pts, t);
 const sec = (ms: number | null) => (ms === null ? null : (ms - T0) / 1000);
 
 describe('start', () => {
@@ -261,6 +261,6 @@ describe('distance', () => {
   });
 
   it('returns an empty result for no fixes', () => {
-    expect(scoreTaskFlight([], POINTS, task(), T0).started).toBe(false);
+    expect(scoreTaskFlight([], POINTS, task()).started).toBe(false);
   });
 });

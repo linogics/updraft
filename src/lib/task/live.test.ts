@@ -31,7 +31,7 @@ const route = optimiseTaskRoute(POINTS, TASK);
 
 function setup(secs: number) {
   const fixes = east(secs);
-  const result = scoreTaskFlight(fixes, POINTS, TASK, DAY);
+  const result = scoreTaskFlight(fixes, POINTS, TASK);
   const memo: LiveMemo = { at: -2, fromFix: -1, scan: newScan(0) };
 
   return { fixes, result, stand: (s: number) => liveStanding(fixes, result, route, POINTS, T0 + s * 1000, memo) };

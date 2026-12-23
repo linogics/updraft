@@ -41,7 +41,7 @@ export function parseClubTask(data: unknown): { points: TaskPoint[]; task: TaskM
 
 /**
  * The result of one flight against the data of a club task. Null when the pilot did not start or the flight or the
- * data cannot be scored. Gates and the deadline belong to the UTC day of the first fix. Without a start cylinder the
+ * data cannot be scored. Gates and the deadline go by takeoff, see `scoreTaskFlight`. Without a start cylinder the
  * flight starts at takeoff, and a flight that got no distance along the task did not start.
  */
 export function scoreClubTaskFlight(data: unknown, flight: Pick<Flight, 'fixes' | 'date'>): ClubTaskResult | null {
@@ -51,7 +51,7 @@ export function scoreClubTaskFlight(data: unknown, flight: Pick<Flight, 'fixes' 
   const { points, task } = parsed;
   const startCylinder = !!task.sss && points.some((p) => p.type === 'sss');
   const fixes: Fix[] = startCylinder ? flight.fixes : flight.fixes.slice(detectTakeoffLanding(flight.fixes).start);
-  const r = scoreTaskFlight(fixes, points, task, flight.fixes[0].t);
+  const r = scoreTaskFlight(fixes, points, task);
   if (!r.started || (!startCylinder && !r.inGoal && r.distance <= 0)) return null;
 
   return {

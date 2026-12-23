@@ -1,8 +1,8 @@
 import { distance, type LatLon } from '@linogics/updraft-analysis/domain/geo';
 import type { Fix } from '@linogics/updraft-analysis/domain/model';
+import { takeoffTime } from '@linogics/updraft-analysis/domain/takeoffLanding';
 
-import { radiusOf, type TaskMeta, type TaskPoint } from './model.ts';
-import { deadlineTime, gateTimes } from './model.ts';
+import { deadlineTime, gateTimes, radiusOf, type TaskMeta, type TaskPoint } from './model.ts';
 import { goalLine, optimiseTaskRoute } from './route.ts';
 
 /** Cylinder tolerance, a fraction of the radius. CIVL default for paragliding. */
@@ -122,12 +122,15 @@ function tagLine(fixes: Fix[], line: [LatLon, LatLon], index: number, from: numb
  * Unofficial score of one flight against a task, in the spirit of the CIVL GAP rules.
  * Times are real fix times. Nothing after the goal deadline counts.
  * The start crossing uses the exact radius, tags use the radius plus the tolerance.
- * `dayMs` is any moment of the UTC day the gates and the deadline belong to.
+ * Gates and the deadline are placed around the takeoff of the track.
  */
-export function scoreTaskFlight(fixes: Fix[], points: TaskPoint[], task: TaskMeta, dayMs: number): TaskFlightResult {
-  const deadline = deadlineTime(task, dayMs);
+export function scoreTaskFlight(fixes: Fix[], points: TaskPoint[], task: TaskMeta): TaskFlightResult {
+  if (fixes.length === 0 || points.length < 2) return { ...NONE, tags: [] };
+
+  const takeoff = takeoffTime(fixes);
+  const deadline = deadlineTime(task, takeoff);
   const flown = deadline === null ? fixes : fixes.filter((f) => f.t <= deadline);
-  if (flown.length === 0 || points.length < 2) return { ...NONE, tags: [] };
+  if (flown.length === 0) return { ...NONE, tags: [] };
 
   const last = points.length - 1;
   const take = points.findIndex((p) => p.type === 'takeoff');
@@ -140,7 +143,7 @@ export function scoreTaskFlight(fixes: Fix[], points: TaskPoint[], task: TaskMet
   let from = 0;
 
   if (task.sss && sss >= 0) {
-    const gates = gateTimes(task, dayMs).sort((a, b) => a - b);
+    const gates = gateTimes(task, takeoff).sort((a, b) => a - b);
     const crossings = startCrossings(flown, points[sss], sss, task.sss.direction === 'exit', gates[0] ?? -Infinity);
     if (crossings.length === 0) return { ...NONE, tags: [] };
 

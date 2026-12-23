@@ -47,6 +47,10 @@ service ClubTaskService {
   // the results. A flight that cannot be scored, or whose `date` is not YYYY-MM-DD, is left out and never fails the
   // call. `data` that cannot be scored, for example with less than 2 points, gives no entries.
   //
+  // The times of a task are UTC clock times. Each start gate is the occurrence of its time nearest to takeoff, at
+  // exactly 12 hours the earlier one. The goal deadline is the first occurrence after takeoff. Takeoff is what
+  // `detectTakeoffLanding` in `packages/analysis/src/domain/takeoffLanding.ts` finds, else the first fix.
+  //
   // Pilots in goal come first, by time. The others follow by distance, longest first. Pilots who did not start are
   // left out. Equal results share a rank. Entries come by rank, then by pilot id. Of equal flights of one pilot the
   // one with the smaller key counts. Text is compared by code unit.

@@ -66,13 +66,33 @@ describe('scoreClubTaskFlight', () => {
     expect(score(data, track(1200, T0 - 600_000))).toBeNull();
   });
 
+  const raceFrom = (gate: string, deadline: string | null = null) =>
+    task([east(0, { type: 'sss', radius: 4000 }), east(10_000)], {
+      task: { sss: { type: 'race', direction: 'exit', gates: [gate] }, goal: { type: 'cylinder', deadline } }
+    });
+
+  it('takes the gate nearest to takeoff when the recorder starts before midnight UTC', () => {
+    // East of Australia: on at 23:55, gate at midnight, goal 960 s after takeoff.
+    const fixes = track(1200, Date.parse(`${DATE}T23:55:00Z`));
+
+    expect(score(raceFrom('00:00:00'), fixes)!.timeMs! / 1000).toBeCloseTo(660, -1);
+  });
+
+  it('takes the first deadline after takeoff', () => {
+    // West of America: gate before midnight UTC, deadline after it.
+    const fixes = track(1200, Date.parse(`${DATE}T19:55:00Z`));
+
+    expect(score(raceFrom('20:00:00', '01:00:00'), fixes)?.inGoal).toBe(true);
+  });
+
   it('counts nothing after the deadline of the day', () => {
     const data = task([east(0), east(10_000)], {
       task: { sss: null, goal: { type: 'cylinder', deadline: '10:10:00' } }
     });
 
     expect(score(data, track(1200))).toMatchObject({ inGoal: false });
-    expect(score(data, track(1200, T0 + 3_600_000))).toBeNull();
+    // Takeoff after the deadline: the next one is on the following day.
+    expect(score(data, track(1200, T0 + 3_600_000))).toMatchObject({ inGoal: true });
   });
 
   it('leaves out a flight that never came onto the task', () => {

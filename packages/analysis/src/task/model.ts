@@ -121,10 +121,18 @@ export function timeOnDay(time: string, dayMs: number): number {
   return Math.floor(dayMs / DAY) * DAY + ((h * 60 + m) * 60 + s) * 1000;
 }
 
-/** Start gates as epoch ms on the UTC day of `dayMs`. */
-export const gateTimes = (task: TaskMeta, dayMs: number): number[] =>
-  (task.sss?.gates ?? []).map((g) => timeOnDay(g, dayMs));
+/** The first moment at or after `from` that shows the `HH:MM:SS` UTC time. */
+function timeFrom(time: string, from: number): number {
+  const t = timeOnDay(time, from);
+  return t < from ? t + DAY : t;
+}
 
-/** Goal deadline as epoch ms on the UTC day of `dayMs`, null without a deadline. */
-export const deadlineTime = (task: TaskMeta, dayMs: number): number | null =>
-  task.goal.deadline ? timeOnDay(task.goal.deadline, dayMs) : null;
+// A flying day can cross midnight UTC, so gates and deadline go by takeoff and not by a UTC day.
+
+/** Start gates as epoch ms, each the one nearest to takeoff, of two as near the earlier one. */
+export const gateTimes = (task: TaskMeta, takeoffMs: number): number[] =>
+  (task.sss?.gates ?? []).map((g) => timeFrom(g, takeoffMs - DAY / 2));
+
+/** Goal deadline as epoch ms, the first one after takeoff. Null without a deadline. */
+export const deadlineTime = (task: TaskMeta, takeoffMs: number): number | null =>
+  task.goal.deadline ? timeFrom(task.goal.deadline, takeoffMs + 1) : null;

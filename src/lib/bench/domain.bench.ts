@@ -99,7 +99,7 @@ test('task scoring, 3 h flight, 5 point task', async ({ bench }) => {
     sss: { type: 'race' as const, direction: 'exit' as const, gates: ['10:00:00'] },
     goal: { type: 'cylinder' as const, deadline: null }
   };
-  const result = await bench('scoreTaskFlight', () => void scoreTaskFlight(track, points, meta, day)).run();
+  const result = await bench('scoreTaskFlight', () => void scoreTaskFlight(track, points, meta)).run();
   console.log(`scoreTaskFlight: ${result.latency.mean.toFixed(2)} ms (budget 20)`);
   expect(result.latency.mean).toBeLessThan(20);
 });
@@ -124,7 +124,7 @@ test('live standings, 100 pilots, 3 h flights', async ({ bench }) => {
     const track = straight(start, { headingDeg: 60, speed: 8 + i / 20, climb: 0, duration: 3 * 3600 });
     return {
       track,
-      result: scoreTaskFlight(track, points, meta, day),
+      result: scoreTaskFlight(track, points, meta),
       memo: { at: -2, fromFix: -1, scan: newScan(0) }
     };
   });
@@ -166,10 +166,10 @@ test('GAP points, 100 pilots, 3 h flights', async ({ bench }) => {
     pilotsPresent: 0
   };
   // The flights are scored once and cached, so only the leading graphs and the points of the day count here.
-  const results = tracks.map((t) => scoreTaskFlight(t, points, meta, day));
+  const results = tracks.map((t) => scoreTaskFlight(t, points, meta));
   const result = await bench('scoreGap x100', () => {
     const pilots = tracks.map((t, i) => gapPilot(String(i), t, results[i], route, points, meta));
-    scoreGap(pilots, gapTask(route, points, meta, results, day), params);
+    scoreGap(pilots, gapTask(route, points, meta, results, start.t), params);
   }).run();
   console.log(`GAP x100 with leading graphs: ${result.latency.mean.toFixed(2)} ms (budget 200)`);
   expect(result.latency.mean).toBeLessThan(200);

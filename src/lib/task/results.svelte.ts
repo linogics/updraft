@@ -1,4 +1,5 @@
 import { type TaskMeta, type TaskPoint } from '@linogics/updraft-analysis/task/model';
+import { takeoffTime } from '@linogics/updraft-analysis/domain/takeoffLanding';
 import { scoreTaskFlight, type TaskFlightResult } from '@linogics/updraft-analysis/task/scoring';
 
 import { nameOf } from '#lib/domain/task';
@@ -74,7 +75,7 @@ export class TaskResults {
         hit = {
           points: task.points,
           task: task.task,
-          result: scoreTaskFlight(fixes, task.points, task.task, fixes[0].t)
+          result: scoreTaskFlight(fixes, task.points, task.task)
         };
         this.cache.set(f.source, hit);
       }
@@ -106,9 +107,13 @@ export class TaskResults {
 
       return hit.pilot;
     });
-    const day = Math.min(...flights.map((f) => f.source.fixes[0].t));
+    const takeoff = Math.min(...flights.map((f) => takeoffTime(f.source.fixes)));
 
-    return scoreGap(pilots, gapTask(route, task.points, task.task, [...this.results.values()], day), studioTask.gap);
+    return scoreGap(
+      pilots,
+      gapTask(route, task.points, task.task, [...this.results.values()], takeoff),
+      studioTask.gap
+    );
   });
 
   /** Best first. Pilots who started rank by GAP points, then the others. */
