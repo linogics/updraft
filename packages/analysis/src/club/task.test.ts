@@ -78,7 +78,7 @@ describe('scoreClubTaskFlight', () => {
     expect(score(raceFrom('00:00:00'), fixes)!.timeMs! / 1000).toBeCloseTo(660, -1);
   });
 
-  it('takes the first deadline after takeoff', () => {
+  it('takes a deadline after midnight UTC', () => {
     // West of America: gate before midnight UTC, deadline after it.
     const fixes = track(1200, Date.parse(`${DATE}T19:55:00Z`));
 
@@ -91,8 +91,8 @@ describe('scoreClubTaskFlight', () => {
     });
 
     expect(score(data, track(1200))).toMatchObject({ inGoal: false });
-    // Takeoff after the deadline: the next one is on the following day.
-    expect(score(data, track(1200, T0 + 3_600_000))).toMatchObject({ inGoal: true });
+    // Takeoff after the deadline does not get the one of the following day.
+    expect(score(data, track(1200, T0 + 3_600_000))).toBeNull();
   });
 
   const start = (radius: number) => east(0, { type: 'sss', radius });

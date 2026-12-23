@@ -1727,6 +1727,8 @@ export function contractSuite(env: ContractEnv) {
               taskData([east(0, { type: 'sss', radius: 1000 }), east(10_000)], {
                 task: { sss: { type: 'race', direction: 'exit', gates: ['20:00:00'] }, goal }
               }),
+              // The deadline passed before takeoff.
+              taskData(undefined, { task: { sss: null, goal: { type: 'cylinder', deadline: '08:00:00' } } }),
               // The deadline passes right after takeoff.
               taskData(undefined, { task: { sss: null, goal: { type: 'cylinder', deadline: '10:00:20' } } }),
               taskData([east(0)]),

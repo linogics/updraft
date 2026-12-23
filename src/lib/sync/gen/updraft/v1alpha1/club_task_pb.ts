@@ -377,7 +377,8 @@ export const ClubTaskService: GenService<{
    * `takeoff` point that is not the first or with the `sss` point last, gives no entries.
    *
    * The times of a task are UTC clock times. Each start gate is the occurrence of its time nearest to takeoff, at
-   * exactly 12 hours the earlier one. The goal deadline is the first occurrence after takeoff. Takeoff is what
+   * exactly 12 hours the earlier one. The goal deadline is the first occurrence at or after 6 hours before
+   * takeoff, so a pilot who takes off up to 6 hours too late has no result. Takeoff is what
    * `detectTakeoffLanding` in `packages/analysis/src/domain/takeoffLanding.ts` finds, else the first fix.
    *
    * Pilots in goal come first, by time. The others follow by distance, longest first. Pilots who did not start are

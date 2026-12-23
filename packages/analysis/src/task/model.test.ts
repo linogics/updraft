@@ -24,9 +24,10 @@ describe('task times', () => {
     expect(at('01:45:00', DAY)).toBe(Date.UTC(2026, 5, 1, 1, 45));
   });
 
-  it('takes the first deadline after takeoff', () => {
-    expect(deadlineTime(task, Date.UTC(2026, 5, 1, 20))).toBe(Date.UTC(2026, 5, 2, 17));
-    expect(deadlineTime(task, Date.UTC(2026, 5, 1, 17))).toBe(Date.UTC(2026, 5, 2, 17));
+  it('takes the first deadline from 6 hours before takeoff on', () => {
+    expect(deadlineTime(task, Date.UTC(2026, 5, 1, 20))).toBe(Date.UTC(2026, 5, 1, 17));
+    expect(deadlineTime(task, Date.UTC(2026, 5, 1, 23))).toBe(Date.UTC(2026, 5, 1, 17));
+    expect(deadlineTime(task, Date.UTC(2026, 5, 1, 23, 0, 1))).toBe(Date.UTC(2026, 5, 2, 17));
   });
 
   it('has no gates or deadline without them', () => {

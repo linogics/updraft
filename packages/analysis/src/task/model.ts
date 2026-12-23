@@ -133,6 +133,9 @@ function timeFrom(time: string, from: number): number {
 export const gateTimes = (task: TaskMeta, takeoffMs: number): number[] =>
   (task.sss?.gates ?? []).map((g) => timeFrom(g, takeoffMs - DAY / 2));
 
-/** Goal deadline as epoch ms, the first one after takeoff. Null without a deadline. */
+/**
+ * Goal deadline as epoch ms, the first one from 6 hours before takeoff on, so a late takeoff does not get the deadline
+ * of the next day. Null without a deadline.
+ */
 export const deadlineTime = (task: TaskMeta, takeoffMs: number): number | null =>
-  task.goal.deadline ? timeFrom(task.goal.deadline, takeoffMs + 1) : null;
+  task.goal.deadline ? timeFrom(task.goal.deadline, takeoffMs - DAY / 4) : null;
