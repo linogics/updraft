@@ -1664,7 +1664,13 @@ export function contractSuite(env: ContractEnv) {
             need(ctx);
 
             const t = ownDays();
-            const flown = await fly(env.token, t, 1800);
+            // The recorder runs 10 minutes before the gate and takeoff, far more than the tolerance.
+            const east1800 = eastward(t, 1800);
+            const waiting = Array.from({ length: 20 }, (_, i) => ({
+              ...east1800[0],
+              t: east1800[0].t - (20 - i) * 30_000
+            }));
+            const flown = await shareTrack(clubId, env.token, { date: dayOf(t), fixes: [...waiting, ...east1800] });
             const days = { firstDay: dayOf(t), lastDay: dayOf(t) };
             const gate = taskData([east(0, { type: 'sss', radius: 1000 }), east(10_000)], {
               task: {
@@ -1678,6 +1684,24 @@ export function contractSuite(env: ContractEnv) {
               const task = await create({ data, ...days });
               expectScore((await ranked(task.id, [flown.key])).entries[0], data, flown);
             }
+
+            // Recorder on before midnight UTC, the gate right after it. A gate on the day of the first fix is 24 h early.
+            const night = ownDays();
+            const over = await shareTrack(clubId, env.token, {
+              date: dayOf(night),
+              fixes: straight(
+                { t: night + DAY - 300_000, ...A, alt: 1500 },
+                { headingDeg: 90, speed: 10, climb: 0, duration: 1800, dt: 30 }
+              )
+            });
+            const atMidnight = taskData([east(0, { type: 'sss', radius: 4000 }), east(10_000)], {
+              task: {
+                sss: { type: 'race', direction: 'exit', gates: ['00:00:00'] },
+                goal: { type: 'cylinder', deadline: null }
+              }
+            });
+            const task = await create({ data: atMidnight, firstDay: dayOf(night), lastDay: dayOf(night) });
+            expectScore((await ranked(task.id, [over.key])).entries[0], atMidnight, over);
           },
           SLOW
         );
@@ -1701,10 +1725,10 @@ export function contractSuite(env: ContractEnv) {
             const nobody = [
               // The gate opens after the flight.
               taskData([east(0, { type: 'sss', radius: 1000 }), east(10_000)], {
-                task: { sss: { type: 'race', direction: 'exit', gates: ['23:00:00'] }, goal }
+                task: { sss: { type: 'race', direction: 'exit', gates: ['20:00:00'] }, goal }
               }),
-              // The deadline is before the flight.
-              taskData(undefined, { task: { sss: null, goal: { type: 'cylinder', deadline: '09:00:00' } } }),
+              // The deadline passes right after takeoff.
+              taskData(undefined, { task: { sss: null, goal: { type: 'cylinder', deadline: '10:00:20' } } }),
               taskData([east(0)]),
               taskData([east(0), { lat: 99, lon: 0 }]),
               json({ points: 'x' })
