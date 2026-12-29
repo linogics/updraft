@@ -1,5 +1,5 @@
 import { DECALS } from './decals';
-import type { GliderDesign, Layer } from './design';
+import { type GliderDesign, heightScale, type Layer } from './design';
 import { FONT_FAMILY } from './fonts';
 import { ATLAS_WING_V, LOWER_SHADE_FACTOR, patternRole, WING_SPAN_CELLS, wingRows } from './wingModel';
 
@@ -38,7 +38,7 @@ function paintLayer(ctx: PaintContext, layer: Layer) {
     ctx.rotate(((mirror ? -layer.rotation : layer.rotation) * Math.PI) / 180);
     // Atlas x runs right to left seen from above, so text flips by surface and never by copy.
     const flip = layer.type === 'text' ? layer.surface === 'top' : mirror;
-    ctx.scale(flip ? -layer.scale : layer.scale, layer.scale);
+    ctx.scale(flip ? -layer.scale : layer.scale, heightScale(layer));
     ctx.fillStyle = layer.color;
     if (layer.type === 'decal') {
       ctx.fill(new Path2D(DECALS[layer.id]));

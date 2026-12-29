@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { type DecalLayer, DEFAULT_DESIGN, parseDesign } from './design';
-import { dragLayer, handlePoints, hitLayer, rotateLayer, scaleLayer, spotPoint } from './handles';
+import { dragLayer, handlePoints, hitLayer, resizeLayer, rotateLayer, spotPoint } from './handles';
 
 const layer: DecalLayer = {
   type: 'decal',
@@ -30,6 +30,8 @@ describe('hitLayer', () => {
     expect(hitLayer(layer, off(45, 0), HALF)).toBe('layer');
     expect(hitLayer(layer, off(60, 0), HALF)).toBeNull();
     expect(hitLayer({ ...layer, scale: 2 }, off(60, 0), HALF)).toBe('layer');
+    expect(hitLayer({ ...layer, scaleY: 2 }, off(0, 60), HALF)).toBe('layer');
+    expect(hitLayer({ ...layer, scaleY: 2 }, off(60, 0), HALF)).toBeNull();
     expect(hitLayer({ ...layer, rotation: 45 }, off(60, 0), HALF)).toBe('layer');
     expect(hitLayer(layer, { ...off(0, 0), surface: 'bottom' }, HALF)).toBeNull();
   });
@@ -56,15 +58,40 @@ describe('dragLayer', () => {
   });
 });
 
-describe('scaleLayer', () => {
-  it('scales by the change of the distance from the middle', () => {
-    expect(scaleLayer(layer, off(50, 50), off(75, 75))).toBe(1.5);
+describe('resizeLayer', () => {
+  const resize = (l: DecalLayer, corner: 0 | 1 | 2 | 3, dx: number, dy: number, keep = false) =>
+    resizeLayer(l, HALF, corner, off(0, 0), off(dx, dy), keep);
+
+  it('stretches freely and leaves the opposite corner in place', () => {
+    for (const rotation of [0, 30, -120]) {
+      for (const corner of [0, 1, 2, 3] as const) {
+        const start = { ...layer, rotation };
+        const out = { ...start, ...resize(start, corner, 14, -9) };
+        const [was, is] = [handlePoints(start, HALF).corners, handlePoints(out, HALF).corners];
+        const stays = (corner + 2) % 4;
+        for (const n of [0, 1]) {
+          expect(Math.abs(is[stays][n] - was[stays][n])).toBeLessThan(0.2);
+          expect(Math.abs(is[corner][n] - was[corner][n] - [14, -9][n])).toBeLessThan(0.2);
+        }
+      }
+    }
   });
 
-  it('keeps the limits of the design format', () => {
-    expect(scaleLayer(layer, off(50, 50), off(900, 900))).toBe(2);
-    expect(scaleLayer(layer, off(50, 50), off(0, 0))).toBe(0.05);
-    expect(scaleLayer(layer, off(0, 0), off(10, 10))).toBe(1);
+  it('keeps the aspect ratio on demand', () => {
+    const out = resize({ ...layer, scale: 1, scaleY: 0.5 }, 2, 40, 0, true);
+    expect(out.scale).toBeGreaterThan(1);
+    expect(out.scale / out.scaleY).toBeCloseTo(2, 2);
+  });
+
+  it('keeps the limits of the design format, also past the opposite corner', () => {
+    for (const keep of [false, true]) {
+      for (const d of [-9000, 9000]) {
+        const out = resize({ ...layer, scaleY: 0.5 }, 2, d, d, keep);
+        expect(valid(out)).toBe(true);
+      }
+    }
+
+    expect(resize(layer, 2, -9000, 0)).toMatchObject({ scale: 0.02, scaleY: 1 });
   });
 });
 
@@ -80,11 +107,18 @@ describe('rotateLayer', () => {
 });
 
 describe('handlePoints', () => {
-  it('sits the scale handle on a corner and the rotate handle above, turned with the layer', () => {
+  it('sits on the corners of the stretched box and above it, turned with the layer', () => {
     const [x, y] = spotPoint(layer);
-    expect(handlePoints(layer, HALF)).toEqual({ scale: [x + 50, y + 50], rotate: [x, y - 80] });
+    const { corners, top } = handlePoints({ ...layer, scaleY: 0.5 }, HALF);
+    expect(corners).toEqual([
+      [x - 50, y - 25],
+      [x + 50, y - 25],
+      [x + 50, y + 25],
+      [x - 50, y + 25]
+    ]);
+    expect(top).toEqual([x, y - 25]);
     const turned = handlePoints({ ...layer, rotation: 90 }, HALF);
-    expect(turned.rotate[0]).toBeCloseTo(x + 80, 6);
-    expect(turned.rotate[1]).toBeCloseTo(y, 6);
+    expect(turned.top[0]).toBeCloseTo(x + 50, 6);
+    expect(turned.top[1]).toBeCloseTo(y, 6);
   });
 });

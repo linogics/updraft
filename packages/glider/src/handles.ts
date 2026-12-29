@@ -1,5 +1,5 @@
 /** The math of dragging, scaling and turning a layer on the wing. An editor turns pointer positions into spots. */
-import { type Layer, LAYER_RANGE } from './design';
+import { heightScale, type Layer, LAYER_RANGE } from './design';
 import { ATLAS_HEIGHT, ATLAS_WIDTH } from './painter';
 import { ATLAS_WING_V } from './wingModel';
 
@@ -15,9 +15,6 @@ export interface Half {
   w: number;
   h: number;
 }
-
-/** Distance of the rotate handle above the box, atlas pixels. */
-const KNOB = 30;
 
 const clamp = (x: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, x));
 // A design is limited in bytes, so no long fractions.
@@ -44,7 +41,7 @@ export function hitLayer(layer: Layer, spot: Spot, half: Half): 'layer' | 'mirro
     const [x, y] = offset(layer, spot, mirrored);
     const a = ((mirrored ? -layer.rotation : layer.rotation) * Math.PI) / 180;
     const [lx, ly] = [x * Math.cos(a) + y * Math.sin(a), y * Math.cos(a) - x * Math.sin(a)];
-    if (Math.abs(lx) <= half.w * layer.scale && Math.abs(ly) <= half.h * layer.scale) {
+    if (Math.abs(lx) <= half.w * layer.scale && Math.abs(ly) <= half.h * heightScale(layer)) {
       return mirrored ? 'mirror' : 'layer';
     }
   }
@@ -61,11 +58,58 @@ export function dragLayer(layer: Layer, from: Spot, to: Spot, mirrored = false):
   };
 }
 
-/** The scale after the scale handle moved from one spot to another. */
-export function scaleLayer(layer: Layer, from: Spot, to: Spot, mirrored = false): number {
-  const start = Math.hypot(...offset(layer, from, mirrored));
-  if (!start) return layer.scale;
-  return round(clamp((layer.scale * Math.hypot(...offset(layer, to, mirrored))) / start, LAYER_RANGE.scale), 3);
+/** The corners of the box in reading order before the rotation, as signs of x and y. */
+export const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1]
+] as const;
+export type Corner = 0 | 1 | 2 | 3;
+
+/** Turns an offset by the rotation of the layer, `back` turns it into the frame of the layer. */
+function turn(layer: Layer, x: number, y: number, back = false): [number, number] {
+  const a = ((back ? -layer.rotation : layer.rotation) * Math.PI) / 180;
+  return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+}
+
+/**
+ * The place and size of a layer after one of its corners moved from one spot to another. The opposite corner stays.
+ * `keep` holds the aspect ratio.
+ */
+export function resizeLayer(
+  layer: Layer,
+  half: Half,
+  corner: Corner,
+  from: Spot,
+  to: Spot,
+  keep: boolean
+): Required<Pick<Layer, 'u' | 'v' | 'scale' | 'scaleY'>> {
+  const [i, j] = CORNERS[corner];
+  const [lo, hi] = LAYER_RANGE.scale;
+  const [sx, sy] = [layer.scale, heightScale(layer)];
+  const [ax, ay] = spotPoint(from);
+  const [bx, by] = spotPoint(to);
+  const [dx, dy] = turn(layer, bx - ax, by - ay, true);
+  // Width and height of the box in its own frame, negative past the opposite corner.
+  const [w, h] = [2 * half.w * sx, 2 * half.h * sy];
+  const [nw, nh] = [w + i * dx, h + j * dy];
+
+  let [scale, scaleY] = [clamp(nw / (2 * half.w), LAYER_RANGE.scale), clamp(nh / (2 * half.h), LAYER_RANGE.scale)];
+  if (keep) {
+    const k = clamp((nw * w + nh * h) / (w * w + h * h), [lo / Math.min(sx, sy), hi / Math.max(sx, sy)]);
+    [scale, scaleY] = [sx * k, sy * k];
+  }
+
+  const [cx, cy] = spotPoint(layer);
+  const [mx, my] = turn(layer, i * half.w * (scale - sx), j * half.h * (scaleY - sy));
+  const [width, height] = spotPoint({ u: 1, v: 1 });
+  return {
+    u: round(clamp((cx + mx) / width, LAYER_RANGE.u), 4),
+    v: round(clamp((cy + my) / height, LAYER_RANGE.v), 4),
+    scale: round(scale, 3),
+    scaleY: round(scaleY, 3)
+  };
 }
 
 /** The rotation in degrees, -180 to 180, after the rotate handle moved from one spot to another. */
@@ -79,16 +123,14 @@ export function rotateLayer(layer: Layer, from: Spot, to: Spot, mirrored = false
   return round(((((turned + 180) % 360) + 360) % 360) - 180, 1);
 }
 
-/** Where to draw the scale and rotate handles of a layer, atlas pixels like spotPoint. */
-export function handlePoints(layer: Layer, half: Half): { scale: [number, number]; rotate: [number, number] } {
+/** The corners of a layer and the middle of its top edge, where the rotate handle goes. Atlas pixels like spotPoint. */
+export function handlePoints(layer: Layer, half: Half): { corners: [number, number][]; top: [number, number] } {
   const [cx, cy] = spotPoint(layer);
-  const a = (layer.rotation * Math.PI) / 180;
-  const at = (x: number, y: number): [number, number] => [
-    cx + x * Math.cos(a) - y * Math.sin(a),
-    cy + x * Math.sin(a) + y * Math.cos(a)
-  ];
-  return {
-    scale: at(half.w * layer.scale, half.h * layer.scale),
-    rotate: at(0, -half.h * layer.scale - KNOB)
+  const [w, h] = [half.w * layer.scale, half.h * heightScale(layer)];
+  const at = (x: number, y: number): [number, number] => {
+    const [dx, dy] = turn(layer, x, y);
+    return [cx + dx, cy + dy];
   };
+
+  return { corners: CORNERS.map(([i, j]) => at(i * w, j * h)), top: at(0, -h) };
 }

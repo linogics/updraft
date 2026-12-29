@@ -192,8 +192,9 @@ export declare const GetPilotDesignsResponseSchema: GenMessage<GetPilotDesignsRe
  * The design is UTF-8 JSON. The rules are those of `parseDesign` in `packages/glider/src/design.ts`, a server in
  * Node uses that package and any other server ports it. In short: `schemaVersion` (integer, 1 or more), `kind`
  * (`paraglider` or `hang`), optional `pattern` (`plain`, `chevron` or `stripes`), `shape` (`span` and `chord` from
- * 0.8 to 1.2, `arch` from 0 to 1), `colors` (`main`, `accent` and `detail` as #rrggbb) and `layers` (at most 24,
+ * 0.5 to 2, `arch` from 0 to 2), `colors` (`main`, `accent` and `detail` as #rrggbb) and `layers` (at most 24,
  * at most 4 of them text, text of 1 to 16 characters from a fixed charset). The JSON is at most 4096 bytes.
+ * A layer has a `scale` from 0.02 to 6 and an optional `scaleY` in the same range for its height, missing means `scale`.
  * A layer of an unknown `type` is dropped on write, so a design that this version stores never holds one.
  *
  * @generated from service updraft.v1alpha1.GliderService
