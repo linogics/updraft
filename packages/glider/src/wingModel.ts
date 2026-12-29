@@ -38,7 +38,7 @@ interface Shape {
   /** Front edge z at u. */
   front: (u: number) => number;
   chord: (u: number) => number;
-  /** Height of the lower surface at u. arch is 0..1 and 0.5 is the stock curve. */
+  /** Height of the lower surface at u. arch is 0..2 and 0.5 is the stock curve. */
   height: (u: number, arch: number) => number;
   /** Thickness as a share of the chord. */
   thick: number;
@@ -83,7 +83,7 @@ export interface WingShape {
   span: number;
   /** Scale of the chord, 1 is stock. */
   chord: number;
-  /** Arch of a paraglider or sweep of a hang glider, 0 to 1, 0.5 is stock. */
+  /** Arch of a paraglider or sweep of a hang glider, 0 to 2, 0.5 is stock. */
   arch: number;
 }
 

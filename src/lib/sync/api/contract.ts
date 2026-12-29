@@ -1260,11 +1260,12 @@ export function contractSuite(env: ContractEnv) {
           const bad = [
             bytesOf('not json'),
             design({ kind: 'kite' }),
-            design({ shape: { span: 2, chord: 1, arch: 0.5 } }),
+            design({ shape: { span: 2.5, chord: 1, arch: 0.5 } }),
             design({ colors: { main: 'red', accent: '#ffffff', detail: '#000000' } }),
             design({ layers: [{ ...text, text: 'x'.repeat(17) }] }),
             design({ layers: Array<object>(5).fill(text) }),
             design({ layers: [{ ...text, text: '<script>' }] }),
+            design({ layers: [{ ...text, scaleY: 7 }] }),
             design({ layers: Array<object>(25).fill({ ...text, type: 'decal', id: 'star' }) }),
             bytesOf(JSON.stringify({ schemaVersion: 1, pad: 'x'.repeat(5000) }))
           ];
@@ -1274,6 +1275,20 @@ export function contractSuite(env: ContractEnv) {
           }
 
           await fails(as().glider.getMyDesign({}), Code.NotFound);
+        });
+
+        it('stores a wide shape and a stretched layer', async (ctx) => {
+          needTwo(ctx, Feature.GLIDER_DESIGN);
+
+          await clear(env.token);
+          const shape = { span: 2, chord: 0.5, arch: 2 };
+          const r = await as().glider.putMyDesign({
+            data: design({ shape, layers: [{ ...text, scale: 6, scaleY: 0.02 }] }),
+            expectedRevision: 0n
+          });
+          const stored = parse(r.design?.data ?? new Uint8Array());
+          expect(stored.shape).toEqual(shape);
+          expect((stored.layers as object[])[0]).toMatchObject({ scale: 6, scaleY: 0.02 });
         });
 
         it('drops a layer of an unknown type and keeps the rest', async (ctx) => {

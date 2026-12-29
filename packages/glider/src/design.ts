@@ -10,9 +10,9 @@ export const TEXT_CHARSET = /^[A-Za-z0-9 .\-!?#&]*$/;
 export const FONTS = ['sans', 'condensed', 'script', 'block'] as const;
 export type FontId = (typeof FONTS)[number];
 
-export const SHAPE_RANGE = { span: [0.8, 1.2], chord: [0.8, 1.2], arch: [0, 1] } as const;
+export const SHAPE_RANGE = { span: [0.5, 2], chord: [0.5, 2], arch: [0, 2] } as const;
 
-export const LAYER_RANGE = { u: [0, 1], v: [0, 1], scale: [0.05, 2], rotation: [-360, 360] } as const;
+export const LAYER_RANGE = { u: [0, 1], v: [0, 1], scale: [0.02, 6], rotation: [-360, 360] } as const;
 
 interface LayerBase {
   surface: 'top' | 'bottom';
@@ -20,6 +20,8 @@ interface LayerBase {
   u: number;
   v: number;
   scale: number;
+  /** Scale of the height for a layer that is stretched, `scale` is then the width. Missing means the same as `scale`. */
+  scaleY?: number;
   /** Degrees. */
   rotation: number;
   color: string;
@@ -63,6 +65,9 @@ export const DEFAULT_DESIGN: GliderDesign = {
   layers: []
 };
 
+/** The scale of the height of a layer. */
+export const heightScale = (l: Pick<Layer, 'scale' | 'scaleY'>): number => l.scaleY ?? l.scale;
+
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const inRange = (v: unknown, [lo, hi]: readonly [number, number]): v is number =>
@@ -70,14 +75,25 @@ const inRange = (v: unknown, [lo, hi]: readonly [number, number]): v is number =
 
 function parseLayer(raw: unknown): Layer | null {
   if (!isObj(raw)) return null;
-  const { type, surface, u, v, scale, rotation, color, mirror } = raw;
+  const { type, surface, u, v, scale, scaleY, rotation, color, mirror } = raw;
   if (surface !== 'top' && surface !== 'bottom') return null;
 
   if (!inRange(u, LAYER_RANGE.u) || !inRange(v, LAYER_RANGE.v)) return null;
   if (!inRange(scale, LAYER_RANGE.scale) || !inRange(rotation, LAYER_RANGE.rotation)) return null;
 
+  if (scaleY !== undefined && !inRange(scaleY, LAYER_RANGE.scale)) return null;
   if (!isHex(color) || typeof mirror !== 'boolean') return null;
-  const base: LayerBase = { surface, u, v, scale, rotation, color, mirror };
+  const base: LayerBase = {
+    surface,
+    u,
+    v,
+    scale,
+    ...(scaleY !== undefined && { scaleY }),
+    rotation,
+    color,
+    mirror
+  };
+
   if (type === 'decal') {
     return typeof raw.id === 'string' && /^[a-z0-9-]{1,32}$/.test(raw.id) ? { ...base, type, id: raw.id } : null;
   }

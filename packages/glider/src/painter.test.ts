@@ -228,7 +228,7 @@ describe('text on the wing', () => {
   });
 
   it.each(['top', 'bottom'] as const)('keeps a rotated text inside its box and handles on the %s', (surface) => {
-    const layer: Layer = { ...TEXT, surface, rotation: 30, scale: 1.5 };
+    const layer: Layer = { ...TEXT, surface, rotation: 30, scale: 1.5, scaleY: 0.8 };
     const half = { w: 40, h: 20 };
     const left = surface === 'top' ? 0 : ATLAS_WIDTH / 2;
     const corners = painted(layer).map((f) =>
@@ -249,8 +249,8 @@ describe('text on the wing', () => {
       }
     });
 
-    const { scale } = handlePoints(layer, half);
-    const gap = Math.min(...corners[0].map(([x, y]) => Math.hypot(x - scale[0], y - scale[1])));
+    const [, , corner] = handlePoints(layer, half).corners;
+    const gap = Math.min(...corners[0].map(([x, y]) => Math.hypot(x - corner[0], y - corner[1])));
     expect(gap).toBeLessThan(1);
   });
 });

@@ -26,7 +26,7 @@ describe('parseDesign', () => {
   });
 
   it('rejects a shape out of range, a bad color and a bad kind', () => {
-    expect(parseDesign({ ...DEFAULT_DESIGN, shape: { span: 1.5, chord: 1, arch: 0.5 } })).toBeNull();
+    expect(parseDesign({ ...DEFAULT_DESIGN, shape: { span: 2.1, chord: 1, arch: 0.5 } })).toBeNull();
     expect(parseDesign({ ...DEFAULT_DESIGN, colors: { ...DEFAULT_DESIGN.colors, main: 'red' } })).toBeNull();
     expect(parseDesign({ ...DEFAULT_DESIGN, kind: 'kite' })).toBeNull();
     expect(parseDesign(null)).toBeNull();
@@ -36,6 +36,17 @@ describe('parseDesign', () => {
     const d = parseDesign({ ...DEFAULT_DESIGN, schemaVersion: 7, layers: [{ type: 'gradient' }, text] });
     expect(d?.schemaVersion).toBe(7);
     expect(d?.layers).toHaveLength(1);
+  });
+
+  it('takes the wide shapes and a stretched layer', () => {
+    const wide = {
+      ...DEFAULT_DESIGN,
+      shape: { span: 2, chord: 0.5, arch: 2 },
+      layers: [{ ...text, scale: 6, scaleY: 0.02 }]
+    };
+    expect(parseDesign(wide)).toEqual(wide);
+    expect(parseDesign({ ...DEFAULT_DESIGN, layers: [{ ...text, scaleY: 6.1 }] })).toBeNull();
+    expect(parseDesign({ ...DEFAULT_DESIGN, layers: [text] })?.layers[0]).not.toHaveProperty('scaleY');
   });
 
   it('rejects a known layer with bad values', () => {
