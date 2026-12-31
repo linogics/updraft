@@ -339,6 +339,8 @@
   "export_timing": "Länge oder Geschwindigkeit",
   "export_timing_length": "Länge",
   "export_timing_speed": "Geschwindigkeit",
+  "export_server_button": "Auf dem Server rendern",
+  "export_server_hint": "Der Server rendert nur synchronisierte Flüge. Musik ist nicht enthalten.",
   "export_video_button": "Video exportieren…",
   "export_video_cannot_encode": "Dieser Browser kann kein Video mit {width} × {height} kodieren. Versuche eine kleinere Größe.",
   "export_video_credits_warn": "Kartenanbieter verlangen eine Quellenangabe, wenn du dieses Video veröffentlichst.",

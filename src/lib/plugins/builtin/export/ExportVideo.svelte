@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
 
-  import type { CaptureSession } from '#lib/cesium/capture';
   import { mapCredits } from '#lib/export/credits';
   import { mp4Filename } from '#lib/export/filename';
-  import { decodeMusic, renderMusic } from '#lib/export/music';
-  import { ALL_PARTS, type OverlayParts, paintOverlay, PART_LABELS } from '#lib/export/overlay';
+  import { decodeMusic } from '#lib/export/music';
+  import { ALL_PARTS, type OverlayParts, PART_LABELS } from '#lib/export/overlay';
+  import { download, renderStudioVideo } from '#lib/export/renderStudio';
+  import { serverRenderHref } from '#lib/export/serverRender';
   import {
     type Aspect,
     ASPECTS,
@@ -25,10 +26,10 @@
   import { m } from '#lib/paraglide/messages';
   import type { StudioState } from '#lib/state/studio.svelte';
   import { unitPrefs } from '#lib/state/units.svelte';
-  import { exportPlugins, paintPlugins } from '#lib/studio/exportHooks.svelte';
+  import { exportPlugins } from '#lib/studio/exportHooks.svelte';
+  import { syncClient } from '#lib/sync/client.svelte';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
   import { formatClock, formatDuration } from '#lib/ui/format';
-  import { legendOf } from '#lib/ui/legend';
 
   let { studio }: { studio: StudioState } = $props();
 
@@ -113,6 +114,30 @@
   const percent = $derived(total ? (done / total) * 100 : 0);
   const eta = $derived(done > 0 ? ((now - started) / 1000) * ((total - done) / done) : 0);
 
+  // Flights the server has. Read again after a sync and when the studio gets other flights.
+  let synced = $state.raw<ReadonlySet<string>>(new Set());
+  const renderUrl = $derived(studio.readOnly ? '' : syncClient.renderUrl);
+  $effect(() => {
+    void [syncClient.engine?.lastSyncAt, studio.flights.length];
+    if (!renderUrl) return;
+    void syncClient
+      .syncedFlightIds()
+      .then((ids) => (synced = ids))
+      .catch(() => (synced = new Set()));
+  });
+  const serverHref = $derived(
+    renderUrl
+      ? serverRenderHref(renderUrl, studio.sceneConfig, synced, {
+          camera: studio.cameraTracks,
+          inMs: studio.exportIn,
+          outMs: studio.exportOut,
+          ...size,
+          fps,
+          seconds: plan.timing?.seconds
+        })
+      : null
+  );
+
   onMount(() => {
     // Loaded on demand, so the encoder is not in the first page load.
     import('#lib/export/renderVideo')
@@ -165,37 +190,14 @@
     }
   }
 
-  function download(blob: Blob, name: string) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  async function seek(t: number) {
-    studio.seek(t);
-    // Track tails and labels update in Svelte effects, so wait for them before the frame.
-    await tick();
-  }
-
   async function render() {
     const sel = studio.selected;
-    const begin = studio.beginCapture;
     const timing = plan.timing;
-    if (!sel || !begin || !timing || !encoder) return;
+    if (!sel || !studio.beginCapture || !timing || !encoder) return;
     const { width, height } = size;
     const name = mp4Filename(sel.source.pilot, sel.source.date, width, height);
-    const enc = encoder;
-    const savedTime = studio.time;
-    const overlay = { ...parts };
-    const drawn = plugins.filter((p) => !off.has(p.id));
-    const failed = new Set<string>();
-    const units = unitPrefs.units;
     const controller = new AbortController();
     const clock = setInterval(() => (now = Date.now()), 500);
-    let session: CaptureSession | undefined;
 
     error = '';
     pluginNotice = '';
@@ -204,43 +206,20 @@
     done = 0;
     total = timing.frames;
     started = now = Date.now();
-    studio.pause();
-    // The HUD shows AGL, so wait for the ground heights.
-    const release = overlay.hud ? studio.need('ground') : undefined;
     try {
-      await studio.whenReady('ground');
-      if (!(await enc.videoEncodable(width, height, bitrate, fps))) {
-        throw new Error(m.export_video_cannot_encode({ width, height }));
-      }
-
-      const legend = legendOf(
-        studio.colorBy,
-        studio.colorRange,
-        studio.flights.filter((f) => f.visible),
-        units
-      );
-      const audio = music ? await renderMusic(music, timing.seconds) : undefined;
-      session = await begin(width, height);
-      const blob = await enc.renderVideo({
+      const blob = await renderStudioVideo(studio, encoder, {
         width,
         height,
         fps,
         bitrate,
         range,
         timing,
-        music: audio,
-        session,
-        seek,
-        paint: (ctx, t) => {
-          paintOverlay(
-            ctx,
-            width,
-            height,
-            { selected: sel, flights: studio.flights.filter((f) => f.visible), studioTime: t, units, legend, credits },
-            overlay
-          );
-          paintPlugins(ctx, drawn, t, failed, (p) => (pluginNotice = m.export_plugin_failed({ name: p.name })));
-        },
+        music,
+        parts: { ...parts },
+        units: unitPrefs.units,
+        credits,
+        plugins: plugins.filter((p) => !off.has(p.id)),
+        onPluginError: (p) => (pluginNotice = m.export_plugin_failed({ name: p.name })),
         onProgress: (n) => (done = n),
         signal: controller.signal
       });
@@ -251,16 +230,14 @@
       }
     } finally {
       clearInterval(clock);
-      release?.();
-      session?.end();
-      studio.seek(savedTime);
       abort = null;
       busy = false;
     }
   }
 </script>
 
-<button type="button" class="open" onclick={open} disabled={!codecs?.video || !studio.beginCapture}>
+<!-- A browser that cannot render may still hand the video to the server. -->
+<button type="button" class="open" onclick={open} disabled={(!codecs?.video || !studio.beginCapture) && !serverHref}>
   {m.export_video_button()}
 </button>
 {#if codecs && !codecs.video}
@@ -458,7 +435,14 @@
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if pluginNotice}<p class="warn" role="status">{pluginNotice}</p>{/if}
 
+  {#if serverHref}
+    <p class="hint">{m.export_server_hint()}</p>
+  {/if}
+
   <div class="row end">
+    {#if serverHref && !busy}
+      <a class="button server" href={serverHref} target="_blank" rel="noopener">{m.export_server_button()}</a>
+    {/if}
     {#if busy}
       <button type="button" onclick={() => abort?.abort()}>{m.common_cancel()}</button>
     {:else}
@@ -468,7 +452,7 @@
       type="button"
       class="primary"
       onclick={render}
-      disabled={busy || !studio.beginCapture || !plan.timing || !encoder}
+      disabled={busy || !studio.beginCapture || !plan.timing || !encoder || !codecs?.video}
     >
       {busy ? m.export_rendering() : m.export_render_mp4()}
     </button>
@@ -507,6 +491,19 @@
   .row.end {
     justify-content: flex-end;
     margin-top: var(--space-2);
+  }
+  .server {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--btn);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .server:hover {
+    background: var(--btn-hi);
   }
   .presets button {
     flex: 1;

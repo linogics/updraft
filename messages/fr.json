@@ -339,6 +339,8 @@
   "export_timing": "Durée ou vitesse",
   "export_timing_length": "Durée",
   "export_timing_speed": "Vitesse",
+  "export_server_button": "Rendre sur le serveur",
+  "export_server_hint": "Le serveur ne rend que les vols synchronisés. La musique n’est pas incluse.",
   "export_video_button": "Exporter la vidéo…",
   "export_video_cannot_encode": "Ce navigateur ne peut pas encoder une vidéo de {width} × {height}. Essayez une taille plus petite.",
   "export_video_credits_warn": "Les fournisseurs de cartes exigent une mention lors de la publication de cette vidéo.",

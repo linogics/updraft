@@ -28,7 +28,7 @@
   import { discoverSource, loadPublicFlights, loadPublicScene } from '#lib/discover/load';
   import { publicQuery } from '#lib/discover/scene';
   import { type CameraTracks, clampTracks } from '#lib/domain/cameraPath';
-  import { decodeScene, encodeScene, resolveTerrain, type SceneConfig } from '#lib/domain/scene';
+  import { decodeScene, encodeScene, resolveTerrain } from '#lib/domain/scene';
   import { positionAt } from '#lib/domain/timeline';
   import { designs } from '#lib/gliders/designs.svelte';
   import { m } from '#lib/paraglide/messages';
@@ -168,20 +168,7 @@
 
   onMount(async () => {
     let scene = decodeScene(page.url.searchParams);
-    const apply = (scene: SceneConfig) => {
-      studio.camera = scene.camera;
-      studio.colorBy = scene.colorBy;
-      studio.layout = scene.layout;
-      studio.trackStyle = scene.trackStyle;
-      studio.trackWidth = scene.trackWidth;
-      studio.smoothTrack = scene.smoothTrack;
-      studio.exaggeration = scene.exaggeration;
-      studio.lighting = scene.lighting;
-      studio.labels = scene.labels;
-      studio.basemap = scene.basemap;
-    };
-
-    apply(scene);
+    studio.applyView(scene);
     const n = scene.flightIds.length;
     steps[0] = n === 1 ? m.studio_step_read_one() : m.studio_step_read_many({ count: n });
     const { cesiumIonToken } = await loadRuntimeConfig();
@@ -222,7 +209,7 @@
         if (sceneId) {
           const found = await loadPublicScene(api, sceneId);
           scene = found.config;
-          apply(scene);
+          studio.applyView(scene);
           studio.terrain = resolveTerrain(scene.terrain, studio.ionAvailable);
           publicCamera = found.camera;
           flights = found.flights;

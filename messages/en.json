@@ -339,6 +339,8 @@
   "export_timing": "Length or speed",
   "export_timing_length": "Length",
   "export_timing_speed": "Speed",
+  "export_server_button": "Render on the server",
+  "export_server_hint": "The server renders only synced flights. Music is not included.",
   "export_video_button": "Export video…",
   "export_video_cannot_encode": "This browser cannot encode {width} × {height} video. Try a smaller size.",
   "export_video_credits_warn": "Map providers require attribution when you publish this video.",
