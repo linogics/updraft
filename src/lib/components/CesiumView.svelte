@@ -38,7 +38,7 @@
   import { studioTask } from '#lib/task/studioTask.svelte';
   import { thermalOverlayPrefs } from '#lib/thermals/prefs.svelte';
 
-  let { studio }: { studio: StudioState } = $props();
+  let { studio, onerror }: { studio: StudioState; onerror?: (err: unknown) => void } = $props();
 
   let container: HTMLDivElement;
   let viewer: Cesium.Viewer | undefined = $state.raw();
@@ -151,6 +151,7 @@
     })().catch((err) => {
       console.error(err);
       notice = m.cesium_view_failed({ message: String(err instanceof Error ? err.message : err) });
+      onerror?.(err);
     });
 
     return () => {

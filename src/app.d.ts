@@ -12,6 +12,9 @@ declare global {
   }
   interface Window {
     launchQueue?: LaunchQueue;
+    // Set by the /render page for an unattended browser.
+    updraftRender?: (job: unknown) => Promise<{ name: string; type: string; size: number }>;
+    updraftRenderProgress?: (done: number, total: number) => void;
   }
 }
 

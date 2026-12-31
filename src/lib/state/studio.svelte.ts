@@ -208,6 +208,20 @@ export class StudioState {
   private cameraSaveTimer: ReturnType<typeof setTimeout> | undefined;
   private pendingCameraSave: (() => void) | undefined;
 
+  /** Takes over the view settings of a scene. Terrain and the flight settings are applied on their own. */
+  applyView(scene: SceneConfig) {
+    this.camera = scene.camera;
+    this.colorBy = scene.colorBy;
+    this.layout = scene.layout;
+    this.trackStyle = scene.trackStyle;
+    this.trackWidth = scene.trackWidth;
+    this.smoothTrack = scene.smoothTrack;
+    this.exaggeration = scene.exaggeration;
+    this.lighting = scene.lighting;
+    this.labels = scene.labels;
+    this.basemap = scene.basemap;
+  }
+
   setFlights(flights: Flight[], init: SceneInit = {}) {
     // Camera tracks belong to the previous set of flights: save them, then start from the defaults.
     this.persistCameraTracks();

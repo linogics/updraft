@@ -153,14 +153,21 @@ function gliderData({ id: _id, ...data }: Glider): Data {
 }
 
 export class IndexedDbFlightRepository {
-  private db: Promise<IDBPDatabase<FlightDb>>;
+  private opened: Promise<IDBPDatabase<FlightDb>> | undefined;
   private remote: RemoteWriter | null = null;
 
-  constructor(name = 'updraft') {
+  constructor(private readonly name = 'updraft') {}
+
+  /** Opened on first use, so a page that stores nothing creates no database. */
+  private get db(): Promise<IDBPDatabase<FlightDb>> {
+    return (this.opened ??= this.open());
+  }
+
+  private async open(): Promise<IDBPDatabase<FlightDb>> {
     // Version 6 split flights into metadata and track, added originals and new sync stores. Pre-release, so an
     // older database is recreated instead of converted. Version 7 adds saved plans, version 8 gliders version 9 cached glider designs
     // and version 10 cached coach figures, all keep everything else.
-    this.db = openDB<FlightDb>(name, 10, {
+    return openDB<FlightDb>(this.name, 10, {
       upgrade(db, oldVersion) {
         if (oldVersion < 6) {
           for (const n of Array.from(db.objectStoreNames)) db.deleteObjectStore(n);

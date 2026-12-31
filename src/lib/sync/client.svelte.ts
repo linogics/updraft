@@ -165,6 +165,22 @@ export class SyncClient {
     return base ? `${base}/signup` : '';
   }
 
+  /** The page of the server that renders videos of synced flights, empty unless signed in to one that offers it. */
+  get renderUrl(): string {
+    const base = this.capabilities?.webUrl;
+    const offered = !!this.session && this.capabilities?.features.includes(Feature.RENDER) === true;
+
+    return offered && base ? `${base}/render` : '';
+  }
+
+  /** Ids of the flights of the pilot that the server has with their track. */
+  async syncedFlightIds(): Promise<Set<string>> {
+    const metas = await this.repo.metas('flights');
+
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain data, not UI state
+    return new Set(metas.filter((m) => m.version && !m.deleted && m.tracksPushed?.json !== false).map((m) => m.id));
+  }
+
   /** The server says how an address signs in, so the form asks for the email first. */
   get canDiscover(): boolean {
     return this.capabilities?.features.includes(Feature.SSO_DISCOVERY) === true;

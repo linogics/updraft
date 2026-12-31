@@ -3,7 +3,7 @@
 
   import { onDestroy, onMount } from 'svelte';
   import { beforeNavigate, onNavigate } from '$app/navigation';
-  import { navigating, updated } from '$app/state';
+  import { navigating, page, updated } from '$app/state';
 
   import Toasts from '#lib/components/Toasts.svelte';
   import { provideCoreServices } from '#lib/data';
@@ -19,6 +19,8 @@
   // The locale only changes on reload, so setting the lang attribute once is enough.
   onMount(() => {
     document.documentElement.lang = getLocale();
+    // The unattended render page stores nothing and talks to no server.
+    if (page.route.id === '/render') return;
     void saveLocale().catch(() => {});
     void startServicePlugins();
     void syncClient.init();

@@ -357,6 +357,16 @@ export enum Feature {
    * @generated from enum value: FEATURE_CLUB_TASKS = 20;
    */
   CLUB_TASKS = 20,
+
+  /**
+   * The web site of the server renders videos and images of synced flights. The app opens {web_url}/render with these keys
+   * in the fragment, encoded as a query: `scene`, the query of the studio, with flight ids as `f`. `in` and `out`, the
+   * playback range in ms. `w`, `h`, `fps` and `seconds`, the size and the length of the video. `cam`, the camera path as
+   * JSON, left out without one. The page must work with any key missing. Needs web_url.
+   *
+   * @generated from enum value: FEATURE_RENDER = 21;
+   */
+  RENDER = 21,
 }
 
 /**

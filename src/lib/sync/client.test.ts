@@ -505,6 +505,25 @@ describe('SyncClient clubs', () => {
     await bare.client.disconnect();
   });
 
+  it('offers server rendering only with the feature, a web site and a session', async () => {
+    const render = { features: [Feature.RENDER], routes: () => {} };
+    const offered = await signedIn(withFake(newServer({ webUrl: 'https://club.example/' }), render));
+    expect(offered.client.renderUrl).toBe('https://club.example/render');
+    await offered.repo.save(flight('mine'));
+    expect(await offered.client.syncedFlightIds()).toEqual(new Set(['mine']));
+    const [meta] = await offered.repo.metas('flights');
+    vi.spyOn(offered.repo, 'metas').mockResolvedValueOnce([{ ...meta, deleted: true }]);
+    expect(await offered.client.syncedFlightIds()).toEqual(new Set());
+    await offered.client.signOut();
+    expect(offered.client.renderUrl).toBe('');
+
+    for (const server of [newServer({ webUrl: 'https://club.example/' }), withFake(newServer(), render)]) {
+      const without = await signedIn(server);
+      expect(without.client.renderUrl).toBe('');
+      await without.client.disconnect();
+    }
+  });
+
   it('opens the change stream only when the server has it and closes it on disconnect', async () => {
     let open = 0;
     const handle = withFake(newServer({ clubs: {} }), {

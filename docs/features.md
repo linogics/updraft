@@ -136,6 +136,7 @@ This page lists what updraft can do today, grouped by area. [help.md](help.md) i
 
 - PNG of the current 3D frame in 16:9, 9:16 or 1:1. Flight data, altitude graph, stats, minimap and map credits are optional.
 - MP4 video (H.264) in 16:9, 9:16 or 1:1. The size is 720p, 1080p, 4K or a custom size. The frame rate is 30 or 60 fps. There are three quality levels. You can set in and out marks, a target length or a speed factor, and add music. Camera keys apply.
+- With a server that offers it, **Render on the server** opens its web site to render synced flights there, without music.
 
 ## Backup
 
