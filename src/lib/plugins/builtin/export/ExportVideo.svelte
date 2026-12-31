@@ -114,11 +114,13 @@
   const percent = $derived(total ? (done / total) * 100 : 0);
   const eta = $derived(done > 0 ? ((now - started) / 1000) * ((total - done) / done) : 0);
 
-  // Flights the server has. Read again after a sync and when the studio gets other flights.
+  // Flights the server has. Read again after a sync, with other flights and when the dialog opens.
   let synced = $state.raw<ReadonlySet<string>>(new Set());
+  let opened = $state(0);
+  const flightIds = $derived(studio.flights.map((f) => f.flight.id).join('\n'));
   const renderUrl = $derived(studio.readOnly ? '' : syncClient.renderUrl);
   $effect(() => {
-    void [syncClient.engine?.lastSyncAt, studio.flights.length];
+    void [syncClient.engine?.lastSyncAt, flightIds, opened];
     if (!renderUrl) return;
     void syncClient
       .syncedFlightIds()
@@ -129,6 +131,8 @@
     renderUrl
       ? serverRenderHref(renderUrl, studio.sceneConfig, synced, {
           camera: studio.cameraTracks,
+          syncMode: studio.syncMode,
+          colors: Object.fromEntries(studio.flights.map((f) => [f.flight.id, f.color])),
           inMs: studio.exportIn,
           outMs: studio.exportOut,
           ...size,
@@ -159,6 +163,7 @@
 
   function open(e: MouseEvent) {
     (e.currentTarget as HTMLElement).closest<HTMLElement>('[popover]')?.hidePopover();
+    opened++;
     dialog.showModal();
   }
 

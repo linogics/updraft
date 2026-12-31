@@ -5,6 +5,7 @@
   import { loadRuntimeConfig } from '#lib/config';
   import { clampTracks } from '#lib/domain/cameraPath';
   import { resolveTerrain } from '#lib/domain/scene';
+  import { untilAborted } from '#lib/export/abort';
   import { mapCredits } from '#lib/export/credits';
   import { mp4Filename, pngFilename } from '#lib/export/filename';
   import { ALL_PARTS } from '#lib/export/overlay';
@@ -28,22 +29,40 @@
   let broken: Error | undefined;
   const controller = new AbortController();
 
-  function fail(cause: unknown) {
-    broken ??= new Error(`The 3D view failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+  function stop(error: Error) {
+    broken ??= error;
     controller.abort();
   }
 
+  function fail(cause: unknown) {
+    stop(new Error(`The 3D view failed: ${cause instanceof Error ? cause.message : String(cause)}`));
+  }
+
+  // From the moment the viewer exists, it can break while the terrain still loads.
+  $effect(() => {
+    const viewer = studio.viewer;
+    if (!viewer) return;
+    const lost = () => fail('the WebGL context was lost');
+    const { canvas } = viewer.scene;
+    canvas.addEventListener('webglcontextlost', lost);
+    const off = viewer.scene.renderError.addEventListener((_scene: unknown, err: unknown) => fail(err));
+    return () => {
+      canvas.removeEventListener('webglcontextlost', lost);
+      off();
+    };
+  });
+
+  /** A lost context whose event has not arrived yet would still have left old frames. */
+  function contextLost() {
+    const canvas = studio.viewer?.scene.canvas;
+    return (canvas?.getContext('webgl2') ?? canvas?.getContext('webgl'))?.isContextLost() === true;
+  }
+
   async function viewReady() {
-    const deadline = Date.now() + VIEW_TIMEOUT_MS;
     while (!studio.beginCapture) {
       if (broken) throw broken;
-      if (Date.now() > deadline) throw new Error('The 3D view did not get ready in time.');
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-
-    const viewer = studio.viewer!;
-    viewer.scene.renderError.addEventListener((_scene: unknown, err: unknown) => fail(err));
-    viewer.scene.canvas.addEventListener('webglcontextlost', () => fail('the WebGL context was lost'));
   }
 
   async function load(job: RenderJob) {
@@ -119,15 +138,21 @@
     if (!gl) throw new Error('This browser has no WebGL.');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
 
+    const timeout = setTimeout(() => stop(new Error('The 3D view did not get ready in time.')), VIEW_TIMEOUT_MS);
     try {
-      await load(job);
-      const { blob, name } = await render(job, (done, total) => window.updraftRenderProgress?.(done, total));
+      await untilAborted(load(job), controller.signal);
+      clearTimeout(timeout);
+      const progress = (done: number, total: number) => window.updraftRenderProgress?.(done, total);
+      const { blob, name } = await untilAborted(render(job, progress), controller.signal);
       // A view that broke on the way leaves old frames on the canvas.
+      if (contextLost()) fail('the WebGL context was lost');
       if (broken) throw broken;
       download(blob, name);
       return { name, type: blob.type, size: blob.size };
     } catch (err) {
       throw broken ?? err;
+    } finally {
+      clearTimeout(timeout);
     }
   }
 

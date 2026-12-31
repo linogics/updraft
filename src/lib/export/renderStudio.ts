@@ -10,6 +10,7 @@ import type { StudioPlugin } from '#lib/studio/plugins';
 import { legendOf } from '#lib/ui/legend';
 import type { Units } from '#lib/ui/units';
 
+import { untilAborted } from './abort';
 import { renderMusic } from './music';
 import { type OverlayParts, paintOverlay } from './overlay';
 import type { renderVideo, videoEncodable } from './renderVideo';
@@ -64,17 +65,20 @@ export async function renderStudioVideo(studio: StudioState, encoder: Encoder, j
   const failed = new Set<string>();
   let session: CaptureSession | undefined;
 
+  // Any of these can hang, cancel still has to work.
+  const wait = <T>(promise: Promise<T>) => untilAborted(promise, job.signal);
+
   studio.pause();
   // The HUD shows AGL, so wait for the ground heights.
   const release = job.parts.hud ? studio.need('ground') : undefined;
   try {
-    await studio.whenReady('ground');
-    if (!(await encoder.videoEncodable(width, height, bitrate, fps))) {
+    await wait(studio.whenReady('ground'));
+    if (!(await wait(encoder.videoEncodable(width, height, bitrate, fps)))) {
       throw new Error(m.export_video_cannot_encode({ width, height }));
     }
 
     const paint = overlayPainter(studio, selected, job);
-    const audio = job.music ? await renderMusic(job.music, timing.seconds) : undefined;
+    const audio = job.music ? await wait(renderMusic(job.music, timing.seconds)) : undefined;
     session = await begin(width, height);
     return await encoder.renderVideo({
       width,

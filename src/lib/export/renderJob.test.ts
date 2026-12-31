@@ -50,6 +50,13 @@ describe('parseRenderJob', () => {
     [null, 'The job must be an object.'],
     [job({ flights: [] }), 'The job has no flights.'],
     [job({ flights: [flight('a'), flight('a')], scene: '' }), 'Flight ids must be unique.'],
+    [job({ flights: Array.from({ length: 11 }, (_, i) => flight(`f${i}`)) }), 'The job has more than 10 flights.'],
+    [
+      job({ flights: [flight('a'), flight('b')].map((f) => ({ ...f, fixes: Array(150_001).fill(fixes[0]) })) }),
+      'The job has more than 300000 fixes.'
+    ],
+    [job({ flights: [flight('constructor')], scene: '' }), 'Flight 1 has a reserved id.'],
+    [job({ flights: [flight('__proto__')], scene: '' }), 'Flight 1 has a reserved id.'],
     [job({ flights: [{ ...flight('a'), fixes: [] }] }), 'Flight 1 has no track.'],
     [job({ flights: [{ ...flight('a'), fixes: [{ t: 1, lat: 91, lon: 0, alt: 0 }] }] }), 'Flight 1 has a bad fix.'],
     [job({ flights: [{ ...flight('a'), fixes: [fixes[1], fixes[0]] }] }), 'Flight 1 has a bad fix.'],

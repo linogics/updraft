@@ -1,5 +1,5 @@
 import type * as Cesium from 'cesium';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { beginCapture } from './capture';
 
@@ -7,7 +7,7 @@ const UNSIGNALED = 1;
 const SIGNALED = 2;
 
 /** A viewer whose globe needs two extra renders and whose GPU finishes on the third poll. */
-function fake() {
+function fake({ stuck = false } = {}) {
   const log: string[] = [];
   let polls = 0;
   let renders = 0;
@@ -17,10 +17,10 @@ function fake() {
     SIGNALED,
     fenceSync: () => ((polls = 0), {}),
     flush: () => {},
-    deleteSync: () => {},
+    deleteSync: () => void log.push('fence deleted'),
     isContextLost: () => false,
     getSyncParameter: () => {
-      const done = ++polls >= 3;
+      const done = !stuck && ++polls >= 3;
       if (done) log.push('gpu done');
       return done ? SIGNALED : UNSIGNALED;
     }
@@ -45,11 +45,38 @@ function fake() {
 }
 
 describe('capture', () => {
+  afterEach(() => void vi.useRealTimers());
+
   it('queues no render while the GPU still draws the previous one', async () => {
     const { viewer, target, log } = fake();
     const session = await beginCapture(viewer, 640, 480, () => {});
     await session.frame(target);
 
-    expect(log).toEqual(['render', 'gpu done', 'render', 'gpu done', 'render']);
+    expect(log.filter((l) => l !== 'fence deleted')).toEqual(['render', 'gpu done', 'render', 'gpu done', 'render']);
+  });
+
+  it('grabs the frame at the deadline when the GPU never finishes', async () => {
+    vi.useFakeTimers();
+    const { viewer, target, log } = fake({ stuck: true });
+    const session = await beginCapture(viewer, 640, 480, () => {});
+    const frame = session.frame(target);
+    await vi.advanceTimersByTimeAsync(16_000);
+
+    await expect(frame).resolves.toBe(target);
+    expect(log).toEqual(['render', 'fence deleted', 'render']);
+  });
+
+  it('stops waiting for the GPU when the session ends', async () => {
+    vi.useFakeTimers();
+    const { viewer, target, log } = fake({ stuck: true });
+    const session = await beginCapture(viewer, 640, 480, () => {});
+    const frame = session.frame(target);
+    // Rejects while the timers advance, before the assertion below listens.
+    frame.catch(() => {});
+    session.end();
+    await vi.advanceTimersByTimeAsync(20);
+
+    await expect(frame).rejects.toThrow();
+    expect(log).toEqual(['render', 'fence deleted']);
   });
 });

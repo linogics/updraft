@@ -8,7 +8,9 @@ import { parseUnits, type Units } from '../ui/units';
 import { clampFps, clampSide } from './videoFormat';
 import type { StudioRange } from './videoTiming';
 
-const MAX_SECONDS = 3600;
+export const MAX_SECONDS = 3600;
+const MAX_FLIGHTS = 10;
+const MAX_FIXES = 300_000;
 
 export interface RenderJob {
   /** In scene order. */
@@ -52,8 +54,12 @@ function parseFlight(raw: unknown, i: number): Flight {
     return { t, lat, lon, alt };
   });
 
+  const id = text(f.id, `${name}: id`) || fail(`${name} has no id.`);
+  // Ids key plain objects, such as the colours and nudges of the scene.
+  if (id in Object.prototype) fail(`${name} has a reserved id.`);
+
   return {
-    id: text(f.id, `${name}: id`) || fail(`${name} has no id.`),
+    id,
     sourceName: text(f.sourceName, `${name}: sourceName`),
     pilot: text(f.pilot, `${name}: pilot`),
     glider: optional(f.glider, `${name}: glider`),
@@ -66,7 +72,15 @@ function parseFlight(raw: unknown, i: number): Flight {
 export function parseRenderJob(raw: unknown): RenderJob {
   const job = object(raw, 'The job must be an object.');
   if (!Array.isArray(job.flights) || !job.flights.length) fail('The job has no flights.');
-  let flights = (job.flights as unknown[]).map(parseFlight);
+  const raws = job.flights as unknown[];
+  if (raws.length > MAX_FLIGHTS) fail(`The job has more than ${MAX_FLIGHTS} flights.`);
+  // Counted before any fix is read.
+  const total = raws.reduce<number>((sum, f) => {
+    const fixes = (f as Raw | null)?.fixes;
+    return sum + (Array.isArray(fixes) ? fixes.length : 0);
+  }, 0);
+  if (total > MAX_FIXES) fail(`The job has more than ${MAX_FIXES} fixes.`);
+  let flights = raws.map(parseFlight);
   const byId = new Map(flights.map((f) => [f.id, f]));
   if (byId.size !== flights.length) fail('Flight ids must be unique.');
 

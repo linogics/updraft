@@ -78,6 +78,20 @@ test.describe('render page', () => {
     expect((await run(page, job({ width: 'wide' }))).error).toBe('width must be a finite number.');
   });
 
+  test('rejects when the 3D view loses its context', async ({ page }) => {
+    await openRender(page);
+    await page.evaluate(() => {
+      new MutationObserver((_, observer) => {
+        const gl = document.querySelector<HTMLCanvasElement>('main canvas')?.getContext('webgl2');
+        if (!gl) return;
+        observer.disconnect();
+        gl.getExtension('WEBGL_lose_context')!.loseContext();
+      }).observe(document, { childList: true, subtree: true });
+    });
+
+    expect((await run(page, job())).error).toContain('The 3D view failed');
+  });
+
   test('renders a PNG and stores nothing', async ({ page }) => {
     await openRender(page);
     await expect(page.getByRole('navigation')).toHaveCount(0);

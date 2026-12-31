@@ -511,6 +511,9 @@ describe('SyncClient clubs', () => {
     expect(offered.client.renderUrl).toBe('https://club.example/render');
     await offered.repo.save(flight('mine'));
     expect(await offered.client.syncedFlightIds()).toEqual(new Set(['mine']));
+    const [meta] = await offered.repo.metas('flights');
+    vi.spyOn(offered.repo, 'metas').mockResolvedValueOnce([{ ...meta, deleted: true }]);
+    expect(await offered.client.syncedFlightIds()).toEqual(new Set());
     await offered.client.signOut();
     expect(offered.client.renderUrl).toBe('');
 

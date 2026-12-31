@@ -178,7 +178,7 @@ export class SyncClient {
     const metas = await this.repo.metas('flights');
 
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain data, not UI state
-    return new Set(metas.filter((m) => m.version && m.tracksPushed?.json !== false).map((m) => m.id));
+    return new Set(metas.filter((m) => m.version && !m.deleted && m.tracksPushed?.json !== false).map((m) => m.id));
   }
 
   /** The server says how an address signs in, so the form asks for the email first. */
