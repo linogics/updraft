@@ -18,6 +18,21 @@ export type BeginCapture = (width: number, height: number) => Promise<CaptureSes
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 16));
 
 /**
+ * Pauses, and returns only once the GPU has drawn the renders queued so far. A CPU or slow GPU would otherwise
+ * queue renders faster than it draws them, and the next canvas read would wait for all of them. A fence is polled
+ * between pauses, so a GPU that keeps up loses no time.
+ */
+// shortcut: a WebGL1 context has no fences and only pauses, add a readPixels wait if one ever matters.
+async function settle(gl: WebGL2RenderingContext | null) {
+  const fence = gl?.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!gl || !fence) return pause();
+  gl.flush();
+  do await pause();
+  while (!gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED);
+  gl.deleteSync(fence);
+}
+
+/**
  * Takes over rendering of the viewer at width x height device pixels. The default render loop
  * stops, so frames only come from frame(). setHold(true) tells the camera to stay put while
  * extra renders wait for tiles, so each output frame moves the camera exactly once.
@@ -45,6 +60,8 @@ export async function beginCapture(
   viewer.resize();
 
   const render = () => viewer.scene.render(viewer.clock.currentTime);
+  // The context Cesium draws with, a canvas hands out the same one again.
+  const gl = viewer.scene.canvas.getContext('webgl2');
 
   return {
     async frame(target = document.createElement('canvas')) {
@@ -55,7 +72,7 @@ export async function beginCapture(
       const deadline = performance.now() + TILE_WAIT_MS;
       // Each loop ends right after a render, so the copy below reads that fresh frame.
       while (!viewer.scene.globe.tilesLoaded && performance.now() < deadline) {
-        await pause();
+        await settle(gl);
         if (ended || viewer.isDestroyed()) throw new Error(m.capture_closed());
         render();
       }
