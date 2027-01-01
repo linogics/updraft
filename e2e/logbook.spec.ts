@@ -335,7 +335,7 @@ test('only the pages of the main layout reserve room for the scrollbar', async (
   const gutter = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter);
   await page.goto('/');
   await expect.poll(gutter).toBe('stable');
-  await page.getByRole('navigation').getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'XC planner' }).click();
   await page.waitForURL(/\/plan/);
   await expect.poll(gutter).toBe('auto');
 });

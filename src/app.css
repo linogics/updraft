@@ -213,11 +213,7 @@ body {
         height: 24px;
       }
 
-      input[type='checkbox']:checked::before {
-        scale: 1.33;
-      }
-
-      input[type='radio']:checked::before {
+      input:is([type='checkbox'], [type='radio']):checked::before {
         scale: 1.33;
       }
 
@@ -251,6 +247,7 @@ body {
       border: 0;
       border-radius: 50%;
       rotate: none;
+      scale: none;
       transition: translate 0.15s;
     }
 
