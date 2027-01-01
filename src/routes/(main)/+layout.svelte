@@ -27,7 +27,7 @@
   );
 </script>
 
-<div class="page">
+<div class="page" data-main-layout>
   <SideDrawer label={m.home_tools()} bar={topbar}>
     <NavRail view="logbook" />
   </SideDrawer>
@@ -45,6 +45,10 @@
 {/snippet}
 
 <style>
+  /* Keeps centred pages still when a scrollbar appears. :has limits it to this layout, as the CSS stays loaded after leaving. */
+  :global(html:has([data-main-layout])) {
+    scrollbar-gutter: stable;
+  }
   .page {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

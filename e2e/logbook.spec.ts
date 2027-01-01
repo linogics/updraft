@@ -330,3 +330,12 @@ test('a glider check that is due shows on the logbook with the panel closed', as
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('The check of Checked was due')).toBeHidden();
 });
+
+test('only the pages of the main layout reserve room for the scrollbar', async ({ page }) => {
+  const gutter = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter);
+  await page.goto('/');
+  await expect.poll(gutter).toBe('stable');
+  await page.getByRole('navigation').getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.waitForURL(/\/plan/);
+  await expect.poll(gutter).toBe('auto');
+});
