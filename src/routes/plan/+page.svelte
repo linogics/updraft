@@ -599,8 +599,9 @@
     align-items: center;
     gap: var(--space-2);
   }
+  /* Back to the size of the shared styles, not the field width below. */
   .mode input {
-    width: auto;
+    width: revert-layer;
   }
   label.inline {
     display: flex;

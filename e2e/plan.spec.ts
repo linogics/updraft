@@ -820,6 +820,9 @@ test('hike and fly finds a trip, makes it the route and passes a dragged point',
   await page.goto('/plan?r=' + encodeURIComponent('47.1,8.01~47.1,8.34'));
 
   await expect(page.getByRole('region', { name: 'Hike and fly' })).toHaveCount(0);
+  // The field width of the planner must not stretch or squash them.
+  const fly = await page.getByRole('radio', { name: 'Fly', exact: true }).boundingBox();
+  expect(fly).toMatchObject({ width: 18, height: 18 });
   await page.getByRole('radio', { name: 'Hike and fly' }).check();
   const panel = page.getByRole('region', { name: 'Hike and fly' });
   const tomorrow = await page.evaluate(() => {

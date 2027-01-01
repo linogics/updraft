@@ -520,6 +520,13 @@ body {
       content: none;
     }
 
+    @media (pointer: coarse) {
+      input:is([type='checkbox'], [type='radio']) {
+        width: 24px;
+        height: 24px;
+      }
+    }
+
     input[type='file']::file-selector-button {
       border: 1px solid ButtonText;
     }
